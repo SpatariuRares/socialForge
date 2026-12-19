@@ -15,6 +15,17 @@ export type Format = (typeof FORMATS)[number]
 export type ReleaseState = 'published' | 'planned' | 'queued'
 
 /**
+ * The source that gave a content its date, in precedence order: when a post
+ * appears in several sources, the first available date wins.
+ * - `publication`: `date` of the post's `publication.json`;
+ * - `instagram`: the media timestamp, for an off-plan post;
+ * - `queue`: `at` of the publishing queue item;
+ * - `folder`: the `YYYY-MM-DD` prefix of a scheduled folder name.
+ */
+export const DATE_SOURCES = ['publication', 'instagram', 'queue', 'folder'] as const
+export type DateSource = (typeof DATE_SOURCES)[number]
+
+/**
  * One content on the calendar. A post published in several formats gives one
  * content per format.
  */
@@ -30,6 +41,13 @@ export interface CalendarPost {
   /** Local time of day, `HH:MM`, when the source knows it (the queue `at`). */
   time?: string
   state: ReleaseState
+  /** The source that gave `date` (and `time`). */
+  dateSource?: DateSource
+  /**
+   * The same content as other sources read it, when they lost the date
+   * precedence to this one: their source and post folder.
+   */
+  alsoIn?: { dateSource: DateSource; cf: string }[]
   /** The Instagram permalink of a recorded post: `url` of publication.json. */
   permalink?: string
   /** True for a media found only on Instagram, matching no known post. */

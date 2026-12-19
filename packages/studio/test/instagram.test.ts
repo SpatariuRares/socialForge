@@ -79,8 +79,8 @@ describe('placeInstagramMedia', () => {
     const posts = placeInstagramMedia([], [reel, { ...image, id: '1003', media_type: 'CAROUSEL_ALBUM', permalink: 'https://www.instagram.com/p/OTHER/' }], { timeZone: 'Europe/Rome' })
 
     expect(posts).toEqual([
-      { id: 'instagram/1001#reel', cf: 'instagram/1001', name: 'EXAMPLE_2', kind: 'reel', date: '2026-12-18', state: 'published', offPlan: true, published: { media: '1001', permalink: reel.permalink } },
-      { id: 'instagram/1003#carousel', cf: 'instagram/1003', name: 'OTHER', kind: 'carousel', date: '2026-12-20', state: 'published', offPlan: true, published: { media: '1003', permalink: 'https://www.instagram.com/p/OTHER/' } },
+      { id: 'instagram/1001#reel', cf: 'instagram/1001', name: 'EXAMPLE_2', kind: 'reel', date: '2026-12-18', state: 'published', offPlan: true, dateSource: 'instagram', published: { media: '1001', permalink: reel.permalink } },
+      { id: 'instagram/1003#carousel', cf: 'instagram/1003', name: 'OTHER', kind: 'carousel', date: '2026-12-20', state: 'published', offPlan: true, dateSource: 'instagram', published: { media: '1003', permalink: 'https://www.instagram.com/p/OTHER/' } },
     ])
   })
 
@@ -118,8 +118,20 @@ describe('placeInstagramMedia', () => {
     expect(posts).toEqual([{ ...queued, published: { media: '1001', permalink: reel.permalink } }])
   })
 
+  it('dates only off-plan posts by Instagram: a matched post keeps its own date', () => {
+    // The media went out a day late; the queue item it matches keeps its `at`.
+    const queued: CalendarPost = { id: 'queue#q1', cf: 'q1', name: 'q1', kind: 'reel', date: '2026-12-17', time: '12:30', state: 'published', dateSource: 'queue', published: { media: '1001' } }
+
+    const posts = placeInstagramMedia([queued], [reel, { ...image, id: '1003' }], { timeZone: 'UTC' })
+
+    expect(posts.map((p) => [p.id, p.date, p.dateSource])).toEqual([
+      ['queue#q1', '2026-12-17', 'queue'],
+      ['instagram/1003#image', '2026-12-20', 'instagram'],
+    ])
+  })
+
   it('never matches a planned post by day and format alone', () => {
-    // A dated folder has no permalink: the media on its day stays off-plan, for #8 to settle.
+    // A dated folder has no permalink or media id: nothing links it to the media of its day, so that media stays off-plan.
     const planned: CalendarPost = { id: 'out/x#reel', cf: 'out/x', name: 'x', kind: 'reel', date: '2026-12-18', state: 'planned' }
 
     const posts = placeInstagramMedia([planned], [reel], { timeZone: 'UTC' })
@@ -147,7 +159,7 @@ describe('withInstagram', () => {
     const calendar = await withInstagram(project, { token: 'secret', fetch: api.fetch, timeZone: 'UTC' })()
 
     expect(calendar.posts).toEqual([
-      expect.objectContaining({ id: 'instagram/1001#reel', date: '2026-12-18', offPlan: true }),
+      expect.objectContaining({ id: 'instagram/1001#reel', date: '2026-12-18', offPlan: true, dateSource: 'instagram' }),
       {
         id: 'published/2026-12-20-example-image#image',
         cf: 'published/2026-12-20-example-image',
@@ -155,6 +167,7 @@ describe('withInstagram', () => {
         kind: 'image',
         date: '2026-12-20',
         state: 'published',
+        dateSource: 'publication',
         permalink: 'https://www.instagram.com/p/EXAMPLE1/',
         published: { media: '1002', permalink: 'https://www.instagram.com/p/EXAMPLE1/' },
       },

@@ -2,8 +2,9 @@
 
 Studio is a local web app that shows an editorial calendar of your posts. It
 always runs on your own machine. It shows the current month with the posts of
-one project folder placed on their publication day, and the media published
-on Instagram; the publishing queue and the other date sources come next.
+one project folder, its scheduled folders, the publishing queue and the media
+published on Instagram, each post once, on the day its first available date
+source gives it (see [Date precedence](#date-precedence)).
 
 Studio runs on its own: it does not need ReelForge or any other package of
 this repository.
@@ -63,9 +64,10 @@ STUDIO_CONTENT=test/contract/example/content npm start
 
 ### Which posts appear, and on which day
 
-- The date comes only from `publication.json`, which `reelforge record`
-  writes in the published state. A post without it is not shown, even if its
-  folder name starts with a date.
+- From the project folder, the date comes only from `publication.json`,
+  which `reelforge record` writes in the published state. A post without it
+  is not shown from this source, even if its folder name starts with a date;
+  another source (the queue, a scheduled folder) can still place it.
 - `handoff.json` and `delivery.json` are never read as a date source.
 - A `publication.json` that breaks the contract is skipped with a warning in
   the server log.
@@ -96,8 +98,44 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
   `problems` of `GET /api/calendar`, with the reason. So is a configured
   folder that does not exist.
 - Studio stops at startup if an entry has no known format.
-- These posts sit beside the project's posts; Studio does not yet pick one
-  date when a post appears in several sources.
+- When the same post is also recorded or queued, that date wins: see
+  [Date precedence](#date-precedence).
+
+## Date precedence
+
+A post can appear in several sources. It shows once per format, and the
+first available date wins:
+
+1. `publication.json`, the recorded publication;
+2. Instagram, only for an off-plan post (a media no known post matches);
+3. the queue `at` (with its time of day);
+4. the `YYYY-MM-DD` prefix of a scheduled folder name.
+
+A post with none of these dates is not shown. `handoff.json` and
+`delivery.json` are never a date source. A day can hold several posts.
+
+**How a post is identified across sources.** Two entries are the same post
+when they have the same format and their post folders match. The post
+folder is the last segment of `cf`: `published/<folder>` in the project, the
+queue item's `cf`, `<configured folder>/<folder>` for a scheduled folder.
+Folders match when they are equal, or when one is a scheduled folder
+`YYYY-MM-DD-<id>` and the other is `<id>`. Two scheduled folders with the
+same `<id>` and different dates stay two posts, and a queue item without a
+`cf` matches nothing. Entries of the same source are never merged.
+Instagram media are matched afterwards by media id and permalink (see
+[Instagram published media](#instagram-published-media)); a matched post
+keeps the date of its own source, so Instagram dates only off-plan posts.
+Planned posts (scheduled folders, queue items without a recorded media id)
+are never matched to a media by day alone.
+
+The kept entry takes the id, `cf`, name, state, date and time of the winning
+source, plus the media id and permalink another source knows (so the queue's
+`published.json` still matches its media). Each post says where its date
+comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
+`queue` or `folder`), shown as "date: publication.json", "date: Instagram",
+"date: queue" or "date: folder name" on the calendar. The entries that lost
+are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and in the tooltip of
+the date line; candidates for empty days leave out their folders too.
 
 ## Signals
 
@@ -325,7 +363,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
@@ -333,6 +371,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   ideas file parser) and the same-theme pairs.
   `server/candidates/` lists the undated posts under each empty day in
   `candidates`, `[{ "date", "candidates" }]`.
+  `server/calendar.ts` merges the sources with the date precedence,
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
   the environment, `server/sources/datedFolders.ts` reads the scheduled

@@ -46,6 +46,7 @@ describe('readQueueCalendar', () => {
           date: '2026-12-21',
           time: '12:30',
           state: 'queued',
+          dateSource: 'queue',
         },
       ],
     })

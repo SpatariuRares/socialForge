@@ -1,7 +1,20 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, SameThemePair } from '../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DateSource, DayCandidates, SameThemePair } from '../../shared/calendar'
 import { monthGrid } from '../calendar/monthGrid'
+
+/** How each source that can give a post its date is named on the calendar. */
+const dateSourceLabels: Record<DateSource, string> = {
+  publication: 'publication.json',
+  instagram: 'Instagram',
+  queue: 'queue',
+  folder: 'folder name',
+}
+
+function alsoInTitle(post: CalendarPost): string {
+  const others = (post.alsoIn ?? []).map((entry) => `${dateSourceLabels[entry.dateSource]} (${entry.cf})`)
+  return others.length === 0 ? 'The source of this date' : `The source of this date; also in ${others.join(', ')}`
+}
 
 const props = withDefaults(
   defineProps<{
@@ -135,6 +148,7 @@ const postsInMonth = computed(() => {
                   <span class="state">{{ post.state }}</span>
                   <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
                 </span>
+                <span v-if="post.dateSource" class="date-source" :title="alsoInTitle(post)">date: {{ dateSourceLabels[post.dateSource] }}</span>
                 <span v-for="flag in sameThemeFlags.get(post.id)" :key="flag" class="signal">{{ flag }}</span>
               </li>
             </ul>
@@ -232,6 +246,11 @@ h1 {
   display: block;
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.post .date-source {
+  display: block;
+  font-size: 0.7rem;
+  color: #55555f;
 }
 .post .meta {
   display: flex;

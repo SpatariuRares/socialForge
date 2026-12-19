@@ -2,6 +2,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, stat
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { mergeCalendars } from '../server/calendar'
 import { withCandidates } from '../server/candidates'
 import { readProjectCalendar } from '../server/project'
 import { withSignals } from '../server/signals'
@@ -188,6 +189,18 @@ None.
       withSignals(async () => ({ posts: [queued] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
       { contentDir: exampleContentDir },
     )
+
+    expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
+  })
+
+  it('leaves out a candidate that a source placed, even when another source has its date', async () => {
+    // The queue names the folder `example-undated`; its publication.json date wins the merge.
+    const recorded = { id: 'published/2026-12-22-example-undated#reel', cf: 'published/2026-12-22-example-undated', name: 'p', kind: 'reel', date: '2026-12-22', state: 'published', dateSource: 'publication' } as const
+    const queued = { id: 'queue#q1', cf: 'example-undated', name: 'q', kind: 'reel', date: '2026-12-23', state: 'queued', dateSource: 'queue' } as const
+    const merged = mergeCalendars([async () => ({ posts: [recorded] }), async () => ({ posts: [queued] })])
+    const load = withCandidates(withSignals(merged, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }), {
+      contentDir: exampleContentDir,
+    })
 
     expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
   })

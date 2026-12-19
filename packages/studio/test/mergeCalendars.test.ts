@@ -16,3 +16,76 @@ describe('mergeCalendars ordering', () => {
     expect((await source()).posts.map((p) => p.id)).toEqual(['b', 'a', 'c', 'd'])
   })
 })
+
+type Source = NonNullable<CalendarPost['dateSource']>
+
+/** A post as a source reads it: `cf` is the post folder as that source names it. */
+function from(dateSource: Source, cf: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost {
+  const state = dateSource === 'publication' ? 'published' : dateSource === 'queue' ? 'queued' : 'planned'
+  const id = dateSource === 'queue' ? `queue#${cf}` : `${cf}#reel`
+  return { id, cf, name: cf, kind: 'reel', date, state, dateSource, ...extra }
+}
+
+const merged = (...sources: CalendarPost[][]) => mergeCalendars(sources.map((posts) => async () => ({ posts })))()
+
+describe('mergeCalendars date precedence', () => {
+  it('shows a post found in several sources once, on its publication.json date', async () => {
+    const { posts } = await merged(
+      [from('folder', 'out/reels/scheduled/2026-12-18-seed-round', '2026-12-18')],
+      [from('queue', 'drafts/seed-round', '2026-12-19', { time: '12:30' })],
+      [from('publication', 'published/seed-round', '2026-12-20')],
+    )
+
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ cf: 'published/seed-round', date: '2026-12-20', state: 'published', dateSource: 'publication' })
+    expect(posts[0].time).toBeUndefined()
+  })
+
+  it('takes the queue at over the folder prefix, with its time', async () => {
+    const { posts } = await merged(
+      [from('folder', 'out/reels/scheduled/2026-12-18-seed-round', '2026-12-18')],
+      [from('queue', 'drafts/seed-round', '2026-12-19', { time: '12:30' })],
+    )
+
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ date: '2026-12-19', time: '12:30', state: 'queued', dateSource: 'queue' })
+    expect(posts[0].alsoIn).toEqual([{ dateSource: 'folder', cf: 'out/reels/scheduled/2026-12-18-seed-round' }])
+  })
+
+  it('falls back to the folder prefix when no other source has the post', async () => {
+    const { posts } = await merged([from('folder', 'out/reels/scheduled/2026-12-18-seed-round', '2026-12-18')], [])
+
+    expect(posts).toEqual([expect.objectContaining({ date: '2026-12-18', dateSource: 'folder' })])
+  })
+
+  it('keeps the media id of the queue on the post publication.json dates', async () => {
+    const published = { media: '1001', permalink: 'https://www.instagram.com/reel/EXAMPLE_2/' }
+    const { posts } = await merged(
+      [from('queue', 'seed-round', '2026-12-19', { state: 'published', published })],
+      [from('publication', 'published/seed-round', '2026-12-20')],
+    )
+
+    expect(posts).toEqual([expect.objectContaining({ date: '2026-12-20', dateSource: 'publication', published })])
+  })
+
+  it('keeps apart different posts, other formats and dated folders of another day', async () => {
+    const { posts } = await merged(
+      [
+        from('folder', 'out/reels/scheduled/2026-12-18-weekly', '2026-12-18'),
+        from('folder', 'out/reels/scheduled/2026-12-25-weekly', '2026-12-25'),
+      ],
+      [from('queue', 'drafts/runway', '2026-12-18'), from('queue', '', '2026-12-18')],
+      [from('publication', 'published/seed-round', '2026-12-18', { id: 'published/seed-round#carousel', kind: 'carousel' })],
+      [from('publication', 'published/seed-round', '2026-12-20')],
+    )
+
+    expect(posts.map((p) => `${p.date} ${p.id}`)).toEqual([
+      '2026-12-18 out/reels/scheduled/2026-12-18-weekly#reel',
+      '2026-12-18 published/seed-round#carousel',
+      '2026-12-18 queue#',
+      '2026-12-18 queue#drafts/runway',
+      '2026-12-20 published/seed-round#reel',
+      '2026-12-25 out/reels/scheduled/2026-12-25-weekly#reel',
+    ])
+  })
+})

@@ -59,4 +59,22 @@ describe('CalendarMonth', () => {
     expect(offPlan.get('.off-plan').text()).toBe('off-plan')
     expect(offPlan.get('.format').text()).toBe('reel')
   })
+
+  it('shows which source gave each post its date', () => {
+    const posts = [
+      { id: 'published/a#image', cf: 'published/a', name: 'A', kind: 'image', date: '2026-12-20', state: 'published', dateSource: 'publication' },
+      { id: 'instagram/1#reel', cf: 'instagram/1', name: 'B', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, dateSource: 'instagram' },
+      { id: 'queue#q', cf: 'q', name: 'C', kind: 'reel', date: '2026-12-20', time: '12:30', state: 'queued', dateSource: 'queue' },
+      { id: 'out/2026-12-20-d#reel', cf: 'out/2026-12-20-d', name: 'D', kind: 'reel', date: '2026-12-20', state: 'planned', dateSource: 'folder' },
+    ] as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
+
+    const items = wrapper.get('[data-date="2026-12-20"]').findAll('li')
+    expect(items.map((item) => item.get('.date-source').text())).toEqual([
+      'date: publication.json',
+      'date: Instagram',
+      'date: queue',
+      'date: folder name',
+    ])
+  })
 })

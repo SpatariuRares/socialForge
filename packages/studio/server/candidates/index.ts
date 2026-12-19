@@ -98,7 +98,9 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
 }
 
 function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candidate[] {
-  const cfs = new Set(posts.map((post) => post.cf))
-  const ids = new Set(posts.map((post) => post.cf.slice(post.cf.lastIndexOf('/') + 1)))
+  // A post merged from several sources keeps the folders of the others in `alsoIn`.
+  const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
+  const cfs = new Set(placed)
+  const ids = new Set(placed.map((cf) => cf.slice(cf.lastIndexOf('/') + 1)))
   return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
 }

@@ -144,6 +144,7 @@ export function placeInstagramMedia(
       date: c.date,
       state: 'published',
       offPlan: true,
+      dateSource: 'instagram',
       published: { media: c.item.id, ...(c.item.permalink ? { permalink: c.item.permalink } : {}) },
     })
   }

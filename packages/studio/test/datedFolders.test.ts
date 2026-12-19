@@ -37,6 +37,7 @@ describe('readDatedFolders', () => {
           kind: 'reel',
           date: '2026-12-22',
           state: 'planned',
+          dateSource: 'folder',
         },
         {
           id: 'out/reels/scheduled/2027-01-03-new-year#reel',
@@ -45,6 +46,7 @@ describe('readDatedFolders', () => {
           kind: 'reel',
           date: '2027-01-03',
           state: 'planned',
+          dateSource: 'folder',
         },
       ],
       problems: [],

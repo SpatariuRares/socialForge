@@ -1,4 +1,4 @@
-import type { CalendarData } from '../shared/calendar'
+import { DATE_SOURCES, type CalendarData, type CalendarPost } from '../shared/calendar'
 
 /**
  * Where the server gets calendar data from.
@@ -11,17 +11,64 @@ export type CalendarSource = () => Promise<CalendarData>
 export const emptyCalendar: CalendarSource = async () => ({ posts: [] })
 
 /**
- * One source that reads several, in order: their posts side by side (sorted
- * by date, then time of day, a post without a time first) and their problems
- * together. It does no date precedence between sources.
+ * One source that reads several: their posts on one calendar (sorted by
+ * date, then time of day, a post without a time first) and their problems
+ * together.
+ *
+ * A content that several sources read (see `samePost`) appears once, with
+ * the date of the first source in `DATE_SOURCES` order; the others are
+ * listed in `alsoIn`. A media id or permalink another source knows is kept.
  */
 export function mergeCalendars(sources: CalendarSource[]): CalendarSource {
   return async () => {
     const calendars = await Promise.all(sources.map((source) => source()))
-    const posts = calendars.flatMap((calendar) => calendar.posts)
+    const posts = mergePosts(calendars.flatMap((calendar) => calendar.posts))
     posts.sort(
       (a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.id.localeCompare(b.id),
     )
     return { posts, problems: calendars.flatMap((calendar) => calendar.problems ?? []) }
   }
+}
+
+const rank = (post: CalendarPost) => {
+  const index = DATE_SOURCES.indexOf(post.dateSource ?? 'folder')
+  return index === -1 ? DATE_SOURCES.length : index
+}
+
+function mergePosts(all: CalendarPost[]): CalendarPost[] {
+  const kept: CalendarPost[] = []
+  // Stable sort: within one source the order of the sources is kept.
+  for (const post of [...all].sort((a, b) => rank(a) - rank(b))) {
+    const winner = kept.find(
+      (other) =>
+        other.kind === post.kind &&
+        other.dateSource !== post.dateSource &&
+        !other.alsoIn?.some((entry) => entry.dateSource === post.dateSource) &&
+        samePost(other.cf, post.cf),
+    )
+    if (!winner) {
+      kept.push({ ...post })
+      continue
+    }
+    winner.alsoIn = [...(winner.alsoIn ?? []), { dateSource: post.dateSource ?? 'folder', cf: post.cf }]
+    if (post.published) winner.published = { ...post.published, ...winner.published }
+    if (post.permalink && !winner.permalink) winner.permalink = post.permalink
+  }
+  return kept
+}
+
+const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}-(.+)$/
+
+/**
+ * Whether two post folders, as two sources name them, are the same post: the
+ * last segment of `cf` (the post folder) is the same, or one is a dated
+ * scheduled folder `YYYY-MM-DD-<id>` and the other is `<id>`. Two dated
+ * folders with the same `<id>` and different dates are different posts. An
+ * empty `cf` (a queue item without a folder) matches nothing.
+ */
+export function samePost(a: string, b: string): boolean {
+  const folderA = a.slice(a.lastIndexOf('/') + 1)
+  const folderB = b.slice(b.lastIndexOf('/') + 1)
+  if (folderA === '' || folderB === '') return false
+  return folderA === folderB || DATE_PREFIX.exec(folderA)?.[1] === folderB || DATE_PREFIX.exec(folderB)?.[1] === folderA
 }

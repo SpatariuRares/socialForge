@@ -43,7 +43,7 @@ export async function readDatedFolders(folders: DatedFolder[]): Promise<Calendar
         problems.push({ source: SOURCE, path: cf, message: parsed.reason })
         continue
       }
-      posts.push({ id: `${cf}#${folder.kind}`, cf, name: parsed.id, kind: folder.kind, date: parsed.date, state: 'planned' })
+      posts.push({ id: `${cf}#${folder.kind}`, cf, name: parsed.id, kind: folder.kind, date: parsed.date, state: 'planned', dateSource: 'folder' })
     }
   }
 

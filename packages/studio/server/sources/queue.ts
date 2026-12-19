@@ -49,6 +49,7 @@ export async function readQueueCalendar(config: QueueConfig): Promise<CalendarDa
       date: item.date,
       time: item.time,
       state: 'queued',
+      dateSource: 'queue',
     }
     const outcome = outcomes.get(item.id)
     if (outcome) {

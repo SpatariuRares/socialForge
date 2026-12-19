@@ -25,6 +25,7 @@ const examplePublished = {
   kind: 'image',
   date: '2026-12-20',
   state: 'published',
+  dateSource: 'publication',
   permalink: 'https://www.instagram.com/p/EXAMPLE1/',
 }
 
@@ -63,8 +64,8 @@ describe('readProjectCalendar', () => {
     const calendar = await readProjectCalendar({ contentDir: content })
 
     expect(calendar.posts.filter((p) => p.cf === 'published/2026-12-16-example-both')).toEqual([
-      { id: 'published/2026-12-16-example-both#carousel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'carousel', date: '2026-12-16', state: 'published', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
-      { id: 'published/2026-12-16-example-both#reel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'reel', date: '2026-12-16', state: 'published', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
+      { id: 'published/2026-12-16-example-both#carousel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'carousel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
+      { id: 'published/2026-12-16-example-both#reel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'reel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
     ])
   })
 
