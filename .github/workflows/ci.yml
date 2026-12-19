@@ -19,7 +19,9 @@ jobs:
           cache: npm
           cache-dependency-path: packages/studio/package-lock.json
       - run: npm ci
+      - run: npm run typecheck
       - run: npm test
+      - run: npm run build
 
   publisher:
     runs-on: ubuntu-latest

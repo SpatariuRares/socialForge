@@ -13,8 +13,9 @@ Each round:
    No manifest at all means nothing is queued yet;
 2. takes the items **due**: `at` at or before the round's instant and no
    outcome in `published.json`, in order of `at`. An unreadable
-   `published.json` counts as empty, is reported in `warnings` and is never
-   overwritten;
+   `published.json` (not JSON, an unknown version, an outcome without
+   `media`) stops the round before publishing, with an `error` in the report
+   naming the file, and is never overwritten;
 3. hands them to publishing, the `PublishDue` port in `src/round.ts`. In this
    version it publishes nothing; image posts, carousels and reels come next;
 4. writes `reports/<instant>.json`, unless the round did nothing: no item

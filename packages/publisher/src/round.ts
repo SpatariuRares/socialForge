@@ -9,8 +9,6 @@ import { isEmpty, reportKey, type Report, type RoundOutcome } from './report'
 export interface RoundContext {
   /** The round's instant: "now" for every decision of the round. */
   now: Date
-  /** False when published.json is unreadable: publishing must not overwrite it. */
-  outcomesWritable: boolean
 }
 
 /**
@@ -58,11 +56,12 @@ export async function runRound(bucket: QueueBucket, now: Date, publishDue: Publi
       report.error = manifest.error
     } else {
       warnings.push(...manifest.warnings)
+      // Without readable outcomes, items already out would look due again: publish nothing.
       const outcomes = parseOutcomes(await readText(bucket, 'published.json'))
-      if (!outcomes.ok) warnings.push(outcomes.warning)
-      const due = dueItems(manifest.items, outcomes.ok ? outcomes.ids : new Set(), now)
+      const due = outcomes.ok ? dueItems(manifest.items, outcomes.ids, now) : []
+      if (!outcomes.ok) report.error = outcomes.error
       if (due.length > 0) {
-        const done = await publishDue(due, { now, outcomesWritable: outcomes.ok })
+        const done = await publishDue(due, { now })
         report.published = done.published
         report.already = done.already
         report.postponed = done.postponed

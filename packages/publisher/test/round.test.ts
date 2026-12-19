@@ -5,6 +5,7 @@ import invalidItems from '../../../contracts/queue/examples/invalid/manifest-inv
 import itemsNotAList from '../../../contracts/queue/examples/invalid/manifest-items-not-a-list.json'
 import noVersion from '../../../contracts/queue/examples/invalid/manifest-no-version.json'
 import unknownVersion from '../../../contracts/queue/examples/invalid/manifest-unknown-version.json'
+import publishedNoMedia from '../../../contracts/queue/examples/invalid/published-no-media.json'
 import publishedUnknownVersion from '../../../contracts/queue/examples/invalid/published-unknown-version.json'
 import manifest from '../../../contracts/queue/examples/valid/manifest.json'
 import legacy from '../../../contracts/queue/examples/valid/published.legacy.json'
@@ -54,11 +55,11 @@ describe('the items due', () => {
     expect(handed(publishDue)).toEqual([[FERRY]])
   })
 
-  it('reach publishing with the round instant and writable outcomes', async () => {
+  it('reach publishing with the round instant', async () => {
     const { bucket } = memoryBucket({ 'manifest.json': manifest })
     const publishDue = spy()
     await runCron(LATER, bucket, publishDue)
-    expect(publishDue.mock.calls[0]![1]).toEqual({ now: new Date(LATER), outcomesWritable: true })
+    expect(publishDue.mock.calls[0]![1]).toEqual({ now: new Date(LATER) })
   })
 })
 
@@ -171,20 +172,28 @@ describe('a manifest the publisher cannot read', () => {
 
 describe('an unreadable published.json', () => {
   it.each([
-    ['an unknown version', publishedUnknownVersion, 'published.json has version 2, the publisher reads version 1: left as it is'],
-    ['text that is not JSON', '{', 'published.json is not valid JSON: left as it is'],
-  ] as const)('with %s is left as it is and reported in warnings', async (_, file, warning) => {
+    ['an unknown version', publishedUnknownVersion, 'published.json has version 2, the publisher reads version 1: left as it is, nothing published'],
+    ['text that is not JSON', '{', 'published.json is not valid JSON: left as it is, nothing published'],
+    ['an outcome without media', publishedNoMedia, 'published.json has an outcome without media: left as it is, nothing published'],
+  ] as const)('with %s stops publishing, is left as it is and records the error', async (_, file, error) => {
     const store = memoryBucket({ 'manifest.json': manifest, 'published.json': file })
     const publishDue = spy()
 
     await runCron(LATER, store.bucket, publishDue)
 
-    expect(handed(publishDue)).toEqual([[REEL, POST, FERRY]])
-    expect(publishDue.mock.calls[0]![1].outcomesWritable).toBe(false)
+    expect(publishDue).not.toHaveBeenCalled()
     expect(store.objects.get('published.json')).toBe(
       typeof file === 'string' ? file : JSON.stringify(file),
     )
-    expect(store.json('reports/2027-01-14T10:00:00.000Z.json').warnings).toEqual([warning])
+    expect(store.json('reports/2027-01-14T10:00:00.000Z.json')).toEqual({
+      version: 1,
+      at: '2027-01-14T10:00:00.000Z',
+      error,
+      published: [],
+      already: [],
+      postponed: [],
+      failed: [],
+    })
   })
 
   it('does not depend on containers.json, which this round never reads', async () => {

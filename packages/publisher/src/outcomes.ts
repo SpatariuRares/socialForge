@@ -3,8 +3,8 @@
 export type OutcomesRead =
   /** The ids that already have an outcome. */
   | { ok: true; ids: Set<string> }
-  /** Unreadable: treated as empty and never overwritten. */
-  | { ok: false; warning: string }
+  /** Unreadable: the round publishes nothing and never overwrites it. */
+  | { ok: false; error: string }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -17,7 +17,7 @@ export function parseOutcomes(text: string | null): OutcomesRead {
   if (text === null) return { ok: true, ids: new Set() }
   const unreadable = (why: string): OutcomesRead => ({
     ok: false,
-    warning: `published.json ${why}: left as it is`,
+    error: `published.json ${why}: left as it is, nothing published`,
   })
   let data: unknown
   try {
