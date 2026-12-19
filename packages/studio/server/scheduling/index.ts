@@ -1,16 +1,23 @@
 /**
- * Schedule and unschedule: the one write action of Studio. A post of the
- * calendar is checked (`checks.ts`), then its rendered files and the item
- * go to a queue store (`store.ts`). Nothing in the project is written,
- * moved or renamed: the files are copied into the store.
+ * Schedule and unschedule: a post of the calendar is checked (`checks.ts`),
+ * then its rendered files and the item go to a queue store (`store.ts`).
+ * Scheduling writes, moves and renames nothing in the project: the files are
+ * copied into the store.
+ *
+ * After publication, two more actions, each previewed first: record a
+ * published item in its post folder (`record.ts`), the only action that
+ * changes project files, and clean up the queue, which removes the published
+ * items from the manifest and their files from the store.
  */
 import { realpath } from 'node:fs/promises'
 import { join, sep } from 'node:path'
 import type { CalendarPost, Format } from '../../shared/calendar'
+import type { Publication } from '../publication'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readPostFiles, type PostDetailsOptions } from '../details'
 import { listNames, readText } from '../fs'
+import { applyRecord, planRecord, type PlanResult } from './record'
 import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
 import type { SchedulingConfig } from './config'
 import { QueueConflictError, QueueItemNotFoundError, type ManifestSnapshot, type QueueItemRecord, type QueueStore } from './store'
@@ -32,6 +39,20 @@ export type ScheduleOutcome =
 
 export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItemRecord } | { status: 'refused'; problems: string[] }
 
+export type RecordOutcome =
+  | { status: 'planned' | 'recorded'; publication: Publication; changes: string[] }
+  | { status: 'refused'; problems: string[] }
+
+/** A published item cleanup would remove: its id, name and store keys, and what to know first. */
+export interface CleanupEntry {
+  id: string
+  name: string
+  keys: string[]
+  warnings: string[]
+}
+
+export type CleanupOutcome = { status: 'cleaned'; items: CleanupEntry[] } | { status: 'refused'; problems: string[] }
+
 export interface Scheduler {
   /** The checks of a post at a slot, without writing anything. */
   check(postId: string, at: string): Promise<CheckResult>
@@ -41,6 +62,14 @@ export interface Scheduler {
   schedule(postId: string, at: string): Promise<ScheduleOutcome>
   /** Remove a queued item that has not gone out. */
   unschedule(itemId: string): Promise<UnscheduleOutcome>
+  /** What recording a published item in its post folder would change, without writing anything. */
+  previewRecord(itemId: string): Promise<RecordOutcome>
+  /** Write the item's publication.json and move its post to published, as the preview said. */
+  record(itemId: string): Promise<RecordOutcome>
+  /** The items cleanup would remove: those `published.json` records an outcome for. */
+  previewCleanup(): Promise<{ items: CleanupEntry[] }>
+  /** Remove these published items from the manifest, in one conditional write, then their files. */
+  cleanup(itemIds: string[]): Promise<CleanupOutcome>
 }
 
 /** `at`: an ISO 8601 moment with its offset, as the queue contract writes it. */
@@ -137,6 +166,79 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     }
   }
 
+  async function planFor(itemId: string): Promise<PlanResult> {
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    const entry = snapshot.items.find((other) => (other as { id?: unknown } | null)?.id === itemId) as Record<string, unknown> | undefined
+    if (!entry) return { ok: false, problems: [`No queued item ${itemId}.`] }
+    const outcome = outcomes.get(itemId)
+    if (!outcome) return { ok: false, problems: [`Item ${itemId} has no publication outcome yet.`] }
+    const { kind, at, cf, files } = entry
+    if ((kind !== 'reel' && kind !== 'post') || typeof at !== 'string' || !AT.test(at) || !Array.isArray(files)) {
+      return { ok: false, problems: [`Item ${itemId} cannot be read: see the server log.`] }
+    }
+    if (options.files.contentDir === undefined) return { ok: false, problems: ['Set STUDIO_CONTENT to record a publication.'] }
+    const round = await store.publishedRound(itemId, at).catch((error: Error) => {
+      console.warn(`Could not read the round reports: ${error.message}`)
+      return undefined
+    })
+    return planRecord({
+      contentDir: options.files.contentDir,
+      states: options.files.states,
+      cf: typeof cf === 'string' ? cf : null,
+      permalink: outcome.permalink,
+      date: dayIn(round ?? at, at),
+      account: config.account,
+      format: queueFormat(kind, files.length),
+      itemId,
+    })
+  }
+
+  async function previewRecord(itemId: string): Promise<RecordOutcome> {
+    const planned = await planFor(itemId)
+    if (!planned.ok) return { status: 'refused', problems: planned.problems }
+    return { status: 'planned', publication: planned.plan.publication, changes: planned.plan.changes }
+  }
+
+  async function tryToRecord(itemId: string): Promise<RecordOutcome> {
+    const planned = await planFor(itemId)
+    if (!planned.ok) return { status: 'refused', problems: planned.problems }
+    await applyRecord(planned.plan)
+    return { status: 'recorded', publication: planned.plan.publication, changes: planned.plan.changes }
+  }
+
+  async function previewCleanup(): Promise<{ items: CleanupEntry[] }> {
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    const entries: CleanupEntry[] = []
+    for (const entry of snapshot.items) {
+      const { id, name, keys } = (entry ?? {}) as Record<string, unknown>
+      if (typeof id !== 'string' || !outcomes.has(id)) continue
+      const planned = await planFor(id)
+      const recorded = planned.ok && planned.plan.changes.length === 0
+      entries.push({
+        id,
+        name: typeof name === 'string' ? name : id,
+        keys: Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : [],
+        warnings: recorded ? [] : ['Not recorded in the project yet: once cleaned up it can only be recorded by hand.'],
+      })
+    }
+    return { items: entries }
+  }
+
+  async function tryToCleanup(itemIds: string[]): Promise<CleanupOutcome> {
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    const queued = new Set(snapshot.items.map((entry) => (entry as { id?: unknown } | null)?.id))
+    const waiting = itemIds.filter((id) => queued.has(id) && !outcomes.has(id))
+    if (waiting.length > 0) return { status: 'refused', problems: waiting.map((id) => `Item ${id} has no publication outcome: cleanup leaves it.`) }
+    // An item no longer in the manifest was already cleaned up.
+    const ids = [...new Set(itemIds.filter((id) => queued.has(id)))]
+    if (ids.length === 0) return { status: 'refused', problems: ['Nothing to clean up.'] }
+    const { items } = await store.removeItems(ids, snapshot.revision)
+    return {
+      status: 'cleaned',
+      items: items.map((item) => ({ id: item.id, name: item.name, keys: Array.isArray(item.keys) ? item.keys : [], warnings: [] })),
+    }
+  }
+
   return {
     check,
     async slots(postId, from, days) {
@@ -148,7 +250,19 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     // The store's expected revision stays the guard against another process.
     schedule: (postId, at) => serially(() => onFreshData(() => tryToSchedule(postId, at))),
     unschedule: (itemId) => serially(() => onFreshData(() => tryToUnschedule(itemId))),
+    previewRecord,
+    // Recording writes project files only: the queue is read, never written.
+    record: (itemId) => serially(() => tryToRecord(itemId)),
+    previewCleanup,
+    cleanup: (itemIds) => serially(() => onFreshData(() => tryToCleanup(itemIds))),
   }
+}
+
+/** The day of `moment` in the offset `at` is written with, `YYYY-MM-DD`. */
+function dayIn(moment: string, at: string): string {
+  const offset = /([+-])(\d{2}):(\d{2})$/.exec(at)
+  const minutes = offset ? (offset[1] === '-' ? -1 : 1) * (Number(offset[2]) * 60 + Number(offset[3])) : 0
+  return new Date(Date.parse(moment) + minutes * 60_000).toISOString().slice(0, 10)
 }
 
 /** Run a write once more on fresh data when the manifest changed under it; refuse after that. */

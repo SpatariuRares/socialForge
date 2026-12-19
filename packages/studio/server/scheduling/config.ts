@@ -8,6 +8,8 @@ export interface SchedulingConfig {
   spacingMinutes: number
   /** A window of the day, `HH:MM` to `HH:MM` (it can run past midnight), that gives a warning. */
   quietHours?: { from: string; to: string }
+  /** The Instagram account a recorded publication.json names, without `@`. */
+  account?: string
 }
 
 export const DEFAULT_SPACING_MINUTES = 120
@@ -17,7 +19,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 /**
  * - `STUDIO_SCHEDULE_TIMES`: the suggested times, a comma-separated list of `HH:MM`;
  * - `STUDIO_SCHEDULE_SPACING_MINUTES`: the spacing, default 120;
- * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default.
+ * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default;
+ * - `STUDIO_INSTAGRAM_ACCOUNT`: the account recorded in publication.json, `@` optional.
  *
  * Throws on a value it cannot read.
  */
@@ -36,6 +39,11 @@ export function schedulingConfigFromEnv(env: NodeJS.ProcessEnv): SchedulingConfi
       throw new Error(`STUDIO_QUIET_HOURS: "${quiet}" must be HH:MM-HH:MM, two different times`)
     }
     config.quietHours = { from, to }
+  }
+  const account = env.STUDIO_INSTAGRAM_ACCOUNT?.trim().replace(/^@/, '')
+  if (account) {
+    if (!/^[A-Za-z0-9._]{1,30}$/.test(account)) throw new Error(`STUDIO_INSTAGRAM_ACCOUNT: "${account}" is not an Instagram account`)
+    config.account = account
   }
   return config
 }

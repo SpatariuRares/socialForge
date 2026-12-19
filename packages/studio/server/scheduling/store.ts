@@ -48,6 +48,13 @@ export interface QueueStore {
   readManifest(): Promise<ManifestSnapshot>
   /** The ids of the items `published.json` records an outcome for. */
   readPublished(): Promise<Set<string>>
+  /** The outcomes `published.json` records, by item id. */
+  readOutcomes(): Promise<Map<string, Outcome>>
+  /**
+   * The moment of the first round report after `since` (an ISO 8601 moment)
+   * that published the item, undefined when no report kept says so.
+   */
+  publishedRound(id: string, since: string): Promise<string | undefined>
   /**
    * Upload the files under a new random key segment, then add the item to the
    * manifest, if it is still at `expected`. When the manifest write fails the
@@ -56,7 +63,18 @@ export interface QueueStore {
   addItem(item: NewQueueItem, files: QueueFile[], expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
   /** Remove an item from the manifest, if it is still at `expected`, then its files. */
   removeItem(id: string, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  /** Remove several items from the manifest in one write, if it is still at `expected`, then their files. */
+  removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }>
 }
+
+/** An outcome of `published.json`: the media id and, when the publisher had it, the permalink. */
+export interface Outcome {
+  media: string
+  permalink?: string
+}
+
+/** The round reports `publishedRound` reads at most. */
+export const MAX_ROUNDS_READ = 100
 
 /** The manifest changed since it was read: read it again and retry, or refuse. */
 export class QueueConflictError extends Error {

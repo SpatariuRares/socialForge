@@ -16,8 +16,9 @@ export interface StudioServerOptions {
    */
   findPreview?: (id: string) => Promise<string | undefined>
   /**
-   * Scheduling (see `server/scheduling/`), served by `/api/schedule*` and
-   * `POST /api/unschedule`. Without it those routes are 404.
+   * Scheduling (see `server/scheduling/`), served by `/api/schedule*`,
+   * `POST /api/unschedule`, `/api/publication/*` and `/api/cleanup*`.
+   * Without it those routes are 404.
    */
   scheduler?: Scheduler
 }
@@ -57,7 +58,7 @@ async function handle(
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
-  if (scheduler && (url.pathname.startsWith('/api/schedule') || url.pathname === '/api/unschedule')) {
+  if (scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) {
     return handleScheduling(request, response, url, scheduler)
   }
 
@@ -78,6 +79,9 @@ async function handle(
 
   await serveStatic(response, root, url.pathname)
 }
+
+/** The routes that can write, served by `handleScheduling` behind its checks. */
+const WRITE_ROUTES = ['/api/schedule', '/api/unschedule', '/api/publication/', '/api/cleanup']
 
 /** Days of free slots `GET /api/schedule/slots` suggests. */
 const SLOT_DAYS = 7
@@ -119,6 +123,23 @@ async function handleScheduling(request: IncomingMessage, response: ServerRespon
   if (url.pathname === '/api/unschedule') {
     const outcome = await scheduler.unschedule(text('item'))
     return sendJson(response, outcome.status === 'unscheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/publication/preview') {
+    const outcome = await scheduler.previewRecord(text('item'))
+    return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
+  }
+  if (url.pathname === '/api/publication/record') {
+    const outcome = await scheduler.record(text('item'))
+    return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
+  }
+  if (url.pathname === '/api/cleanup/preview') return sendJson(response, 200, await scheduler.previewCleanup())
+  if (url.pathname === '/api/cleanup') {
+    const items = body.items
+    if (!Array.isArray(items) || !items.every((item) => typeof item === 'string')) {
+      return sendJson(response, 400, { error: 'items must be a list of item ids' })
+    }
+    const outcome = await scheduler.cleanup(items)
+    return sendJson(response, outcome.status === 'cleaned' ? 200 : 422, outcome)
   }
   return sendJson(response, 404, { error: 'Not found' })
 }

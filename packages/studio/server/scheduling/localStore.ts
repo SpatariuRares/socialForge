@@ -9,12 +9,13 @@
  * not two processes writing in the same instant.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { copyFile, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { readText } from '../fs'
-import { MANIFEST_VERSION, readOutcomes } from '../sources/queue'
+import { isMissing, readText } from '../fs'
+import { firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
 import {
+  MAX_ROUNDS_READ,
   QueueConflictError,
   QueueItemNotFoundError,
   type ManifestSnapshot,
@@ -64,8 +65,25 @@ export function localQueueStore(dir: string): QueueStore {
     for (const segment of segments) await rm(join(filesDir, segment), { recursive: true, force: true })
   }
 
+  async function removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+    const { items, revision } = await read()
+    if (revision !== expected) throw new QueueConflictError()
+    const removed = ids.map((id) => {
+      const entry = items.find((other) => (other as { id?: unknown } | null)?.id === id)
+      if (entry === undefined) throw new QueueItemNotFoundError(id)
+      return entry as QueueItemRecord
+    })
+    const next = await write(
+      items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
+      expected,
+    )
+    await removeFiles(removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])))
+    return { items: removed, revision: next }
+  }
+
   return {
     readManifest: read,
+    removeItems,
 
     async readPublished() {
       return new Set((await readOutcomes(join(dir, 'published.json'))).keys())
@@ -92,18 +110,31 @@ export function localQueueStore(dir: string): QueueStore {
       }
     },
 
+    async readOutcomes() {
+      return readOutcomes(join(dir, 'published.json'))
+    },
+
+    async publishedRound(id, since) {
+      let names: string[]
+      try {
+        names = await readdir(join(dir, 'reports'))
+      } catch (error) {
+        if (isMissing(error)) return undefined
+        throw error
+      }
+      const after = `reports/${new Date(since).toISOString()}`
+      const reports = names
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => `reports/${name}`)
+        .filter((name) => name > after)
+        .sort()
+        .slice(0, MAX_ROUNDS_READ)
+      return firstPublishedRound(reports, (name) => readText(join(dir, name)), id)
+    },
+
     async removeItem(id, expected) {
-      const { items, revision } = await read()
-      if (revision !== expected) throw new QueueConflictError()
-      const index = items.findIndex((entry) => (entry as { id?: unknown } | null)?.id === id)
-      if (index === -1) throw new QueueItemNotFoundError(id)
-      const record = items[index] as QueueItemRecord
-      const next = await write(
-        items.filter((_, other) => other !== index),
-        expected,
-      )
-      await removeFiles(Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])
-      return { item: record, revision: next }
+      const { items, revision } = await removeItems([id], expected)
+      return { item: items[0], revision }
     },
   }
 }

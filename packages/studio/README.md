@@ -473,9 +473,6 @@ once more, else refuses. If the manifest write fails for any other reason,
 the uploaded files are removed too. Unscheduling removes the item with the
 same conditional write, then its files.
 
-The calendar still reads the queue from `STUDIO_QUEUE`; reading it from R2
-comes next.
-
 ### The checks
 
 The same checks run for every store. A **problem** blocks the scheduling:
@@ -524,6 +521,10 @@ is outside the content, renders and scheduled folders is refused as
 | `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
 | `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
+| `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
+| `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
+| `POST /api/cleanup/preview` | `{}` | `{ "items": [{ "id", "name", "keys", "warnings" }] }`, writes nothing |
+| `POST /api/cleanup` | `{ "items": [id, ...] }` | 200 `{ "status": "cleaned", "items" }`, or 422 with `problems` |
 
 `post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`),
 `at` an ISO 8601 moment with its offset. Every write names the revision of
@@ -534,6 +535,54 @@ write runs once more on fresh data, then is refused.
 curl -s -X POST http://127.0.0.1:4321/api/schedule -H 'content-type: application/json' \
   -d '{"post":"approved/2027-03-05-harbour-lights#reel","at":"2027-03-05T12:30:00+01:00"}'
 ```
+
+## After publication
+
+Once the publisher has published an item (`published.json` records its
+outcome), two more actions come with scheduling on. Each one shows first what
+it will change, and changes nothing until you confirm.
+
+### Record the publication in the project
+
+The details of a published queue item show **Record publication…**. It
+lists the changes, then writes them on **Record**, as `reelforge record`
+does (Studio follows the contract's files and never runs ReelForge):
+
+- `publication.json` in the post folder, exactly as the pinned contract
+  (`test/contract/publication.schema.json`) says and the engine writes it:
+  `url`, the outcome's permalink in its canonical form (`/reels/` becomes
+  `/reel/`), `date`, `account` and `formats`, the item's format, indented by
+  two spaces with a final newline;
+- then the post folder, with every file in it, moves from its state to
+  `published` (`STUDIO_STATE_PUBLISHED`), when it is not there yet.
+
+`date` is the day of the round report that published the item, read in the
+offset of the item's `at`, else the day of `at` itself (reports expire).
+`account` comes from `STUDIO_INSTAGRAM_ACCOUNT` (`@` optional); without it
+the record is refused. Recording the same publication again changes nothing.
+It is refused, and nothing changes, when the item has no outcome or no
+permalink, its post is in no state or in more than one, the post already has
+a `publication.json` with other data (a `reader_test` aside), another
+published post already records the permalink, or the post folder (links
+followed) is outside the content folder. A post recorded in one format keeps
+that record: a second format of it is recorded by hand.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_INSTAGRAM_ACCOUNT` | none: the account `publication.json` records, without it nothing is recorded |
+
+### Clean up the queue
+
+With a published item in the queue, the calendar shows **Clean up the
+queue…**. It lists the items `published.json` records an outcome for, with
+their files, and warns about any whose publication is not recorded in the
+project yet (once it leaves the queue it can only be recorded by hand).
+**Clean up** removes the listed items from `manifest.json` in one
+conditional write (the same ETag match as scheduling: when another writer
+changed the manifest, it runs once more on fresh data, then is refused),
+then their files from the public bucket (or the local store's `files/`).
+An item without an outcome is never touched: a request that names one is
+refused whole. `published.json` stays as it is.
 
 ## Themes and the same-theme signal
 
@@ -825,7 +874,9 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   media. `server/scheduling/` schedules and unschedules: `checks.ts` holds
   the checks (pure, shared by every store), `store.ts` the queue store
   interface with its conditional writes, `localStore.ts` the local-folder
-  store, `config.ts` the `STUDIO_SCHEDULE_*` settings.
+  store, `r2Store.ts` the R2 store, `record.ts` the record of a published
+  item in its post folder, `config.ts` the `STUDIO_SCHEDULE_*` settings and
+  `STUDIO_INSTAGRAM_ACCOUNT`.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar once and shows one month at a time, with each post in its day.
   `src/components/CalendarMonth.vue` is the month (grid or agenda),

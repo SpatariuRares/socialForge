@@ -18,12 +18,14 @@ import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { r2Client } from './r2Client'
-import { MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
+import { firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
+  MAX_ROUNDS_READ,
   QueueConflictError,
   QueueItemNotFoundError,
   type ManifestSnapshot,
   type NewQueueItem,
+  type Outcome,
   type QueueFile,
   type QueueItemRecord,
   type QueueStore,
@@ -128,12 +130,41 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     if (errors.length > 0) console.warn(`Could not remove ${errors.length} queue file(s): ${errors.map((error) => error.message).join('; ')}`)
   }
 
+  async function removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+    const { items, revision } = await read()
+    if (revision !== expected) throw new QueueConflictError()
+    const removed = ids.map((id) => {
+      const entry = items.find((other) => (other as { id?: unknown } | null)?.id === id)
+      if (entry === undefined) throw new QueueItemNotFoundError(id)
+      return entry as QueueItemRecord
+    })
+    const next = await write(
+      items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
+      expected,
+    )
+    await removeFiles(removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])))
+    return { items: removed, revision: next }
+  }
+
+  async function readOutcomes() {
+    const object = await getPrivate('published.json')
+    return object ? outcomesFromText(object.text, `${config.privateBucket}/published.json`) : new Map<string, Outcome>()
+  }
+
   return {
     readManifest: read,
+    removeItems,
 
     async readPublished() {
-      const object = await getPrivate('published.json')
-      return new Set(object ? outcomesFromText(object.text, `${config.privateBucket}/published.json`).keys() : [])
+      return new Set((await readOutcomes()).keys())
+    },
+
+    readOutcomes,
+
+    async publishedRound(id, since) {
+      const after = `reports/${new Date(since).toISOString()}`
+      const names = (await r2.list('private', 'reports/', after)).filter((name) => name.endsWith('.json')).slice(0, MAX_ROUNDS_READ)
+      return firstPublishedRound(names, async (name) => (await getPrivate(name))?.text, id)
     },
 
     async addItem(item: NewQueueItem, files, expected) {
@@ -164,18 +195,10 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     },
 
     async removeItem(id, expected) {
-      const { items, revision } = await read()
-      if (revision !== expected) throw new QueueConflictError()
-      const index = items.findIndex((entry) => (entry as { id?: unknown } | null)?.id === id)
-      if (index === -1) throw new QueueItemNotFoundError(id)
-      const record = items[index] as QueueItemRecord
-      const next = await write(
-        items.filter((_, other) => other !== index),
-        expected,
-      )
-      await removeFiles(Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])
-      return { item: record, revision: next }
+      const { items, revision } = await removeItems([id], expected)
+      return { item: items[0], revision }
     },
+
   }
 }
 

@@ -6,6 +6,7 @@ import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 import ScheduleControl from './ScheduleControl.vue'
+import RecordPublication from './RecordPublication.vue'
 
 const props = defineProps<{
   post: CalendarPost
@@ -114,6 +115,12 @@ const alsoIn = computed(() =>
       </template>
     </section>
     <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" @changed="$emit('changed')" />
+    <RecordPublication
+      v-if="scheduling && post.queueItem && post.state === 'published'"
+      :key="`record-${post.id}`"
+      :post="post"
+      @changed="$emit('changed')"
+    />
     <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
       Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
     </a>

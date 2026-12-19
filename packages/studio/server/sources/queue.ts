@@ -337,3 +337,23 @@ export function outcomesFromText(text: string, path: string): Map<string, Outcom
   }
   return outcomes
 }
+
+/**
+ * The moment of the first of the round reports `names` (sorted, read in
+ * order with `read`) that lists `id` among its `published` items. A report
+ * that cannot be read is skipped.
+ */
+export async function firstPublishedRound(names: string[], read: (name: string) => Promise<string | undefined>, id: string): Promise<string | undefined> {
+  for (const name of names) {
+    let record: { version?: unknown; at?: unknown; published?: unknown }
+    try {
+      record = JSON.parse((await read(name)) ?? 'null')
+    } catch {
+      continue
+    }
+    if (typeof record !== 'object' || record === null || record.version !== REPORT_VERSION || !Array.isArray(record.published)) continue
+    if (!record.published.some((entry) => (entry as { id?: unknown } | null)?.id === id)) continue
+    return typeof record.at === 'string' && record.at !== '' ? record.at : name.replace(/^reports\//, '').replace(/\.json$/, '')
+  }
+  return undefined
+}

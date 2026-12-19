@@ -16,4 +16,9 @@ describe('schedulingConfigFromEnv', () => {
     expect(() => schedulingConfigFromEnv({ STUDIO_SCHEDULE_SPACING_MINUTES: '2h' })).toThrow(/STUDIO_SCHEDULE_SPACING_MINUTES must be a whole number/)
     expect(() => schedulingConfigFromEnv({ STUDIO_QUIET_HOURS: '22:00' })).toThrow('STUDIO_QUIET_HOURS: "22:00" must be HH:MM-HH:MM, two different times')
   })
+
+  it('reads the account publication.json records, without its @, and refuses one that is not an account', () => {
+    expect(schedulingConfigFromEnv({ STUDIO_INSTAGRAM_ACCOUNT: ' @example.page ' })).toMatchObject({ account: 'example.page' })
+    expect(() => schedulingConfigFromEnv({ STUDIO_INSTAGRAM_ACCOUNT: 'example page' })).toThrow('STUDIO_INSTAGRAM_ACCOUNT: "example page" is not an Instagram account')
+  })
 })

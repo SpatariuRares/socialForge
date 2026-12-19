@@ -5,6 +5,7 @@ import type { AttentionItem, Candidate, CalendarData, CalendarPost, CalendarProb
 import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
+import QueueCleanup from './components/QueueCleanup.vue'
 
 const now = new Date()
 const currentYear = now.getFullYear()
@@ -33,6 +34,8 @@ const problems = ref<CalendarProblem[]>([])
 const attention = ref<AttentionItem[]>([])
 /** Present when the server can schedule posts. */
 const scheduling = ref<CalendarData['scheduling']>()
+/** A published item still in the queue: cleanup can remove it. */
+const publishedInQueue = computed(() => posts.value.some((post) => post.queueItem !== undefined && post.state === 'published'))
 const problemsDismissed = ref(false)
 const showAllProblems = ref(false)
 /** The problems listed before "Show all", so the month stays above the fold. */
@@ -108,6 +111,7 @@ onMounted(loadCalendar)
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
     <NeedsAttention v-if="attention.length > 0" :items="attention" :posts="posts" />
+    <QueueCleanup v-if="scheduling && publishedInQueue" @changed="loadCalendar" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
       <TriangleAlert class="problems-icon" :size="18" aria-hidden="true" />
       <div class="problems-body">
