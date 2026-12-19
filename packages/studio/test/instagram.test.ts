@@ -72,15 +72,15 @@ describe('placeInstagramMedia', () => {
 
     const posts = placeInstagramMedia(known, [media], { timeZone: 'UTC' })
 
-    expect(posts).toEqual([{ ...known[0], media: '1002' }])
+    expect(posts).toEqual([{ ...known[0], published: { media: '1002', permalink: media.permalink } }])
   })
 
   it('marks a media that matches no known post as off-plan, on its day and with its format', () => {
     const posts = placeInstagramMedia([], [reel, { ...image, id: '1003', media_type: 'CAROUSEL_ALBUM', permalink: 'https://www.instagram.com/p/OTHER/' }], { timeZone: 'Europe/Rome' })
 
     expect(posts).toEqual([
-      { id: 'instagram/1001#reel', cf: 'instagram/1001', name: 'EXAMPLE_2', kind: 'reel', date: '2026-12-18', state: 'published', offPlan: true, media: '1001', permalink: reel.permalink },
-      { id: 'instagram/1003#carousel', cf: 'instagram/1003', name: 'OTHER', kind: 'carousel', date: '2026-12-20', state: 'published', offPlan: true, media: '1003', permalink: 'https://www.instagram.com/p/OTHER/' },
+      { id: 'instagram/1001#reel', cf: 'instagram/1001', name: 'EXAMPLE_2', kind: 'reel', date: '2026-12-18', state: 'published', offPlan: true, published: { media: '1001', permalink: reel.permalink } },
+      { id: 'instagram/1003#carousel', cf: 'instagram/1003', name: 'OTHER', kind: 'carousel', date: '2026-12-20', state: 'published', offPlan: true, published: { media: '1003', permalink: 'https://www.instagram.com/p/OTHER/' } },
     ])
   })
 
@@ -102,11 +102,20 @@ describe('placeInstagramMedia', () => {
     const posts = placeInstagramMedia(known, [offPlan, second, carousel], { timeZone: 'UTC' })
 
     // When several media could fill the same post, the earliest one of the day does.
-    expect(posts.map((p) => [p.id, p.media, p.offPlan ?? false])).toEqual([
+    expect(posts.map((p) => [p.id, p.published?.media, p.offPlan ?? false])).toEqual([
       ['published/b#carousel', '2001', false],
       ['published/b#reel', '2002', false],
       ['instagram/2003#reel', '2003', true],
     ])
+  })
+
+  it('matches a media first by the media id another source recorded', () => {
+    // The queue's published.json links an item to its media; no permalink needed.
+    const queued: CalendarPost = { id: 'queue/q1#reel', cf: '', name: 'q1', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1001' } }
+
+    const posts = placeInstagramMedia([queued], [reel], { timeZone: 'UTC' })
+
+    expect(posts).toEqual([{ ...queued, published: { media: '1001', permalink: reel.permalink } }])
   })
 
   it('never matches a planned post by day and format alone', () => {
@@ -147,7 +156,7 @@ describe('withInstagram', () => {
         date: '2026-12-20',
         state: 'published',
         permalink: 'https://www.instagram.com/p/EXAMPLE1/',
-        media: '1002',
+        published: { media: '1002', permalink: 'https://www.instagram.com/p/EXAMPLE1/' },
       },
     ])
   })

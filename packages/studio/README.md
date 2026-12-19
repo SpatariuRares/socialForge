@@ -125,6 +125,97 @@ STUDIO_POSTS_PER_DAY=2 STUDIO_REEL_QUOTA=3 npm start
 
 Studio stops at startup if either value is not a whole number in range.
 
+## Point Studio at the publishing queue
+
+Studio can also show the posts waiting in a publishing queue, for one
+account. Set `STUDIO_QUEUE` to a folder (absolute, or relative to where you
+run `npm`) that holds a copy of the queue's files:
+
+- `manifest.json`, required: the queued items;
+- `published.json`, optional: the publication outcomes.
+
+```sh
+STUDIO_QUEUE=/path/to/my-page/queue npm start
+```
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_QUEUE` | none: without it the queue is not read |
+
+The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
+`kind` (`reel` or `post`), `at`, `name`, `cf`, `caption` and `files`:
+
+- The day and time come from `at` only, an ISO 8601 moment with its offset
+  (`2026-12-21T12:30:00+01:00`), read in that offset. The `id` and `name`
+  keep the day the item was queued with, so Studio never reads a date from
+  them.
+- A `reel` shows as a reel; a `post` shows as a carousel with 2 or more
+  files and as an image with one.
+- `cf` is the post folder; it is empty on the calendar when the item has
+  none (`null`).
+- An item that breaks these rules is skipped with a warning in the server
+  log.
+
+`published.json` maps an item id to its outcome,
+`{ "<id>": { "media": "<media id>", "permalink": "<url>" } }` (`permalink`
+optional). An item listed there shows as `published`, with its media id
+and permalink; the others show as `queued`. A `published.json` that is not
+a JSON object is ignored with a warning.
+
+Studio stops at startup if the queue folder or its `manifest.json` is
+missing, or if the manifest has a version other than `1`.
+
+## Themes and the same-theme signal
+
+Studio can read each post's themes from an ideas file, a Markdown note (an
+Obsidian note works as is), and flag two posts that share a theme fewer than
+N days apart. The flag shows on both posts in the calendar; the pairs are served in
+`signals.sameTheme` of `GET /api/calendar`. A post without a
+theme raises no flag, and the formats of one post are never paired.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_IDEAS` | none: without it posts have no themes and nothing is flagged |
+| `STUDIO_SAME_THEME_DAYS` | `3` (a positive whole number of days) |
+
+```sh
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_IDEAS=/path/to/vault/Ideas.md npm start
+```
+
+`STUDIO_IDEAS` is absolute or relative to where you run `npm`. Studio stops
+at startup if the file does not exist; if it later cannot be read, the
+calendar is served without themes and a warning goes to the server log. The
+file is read again on every calendar load, so edits show on refresh.
+
+### The ideas file format
+
+- Every heading of level 2 or deeper (`##`, `###`, ...) is a theme: its text
+  is the theme name.
+- A list item (`-`, `*`, `+` or `1.`) under a heading that links a post with
+  a wikilink, `[[<post folder>]]` or `[[<post folder>|label]]`, gives that
+  post the theme. The rest of the line is free text.
+- A post listed under several headings has all their themes.
+- The `#` title, prose, list items without a link and links before the first
+  theme heading are ignored, so the note can hold ideas not made yet.
+- The link names the post folder (`2026-12-20-seed-round`). For a dated
+  folder `YYYY-MM-DD-<id>`, the bare `<id>` (`seed-round`) works too.
+
+```markdown
+# Ideas
+
+## Glossary
+- [[seed-round]] three words of startup slang
+- burn rate, runway: not made yet
+
+## Funding
+- [[seed-round]]
+- [[2026-12-22-runway|How long the money lasts]]
+```
+
+Here `seed-round` has the themes Glossary and Funding, and `runway` has
+Funding. Published on 2026-12-20 and 2026-12-22, they are two days apart and
+share Funding, so both are flagged.
+
 ## Instagram published media
 
 With an Instagram token Studio also reads the media already published on the
@@ -141,19 +232,24 @@ has no endpoint for scheduled media, and stories are not listed.
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_INSTAGRAM_TOKEN=... npm start
 ```
 
+Instagram runs after every other source, so its media are matched to their
+posts, and before the signals, so off-plan posts count for the reel quota.
 Each media is matched to a known post, strongest first:
 
-1. the shortcode of its permalink equals the one of `url` in the post's
+1. its media id equals the one a source already links to the post
+   (`published.media`, e.g. from the queue's `published.json`);
+2. the shortcode of its permalink equals the one of `url` in the post's
    `publication.json` (`/p/` or `/reel/` in the path does not matter);
-2. otherwise, its day and format equal those of a recorded post (one with
+3. otherwise, its day and format equal those of a recorded post (one with
    `publication.json`) that no media matched yet: this finds the second
    format of a post published as both a carousel and a reel, which has one
    `publication.json` and one `url`. The earliest media of the day wins.
    Planned posts are never matched by day alone.
 
-A matched post gets the media id (`media`). A media that matches no known
-post is **off-plan**: it occupies its day with its format and shows an
-"off-plan" mark. The format comes from `media_product_type` (`REELS` is a
+A matched post gets `published` (`media`, `permalink`). A media that matches no known
+post is **off-plan**: it occupies its day with its format, shows an
+"off-plan" mark and has `cf` `instagram/<media id>`; it has no themes unless
+the ideas file links `[[<media id>]]`. The format comes from `media_product_type` (`REELS` is a
 reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
 reel); stories and ads are left out. If the API fails, the calendar is served
 without Instagram and the server log says why (never the token).
@@ -190,13 +286,18 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state", "permalink"?, "media"?, "offPlan"? }], "problems": [{ "source", "path", "message" }], "signals" }`.
-  `server/signals/` computes the signals on the posts of any calendar source.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"? }], "problems": [{ "source", "path", "message" }], "signals" }`,
+  where `signals.sameTheme`, present when an ideas file is configured, is
+  `[{ "theme", "posts": [id, id], "days" }]`.
+  `server/signals/` computes the signals on the posts of any calendar source;
+  `server/signals/sameTheme.ts` adds the themes of `server/ideas.ts` (the
+  ideas file parser) and the same-theme pairs.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
   the environment, `server/sources/datedFolders.ts` reads the scheduled
-  folders named by date, `server/sources/instagram.ts` reads and matches
-  the Instagram media.
+  folders named by date, `server/sources/queue.ts` reads the publishing
+  queue, `server/sources/instagram.ts` reads and matches the Instagram
+  media.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.

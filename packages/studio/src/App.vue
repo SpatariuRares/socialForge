@@ -28,7 +28,7 @@ onMounted(async () => {
 <template>
   <main>
     <p v-if="loadError" role="alert" class="error">Could not load the calendar.</p>
-    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" />
+    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" :same-theme="signals?.sameTheme" />
   </main>
 </template>
 

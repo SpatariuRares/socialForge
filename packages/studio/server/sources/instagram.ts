@@ -85,6 +85,8 @@ export interface PlaceOptions {
  * Put the account's media on the calendar next to the known posts.
  *
  * A media matches a known post, strongest first:
+ * 0. its id equals the post's `published.media`, set by another source
+ *    (the queue's `published.json`);
  * 1. its permalink shortcode equals the one of the post's `permalink`
  *    (`url` of publication.json); the path (`/p/`, `/reel/`) is ignored;
  * 2. otherwise, its day and format equal those of a recorded post (one with
@@ -93,7 +95,7 @@ export interface PlaceOptions {
  *    too. The earliest media of the day wins. Posts without a permalink
  *    (planned ones) are never matched this way.
  *
- * A matched post gets the media id. A media that matches nothing is off-plan:
+ * A matched post gets `published` (media id and permalink). A media that matches nothing is off-plan:
  * it occupies its day with its format, owned by Instagram. Stories, ads and
  * media of an unknown kind are left out. Returns the known posts, then the
  * off-plan ones by date.
@@ -110,16 +112,27 @@ export function placeInstagramMedia(
     .filter((c): c is typeof c & { kind: Format } => c.kind !== undefined)
     .sort((a, b) => Date.parse(toIso(a.item.timestamp)) - Date.parse(toIso(b.item.timestamp)))
 
-  const unmatched = candidates.filter((c) => {
-    const post = posts.find((p) => !p.media && c.code !== undefined && shortcode(p.permalink) === c.code)
-    if (post) post.media = c.item.id
+  const claimed = new Set<CalendarPost>()
+  const claim = (post: CalendarPost, item: InstagramMedia) => {
+    claimed.add(post)
+    post.published = { ...(post.published ?? {}), media: item.id, ...(item.permalink ? { permalink: item.permalink } : {}) }
+  }
+  const free = (post: CalendarPost) => !claimed.has(post) && post.published === undefined
+  const byId = candidates.filter((c) => {
+    const post = posts.find((p) => !claimed.has(p) && p.published?.media === c.item.id)
+    if (post) claim(post, c.item)
+    return !post
+  })
+  const unmatched = byId.filter((c) => {
+    const post = posts.find((p) => free(p) && c.code !== undefined && shortcode(p.permalink) === c.code)
+    if (post) claim(post, c.item)
     return !post
   })
   const offPlan: CalendarPost[] = []
   for (const c of unmatched) {
-    const post = posts.find((p) => !p.media && p.permalink !== undefined && p.date === c.date && p.kind === c.kind)
+    const post = posts.find((p) => free(p) && p.permalink !== undefined && p.date === c.date && p.kind === c.kind)
     if (post) {
-      post.media = c.item.id
+      claim(post, c.item)
       continue
     }
     const cf = `instagram/${c.item.id}`
@@ -131,8 +144,7 @@ export function placeInstagramMedia(
       date: c.date,
       state: 'published',
       offPlan: true,
-      media: c.item.id,
-      ...(c.item.permalink ? { permalink: c.item.permalink } : {}),
+      published: { media: c.item.id, ...(c.item.permalink ? { permalink: c.item.permalink } : {}) },
     })
   }
   offPlan.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
