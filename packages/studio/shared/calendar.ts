@@ -218,6 +218,23 @@ export interface Candidate {
   plan?: string
   /** The URL of its preview image, when ReelForge rendered one. */
   preview?: string
+  /** Its themes, from the ideas source. Absent when it has none. */
+  themes?: string[]
+  /**
+   * Only in the shortlist of an empty day: the posts on the calendar that
+   * share one of its themes and are fewer than `STUDIO_SAME_THEME_DAYS` days
+   * from that day, by date. Absent when none is.
+   */
+  sameTheme?: SameThemeConflict[]
+}
+
+/** A post on the calendar near an empty day that shares a theme with a candidate for it. */
+export interface SameThemeConflict {
+  theme: string
+  /** The id of the post on the calendar. */
+  post: string
+  name: string
+  date: string
 }
 
 /**

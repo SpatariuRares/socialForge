@@ -517,6 +517,13 @@ else.
   folder in `drafts`). The ranking follows the same order: approved content
   first, then ready briefs, then the other briefs and plans, then the drafts.
   A ready brief blocked by a brief not done yet waits with the other briefs.
+- With `STUDIO_IDEAS` set, each card shows the candidate's themes (from its
+  folder name or id, as for the posts, without the `STUDIO_IDEAS_IGNORE`
+  themes). Under an empty day, a candidate that shares a theme with a post
+  on the calendar fewer than `STUDIO_SAME_THEME_DAYS` days from that day is
+  marked "same theme as <post> on <date>", in its card and its details, and
+  ranks below the candidates of the same maturity that are not marked. It is
+  never left out, and the "Show all" list has no day, so it marks nothing.
 
 Without ReelForge's planning files, the candidates are the **undated post
 folders** of the `approved` and `drafts` states, approved first. A folder
@@ -619,7 +626,9 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   through `server/ideasFrontmatter.ts` (the frontmatter parser).
   `server/candidates/` lists a shortlist of undated posts under each empty
   day in `candidates`, `[{ "date", "candidates" }]`, and the whole ranked
-  list in `candidatePool`. `server/preview.ts` finds the preview image of a
+  list in `candidatePool`; a candidate carries its `themes`, and in a day's
+  shortlist `sameTheme`, `[{ "theme", "post", "name", "date" }]`, the posts
+  near that day that share one. `server/preview.ts` finds the preview image of a
   post or a candidate, served by `GET /api/preview?id=<id>`;
   `server/details.ts` adds the title, hook, caption and preview of each post.
   `server/attention/` adds the readiness of each post (`readiness.ts`) and

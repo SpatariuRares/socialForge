@@ -41,6 +41,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
             <span class="name">{{ candidate.name }}</span>
             <span v-if="candidate.hook" class="hook">{{ candidate.hook }}</span>
             <span class="meta">{{ candidateMeta(candidate) }}</span>
+            <span v-if="candidate.themes?.length" class="themes">{{ candidate.themes.join(', ') }}</span>
           </span>
         </button>
       </li>
@@ -122,6 +123,11 @@ li button:hover {
 }
 .hook {
   font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.themes {
+  color: var(--color-primary-strong);
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 .meta {

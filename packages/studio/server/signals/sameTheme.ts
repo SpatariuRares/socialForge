@@ -1,4 +1,4 @@
-import type { AttentionItem, CalendarPost, SameThemePair, ThemeHistory } from '../../shared/calendar'
+import type { AttentionItem, CalendarPost, SameThemeConflict, SameThemePair, ThemeHistory } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readIdeas } from '../ideasFolder'
@@ -49,6 +49,30 @@ export function sameThemePairs(posts: CalendarPost[], days: number): SameThemePa
 }
 
 /**
+ * The posts of `posts` that share one of `themes` and are fewer than `days`
+ * days from `date` (the same window as `sameThemePairs`), by date then id,
+ * one per post folder and theme.
+ */
+export function sameThemeNear(themes: string[], date: string, posts: CalendarPost[], days: number): SameThemeConflict[] {
+  const day = dayNumber(date)
+  const seen = new Set<string>()
+  return [...posts]
+    .filter((post) => post.themes && Math.abs(dayNumber(post.date) - day) < days)
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .flatMap((post) =>
+      themes
+        .filter((theme) => post.themes!.includes(theme))
+        .filter((theme) => {
+          const key = `${post.cf}\n${theme}`
+          if (seen.has(key)) return false
+          seen.add(key)
+          return true
+        })
+        .map((theme) => ({ theme, post: post.id, name: post.name, date: post.date })),
+    )
+}
+
+/**
  * For each theme of `post`, the other posts that have it, by date then id;
  * the formats of the post's own folder are left out, and so are themes no
  * other post has.
@@ -72,7 +96,15 @@ export function themeHistory(post: CalendarPost, posts: CalendarPost[]): ThemeHi
  * folder `YYYY-MM-DD-<id>`, those linked to `<id>`.
  */
 function themesOf(post: CalendarPost, ideas: Map<string, string[]>): string[] {
-  const folder = postFolder(post.cf)
+  return themesOfFolder(postFolder(post.cf), ideas)
+}
+
+/**
+ * The themes the ideas source gives a post folder name (an undated folder or
+ * a candidate's id): those linked to it, and, for `YYYY-MM-DD-<id>`, those
+ * linked to `<id>`.
+ */
+export function themesOfFolder(folder: string, ideas: Map<string, string[]>): string[] {
   const id = undatedId(folder)
   const names = id === undefined ? [folder] : [folder, id]
   return [...new Set(names.flatMap((name) => ideas.get(name) ?? []))]

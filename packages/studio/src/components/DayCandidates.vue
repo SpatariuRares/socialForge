@@ -2,7 +2,7 @@
 import { ChevronRight } from 'lucide-vue-next'
 import type { Candidate } from '../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
-import { candidateMeta } from '../calendar/labels'
+import { candidateMeta, sameThemeNote } from '../calendar/labels'
 
 defineProps<{
   /** The shortlist of this day. */
@@ -25,6 +25,8 @@ defineEmits<{
           <CandidateBadge :candidate="candidate" />
           <span class="name">{{ candidate.name }}</span>
           <span class="meta">{{ candidateMeta(candidate) }}</span>
+          <span v-if="candidate.themes?.length" class="themes">{{ candidate.themes.join(', ') }}</span>
+          <span v-for="conflict in candidate.sameTheme" :key="`${conflict.post} ${conflict.theme}`" class="same-theme">{{ sameThemeNote(conflict) }}</span>
         </button>
       </li>
     </ul>
@@ -98,6 +100,18 @@ li button:hover {
   display: block;
   color: var(--color-muted-foreground);
   font-size: 0.6875rem;
+}
+.themes {
+  display: block;
+  color: var(--color-primary-strong);
+  font-size: 0.6875rem;
+  overflow-wrap: anywhere;
+}
+.same-theme {
+  display: block;
+  color: var(--color-accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 600;
 }
 .show-all {
   margin-top: 0.25rem;

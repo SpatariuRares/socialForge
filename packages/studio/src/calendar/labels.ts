@@ -1,4 +1,4 @@
-import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, Readiness, ReleaseState } from '../../shared/calendar'
+import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, Readiness, ReleaseState, SameThemeConflict } from '../../shared/calendar'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {
@@ -85,4 +85,9 @@ export function candidateMeta(candidate: Candidate): string {
 
 export function daysApart(days: number): string {
   return days === 0 ? 'on the same day' : days === 1 ? '1 day apart' : `${days} days apart`
+}
+
+/** The warning of a candidate whose theme a post near its empty day has: `same theme as <post> on <date>`. */
+export function sameThemeNote(conflict: SameThemeConflict): string {
+  return `same theme as ${conflict.name} on ${formatDay(conflict.date)}`
 }

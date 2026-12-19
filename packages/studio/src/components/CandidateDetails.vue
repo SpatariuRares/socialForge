@@ -2,7 +2,7 @@
 import { nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import type { Candidate } from '../../shared/calendar'
-import { candidateMeta, formatLabels } from '../calendar/labels'
+import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
 
 defineProps<{ candidate: Candidate }>()
 defineEmits<{ close: [] }>()
@@ -22,10 +22,15 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
     <h2>{{ candidate.name }}</h2>
     <img v-if="candidate.preview" class="preview" :src="candidate.preview" alt="Preview" loading="lazy" />
     <p v-if="candidate.hook" class="hook">{{ candidate.hook }}</p>
+    <p v-for="conflict in candidate.sameTheme" :key="`${conflict.post} ${conflict.theme}`" class="same-theme">{{ sameThemeNote(conflict) }} ({{ conflict.theme }})</p>
     <dl>
       <template v-if="candidate.formats?.length">
         <dt>Formats</dt>
         <dd>{{ candidate.formats.map((format) => formatLabels[format]).join(', ') }}</dd>
+      </template>
+      <template v-if="candidate.themes?.length">
+        <dt>Themes</dt>
+        <dd>{{ candidate.themes.join(', ') }}</dd>
       </template>
       <dt>Folder</dt>
       <dd><code>{{ candidate.cf ?? 'none yet' }}</code></dd>
@@ -78,6 +83,12 @@ h2 {
   object-fit: contain;
   border-radius: var(--radius-sm);
   background: var(--color-muted);
+}
+.same-theme {
+  margin: 0;
+  color: var(--color-accent-strong);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .hook {
   margin: 0;

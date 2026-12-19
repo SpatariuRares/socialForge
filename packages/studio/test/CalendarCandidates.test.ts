@@ -105,4 +105,24 @@ describe('CalendarMonth candidates', () => {
     const panel = wrapper.get('aside[aria-label="All candidates"]')
     expect(panel.findAll('li .badge').map((badge) => badge.text())).toEqual(['approved', 'brief ready', 'brief draft', 'draft'])
   })
+
+  it('shows the themes of each candidate on its card, and warns on the day when a post nearby has one', async () => {
+    const themed: Candidate = { ...draft, id: 'bond-ladder', name: 'Bond ladder', cf: 'drafts/bond-ladder', themes: ['Investing', 'Retirement'] }
+    const near: Candidate = {
+      ...themed,
+      sameTheme: [{ theme: 'Investing', post: 'scheduled/reels/2026-12-21-index-funds#reel', name: 'Index funds', date: '2026-12-21' }],
+    }
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [draft, near] }, { date: '2026-12-21', candidates: [themed] }], [themed, draft])
+
+    const items = wrapper.findAll('[data-date="2026-12-20"] .candidates li')
+    expect(items[0].find('.themes').exists()).toBe(false)
+    expect(items[1].get('.themes').text()).toBe('Investing, Retirement')
+    expect(items[1].get('.same-theme').text()).toBe('same theme as Index funds on Mon 21 Dec 2026')
+    expect(wrapper.get('[data-date="2026-12-21"] .candidates li .themes').text()).toBe('Investing, Retirement')
+    expect(wrapper.find('[data-date="2026-12-21"] .candidates li .same-theme').exists()).toBe(false)
+
+    await wrapper.get('[data-date="2026-12-20"] .show-all').trigger('click')
+    const panel = wrapper.get('aside[aria-label="All candidates"]')
+    expect(panel.findAll('li .themes').map((item) => item.text())).toEqual(['Investing, Retirement'])
+  })
 })

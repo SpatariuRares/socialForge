@@ -4,7 +4,8 @@ import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
 import { readProjectFolders } from './folders'
 import { findPreview, previewUrl } from '../preview'
-import { readIdeaNoteLinks } from '../ideasFolder'
+import { readIdeaNoteLinks, readIdeas } from '../ideasFolder'
+import { sameThemeNear, themesOfFolder } from '../signals/sameTheme'
 import { readBriefs, readPlans } from './reelforge'
 
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
@@ -20,6 +21,11 @@ export interface CandidatesOptions extends ProjectConfig {
    * several posts makes them versions of one idea. Optional.
    */
   ideas?: string
+  /**
+   * The same-theme settings (`STUDIO_IDEAS_IGNORE`, `STUDIO_SAME_THEME_DAYS`).
+   * With them and `ideas`, each candidate carries its themes. Optional.
+   */
+  sameTheme?: { days: number; ignore?: string[] }
 }
 
 /**
@@ -46,8 +52,9 @@ export function withCandidates(source: CalendarSource, options: CandidatesOption
     const problems = listed.problems.length > 0 ? { problems: [...(data.problems ?? []), ...listed.problems] } : {}
     if (emptyDays.length === 0) return { ...data, ...problems, candidates: [] }
 
-    const pool = withoutScheduled(listed.candidates, data.posts, await readIdeaVersions(options.ideas))
-    const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(pool, index) }))
+    const unplaced = withoutScheduled(listed.candidates, data.posts, await readIdeaVersions(options.ideas))
+    const pool = await withThemes(unplaced, options)
+    const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(forDay(pool, date, data.posts, options.sameTheme?.days), index) }))
     return { ...data, ...problems, candidates: days, candidatePool: pool }
   }
 }
@@ -123,6 +130,28 @@ async function listCandidates(options: CandidatesOptions): Promise<{ candidates:
   return { candidates, problems: folders.problems }
 }
 
+/**
+ * The ranked pool as one empty day sees it: a candidate that shares a theme
+ * with a post on the calendar near that day (`sameThemeNear`) carries those
+ * posts in `sameTheme` and moves below the candidates of the same maturity
+ * that do not. It is never left out.
+ */
+function forDay(pool: Candidate[], date: string, posts: CalendarPost[], days: number | undefined): Candidate[] {
+  if (days === undefined) return pool
+  const marked = pool.map((candidate) => {
+    const sameTheme = candidate.themes ? sameThemeNear(candidate.themes, date, posts, days) : []
+    return sameTheme.length > 0 ? { ...candidate, sameTheme } : candidate
+  })
+  // The pool is ranked: each run of one maturity keeps its order, the marked candidates last.
+  const runs: Candidate[][] = []
+  for (const candidate of marked) {
+    const run = runs.at(-1)
+    if (run && candidateMaturity(run[0]) === candidateMaturity(candidate)) run.push(candidate)
+    else runs.push([candidate])
+  }
+  return runs.flatMap((run) => [...run.filter((candidate) => !candidate.sameTheme), ...run.filter((candidate) => candidate.sameTheme)])
+}
+
 /** How many candidates each empty day suggests. */
 export const SHORTLIST_SIZE = 3
 
@@ -164,6 +193,22 @@ function withoutScheduled(candidates: Candidate[], posts: CalendarPost[], ideaNo
 function postVersion(id: string): { base: string; version: number } {
   const match = /^(.+)-v(\d+)$/.exec(id)
   return match ? { base: match[1], version: Number(match[2]) } : { base: id, version: 1 }
+}
+
+/** The candidates with the themes the ideas source gives them; as they are when it cannot be read (with a warning). */
+async function withThemes(candidates: Candidate[], options: CandidatesOptions): Promise<Candidate[]> {
+  if (!options.ideas || !options.sameTheme) return candidates
+  let ideas: Map<string, string[]>
+  try {
+    ideas = await readIdeas(options.ideas, { ignore: options.sameTheme.ignore })
+  } catch (error) {
+    console.warn(`Studio: cannot read the ideas source ${options.ideas}: ${(error as Error).message}`)
+    return candidates
+  }
+  return candidates.map((candidate) => {
+    const themes = themesOfFolder(candidate.id, ideas)
+    return themes.length > 0 ? { ...candidate, themes } : candidate
+  })
 }
 
 /** The posts each ideas note links together; none when the source cannot be read (with a warning). */

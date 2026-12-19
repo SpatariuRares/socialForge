@@ -6,6 +6,7 @@ import { mergeCalendars } from '../server/calendar'
 import { withCandidates } from '../server/candidates'
 import { readProjectCalendar } from '../server/project'
 import { withSignals } from '../server/signals'
+import { withSameThemeSignal } from '../server/signals/sameTheme'
 import { exampleContentDir } from './contract'
 
 const exampleCalendar = (today: string, contentDir = exampleContentDir) =>
@@ -277,6 +278,67 @@ None.
     )
 
     expect((await load()).candidatePool!.map(({ id }) => id)).toEqual(['example-undated'])
+  })
+
+  it('gives each candidate its themes from the ideas source, leaving out the ignored ones', async () => {
+    const dirs = project({
+      'content/drafts/etf-basics/copy.json': JSON.stringify({ name: 'ETF basics' }),
+      'ideas/etf.md': '---\nthemes: [Investing, my-page]\nposts: ["[[etf-basics]]"]\n---\n',
+    })
+    const ideas = join(dirname(dirs.contentDir), 'ideas')
+    const load = withCandidates(exampleCalendar('2026-12-19', dirs.contentDir), { ...dirs, ideas, sameTheme: { days: 3, ignore: ['MY-PAGE'] } })
+
+    const pool = (await load()).candidatePool!
+
+    expect(pool.map(({ id, themes }) => ({ id, themes }))).toEqual([
+      { id: 'etf-basics', themes: ['Investing'] },
+      { id: 'example-undated', themes: undefined },
+    ])
+  })
+
+  it('marks a candidate whose theme a post near the empty day has, and ranks it below its maturity peers that day', async () => {
+    const dirs = project({
+      'content/drafts/bond-ladder/copy.json': JSON.stringify({ name: 'Bond ladder' }),
+      'content/drafts/savings-rule/copy.json': JSON.stringify({ name: 'The 50/30/20 rule' }),
+      'content/approved/compound-interest/copy.json': JSON.stringify({ name: 'Compound interest' }),
+      // One note per post: a note that links several posts makes them versions of one idea.
+      'ideas/bond-ladder.md': '---\nthemes: [Investing]\nposts: ["[[bond-ladder]]"]\n---\n',
+      'ideas/compound-interest.md': '---\nthemes: [Investing]\nposts: ["[[compound-interest]]"]\n---\n',
+      'ideas/index-funds.md': '---\nthemes: [Investing]\nposts: ["[[index-funds]]"]\n---\n',
+      'ideas/savings-rule.md': '---\nthemes: [Budgeting]\nposts: ["[[savings-rule]]"]\n---\n',
+    })
+    const ideas = join(dirname(dirs.contentDir), 'ideas')
+    const scheduled = {
+      id: 'scheduled/reels/2026-12-23-index-funds#reel',
+      cf: 'scheduled/reels/2026-12-23-index-funds',
+      name: 'Index funds',
+      kind: 'reel',
+      date: '2026-12-23',
+      state: 'planned',
+      dateSource: 'folder',
+    } as const
+    const signals = withSignals(async () => ({ posts: [scheduled] }), { postsPerDay: 1, reelQuota: 2, horizonDays: 4, today: () => '2026-12-21' })
+    const themed = withSameThemeSignal(signals, { ideasFile: ideas, days: 2, today: () => '2026-12-21' })
+    // Without the ideas source of the example, its draft has no theme.
+    rmSync(join(dirs.contentDir, 'drafts/example-undated'), { recursive: true })
+    const load = withCandidates(themed, { ...dirs, ideas, sameTheme: { days: 2 } })
+
+    const calendar = await load()
+
+    const conflict = [{ theme: 'Investing', post: scheduled.id, name: 'Index funds', date: '2026-12-23' }]
+    // 22 and 24 Dec are one day from the reel on 23 Dec; 21 and 25 Dec are two days away, outside the window.
+    expect(calendar.candidates!.map(({ date, candidates }) => `${date}: ${candidates.map(({ id, sameTheme }) => `${id}${sameTheme ? '!' : ''}`).join(' ')}`)).toEqual([
+      '2026-12-21: compound-interest bond-ladder savings-rule',
+      '2026-12-22: compound-interest! savings-rule bond-ladder!',
+      '2026-12-24: compound-interest! savings-rule bond-ladder!',
+      '2026-12-25: compound-interest bond-ladder savings-rule',
+    ])
+    expect(calendar.candidates![1].candidates[2].sameTheme).toEqual(conflict)
+    expect(calendar.candidatePool!.map(({ id, sameTheme }) => ({ id, sameTheme }))).toEqual([
+      { id: 'compound-interest', sameTheme: undefined },
+      { id: 'bond-ladder', sameTheme: undefined },
+      { id: 'savings-rule', sameTheme: undefined },
+    ])
   })
 
   it('does not list a content folder without copy.json, and reports it in problems', async () => {
