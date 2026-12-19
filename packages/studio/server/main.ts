@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
-import { combineSources, type CalendarSource } from './calendar'
-import { projectConfigFromEnv, queueConfigFromEnv } from './config'
+import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
+import { datedFoldersFromEnv, projectConfigFromEnv, queueConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { readDatedFolders } from './sources/datedFolders'
 import { readQueueCalendar } from './sources/queue'
+import { signalsConfigFromEnv, withSignals, type SignalsConfig } from './signals'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -12,6 +14,7 @@ const staticDir = fileURLToPath(new URL('../dist', import.meta.url))
 // `npm start` runs from the package folder; INIT_CWD is where the user ran npm.
 const cwd = process.env.INIT_CWD ?? process.cwd()
 const project = projectConfigFromEnv(process.env, cwd)
+const datedFolders = datedFoldersFromEnv(process.env, cwd)
 const queue = queueConfigFromEnv(process.env, cwd)
 
 if (project && !existsSync(project.contentDir)) {
@@ -31,17 +34,27 @@ if (queue) {
   })
 }
 
+let signals: SignalsConfig
+try {
+  signals = signalsConfigFromEnv(process.env)
+} catch (error) {
+  console.error(`Studio: ${(error as Error).message}`)
+  process.exit(1)
+}
+
 const sources: CalendarSource[] = []
 if (project) sources.push(() => readProjectCalendar(project))
+if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
 if (queue) sources.push(() => readQueueCalendar(queue))
 
 const server = createStudioServer({
   staticDir,
-  loadCalendar: sources.length > 0 ? combineSources(sources) : undefined,
+  loadCalendar: withSignals(sources.length > 0 ? mergeCalendars(sources) : emptyCalendar, signals),
 })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
+  for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
   if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
 })

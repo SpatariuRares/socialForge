@@ -1,6 +1,8 @@
 import { resolve } from 'node:path'
+import { FORMATS, type Format } from '../shared/calendar'
 import type { PostState, ProjectConfig } from './project'
 import type { QueueConfig } from './sources/queue'
+import type { DatedFolder } from './sources/datedFolders'
 
 const STATE_VARIABLES: Record<PostState, string> = {
   drafts: 'STUDIO_STATE_DRAFTS',
@@ -38,4 +40,30 @@ export function projectConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Proje
 export function queueConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): QueueConfig | undefined {
   const dir = env.STUDIO_QUEUE?.trim()
   return dir ? { dir: resolve(cwd, dir) } : undefined
+}
+
+/**
+ * A project's own scheduled folders (`YYYY-MM-DD-<id>` subfolders), from
+ * `STUDIO_DATED_FOLDERS`: a comma-separated list of `<format>=<folder>`,
+ * each folder absolute or relative to the working directory.
+ */
+export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedFolder[] {
+  const value = env.STUDIO_DATED_FOLDERS?.trim()
+  if (!value) return []
+
+  return value
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '')
+    .map((entry) => {
+      const separator = entry.indexOf('=')
+      const kind = entry.slice(0, separator).trim()
+      const label = entry.slice(separator + 1).trim()
+      if (separator < 0 || !(FORMATS as readonly string[]).includes(kind) || label === '') {
+        throw new Error(
+          `STUDIO_DATED_FOLDERS: "${entry}" must be <format>=<folder>, with format one of ${FORMATS.join(', ')}`,
+        )
+      }
+      return { label, dir: resolve(cwd, label), kind: kind as Format }
+    })
 }
