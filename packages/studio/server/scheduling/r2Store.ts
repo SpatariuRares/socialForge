@@ -139,9 +139,6 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
 
-    async readPublished() {
-      return new Set((await readOutcomes()).keys())
-    },
 
     readOutcomes,
 

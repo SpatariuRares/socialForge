@@ -185,9 +185,9 @@ describe('r2QueueStore', () => {
   })
 
   it('reads the ids published.json records an outcome for', async () => {
-    expect(await store().readPublished()).toEqual(new Set())
+    expect(await store().readOutcomes()).toEqual(new Map())
     s3.put('queue/published.json', JSON.stringify({ version: 1, items: { [item.id]: { media: '17890000000000001' } } }))
-    expect(await store().readPublished()).toEqual(new Set([item.id]))
+    expect(await store().readOutcomes()).toEqual(new Map([[item.id, { media: '17890000000000001' }]]))
   })
 
   it('signs its requests and never puts the secret in a request or an error', async () => {

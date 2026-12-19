@@ -72,9 +72,6 @@ export function localQueueStore(dir: string): QueueStore {
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
 
-    async readPublished() {
-      return new Set((await readOutcomes(join(dir, 'published.json'))).keys())
-    },
 
     async addItem(item: NewQueueItem, files, expected) {
       const keys = newItemKeys(files)

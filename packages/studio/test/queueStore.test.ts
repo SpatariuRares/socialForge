@@ -100,7 +100,7 @@ describe('localQueueStore', () => {
 
   it('reads the ids that published.json records', async () => {
     await useQueueExample('valid/published.json', queueDir, 'published.json')
-    const ids = await localQueueStore(queueDir).readPublished()
+    const ids = (await localQueueStore(queueDir).readOutcomes()).keys()
     expect([...ids].sort()).toEqual(['2027-01-04-an-item-no-longer-in-the-manifest', '2027-01-11-corner-bakery-post', '2027-01-11-corner-bakery-reel'])
   })
 })

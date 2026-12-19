@@ -47,8 +47,6 @@ export interface ManifestSnapshot {
 export interface QueueStore {
   /** The manifest and its revision. Throws on a manifest it cannot read or of an unknown version. */
   readManifest(): Promise<ManifestSnapshot>
-  /** The ids of the items `published.json` records an outcome for. */
-  readPublished(): Promise<Set<string>>
   /** The outcomes `published.json` records, by item id. */
   readOutcomes(): Promise<Map<string, Outcome>>
   /**

@@ -97,7 +97,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   async function prepare(postId: string, at: string): Promise<Prepared | CheckResult> {
     const post = findPost((await options.loadCalendar()).posts, postId)
     if (!post) return { problems: [`No post ${postId} on the calendar.`], warnings: [] }
-    const [snapshot, published] = await Promise.all([store.readManifest(), store.readPublished()])
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
     const { copy, folders } = await readPostFiles(post, options.files)
     const folder = await renderedFolder(folders, post.kind)
     const rendered = folder ? ((await listNames(folder, { files: true })) ?? []) : []
@@ -111,7 +111,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       caption: caption?.trim(),
       rendered,
     }
-    return { post, candidate, queue: queuedMoments(snapshot, published), snapshot, folder }
+    return { post, candidate, queue: queuedMoments(snapshot, outcomes), snapshot, folder }
   }
 
   async function check(postId: string, at: string): Promise<CheckResult> {
@@ -155,8 +155,8 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {
-    const [snapshot, published] = await Promise.all([store.readManifest(), store.readPublished()])
-    if (published.has(itemId)) return { status: 'refused', problems: [`Item ${itemId} is already published: it stays in the queue.`] }
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    if (outcomes.has(itemId)) return { status: 'refused', problems: [`Item ${itemId} is already published: it stays in the queue.`] }
     // A reel the publisher is processing: removing its files could break, or race, its publication.
     let processing: Set<string>
     try {
@@ -324,12 +324,12 @@ async function outsideProject(folder: string, names: string[], roots: string[]):
 }
 
 /** The items of the manifest the checks can read; the others are skipped. */
-function queuedMoments(snapshot: ManifestSnapshot, published: Set<string>): QueuedMoment[] {
+function queuedMoments(snapshot: ManifestSnapshot, outcomes: ReadonlyMap<string, unknown>): QueuedMoment[] {
   return snapshot.items.flatMap((entry) => {
     const { id, kind, at, cf, files } = (entry ?? {}) as Record<string, unknown>
     if (typeof id !== 'string' || (kind !== 'reel' && kind !== 'post') || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return []
     const count = Array.isArray(files) ? files.length : 0
-    return [{ id, cf: typeof cf === 'string' ? cf : '', format: queueFormat(kind, count), at, published: published.has(id) }]
+    return [{ id, cf: typeof cf === 'string' ? cf : '', format: queueFormat(kind, count), at, published: outcomes.has(id) }]
   })
 }
 
