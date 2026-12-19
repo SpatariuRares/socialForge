@@ -4,6 +4,7 @@
 //
 // The behaviour it imitates:
 // https://developers.facebook.com/docs/instagram-platform/content-publishing/
+// (carousel children: `image_url`, or `media_type=VIDEO` with `video_url`, and `is_carousel_item=true`)
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit/
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
 
@@ -100,9 +101,12 @@ export function simulatedInstagram(options: InstagramOptions = {}) {
         const children = (params.children ?? '').split(',').map((id) => containers.get(id))
         if (children.some((child) => child === undefined || statusOf(child) !== 'FINISHED'))
           return metaError('a carousel child is not ready')
-      } else if (params.media_type === 'REELS') {
+      } else if (params.media_type === 'REELS' || params.media_type === 'VIDEO') {
         if (!params.video_url) return metaError('video_url is required')
+        if (params.media_type === 'VIDEO' && params.is_carousel_item !== 'true') return metaError('VIDEO is for carousel items')
       } else if (!params.image_url) return metaError('image_url is required')
+      // Meta downloads the file: an image container of a video fails.
+      else if (/\.mp4$/i.test(params.image_url)) return metaError('Only photo or video can be accepted as media type.')
       const id = `c${next++}`
       containers.set(id, { id, params, polls: 0, published: false })
       return json(200, { id })

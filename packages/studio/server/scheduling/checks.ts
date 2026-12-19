@@ -106,7 +106,14 @@ function fileProblems(format: Format, names: string[]): string[] {
   if (numbers.some((number, index) => number !== index + 1)) {
     return [`The slides are not post-1 to post-N in order: found ${numbers.map((number) => `post-${number}`).join(', ')}.`]
   }
-  return slides.length > MAX_SLIDES ? [`The slides are ${slides.length}: at most ${MAX_SLIDES}.`] : []
+  if (slides.length > MAX_SLIDES) return [`The slides are ${slides.length}: at most ${MAX_SLIDES}.`]
+  // One file goes out as a single image: the publisher never sends a video as one.
+  if (slides.length === 1 && slides[0].endsWith('.mp4')) {
+    return [
+      `The only slide, ${slides[0]}, is a video: a post with one file goes out as an image (.jpg). Add a slide, render it as post-1.jpg, or schedule the video as a reel.`,
+    ]
+  }
+  return []
 }
 
 function captionProblems(caption: string | undefined): string[] {

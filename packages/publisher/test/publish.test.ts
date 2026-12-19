@@ -114,6 +114,52 @@ describe('a carousel', () => {
   })
 })
 
+describe('a carousel with a video slide', () => {
+  const MIXED = {
+    ...CAROUSEL_ITEM!,
+    files: [CAROUSEL_ITEM!.files[0]!, CAROUSEL_ITEM!.files[1]!.replace(/\.jpg$/, '.mp4')],
+  }
+
+  it('creates the video as a VIDEO child with video_url, waits until it is FINISHED, then the parent', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(MIXED) })
+    const instagram = simulatedInstagram({ status: (child, poll) => (child.video_url && poll < 2 ? 'IN_PROGRESS' : 'FINISHED') })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toEqual([
+      { image_url: MIXED.files[0], is_carousel_item: 'true' },
+      { media_type: 'VIDEO', video_url: MIXED.files[1], is_carousel_item: 'true' },
+      { media_type: 'CAROUSEL', children: 'c1,c2', caption: MIXED.caption },
+    ])
+    expect(store.json(REPORT).published.map((outcome: { id: string }) => outcome.id)).toEqual([CAROUSEL])
+  })
+
+  it('still processing after the wait is postponed with `processing`', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(MIXED) })
+    const instagram = simulatedInstagram({ status: (child) => (child.video_url ? 'IN_PROGRESS' : 'FINISHED') })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).postponed).toEqual([{ id: CAROUSEL, reason: 'processing' }])
+    expect(instagram.published()).toEqual([])
+  })
+})
+
+describe('a single-file post', () => {
+  it('that is a video fails, with nothing created: a single-file post is an image', async () => {
+    const video = { ...IMAGE_ITEM!, files: [IMAGE_ITEM!.files[0]!.replace(/\.jpg$/, '.mp4')] }
+    const store = memoryBucket({ 'manifest.json': queue(video) })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).failed).toEqual([
+      { id: IMAGE, error: 'a single-file post must be an image (.jpg), not a video: schedule a video as a reel' },
+    ])
+    expect(instagram.created()).toEqual([])
+  })
+})
+
 describe('the content publishing limit', () => {
   it('is checked before each item; over it the item is postponed with `limit` and nothing is created', async () => {
     const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })

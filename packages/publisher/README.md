@@ -51,9 +51,13 @@ calls. For each due item, in order of `at`:
 3. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
    item is postponed with reason `limit`.
 4. **Image** (1 file): one container with `image_url` and `caption`, then
-   `media_publish`. **Carousel** (2 to 10 files): one child container per
-   image (`is_carousel_item=true`), then the round waits until every child
-   is `FINISHED` (up to 6 status reads 5 seconds apart, `CHILD_POLLS` and
+   `media_publish`; a single file that is a video (`.mp4`) fails, since a
+   video goes out as a reel. **Carousel** (2 to 10 files): one child
+   container per slide (`is_carousel_item=true`): `image_url` for an image,
+   `media_type=VIDEO` with `video_url` for an `.mp4` slide
+   ([carousel posts](https://developers.facebook.com/docs/instagram-platform/content-publishing/#carousel-posts)
+   mix images and videos), then the round waits until every child is
+   `FINISHED` (up to 6 status reads 5 seconds apart, `CHILD_POLLS` and
    `CHILD_POLL_INTERVAL_MS`). Still in progress: the item is postponed with
    reason `processing` and no parent is created; the next round starts again
    with fresh containers. Then the parent (`media_type=CAROUSEL`, `children`,

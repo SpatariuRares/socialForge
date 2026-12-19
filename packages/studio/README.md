@@ -426,7 +426,9 @@ to `manifest.json`: it changes no file of the project. The files are the ones
 ReelForge renders, in the post's renders folder (`STUDIO_RENDERS/<post id>/`,
 or the post's own folder when it has them): `reel.mp4` for a reel,
 `image.jpg` for an image, `post-1.jpg` to `post-N.jpg` (or `post-N.mp4`) for a
-carousel, in that order. The caption is `caption` of `copy.json`, else
+carousel, in that order. The publisher sends an `.mp4` slide as a video child
+of the carousel. A carousel with a single slide goes out as an image, so a
+single `post-1.mp4` is a problem: schedule a video as a reel. The caption is `caption` of `copy.json`, else
 `caption.txt`. In the store they go under `files/<random>/<post id>-<file>`,
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
@@ -482,10 +484,13 @@ The same checks run for every store. A **problem** blocks the scheduling:
 - it is already published, or already queued, in the same format;
 - a rendered file is missing;
 - the slides are not `post-1` to `post-N` in order, or more than 10;
+- the only slide is a video (`post-1.mp4`): one file goes out as an image;
 - the caption is empty, longer than 2,200 characters or has more than 30
   hashtags;
 - the slot is in the past;
-- the slot is taken by another item (the same moment, in any offset).
+- the slot is taken by another item (the same moment, in any offset);
+- (unschedule) the item is published, or the publisher is processing it: it
+  has an entry in `containers.json`.
 
 A **warning** only informs:
 

@@ -68,6 +68,15 @@ describe('scheduleChecks: problems', () => {
     expect(carousel(eleven)).toEqual(['The slides are 11: at most 10.'])
   })
 
+  it('accepts video slides in a carousel, but blocks a single video slide: one file goes out as an image', () => {
+    const carousel = (rendered: string[]) => check({ format: 'carousel', rendered }).problems
+    expect(carousel(['post-1.jpg', 'post-2.mp4'])).toEqual([])
+    expect(carousel(['post-1.jpg'])).toEqual([])
+    expect(carousel(['post-1.mp4'])).toEqual([
+      'The only slide, post-1.mp4, is a video: a post with one file goes out as an image (.jpg). Add a slide, render it as post-1.jpg, or schedule the video as a reel.',
+    ])
+  })
+
   it('blocks an empty caption, one over 2,200 characters and one with more than 30 hashtags', () => {
     expect(check({ caption: '  \n' }).problems).toEqual(['The caption is empty.'])
     expect(check({ caption: undefined }).problems).toEqual(['The caption is empty.'])

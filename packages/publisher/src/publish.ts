@@ -1,11 +1,13 @@
 // Publishing image posts, carousels and reels: the PublishDue port of the round.
 //
-// Image (1 file): one container with `image_url` and `caption`, then
-// `media_publish`. Carousel (2 to 10 files): one child container per image
-// with `is_carousel_item=true`, a bounded wait until every child is FINISHED,
-// then the parent container (`media_type=CAROUSEL`, `children`, `caption`),
-// then `media_publish`.
-// https://developers.facebook.com/docs/instagram-platform/content-publishing/
+// Image (1 file, never a video): one container with `image_url` and
+// `caption`, then `media_publish`. Carousel (2 to 10 files): one child
+// container per slide with `is_carousel_item=true`, `image_url` for an image
+// and `media_type=VIDEO` with `video_url` for an .mp4 (Meta mixes images and
+// videos in one carousel), a bounded wait until every child is FINISHED, then
+// the parent container (`media_type=CAROUSEL`, `children`, `caption`), then
+// `media_publish`.
+// https://developers.facebook.com/docs/instagram-platform/content-publishing/#carousel-posts
 //
 // Before each item: the duplicate guard (recent profile media, GET /me/media),
 // then pacing (src/pacing.ts: quiet hours, then spacing from the last
@@ -73,6 +75,17 @@ type Step =
   | { already: Outcome }
   | { postponed: PostponeReason }
   | { failed: string; reason?: FailureReason; warning?: string }
+
+/** A video file, by the extension of its URL's path (Studio queues .mp4 videos, .jpg images). */
+function isVideo(url: string): boolean {
+  let path = url
+  try {
+    path = new URL(url).pathname
+  } catch {
+    // Not a URL: its own text.
+  }
+  return /\.mp4$/i.test(path)
+}
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const sameCaption = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
@@ -201,18 +214,24 @@ async function publishOne(
   if (await step('reading the content publishing limit', () => overLimit(graph))) return { postponed: 'limit' }
 
   let creation: string
+  if (item.files.length === 1 && isVideo(item.files[0]!))
+    return { failed: 'a single-file post must be an image (.jpg), not a video: schedule a video as a reel' }
   if (item.files.length === 1) {
     creation = await step('creating the image container', async () =>
       idOf(await graph.post('/me/media', { image_url: item.files[0]!, caption: item.caption }), 'image container'),
     )
   } else {
     const children: string[] = []
-    for (const [index, url] of item.files.entries())
+    for (const [index, url] of item.files.entries()) {
+      const slide: Record<string, string> = isVideo(url)
+        ? { media_type: 'VIDEO', video_url: url, is_carousel_item: 'true' }
+        : { image_url: url, is_carousel_item: 'true' }
       children.push(
-        await step(`creating the container of carousel image ${index + 1}`, async () =>
-          idOf(await graph.post('/me/media', { image_url: url, is_carousel_item: 'true' }), 'carousel image'),
+        await step(`creating the container of carousel ${isVideo(url) ? 'video' : 'image'} ${index + 1}`, async () =>
+          idOf(await graph.post('/me/media', slide), isVideo(url) ? 'carousel video' : 'carousel image'),
         ),
       )
+    }
     // Not finished within this round: no parent; the next round creates fresh containers.
     if (!(await step('waiting for the carousel images', () => childrenFinished(graph, children, sleep))))
       return { postponed: 'processing' }
