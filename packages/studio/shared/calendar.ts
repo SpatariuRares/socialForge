@@ -65,6 +65,8 @@ export interface CalendarPost {
   permalink?: string
   /** True for a media found only on Instagram, matching no known post. */
   offPlan?: true
+  /** The id of the publishing queue item that holds this content, when it is queued (see `server/sources/queue.ts`). */
+  queueItem?: string
   /** The published media, when a source links the content to it. */
   published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
@@ -130,6 +132,8 @@ export interface CalendarData {
   candidatePool?: Candidate[]
   /** What needs the owner's attention (see `server/attention/`). */
   attention?: AttentionItem[]
+  /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/scheduling/`): the suggested times of day. */
+  scheduling?: { times: string[] }
 }
 
 /**

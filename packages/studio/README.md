@@ -363,6 +363,90 @@ a JSON object, or has a version other than `1`, is ignored with a warning.
 Studio stops at startup if the queue folder or its `manifest.json` is
 missing, or if the manifest has a version other than `1`.
 
+## Schedule a post
+
+With `STUDIO_QUEUE` and `STUDIO_CONTENT` set, Studio can also write to the
+queue: the `STUDIO_QUEUE` folder is then the local queue store. Create it
+with an empty manifest once:
+
+```sh
+mkdir -p /path/to/my-page/queue
+echo '{ "version": 1, "items": [] }' > /path/to/my-page/queue/manifest.json
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
+  STUDIO_QUEUE=/path/to/my-page/queue STUDIO_SCHEDULE_TIMES=12:30,18:30 npm start
+```
+
+The header then says "Scheduling on" instead of "Read-only". The details
+panel of an approved post (its content is in `approved`), in one of its
+formats, shows a **Schedule** control: a day, a time, and the free slots of
+the next 7 days at the configured times (a slot that is past, taken or that
+would raise a warning is not suggested). Each slot is checked as soon as it
+is chosen; the problems and the warnings show before **Schedule** confirms,
+and a problem keeps it disabled. A queued item that has not gone out shows
+**Unschedule** instead, which removes it from the manifest with its files.
+
+Scheduling copies the post's rendered files into the store and adds the item
+to `manifest.json`: it changes no file of the project. The files are the ones
+ReelForge renders, in the post's renders folder (`STUDIO_RENDERS/<post id>/`,
+or the post's own folder when it has them): `reel.mp4` for a reel,
+`image.jpg` for an image, `post-1.jpg` to `post-N.jpg` (or `post-N.mp4`) for a
+carousel, in that order. The caption is `caption` of `copy.json`, else
+`caption.txt`. In the store they go under `files/<random>/<post id>-<file>`,
+the item's `keys`; its `files` are their `file://` URLs. The item id is
+`<day of the slot>-<post id>-<format>`.
+
+### The checks
+
+The same checks run for every store. A **problem** blocks the scheduling:
+
+- the post is not approved;
+- it is already published, or already queued, in the same format;
+- a rendered file is missing;
+- the slides are not `post-1` to `post-N` in order, or more than 10;
+- the caption is empty, longer than 2,200 characters or has more than 30
+  hashtags;
+- the slot is in the past;
+- the slot is taken by another item (the same moment, in any offset).
+
+A **warning** only informs:
+
+- another item is within the spacing;
+- the slot is in the quiet hours, read in the slot's own offset;
+- a reel is scheduled before its own carousel.
+
+Day and time are those of this machine; the item's `at` carries its offset
+(`2027-03-05T18:30:00+01:00`).
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested) |
+| `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
+| `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`) |
+
+Studio stops at startup if any of these values cannot be read.
+
+### The scheduling API
+
+The server answers these routes only with scheduling on, and only to a
+request from this machine that sends JSON from Studio's own page:
+
+| Route | Body | Answer |
+| --- | --- | --- |
+| `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
+| `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
+| `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
+
+`post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`),
+`at` an ISO 8601 moment with its offset. Every write names the revision of
+the manifest it was checked on: when the manifest changed in between, the
+write runs once more on fresh data, then is refused.
+
+```sh
+curl -s -X POST http://127.0.0.1:4321/api/schedule -H 'content-type: application/json' \
+  -d '{"post":"approved/2027-03-05-harbour-lights#reel","at":"2027-03-05T12:30:00+01:00"}'
+```
+
 ## Themes and the same-theme signal
 
 Studio can read each post's themes from an ideas source, a Markdown note or a
@@ -623,9 +707,11 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention" }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
-  `[{ "theme", "posts": [id, id], "days" }]`.
+  `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
+  queue item that holds the post and `scheduling`, present with
+  [scheduling](#schedule-a-post) on, is `{ "times" }`.
   `server/signals/` computes the signals on the posts of any calendar source;
   `server/signals/sameTheme.ts` adds the themes, their history and the
   same-theme pairs; `server/ideasFolder.ts` reads the ideas source, a file
@@ -648,11 +734,15 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   the environment, `server/sources/datedFolders.ts` reads the scheduled
   folders named by date, `server/sources/queue.ts` reads the publishing
   queue, `server/sources/instagram.ts` reads and matches the Instagram
-  media.
+  media. `server/scheduling/` schedules and unschedules: `checks.ts` holds
+  the checks (pure, shared by every store), `store.ts` the queue store
+  interface with its conditional writes, `localStore.ts` the local-folder
+  store, `config.ts` the `STUDIO_SCHEDULE_*` settings.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar once and shows one month at a time, with each post in its day.
   `src/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
+  `ScheduleControl.vue` its Schedule and Unschedule control,
   `WeekQuota.vue` the weekly reel count, `WeekSummary.vue` the summary of
   the current week in the header, `NeedsAttention.vue` the
   attention list, `DayCandidates.vue` the shortlist of an empty day,

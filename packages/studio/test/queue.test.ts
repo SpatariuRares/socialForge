@@ -31,6 +31,7 @@ describe('readQueueCalendar', () => {
           time: '12:30',
           state: 'queued',
           dateSource: 'queue',
+          queueItem: '2027-01-11-corner-bakery-reel',
         },
         {
           id: 'queue#2027-01-11-corner-bakery-post',
@@ -41,6 +42,7 @@ describe('readQueueCalendar', () => {
           time: '18:30',
           state: 'queued',
           dateSource: 'queue',
+          queueItem: '2027-01-11-corner-bakery-post',
         },
         {
           id: 'queue#2027-01-13-river-ferry-post',
@@ -51,6 +53,7 @@ describe('readQueueCalendar', () => {
           time: '09:15',
           state: 'queued',
           dateSource: 'queue',
+          queueItem: '2027-01-13-river-ferry-post',
         },
       ],
     })

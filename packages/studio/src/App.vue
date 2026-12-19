@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
-import type { AttentionItem, Candidate, CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
+import type { AttentionItem, Candidate, CalendarData, CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
@@ -31,6 +31,8 @@ const candidates = ref<DayCandidates[]>()
 const candidatePool = ref<Candidate[]>()
 const problems = ref<CalendarProblem[]>([])
 const attention = ref<AttentionItem[]>([])
+/** Present when the server can schedule posts. */
+const scheduling = ref<CalendarData['scheduling']>()
 const problemsDismissed = ref(false)
 const showAllProblems = ref(false)
 /** The problems listed before "Show all", so the month stays above the fold. */
@@ -60,7 +62,8 @@ function dismissProblems() {
 }
 const loadError = ref(false)
 
-onMounted(async () => {
+/** Load the calendar: at start, and again after a post is scheduled or unscheduled. */
+async function loadCalendar() {
   try {
     const response = await fetch('/api/calendar')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
@@ -72,10 +75,14 @@ onMounted(async () => {
     problems.value = data.problems ?? []
     problemsDismissed.value = problems.value.length > 0 && readDismissed() === problemsKey(problems.value)
     attention.value = data.attention ?? []
+    scheduling.value = data.scheduling
+    loadError.value = false
   } catch {
     loadError.value = true
   }
-})
+}
+
+onMounted(loadCalendar)
 </script>
 
 <template>
@@ -94,7 +101,7 @@ onMounted(async () => {
       Studio
     </span>
     <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
-    <span class="read-only">Read-only</span>
+    <span class="read-only">{{ scheduling ? 'Scheduling on' : 'Read-only' }}</span>
   </header>
   <main>
     <p v-if="loadError" role="alert" class="error">
@@ -127,6 +134,8 @@ onMounted(async () => {
       :same-theme="signals?.sameTheme"
       :candidates="candidates"
       :candidate-pool="candidatePool"
+      :scheduling="scheduling"
+      @changed="loadCalendar"
       @navigate="navigate"
       @today="goToday"
     />

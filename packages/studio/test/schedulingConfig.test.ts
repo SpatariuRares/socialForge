@@ -1,0 +1,19 @@
+import { describe, expect, it } from 'vitest'
+import { schedulingConfigFromEnv } from '../server/scheduling/config'
+
+describe('schedulingConfigFromEnv', () => {
+  it('has no suggested times and no quiet hours by default, and a spacing of 2 hours', () => {
+    expect(schedulingConfigFromEnv({})).toEqual({ times: [], spacingMinutes: 120 })
+  })
+
+  it('reads the suggested times, the spacing and the quiet hours', () => {
+    const env = { STUDIO_SCHEDULE_TIMES: '18:30, 09:00,18:30', STUDIO_SCHEDULE_SPACING_MINUTES: '90', STUDIO_QUIET_HOURS: '23:00-06:30' }
+    expect(schedulingConfigFromEnv(env)).toEqual({ times: ['09:00', '18:30'], spacingMinutes: 90, quietHours: { from: '23:00', to: '06:30' } })
+  })
+
+  it('throws on a value it cannot read', () => {
+    expect(() => schedulingConfigFromEnv({ STUDIO_SCHEDULE_TIMES: '9:00' })).toThrow('STUDIO_SCHEDULE_TIMES: "9:00" is not a time HH:MM')
+    expect(() => schedulingConfigFromEnv({ STUDIO_SCHEDULE_SPACING_MINUTES: '2h' })).toThrow(/STUDIO_SCHEDULE_SPACING_MINUTES must be a whole number/)
+    expect(() => schedulingConfigFromEnv({ STUDIO_QUIET_HOURS: '22:00' })).toThrow('STUDIO_QUIET_HOURS: "22:00" must be HH:MM-HH:MM, two different times')
+  })
+})

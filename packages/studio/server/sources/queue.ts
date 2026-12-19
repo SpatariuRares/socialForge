@@ -54,6 +54,7 @@ export async function readQueueCalendar(config: QueueConfig): Promise<CalendarDa
       time: item.time,
       state: 'queued',
       dateSource: 'queue',
+      queueItem: item.id,
     }
     const outcome = outcomes.get(item.id)
     if (outcome) {
@@ -108,7 +109,7 @@ function parseItem(entry: unknown): QueueItem | string {
  * A file that cannot be read, or has another version, counts as no outcome,
  * with a warning: the items stay queued. An entry without a media id is ignored.
  */
-async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
+export async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
   const outcomes = new Map<string, Outcome>()
   const text = await readText(path)
   if (text === undefined) return outcomes

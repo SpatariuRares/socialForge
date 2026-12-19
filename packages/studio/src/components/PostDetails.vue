@@ -5,13 +5,18 @@ import type { CalendarPost } from '../../shared/calendar'
 import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
+import ScheduleControl from './ScheduleControl.vue'
 
 const props = defineProps<{
   post: CalendarPost
   /** The same-theme warnings of this post, one sentence each. */
   signals?: string[]
+  /** Present when the server can schedule posts. */
+  scheduling?: { times: string[] }
+  /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
+  today?: string
 }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; changed: [] }>()
 
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
@@ -102,6 +107,7 @@ const alsoIn = computed(() =>
         </ul>
       </template>
     </section>
+    <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" @changed="$emit('changed')" />
     <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
       Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
     </a>

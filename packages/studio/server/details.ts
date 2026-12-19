@@ -43,15 +43,27 @@ export function withPostDetails(source: CalendarSource, options: PostDetailsOpti
   }
 }
 
-async function addDetails(post: CalendarPost, options: PostDetailsOptions): Promise<CalendarPost> {
+/**
+ * The files of a post: its copy.json, and the folders that can hold its
+ * rendered files and caption.txt, the post's own folder first, then its
+ * renders folder. Shared with scheduling (`server/scheduling/`).
+ */
+export async function readPostFiles(
+  post: Pick<CalendarPost, 'cf' | 'alsoIn'>,
+  options: PostDetailsOptions,
+): Promise<{ copy?: Copy; folders: string[] }> {
   const cfs = [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].filter((cf) => cf !== '')
   const own = cfs.flatMap((cf) => ownFolder(cf, options) ?? [])
   const names = unique(cfs.flatMap((cf) => folderNames(cf)))
-  const folders = unique([...own, ...names.flatMap((name) => contentFolders(name, options))])
+  const copyFolders = unique([...own, ...names.flatMap((name) => contentFolders(name, options))])
+  const copy = await firstOf(copyFolders, async (folder) => asCopy(await readJson(join(folder, 'copy.json'))))
+  const folders = unique([...own, ...names.flatMap((name) => (options.rendersDir ? [join(options.rendersDir, name)] : []))])
+  return { copy, folders }
+}
 
-  const copy = await firstOf(folders, async (folder) => asCopy(await readJson(join(folder, 'copy.json'))))
+async function addDetails(post: CalendarPost, options: PostDetailsOptions): Promise<CalendarPost> {
+  const { copy, folders: captionFolders } = await readPostFiles(post, options)
   const hook = text(copy?.hook)
-  const captionFolders = [...own, ...names.flatMap((name) => (options.rendersDir ? [join(options.rendersDir, name)] : []))]
   const caption =
     firstLine(copy?.caption, hook) ??
     (await firstOf(captionFolders, async (folder) => firstLine(await readText(join(folder, 'caption.txt')), hook)))
@@ -111,7 +123,7 @@ function stateFolders(options: PostDetailsOptions): string[] {
   return (['approved', 'drafts', 'published'] as const).map((state) => options.states?.[state] ?? state)
 }
 
-interface Copy {
+export interface Copy {
   title?: unknown
   name?: unknown
   hook?: unknown

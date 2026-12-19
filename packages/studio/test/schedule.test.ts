@@ -1,0 +1,205 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createHash } from 'node:crypto'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join, relative } from 'node:path'
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import { createStudioServer } from '../server/app'
+import { mergeCalendars } from '../server/calendar'
+import { withReadiness } from '../server/attention'
+import { readProjectCalendar } from '../server/project'
+import { readQueueCalendar } from '../server/sources/queue'
+import { createScheduler } from '../server/scheduling'
+import { localQueueStore } from '../server/scheduling/localStore'
+
+let root: string
+let contentDir: string
+let rendersDir: string
+let queueDir: string
+let server: Server
+let baseUrl: string
+const timeZone = process.env.TZ
+
+const now = new Date('2027-03-01T10:00:00Z')
+const reel = 'approved/2027-03-05-harbour-lights#reel'
+const carousel = 'approved/2027-03-05-harbour-lights#carousel'
+const draft = 'drafts/2027-03-06-old-mill#image'
+
+async function write(path: string, content: string) {
+  await mkdir(join(path, '..'), { recursive: true })
+  await writeFile(path, content)
+}
+
+/** Every file under a folder, by its relative path, with a hash of its bytes. */
+async function snapshot(dir: string): Promise<Record<string, string>> {
+  const files: Record<string, string> = {}
+  for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    files[relative(dir, path)] = createHash('sha256').update(await readFile(path)).digest('hex')
+  }
+  return files
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'studio-schedule-'))
+  contentDir = join(root, 'content')
+  rendersDir = join(root, 'renders')
+  queueDir = join(root, 'queue')
+  await write(
+    join(contentDir, 'approved/2027-03-05-harbour-lights/copy.json'),
+    JSON.stringify({ name: 'Harbour lights', formats: ['reel', 'carousel'], caption: 'Harbour lights at dusk.\n\n#harbour #example' }),
+  )
+  await write(join(contentDir, 'drafts/2027-03-06-old-mill/copy.json'), JSON.stringify({ name: 'Old mill', formats: ['image'], caption: 'An old mill.' }))
+  await write(join(rendersDir, 'harbour-lights/reel.mp4'), 'reel bytes')
+  await write(join(rendersDir, 'harbour-lights/post-1.jpg'), 'slide one')
+  await write(join(rendersDir, 'harbour-lights/post-2.jpg'), 'slide two')
+  await write(join(rendersDir, 'old-mill/image.jpg'), 'image bytes')
+  await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
+
+  const project = { contentDir }
+  const loadCalendar = withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project)
+  const scheduler = createScheduler({
+    store: localQueueStore(queueDir),
+    loadCalendar,
+    files: { contentDir, rendersDir },
+    config: { times: ['12:30', '18:30'], spacingMinutes: 120 },
+    now: () => now,
+  })
+  server = createStudioServer({ staticDir: root, loadCalendar, scheduler })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+})
+
+afterEach(async () => {
+  if (timeZone === undefined) delete process.env.TZ
+  else process.env.TZ = timeZone
+  await new Promise<void>((resolve) => server.close(() => resolve()))
+  await rm(root, { recursive: true, force: true })
+})
+
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  fetch(`${baseUrl}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+const manifest = async () => JSON.parse(await readFile(join(queueDir, 'manifest.json'), 'utf8'))
+
+describe('POST /api/schedule', () => {
+  it('queues an approved post with its rendered files, and changes no file of the project', async () => {
+    const before = { content: await snapshot(contentDir), renders: await snapshot(rendersDir) }
+
+    const response = await post('/api/schedule', { post: carousel, at: '2027-03-05T18:30:00+01:00' })
+
+    expect(response.status).toBe(200)
+    const body = await response.json()
+    expect(body).toMatchObject({ status: 'scheduled', problems: [], warnings: [] })
+    const [item] = (await manifest()).items
+    expect(item).toMatchObject({
+      id: '2027-03-05-harbour-lights-carousel',
+      kind: 'post',
+      at: '2027-03-05T18:30:00+01:00',
+      name: 'Harbour lights',
+      cf: 'approved/2027-03-05-harbour-lights',
+      caption: 'Harbour lights at dusk.\n\n#harbour #example',
+    })
+    expect(item.keys.map((key: string) => key.split('/')[1])).toEqual(['harbour-lights-post-1.jpg', 'harbour-lights-post-2.jpg'])
+    expect(await readFile(join(queueDir, 'files', item.keys[1]), 'utf8')).toBe('slide two')
+    expect({ content: await snapshot(contentDir), renders: await snapshot(rendersDir) }).toEqual(before)
+
+    const calendar = await (await fetch(`${baseUrl}/api/calendar`)).json()
+    expect(calendar.posts.find((entry: { id: string }) => entry.id === `queue#${item.id}`)).toMatchObject({
+      state: 'queued',
+      queueItem: item.id,
+      readiness: 'approved',
+    })
+  })
+
+  it('refuses a post with problems and writes nothing', async () => {
+    const response = await post('/api/schedule', { post: draft, at: '2027-03-06T12:30:00Z' })
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toEqual({ status: 'refused', problems: ['The post is not approved: its content is a draft.'], warnings: [] })
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+  })
+
+  it('refuses the same post and format a second time', async () => {
+    await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })
+    const again = await (await post('/api/schedule', { post: reel, at: '2027-03-06T12:30:00Z' })).json()
+    expect(again.problems).toEqual(['Already queued as a reel: item 2027-03-05-harbour-lights-reel.'])
+  })
+
+  it('refuses an `at` without an offset', async () => {
+    const body = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30' })).json()
+    expect(body.problems).toEqual(['The slot is not an ISO 8601 moment with its offset.'])
+  })
+
+  it('refuses a request that is not JSON, or comes from another web page', async () => {
+    const plain = await fetch(`${baseUrl}/api/schedule`, { method: 'POST', headers: { 'content-type': 'text/plain' }, body: JSON.stringify({ post: reel, at: '2027-03-05T12:30:00Z' }) })
+    expect(plain.status).toBe(415)
+    const foreign = await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' }, { origin: 'https://elsewhere.example' })
+    expect(foreign.status).toBe(403)
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+  })
+})
+
+describe('POST /api/schedule/check', () => {
+  it('returns the problems and warnings of a slot without writing anything', async () => {
+    await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })
+    const response = await post('/api/schedule/check', { post: carousel, at: '2027-03-05T13:30:00Z' })
+
+    expect(await response.json()).toEqual({
+      problems: [],
+      warnings: [
+        'Within 2 hours of item 2027-03-05-harbour-lights-reel (2027-03-05T12:30:00Z).',
+        'The reel goes out before its own carousel (item 2027-03-05-harbour-lights-reel, 2027-03-05T12:30:00Z).',
+      ],
+    })
+    expect((await manifest()).items).toHaveLength(1)
+  })
+})
+
+describe('GET /api/schedule/slots', () => {
+  it('suggests the configured times of the next 7 days that are free and raise no warning', async () => {
+    process.env.TZ = 'UTC'
+    await post('/api/schedule', { post: reel, at: '2027-03-03T12:30:00Z' })
+    const response = await fetch(`${baseUrl}/api/schedule/slots?post=${encodeURIComponent(carousel)}&from=2027-03-01`)
+
+    // The carousel goes before its reel: a later slot would warn.
+    expect(await response.json()).toEqual({
+      slots: ['2027-03-01T12:30:00Z', '2027-03-01T18:30:00Z', '2027-03-02T12:30:00Z', '2027-03-02T18:30:00Z'],
+    })
+  })
+})
+
+describe('POST /api/unschedule', () => {
+  it('removes an item that has not gone out, and its files', async () => {
+    const { item } = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })).json()
+
+    const response = await post('/api/unschedule', { item: item.id })
+
+    expect(response.status).toBe(200)
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+    expect(await readdir(join(queueDir, 'files'))).toEqual([])
+  })
+
+  it('keeps an item that published.json records', async () => {
+    const { item } = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })).json()
+    await writeFile(join(queueDir, 'published.json'), JSON.stringify({ version: 1, items: { [item.id]: { media: '1' } } }))
+
+    const response = await post('/api/unschedule', { item: item.id })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual([`Item ${item.id} is already published: it stays in the queue.`])
+    expect((await manifest()).items).toHaveLength(1)
+  })
+})
+
+describe('scheduling routes without a scheduler', () => {
+  it('answers 404', async () => {
+    const plain = createStudioServer({ staticDir: root })
+    await new Promise<void>((resolve) => plain.listen(0, '127.0.0.1', resolve))
+    const url = `http://127.0.0.1:${(plain.address() as AddressInfo).port}/api/schedule`
+    const response = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })
+    await new Promise<void>((resolve) => plain.close(() => resolve()))
+    expect(response.status).toBe(404)
+  })
+})

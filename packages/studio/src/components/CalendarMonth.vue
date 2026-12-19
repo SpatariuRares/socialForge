@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../shared/calendar'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
@@ -30,6 +30,8 @@ const props = withDefaults(
     candidates?: DayCandidates[]
     /** Every candidate, ranked, for "Show all". */
     candidatePool?: Candidate[]
+    /** Present when the server can schedule posts: the details panel then shows the schedule control. */
+    scheduling?: { times: string[] }
   }>(),
   { posts: () => [], sameTheme: () => [] },
 )
@@ -39,6 +41,8 @@ const emit = defineEmits<{
   navigate: [delta: number]
   /** Come back to the month of today. */
   today: []
+  /** A post was scheduled or unscheduled: the calendar is stale. */
+  changed: []
 }>()
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -118,6 +122,21 @@ function weekRange(week: GridDay[]): string {
 
 const selected = ref<CalendarPost>()
 let trigger: HTMLElement | undefined
+
+// After a reload the open post is the same content in its new version: the queue item of a
+// scheduled post takes its place (it lists the post in `alsoIn`), and the other way round.
+watch(
+  () => props.posts,
+  (posts) => {
+    const open = selected.value
+    if (!open) return
+    const cfs = new Set([open.cf, ...(open.alsoIn ?? []).map((entry) => entry.cf)])
+    selected.value =
+      posts.find((post) => post.id === open.id) ??
+      posts.find((post) => post.kind === open.kind && [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].some((cf) => cfs.has(cf))) ??
+      open
+  },
+)
 
 function select(post: CalendarPost, element: HTMLElement) {
   if (selected.value?.id === post.id) return close()
@@ -284,6 +303,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         class="panel"
         :post="selected"
         :signals="sameThemeFlags.get(selected.id)?.sentences"
+        :scheduling="scheduling"
+        :today="today"
+        @changed="emit('changed')"
         @close="close"
       />
       <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" @close="close" />

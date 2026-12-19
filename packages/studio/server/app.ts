@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { emptyCalendar, type CalendarSource } from './calendar'
+import type { Scheduler } from './scheduling'
 
 export interface StudioServerOptions {
   /** Folder holding the built web app (the Vite output). */
@@ -14,6 +15,11 @@ export interface StudioServerOptions {
    * preview is 404.
    */
   findPreview?: (id: string) => Promise<string | undefined>
+  /**
+   * Scheduling (see `server/scheduling/`), served by `/api/schedule*` and
+   * `POST /api/unschedule`. Without it those routes are 404.
+   */
+  scheduler?: Scheduler
 }
 
 const contentTypes: Record<string, string> = {
@@ -34,7 +40,7 @@ export function createStudioServer(options: StudioServerOptions): Server {
   const findPreview = options.findPreview ?? (async () => undefined)
 
   return createServer((request, response) => {
-    handle(request, response, root, loadCalendar, findPreview).catch(() => {
+    handle(request, response, root, loadCalendar, findPreview, options.scheduler).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
@@ -47,8 +53,13 @@ async function handle(
   root: string,
   loadCalendar: CalendarSource,
   findPreview: (id: string) => Promise<string | undefined>,
+  scheduler: Scheduler | undefined,
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
+
+  if (scheduler && (url.pathname.startsWith('/api/schedule') || url.pathname === '/api/unschedule')) {
+    return handleScheduling(request, response, url, scheduler)
+  }
 
   if (url.pathname === '/api/calendar' && request.method === 'GET') {
     sendJson(response, 200, await loadCalendar())
@@ -66,6 +77,75 @@ async function handle(
   }
 
   await serveStatic(response, root, url.pathname)
+}
+
+/** Days of free slots `GET /api/schedule/slots` suggests. */
+const SLOT_DAYS = 7
+/** The largest request body the scheduling routes read. */
+const MAX_BODY = 16 * 1024
+
+/**
+ * The scheduling routes. They answer only a request from this machine
+ * (a loopback address) that sends JSON, from no other web page than
+ * Studio's own: a page elsewhere cannot make the browser schedule a post.
+ */
+async function handleScheduling(request: IncomingMessage, response: ServerResponse, url: URL, scheduler: Scheduler): Promise<void> {
+  if (!isLoopback(request.socket.remoteAddress)) return sendJson(response, 403, { error: 'Scheduling answers this machine only' })
+  const origin = request.headers.origin
+  if (origin !== undefined && hostOf(origin) !== request.headers.host) return sendJson(response, 403, { error: 'Cross-origin request' })
+
+  if (url.pathname === '/api/schedule/slots' && request.method === 'GET') {
+    const post = url.searchParams.get('post') ?? ''
+    const from = url.searchParams.get('from') ?? ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return sendJson(response, 400, { error: 'from must be YYYY-MM-DD' })
+    return sendJson(response, 200, { slots: await scheduler.slots(post, from, SLOT_DAYS) })
+  }
+  if (request.method !== 'POST') return sendJson(response, 404, { error: 'Not found' })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) {
+    return sendJson(response, 415, { error: 'Send application/json' })
+  }
+  const body = await readJsonBody(request)
+  if (body === undefined) return sendJson(response, 400, { error: 'The body is not a JSON object' })
+  const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
+
+  if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
+  if (url.pathname === '/api/schedule') {
+    const outcome = await scheduler.schedule(text('post'), text('at'))
+    return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/unschedule') {
+    const outcome = await scheduler.unschedule(text('item'))
+    return sendJson(response, outcome.status === 'unscheduled' ? 200 : 422, outcome)
+  }
+  return sendJson(response, 404, { error: 'Not found' })
+}
+
+function isLoopback(address: string | undefined): boolean {
+  return address === '::1' || address?.startsWith('127.') === true || address?.startsWith('::ffff:127.') === true
+}
+
+function hostOf(origin: string): string | undefined {
+  try {
+    return new URL(origin).host
+  } catch {
+    return undefined
+  }
+}
+
+async function readJsonBody(request: IncomingMessage): Promise<Record<string, unknown> | undefined> {
+  const chunks: Buffer[] = []
+  let size = 0
+  for await (const chunk of request) {
+    size += (chunk as Buffer).length
+    if (size > MAX_BODY) return undefined
+    chunks.push(chunk as Buffer)
+  }
+  try {
+    const value = JSON.parse(Buffer.concat(chunks).toString('utf8'))
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? value : undefined
+  } catch {
+    return undefined
+  }
 }
 
 async function serveStatic(response: ServerResponse, root: string, pathname: string): Promise<void> {
