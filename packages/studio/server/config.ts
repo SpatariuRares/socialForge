@@ -1,6 +1,8 @@
 import { resolve } from 'node:path'
 import { FORMATS, type Format } from '../shared/calendar'
 import type { PostState, ProjectConfig } from './project'
+import type { SameThemeConfig } from './signals/sameTheme'
+import type { QueueConfig } from './sources/queue'
 import type { DatedFolder } from './sources/datedFolders'
 
 const STATE_VARIABLES: Record<PostState, string> = {
@@ -32,6 +34,16 @@ export function projectConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Proje
 }
 
 /**
+ * The publishing queue Studio reads, from `STUDIO_QUEUE`: the folder holding
+ * the queue's `manifest.json` and `published.json` (one account), absolute or
+ * relative to the working directory. Returns undefined when it is not set.
+ */
+export function queueConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): QueueConfig | undefined {
+  const dir = env.STUDIO_QUEUE?.trim()
+  return dir ? { dir: resolve(cwd, dir) } : undefined
+}
+
+/**
  * A project's own scheduled folders (`YYYY-MM-DD-<id>` subfolders), from
  * `STUDIO_DATED_FOLDERS`: a comma-separated list of `<format>=<folder>`,
  * each folder absolute or relative to the working directory.
@@ -55,4 +67,41 @@ export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedF
       }
       return { label, dir: resolve(cwd, label), kind: kind as Format }
     })
+}
+
+/**
+ * The Instagram source, from environment variables:
+ *
+ * - `STUDIO_INSTAGRAM_TOKEN`: an Instagram User access token (Instagram API
+ *   with Instagram Login); without it the source is skipped;
+ * - `STUDIO_TIMEZONE`: the IANA time zone that gives a media its day,
+ *   defaulting to the system's.
+ */
+export function instagramConfigFromEnv(env: NodeJS.ProcessEnv): { token: string; timeZone?: string } | undefined {
+  const token = env.STUDIO_INSTAGRAM_TOKEN?.trim()
+  if (!token) return undefined
+  const timeZone = env.STUDIO_TIMEZONE?.trim()
+  return timeZone ? { token, timeZone } : { token }
+}
+
+/**
+ * The same-theme signal, from environment variables:
+ *
+ * - `STUDIO_IDEAS`: the Markdown ideas file that gives posts their themes,
+ *   absolute or relative to the working directory;
+ * - `STUDIO_SAME_THEME_DAYS`: posts sharing a theme fewer than this many days
+ *   apart are flagged (default 3).
+ *
+ * Returns undefined when no ideas file is configured.
+ */
+export function sameThemeConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): SameThemeConfig | undefined {
+  const ideas = env.STUDIO_IDEAS?.trim()
+  if (!ideas) return undefined
+
+  const rawDays = env.STUDIO_SAME_THEME_DAYS?.trim()
+  const days = rawDays ? Number(rawDays) : 3
+  if (!Number.isInteger(days) || days < 1) {
+    throw new Error(`STUDIO_SAME_THEME_DAYS must be a positive whole number of days, got "${rawDays}"`)
+  }
+  return { ideasFile: resolve(cwd, ideas), days }
 }

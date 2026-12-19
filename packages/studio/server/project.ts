@@ -52,8 +52,8 @@ async function readPublishedPost(contentDir: string, cf: string): Promise<Calend
   }
 
   const name = await readName(folder, cf)
-  const { date, formats } = result.publication
-  return formats.map((kind) => ({ id: `${cf}#${kind}`, cf, name, kind, date, state: 'published' as const }))
+  const { date, formats, url } = result.publication
+  return formats.map((kind) => ({ id: `${cf}#${kind}`, cf, name, kind, date, state: 'published' as const, permalink: url }))
 }
 
 /** The post's display name: `name` of copy.json when present, else the post id. */

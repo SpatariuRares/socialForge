@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Candidate, CalendarPost, CalendarSignals, DayCandidates } from '../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, SameThemePair } from '../../shared/calendar'
 import { monthGrid } from '../calendar/monthGrid'
 
 const props = withDefaults(
@@ -13,10 +13,12 @@ const props = withDefaults(
     posts?: CalendarPost[]
     /** Planning signals from the server; none are shown without them. */
     signals?: CalendarSignals
+    /** Same-theme pairs to flag on their posts. */
+    sameTheme?: SameThemePair[]
     /** Undated posts listed under each empty day; none are shown without them. */
     candidates?: DayCandidates[]
   }>(),
-  { posts: () => [] },
+  { posts: () => [], sameTheme: () => [] },
 )
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -37,6 +39,20 @@ const postsByDate = computed(() => {
     else byDate.set(post.date, [post])
   }
   return byDate
+})
+
+const sameThemeFlags = computed(() => {
+  const names = new Map(props.posts.map((post) => [post.id, post.name]))
+  const apart = (days: number) => (days === 0 ? 'on the same day' : days === 1 ? '1 day apart' : `${days} days apart`)
+  const flags = new Map<string, string[]>()
+  for (const pair of props.sameTheme) {
+    pair.posts.forEach((id, index) => {
+      const other = names.get(pair.posts[1 - index]) ?? pair.posts[1 - index]
+      const flag = `Same theme "${pair.theme}" as ${other}, ${apart(pair.days)}`
+      flags.set(id, [...(flags.get(id) ?? []), flag])
+    })
+  }
+  return flags
 })
 
 const emptyDays = computed(() => new Map(props.signals?.emptyDays.map((day) => [day.date, day.count])))
@@ -107,12 +123,19 @@ const postsInMonth = computed(() => {
               <span v-else class="no-candidates">No undated draft</span>
             </template>
             <ul v-if="postsByDate.has(day.date)" class="posts">
-              <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state]">
+              <li
+                v-for="post in postsByDate.get(day.date)"
+                :key="post.id"
+                :title="post.cf"
+                :class="['post', post.state, { 'same-theme': sameThemeFlags.has(post.id), 'off-plan': post.offPlan }]"
+              >
                 <span class="name">{{ post.name }}</span>
                 <span class="meta">
                   <span class="format">{{ post.kind }}</span>
                   <span class="state">{{ post.state }}</span>
+                  <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
                 </span>
+                <span v-for="flag in sameThemeFlags.get(post.id)" :key="flag" class="signal">{{ flag }}</span>
               </li>
             </ul>
           </div>
@@ -196,6 +219,15 @@ h1 {
   border-left-color: #1f8a4c;
   background: #eaf6ef;
 }
+.post.off-plan {
+  border-left-style: dashed;
+  border-left-color: #b4570b;
+  background: #fdf3e8;
+}
+.post .off-plan {
+  font-weight: 600;
+  color: #b4570b;
+}
 .post .name {
   display: block;
   font-weight: 600;
@@ -205,6 +237,15 @@ h1 {
   display: flex;
   gap: 0.4rem;
   color: #55555f;
+}
+.post.same-theme {
+  border-left-color: #c2410c;
+}
+.post .signal {
+  display: block;
+  margin-top: 0.2rem;
+  color: #9a3412;
+  font-size: 0.75rem;
 }
 .day.empty-day {
   background: #fff8e6;

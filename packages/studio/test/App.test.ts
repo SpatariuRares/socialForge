@@ -45,4 +45,36 @@ describe('App', () => {
 
     expect(wrapper.get('[role="alert"]').text()).toBe('Could not load the calendar.')
   })
+
+  it('marks the posts of a same-theme pair on the calendar', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0))
+    const post = (cf: string, name: string, date: string) => ({ id: `${cf}#reel`, cf, name, kind: 'reel', date, state: 'published' })
+    const calendar = {
+      posts: [
+        post('published/seed', 'Seed round', '2026-12-01'),
+        post('published/runway', 'Runway', '2026-12-03'),
+        post('published/other', 'Other', '2026-12-02'),
+      ],
+      signals: {
+        postsPerDay: 1,
+        emptyDays: [],
+        reelQuota: 2,
+        weeklyReels: [],
+        sameTheme: [{ theme: 'Glossary', posts: ['published/seed#reel', 'published/runway#reel'], days: 2 }],
+      },
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(calendar))))
+
+    const wrapper = mount(App)
+    await flushPromises()
+
+    const seed = wrapper.get('[data-date="2026-12-01"] li')
+    expect(seed.classes()).toContain('same-theme')
+    expect(seed.get('.signal').text()).toBe('Same theme "Glossary" as Runway, 2 days apart')
+    expect(wrapper.get('[data-date="2026-12-03"] li .signal').text()).toBe('Same theme "Glossary" as Seed round, 2 days apart')
+    const other = wrapper.get('[data-date="2026-12-02"] li')
+    expect(other.classes()).not.toContain('same-theme')
+    expect(other.find('.signal').exists()).toBe(false)
+  })
 })

@@ -9,9 +9,10 @@ export type Format = (typeof FORMATS)[number]
 
 /**
  * The release state of a content. `planned` comes from a project's dated
- * scheduled folders; the other states of the spec come with their sources.
+ * scheduled folders, `queued` from the publishing queue; the other states of
+ * the spec come with their sources.
  */
-export type ReleaseState = 'published' | 'planned'
+export type ReleaseState = 'published' | 'planned' | 'queued'
 
 /**
  * One content on the calendar. A post published in several formats gives one
@@ -26,7 +27,29 @@ export interface CalendarPost {
   kind: Format
   /** ISO date, `YYYY-MM-DD`. */
   date: string
+  /** Local time of day, `HH:MM`, when the source knows it (the queue `at`). */
+  time?: string
   state: ReleaseState
+  /** The Instagram permalink of a recorded post: `url` of publication.json. */
+  permalink?: string
+  /** True for a media found only on Instagram, matching no known post. */
+  offPlan?: true
+  /** The published media, when a source links the content to it. */
+  published?: { media: string; permalink?: string }
+  /** The post's themes, from the ideas file. Absent when it has none. */
+  themes?: string[]
+}
+
+/**
+ * Two posts sharing a theme fewer days apart than the threshold
+ * (`STUDIO_SAME_THEME_DAYS`).
+ */
+export interface SameThemePair {
+  theme: string
+  /** The ids of the two contents, the earlier first. */
+  posts: [string, string]
+  /** Days between the two dates. */
+  days: number
 }
 
 /** Something a source could not read, reported instead of guessed. */
@@ -73,6 +96,8 @@ export interface CalendarSignals {
   /** The soft target of reels per week. */
   reelQuota: number
   weeklyReels: WeekReels[]
+  /** The same-theme signal, present when an ideas file is configured. */
+  sameTheme?: SameThemePair[]
 }
 
 /** Where a candidate was found: a ReelForge Post brief, a Batch plan, or a post folder alone. */
