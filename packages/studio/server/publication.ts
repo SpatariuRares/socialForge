@@ -21,6 +21,8 @@ export type PublicationResult =
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/
 const ACCOUNT_PATTERN = /^[A-Za-z0-9._]{1,30}$/
+/** The permalink paths the contract allows in publication.json (`/reels/` is Instagram-only). */
+const CONTRACT_PATHS = new Set(['p', 'reel', 'tv'])
 const KNOWN_FIELDS = new Set(['url', 'date', 'account', 'formats', 'reader_test'])
 
 /** Check a parsed `publication.json` against the contract rules. */
@@ -32,7 +34,8 @@ export function parsePublication(value: unknown): PublicationResult {
   }
 
   const { url, date, account, formats, reader_test } = value
-  if (!parsePermalink(url)?.canonical) return refuse('url', 'not an Instagram permalink')
+  const permalink = parsePermalink(url)
+  if (!permalink?.canonical || !CONTRACT_PATHS.has(permalink.path)) return refuse('url', 'not an Instagram permalink')
   if (typeof date !== 'string' || !DATE_PATTERN.test(date)) return refuse('date', 'not a YYYY-MM-DD date')
   if (!isRealDay(date)) return refuse('date', 'not a real day')
   if (typeof account !== 'string' || !ACCOUNT_PATTERN.test(account)) {

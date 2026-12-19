@@ -36,8 +36,13 @@ describe('parsePublication', () => {
     expect(parsePublication({ ...base, formats: [] })).toMatchObject({ ok: false, field: 'formats' })
   })
 
-  it.each(['p', 'reel', 'reels'])('accepts an Instagram permalink under /%s/', (path) => {
+  it.each(['p', 'reel', 'tv'])('accepts a permalink under /%s/, as the contract allows', (path) => {
     const record = { ...(cases.valid[0] as object), url: `https://www.instagram.com/${path}/EXAMPLE1/` }
     expect(parsePublication(record).ok).toBe(true)
+  })
+
+  it('refuses a /reels/ permalink, which the contract does not allow in publication.json', () => {
+    const record = { ...(cases.valid[0] as object), url: 'https://www.instagram.com/reels/EXAMPLE1/' }
+    expect(parsePublication(record)).toMatchObject({ ok: false, field: 'url' })
   })
 })
