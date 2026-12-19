@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
 import type { CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
@@ -28,6 +28,32 @@ const signals = ref<CalendarSignals>()
 const candidates = ref<DayCandidates[]>()
 const problems = ref<CalendarProblem[]>([])
 const problemsDismissed = ref(false)
+const showAllProblems = ref(false)
+/** The problems listed before "Show all", so the month stays above the fold. */
+const PROBLEMS_SHOWN = 3
+const shownProblems = computed(() => (showAllProblems.value ? problems.value : problems.value.slice(0, PROBLEMS_SHOWN)))
+
+/** Where the dismissed problem list is remembered: it shows again only when the problems change. */
+const DISMISSED_KEY = 'studio:dismissed-problems'
+const problemsKey = (list: CalendarProblem[]) =>
+  JSON.stringify(list.map((problem) => `${problem.source}:${problem.path}:${problem.message}`).sort())
+
+function readDismissed(): string | null {
+  try {
+    return localStorage.getItem(DISMISSED_KEY)
+  } catch {
+    return null
+  }
+}
+
+function dismissProblems() {
+  problemsDismissed.value = true
+  try {
+    localStorage.setItem(DISMISSED_KEY, problemsKey(problems.value))
+  } catch {
+    // Without storage the notice is dismissed until the next reload.
+  }
+}
 const loadError = ref(false)
 
 onMounted(async () => {
@@ -39,6 +65,7 @@ onMounted(async () => {
     signals.value = data.signals
     candidates.value = data.candidates
     problems.value = data.problems ?? []
+    problemsDismissed.value = problems.value.length > 0 && readDismissed() === problemsKey(problems.value)
   } catch {
     loadError.value = true
   }
@@ -71,12 +98,15 @@ onMounted(async () => {
       <div class="problems-body">
         <h2>Not placed on the calendar</h2>
         <ul>
-          <li v-for="problem in problems" :key="`${problem.source}:${problem.path}`">
+          <li v-for="problem in shownProblems" :key="`${problem.source}:${problem.path}`">
             <code>{{ problem.path }}</code>: {{ problem.message }} <span class="source">({{ problem.source }})</span>
           </li>
         </ul>
+        <button v-if="shownProblems.length < problems.length" type="button" class="show-all" @click="showAllProblems = true">
+          Show all {{ problems.length }}
+        </button>
       </div>
-      <button type="button" class="button icon-only dismiss" aria-label="Dismiss problems" @click="problemsDismissed = true">
+      <button type="button" class="button icon-only dismiss" aria-label="Dismiss problems" @click="dismissProblems">
         <X :size="16" aria-hidden="true" />
       </button>
     </section>
@@ -177,6 +207,18 @@ onMounted(async () => {
 }
 .source {
   color: #9a3412;
+}
+.show-all {
+  margin-top: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #7c2d12;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 }
 .dismiss {
   min-width: 2rem;
