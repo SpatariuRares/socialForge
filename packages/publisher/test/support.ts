@@ -34,7 +34,12 @@ export interface CronOptions {
   fetch?: typeof fetch
   /** How the round waits between status reads; by default it does not wait at all. */
   sleep?: (ms: number) => Promise<void>
+  /** The Worker's vars (wrangler.jsonc `vars`); none by default, so the defaults apply. */
+  vars?: Record<string, string>
 }
+
+/** Vars that turn the spacing off, for tests that publish several items in one round. */
+export const NO_SPACING = { PUBLISH_SPACING_MINUTES: '0' }
 
 /** The secret of rounds that do not test the token: invented. */
 export const TEST_SECRET = 'IGexample-test-secret-not-real'
@@ -47,7 +52,7 @@ const offline: typeof fetch = async () => {
 export async function runCron(at: string, bucket: QueueBucket, publishDue?: PublishDue, options: CronOptions = {}) {
   const worker = createPublisher(publishDue, { fetch: options.fetch ?? offline, sleep: options.sleep ?? (async () => {}) })
   const seed = 'seed' in options ? options.seed : TEST_SECRET
-  const env = { QUEUE: bucket, INSTAGRAM_ACCESS_TOKEN: seed } as unknown as Env
+  const env = { ...options.vars, QUEUE: bucket, INSTAGRAM_ACCESS_TOKEN: seed } as unknown as Env
   const controller = { scheduledTime: Date.parse(at), cron: '*/15 * * * *', noRetry() {} }
   const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
   await worker.scheduled!(controller as ScheduledController, env, ctx)

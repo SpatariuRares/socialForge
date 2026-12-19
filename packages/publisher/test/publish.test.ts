@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import manifest from '../../../contracts/queue/examples/valid/manifest.json'
 import { simulatedInstagram } from './instagram'
-import { memoryBucket, runCron, TEST_SECRET } from './support'
+import { memoryBucket, NO_SPACING, runCron, TEST_SECRET } from './support'
 
 const [REEL_ITEM, CAROUSEL_ITEM, IMAGE_ITEM] = manifest.items
 const REEL = REEL_ITEM!.id
@@ -217,6 +217,20 @@ describe('the duplicate guard', () => {
 
     expect(store.json(REPORT).already).toEqual([])
     expect(store.json(REPORT).published).toHaveLength(1)
+  })
+
+  it('looks only within the item’s window: a media from the next due item with the same caption and type is not its', async () => {
+    // Two images with one caption, at 09:15 and 09:45; the profile has one, at 09:50: the second item's.
+    const later = { ...IMAGE_ITEM!, id: '2027-01-13-river-ferry-again-post', at: '2027-01-14T09:45:00Z' }
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!, later) })
+    const instagram = simulatedInstagram({ profile: [onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:50:00+0000')] })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, vars: NO_SPACING })
+
+    const report = store.json(REPORT)
+    expect(report.published.map((outcome: { id: string }) => outcome.id)).toEqual([IMAGE])
+    expect(report.already).toEqual([{ id: later.id, media: '17800000000000077', permalink: 'https://www.instagram.com/p/17800000000000077/' }])
+    expect(instagram.published()).toHaveLength(1)
   })
 
   it('never takes a media recorded for another item, even with the same caption', async () => {

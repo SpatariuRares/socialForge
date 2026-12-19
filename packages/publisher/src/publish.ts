@@ -115,14 +115,33 @@ async function recentMedia(graph: GraphClient, since: number): Promise<ProfileMe
  * The profile media this item already became, if any. A media id recorded in
  * published.json belongs to its item and never matches another; otherwise the
  * fallback is a media of the same type (FEED for a post, REELS for a reel)
- * with the same caption, published at or after the item's `at`.
+ * with the same caption, within the item's scheduled window: at or after its
+ * `at`, and before `until`, the `at` of the next due item with the same type
+ * and caption (a media from then on can be that item's), when there is one.
  */
-function duplicateOf(item: QueueItem, profile: ProfileMedia[], recorded: ReadonlySet<string>) {
+function duplicateOf(item: QueueItem, profile: ProfileMedia[], recorded: ReadonlySet<string>, until: number) {
   const since = Date.parse(item.at)
-  const type = item.kind === 'reel' ? 'REELS' : 'FEED'
+  const type = mediaType(item)
   return profile.find(
-    (media) => !recorded.has(media.id) && media.type === type && media.at >= since && sameCaption(media.caption, item.caption),
+    (media) =>
+      !recorded.has(media.id) && media.type === type && media.at >= since && media.at < until && sameCaption(media.caption, item.caption),
   )
+}
+
+const mediaType = (item: QueueItem) => (item.kind === 'reel' ? 'REELS' : 'FEED')
+
+/** The end of each due item's window: the `at` of the next due item with the same type and caption, else none. */
+function windowEnds(due: QueueItem[]): Map<string, number> {
+  const ends = new Map<string, number>()
+  for (const item of due) {
+    const at = Date.parse(item.at)
+    const next = due
+      .filter((other) => mediaType(other) === mediaType(item) && sameCaption(other.caption, item.caption))
+      .map((other) => Date.parse(other.at))
+      .filter((other) => other > at)
+    ends.set(item.id, next.length > 0 ? Math.min(...next) : Number.POSITIVE_INFINITY)
+  }
+  return ends
 }
 
 /** Over the content publishing limit: published posts in the last 24 hours at or above the quota. */
@@ -160,8 +179,9 @@ async function publishOne(
   profile: ProfileMedia[],
   round: RoundContext,
   sleep: (ms: number) => Promise<void>,
+  until: number,
 ): Promise<Step> {
-  const found = duplicateOf(item, profile, round.recorded)
+  const found = duplicateOf(item, profile, round.recorded, until)
   if (found !== undefined)
     return { already: { id: item.id, media: found.id, ...(found.permalink ? { permalink: found.permalink } : {}) } }
   if (item.kind === 'reel') return publishReel(item, graph, round)
@@ -295,10 +315,11 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
       return failAll(`reading the profile media: ${message(error)}`)
     }
 
+    const ends = windowEnds(due)
     for (const item of due) {
       let result: Step
       try {
-        result = await publishOne(item, graph, profile, round, sleep)
+        result = await publishOne(item, graph, profile, round, sleep, ends.get(item.id)!)
       } catch (error) {
         outcome.failed.push({ id: item.id, error: message(error) })
         continue

@@ -38,8 +38,9 @@ calls. For each due item, in order of `at`:
    (`GET /me/media`, back to the earliest due item). A media id recorded in
    `published.json` belongs to its item and is never matched to another;
    otherwise a media of the same type (feed for a post, reel for a reel) with
-   the same caption, published at or after the item's `at`, means the item is
-   already out: it goes to `already` and is recorded, nothing is created. If
+   the same caption, published within the item's scheduled window (at or
+   after its `at`, and before the `at` of the next due item with the same
+   type and caption, whose media it could be), means the item is already out: it goes to `already` and is recorded, nothing is created. If
    the profile cannot be read, nothing is published that round: each item
    fails with the reason.
 2. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
