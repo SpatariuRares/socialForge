@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
-import { projectConfigFromEnv } from './config'
+import { projectConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { withSameThemeSignal } from './signals/sameTheme'
+import { emptyCalendar, type CalendarSource } from './calendar'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -15,12 +17,25 @@ if (project && !existsSync(project.contentDir)) {
   process.exit(1)
 }
 
-const server = createStudioServer({
-  staticDir,
-  loadCalendar: project ? () => readProjectCalendar(project) : undefined,
-})
+let sameTheme: ReturnType<typeof sameThemeConfigFromEnv>
+try {
+  sameTheme = sameThemeConfigFromEnv(process.env, process.env.INIT_CWD ?? process.cwd())
+} catch (error) {
+  console.error(`Studio: ${(error as Error).message}`)
+  process.exit(1)
+}
+if (sameTheme && !existsSync(sameTheme.ideasFile)) {
+  console.error(`Studio: ideas file not found: ${sameTheme.ideasFile}`)
+  process.exit(1)
+}
+
+let loadCalendar: CalendarSource = project ? () => readProjectCalendar(project) : emptyCalendar
+if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
+
+const server = createStudioServer({ staticDir, loadCalendar })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
+  if (sameTheme) console.log(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
 })

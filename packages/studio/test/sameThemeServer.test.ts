@@ -1,0 +1,73 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AddressInfo } from 'node:net'
+import type { CalendarData, CalendarPost } from '../shared/calendar'
+import { createStudioServer } from '../server/app'
+import type { CalendarSource } from '../server/calendar'
+import { withSameThemeSignal } from '../server/signals/sameTheme'
+
+let dir: string
+
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'studio-ideas-'))
+})
+
+afterEach(async () => {
+  await rm(dir, { recursive: true, force: true })
+})
+
+function post(cf: string, date: string): CalendarPost {
+  return { id: `${cf}#reel`, cf, name: cf, kind: 'reel', date, state: 'published' }
+}
+
+async function fetchCalendar(loadCalendar: CalendarSource): Promise<CalendarData> {
+  const server = createStudioServer({ staticDir: dir, loadCalendar })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  try {
+    const response = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}/api/calendar`)
+    return await response.json()
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+}
+
+describe('calendar with the same-theme signal', () => {
+  it('gives posts their themes from the ideas file and serves the flagged pairs', async () => {
+    const ideasFile = join(dir, 'Ideas.md')
+    await writeFile(
+      ideasFile,
+      ['# Ideas', '## Glossary', '- [[seed-round]]', '- [[2026-12-03-runway]]', '## Funding', '- [[runway]]'].join('\n'),
+    )
+    const source: CalendarSource = async () => ({
+      posts: [
+        post('published/2026-12-01-seed-round', '2026-12-01'),
+        post('approved/2026-12-03-runway', '2026-12-03'),
+        post('published/untitled', '2026-12-02'),
+      ],
+    })
+
+    const calendar = await fetchCalendar(withSameThemeSignal(source, { ideasFile, days: 3 }))
+
+    expect(calendar.posts.map((p) => [p.cf, p.themes])).toEqual([
+      ['published/2026-12-01-seed-round', ['Glossary']],
+      ['approved/2026-12-03-runway', ['Glossary', 'Funding']],
+      ['published/untitled', undefined],
+    ])
+    expect(calendar.sameTheme).toEqual([
+      { theme: 'Glossary', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
+    ])
+  })
+
+  it('still serves the posts, without themes, when the ideas file cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const source: CalendarSource = async () => ({ posts: [post('published/a', '2026-12-01')] })
+
+    const calendar = await fetchCalendar(withSameThemeSignal(source, { ideasFile: join(dir, 'missing.md'), days: 3 }))
+
+    expect(calendar).toEqual({ posts: [post('published/a', '2026-12-01')], sameTheme: [] })
+    expect(warn).toHaveBeenCalledOnce()
+    warn.mockRestore()
+  })
+})

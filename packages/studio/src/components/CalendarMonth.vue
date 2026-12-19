@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CalendarPost } from '../../shared/calendar'
+import type { CalendarPost, SameThemePair } from '../../shared/calendar'
 import { monthGrid } from '../calendar/monthGrid'
 
 const props = withDefaults(
@@ -11,8 +11,10 @@ const props = withDefaults(
     /** ISO date of today, `YYYY-MM-DD`. */
     today: string
     posts?: CalendarPost[]
+    /** Same-theme pairs to flag on their posts. */
+    sameTheme?: SameThemePair[]
   }>(),
-  { posts: () => [] },
+  { posts: () => [], sameTheme: () => [] },
 )
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
@@ -33,6 +35,20 @@ const postsByDate = computed(() => {
     else byDate.set(post.date, [post])
   }
   return byDate
+})
+
+const sameThemeFlags = computed(() => {
+  const names = new Map(props.posts.map((post) => [post.id, post.name]))
+  const apart = (days: number) => (days === 0 ? 'on the same day' : days === 1 ? '1 day apart' : `${days} days apart`)
+  const flags = new Map<string, string[]>()
+  for (const pair of props.sameTheme) {
+    pair.posts.forEach((id, index) => {
+      const other = names.get(pair.posts[1 - index]) ?? pair.posts[1 - index]
+      const flag = `Same theme "${pair.theme}" as ${other}, ${apart(pair.days)}`
+      flags.set(id, [...(flags.get(id) ?? []), flag])
+    })
+  }
+  return flags
 })
 
 const postsInMonth = computed(() => {
@@ -62,12 +78,18 @@ const postsInMonth = computed(() => {
         >
           <span class="number">{{ day.day }}</span>
           <ul v-if="postsByDate.has(day.date)" class="posts">
-            <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state]">
+            <li
+              v-for="post in postsByDate.get(day.date)"
+              :key="post.id"
+              :title="post.cf"
+              :class="['post', post.state, { 'same-theme': sameThemeFlags.has(post.id) }]"
+            >
               <span class="name">{{ post.name }}</span>
               <span class="meta">
                 <span class="format">{{ post.kind }}</span>
                 <span class="state">{{ post.state }}</span>
               </span>
+              <span v-for="flag in sameThemeFlags.get(post.id)" :key="flag" class="signal">{{ flag }}</span>
             </li>
           </ul>
         </div>
@@ -152,6 +174,15 @@ h1 {
   display: flex;
   gap: 0.4rem;
   color: #55555f;
+}
+.post.same-theme {
+  border-left-color: #c2410c;
+}
+.post .signal {
+  display: block;
+  margin-top: 0.2rem;
+  color: #9a3412;
+  font-size: 0.75rem;
 }
 .empty {
   margin-top: 1rem;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { projectConfigFromEnv } from '../server/config'
+import { projectConfigFromEnv, sameThemeConfigFromEnv } from '../server/config'
 
 describe('projectConfigFromEnv', () => {
   it('has no project when STUDIO_CONTENT is not set', () => {
@@ -20,5 +20,28 @@ describe('projectConfigFromEnv', () => {
       '/work',
     )
     expect(config).toEqual({ contentDir: resolve('/page/content'), states: { published: 'pubblicati', drafts: 'bozze' } })
+  })
+})
+
+describe('sameThemeConfigFromEnv', () => {
+  it('has no same-theme signal when STUDIO_IDEAS is not set', () => {
+    expect(sameThemeConfigFromEnv({}, '/work')).toBeUndefined()
+  })
+
+  it('resolves the ideas file and defaults the threshold to 3 days', () => {
+    expect(sameThemeConfigFromEnv({ STUDIO_IDEAS: 'notes/Ideas.md' }, '/work')).toEqual({
+      ideasFile: resolve('/work', 'notes/Ideas.md'),
+      days: 3,
+    })
+  })
+
+  it('reads the threshold from STUDIO_SAME_THEME_DAYS', () => {
+    expect(sameThemeConfigFromEnv({ STUDIO_IDEAS: '/Ideas.md', STUDIO_SAME_THEME_DAYS: '5' }, '/work')?.days).toBe(5)
+  })
+
+  it('rejects a threshold that is not a positive whole number', () => {
+    expect(() => sameThemeConfigFromEnv({ STUDIO_IDEAS: '/Ideas.md', STUDIO_SAME_THEME_DAYS: 'two' }, '/work')).toThrow(
+      'STUDIO_SAME_THEME_DAYS must be a positive whole number of days, got "two"',
+    )
   })
 })

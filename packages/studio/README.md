@@ -73,6 +73,56 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Themes and the same-theme signal
+
+Studio can read each post's themes from an ideas file, a Markdown note (an
+Obsidian note works as is), and flag two posts that share a theme fewer than
+N days apart. The flag shows on both posts in the calendar. A post without a
+theme raises no flag, and the formats of one post are never paired.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_IDEAS` | none: without it posts have no themes and nothing is flagged |
+| `STUDIO_SAME_THEME_DAYS` | `3` (a positive whole number of days) |
+
+```sh
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_IDEAS=/path/to/vault/Ideas.md npm start
+```
+
+`STUDIO_IDEAS` is absolute or relative to where you run `npm`. Studio stops
+at startup if the file does not exist; if it later cannot be read, the
+calendar is served without themes and a warning goes to the server log. The
+file is read again on every calendar load, so edits show on refresh.
+
+### The ideas file format
+
+- Every heading of level 2 or deeper (`##`, `###`, ...) is a theme: its text
+  is the theme name.
+- A list item (`-`, `*`, `+` or `1.`) under a heading that links a post with
+  a wikilink, `[[<post folder>]]` or `[[<post folder>|label]]`, gives that
+  post the theme. The rest of the line is free text.
+- A post listed under several headings has all their themes.
+- The `#` title, prose, list items without a link and links before the first
+  theme heading are ignored, so the note can hold ideas not made yet.
+- The link names the post folder (`2026-12-20-seed-round`). For a dated
+  folder `YYYY-MM-DD-<id>`, the bare `<id>` (`seed-round`) works too.
+
+```markdown
+# Ideas
+
+## Glossary
+- [[seed-round]] three words of startup slang
+- burn rate, runway: not made yet
+
+## Funding
+- [[seed-round]]
+- [[2026-12-22-runway|How long the money lasts]]
+```
+
+Here `seed-round` has the themes Glossary and Funding, and `runway` has
+Funding. Published on 2026-12-20 and 2026-12-22, they are two days apart and
+share Funding, so both are flagged.
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -105,10 +155,12 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state", "themes"? }], "sameTheme"?: [{ "theme", "posts": [id, id], "days" }] }`.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
-  the environment.
+  the environment, `server/ideas.ts` parses the ideas file and
+  `server/signals/sameTheme.ts` adds themes and the same-theme pairs to any
+  calendar source.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.

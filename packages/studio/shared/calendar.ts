@@ -27,8 +27,24 @@ export interface CalendarPost {
   /** ISO date, `YYYY-MM-DD`. */
   date: string
   state: ReleaseState
+  /** The post's themes, from the ideas file. Absent when it has none. */
+  themes?: string[]
+}
+
+/**
+ * Two posts sharing a theme fewer days apart than the threshold
+ * (`STUDIO_SAME_THEME_DAYS`).
+ */
+export interface SameThemePair {
+  theme: string
+  /** The ids of the two contents, the earlier first. */
+  posts: [string, string]
+  /** Days between the two dates. */
+  days: number
 }
 
 export interface CalendarData {
   posts: CalendarPost[]
+  /** The same-theme signal, present when an ideas file is configured. */
+  sameTheme?: SameThemePair[]
 }
