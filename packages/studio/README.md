@@ -483,9 +483,17 @@ else.
   whole month, with a filter by format.
 - Click a candidate to open its details: its preview image and hook when the
   post has them, its formats, folder, Batch plan and what blocks it.
+- Each card carries a badge with how far the post has come: `approved`
+  (a folder in `approved`), `brief ready` (a Post brief with status `ready`),
+  `brief draft` (any other brief, or a Batch plan entry) or `draft` (a plain
+  folder in `drafts`). The ranking follows the same order: approved content
+  first, then ready briefs, then the other briefs and plans, then the drafts.
+  A ready brief blocked by a brief not done yet waits with the other briefs.
 
 Without ReelForge's planning files, the candidates are the **undated post
-folders** of the `approved` and `drafts` states, approved first. A folder is
+folders** of the `approved` and `drafts` states, approved first. A folder
+without `copy.json` (an empty folder, say) is not a post yet: it is not a
+candidate and `problems` reports it, `no copy.json`. A folder is
 undated when its name does not start with `YYYY-MM-DD` (the project
 convention of the contract's `layout.json`): a dated folder is already on
 the calendar and a malformed prefix is reported in `problems`, so neither is
@@ -511,6 +519,14 @@ is dated or published is left out. Any candidate that another source already
 places on the calendar is left out too, with the folder matching of
 [Date precedence](#date-precedence): a scheduled folder
 `2026-12-21-seed-round` places the draft `seed-round`.
+
+An older version of a post on the calendar is left out as well: `<id>` is
+version 1 of `<id>-v<N>`, so a scheduled `seed-round-v2` leaves out the
+candidate `seed-round`, and a scheduled `seed-round-v3` leaves out
+`seed-round-v2` (a newer `seed-round-v4` stays). When `STUDIO_IDEAS` is a
+folder of notes, a note whose frontmatter links several posts makes them
+versions of one idea: once one of them is on the calendar, the others are
+left out.
 
 The **hook** of a candidate is the `## Hook` of its brief or the `Hook` of
 its plan entry, else `hook` of its `copy.json`. Its **preview** is the first

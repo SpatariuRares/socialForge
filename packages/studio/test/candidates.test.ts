@@ -279,6 +279,17 @@ None.
     expect((await load()).candidatePool!.map(({ id }) => id)).toEqual(['example-undated'])
   })
 
+  it('does not list a content folder without copy.json, and reports it in problems', async () => {
+    const dirs = project({ 'content/approved/evergreen/copy.json': JSON.stringify({ name: 'Evergreen tip' }) })
+    mkdirSync(join(dirs.contentDir, 'drafts/empty-idea'))
+    const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
+
+    const calendar = await load()
+
+    expect(calendar.candidatePool!.map(({ id }) => id)).toEqual(['evergreen', 'example-undated'])
+    expect(calendar.problems).toEqual([{ source: 'candidates', path: 'drafts/empty-idea', message: 'no copy.json' }])
+  })
+
   it('lists only truly undated folders: a dated or malformed prefix is not a candidate', async () => {
     const dirs = project({
       'content/drafts/2026-13-40-bad/copy.json': JSON.stringify({ name: 'Bad prefix', formats: ['reel'] }),

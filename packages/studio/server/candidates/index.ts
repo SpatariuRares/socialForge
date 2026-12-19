@@ -1,4 +1,4 @@
-import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost } from '../../shared/calendar'
+import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost, type CalendarProblem } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
@@ -30,23 +30,29 @@ export interface CandidatesOptions extends ProjectConfig {
  * With ReelForge's planning files, Post briefs come first (ready ones, then
  * those in progress, then the blocked ones), then the posts of Batch plans
  * that have no brief yet, then the undated post folders that neither names.
- * A brief or plan entry whose folder exists borrows its folder and state; one
- * whose post is dated or published, or a brief that is done, is left out. A
- * candidate already on the calendar is left out too. Only reads files.
+ * Approved content ranks first whatever its source, and a ready brief before
+ * the other briefs (see `candidateMaturity`). A brief or plan entry whose
+ * folder exists borrows its folder and state; one whose post is dated or
+ * published, or a brief that is done, is left out. A candidate already on the
+ * calendar is left out too, and so is an older version of a post on it
+ * (`<id>` before `<id>-v<N>`, or a post an ideas note links with it). A folder
+ * without copy.json is reported in `problems`. Only reads files.
  */
 export function withCandidates(source: CalendarSource, options: CandidatesOptions): CalendarSource {
   return async () => {
     const data = await source()
     const emptyDays = data.signals?.emptyDays ?? []
-    if (emptyDays.length === 0) return { ...data, candidates: [] }
+    const listed = await listCandidates(options)
+    const problems = listed.problems.length > 0 ? { problems: [...(data.problems ?? []), ...listed.problems] } : {}
+    if (emptyDays.length === 0) return { ...data, ...problems, candidates: [] }
 
-    const pool = withoutScheduled(await listCandidates(options), data.posts, await readIdeaVersions(options.ideas))
+    const pool = withoutScheduled(listed.candidates, data.posts, await readIdeaVersions(options.ideas))
     const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(pool, index) }))
-    return { ...data, candidates: days, candidatePool: pool }
+    return { ...data, ...problems, candidates: days, candidatePool: pool }
   }
 }
 
-async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> {
+async function listCandidates(options: CandidatesOptions): Promise<{ candidates: Candidate[]; problems: CalendarProblem[] }> {
   const folders = await readProjectFolders(options)
   const briefs = options.rendersDir ? await readBriefs(options.rendersDir) : []
   const plans = options.rendersDir ? await readPlans(options.rendersDir) : []
@@ -114,7 +120,7 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
       if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id)
     }
   }
-  return candidates
+  return { candidates, problems: folders.problems }
 }
 
 /** How many candidates each empty day suggests. */
