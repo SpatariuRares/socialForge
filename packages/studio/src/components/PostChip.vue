@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next'
-import type { CalendarPost } from '../../shared/calendar'
-import { chipState } from '../calendar/labels'
+import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../shared/calendar'
+import { chipState, POSTPONE_REASON_LABELS } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 
@@ -31,7 +31,11 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
         <span v-if="post.time" class="time">{{ post.time }}</span>
         <span class="state"><StateIcon :state="post.state" /><span class="state-label">{{ chipState(post) }}</span></span>
       </span>
-      <span v-if="post.offPlan || post.overdue || post.draftSoon || post.overSlideLimit || sameThemes?.length" class="marks">
+      <span v-if="post.lastRound || post.offPlan || post.overdue || post.draftSoon || post.overSlideLimit || sameThemes?.length" class="marks">
+        <span v-if="post.lastRound?.status === 'failed'" class="failed" :title="post.lastRound.error">failed</span>
+        <span v-if="post.lastRound?.status === 'postponed'" class="postponed" :title="`Postponed by the publisher: ${POSTPONE_REASON_TEXTS[post.lastRound.reason]}`"
+          >postponed: {{ POSTPONE_REASON_LABELS[post.lastRound.reason] }}</span
+        >
         <span v-if="post.overdue" class="overdue" title="Dated before today and not published">overdue</span>
         <span v-if="post.overSlideLimit" class="over-slides" :title="`${post.slides} slides: Meta Business Suite cannot schedule it`">over 10 slides: publish by hand</span>
         <span v-if="post.draftSoon" class="draft-soon" title="Scheduled soon and still a draft">draft soon</span>
@@ -158,7 +162,8 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   gap: 0.25rem;
 }
 .overdue,
-.over-slides {
+.over-slides,
+.failed {
   padding: 0 0.3rem;
   border-radius: 4px;
   background: #fee2e2;
@@ -171,6 +176,7 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 }
 .off-plan,
 .draft-soon,
+.postponed,
 .theme-mark {
   display: inline-flex;
   align-items: center;

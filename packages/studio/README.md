@@ -321,7 +321,8 @@ account. Set `STUDIO_QUEUE` to a folder (absolute, or relative to where you
 run `npm`) that holds a copy of the queue's files:
 
 - `manifest.json`, required: the queued items;
-- `published.json`, optional: the publication outcomes.
+- `published.json`, optional: the publication outcomes;
+- `reports/<at>.json`, optional: the publisher's round reports (see below).
 
 ```sh
 STUDIO_QUEUE=/path/to/my-page/queue npm start
@@ -362,6 +363,40 @@ a JSON object, or has a version other than `1`, is ignored with a warning.
 
 Studio stops at startup if the queue folder or its `manifest.json` is
 missing, or if the manifest has a version other than `1`.
+
+### Postponed and failed items
+
+Studio also reads the round reports of the last 48 hours (at most the 50
+most recent), `reports/<at>.json`. For each queued item that is not in
+`published.json`, the latest of them that mentions it decides:
+
+- **postponed**, with its reason: `limit` (over the content publishing
+  limit), `processing` (the reel is still processing), `spacing` (too close
+  to another publication) or `quiet-hours`. The chip shows `postponed:` and
+  the reason;
+- **failed**, with its error: the chip shows `failed` (the error on hover);
+- published, or found already published: nothing to show.
+
+The item stays `queued` on its day, the details say what the round did and
+that the next round tries again, and **Needs attention** lists the failed
+items, then the postponed ones. A reel whose container Meta reports
+`PUBLISHED` while the reel is not on the profile fails every round: Needs
+attention says to check the reel on Instagram, then remove the item's entry
+from `containers.json` in the private bucket by hand so the next round
+creates a new container. A report Studio cannot read (not JSON, a version
+other than `1`) shows in the problems; the others still count.
+
+### Read the queue on R2
+
+When the R2 variables of [Schedule on R2](#schedule-on-r2) are set, the
+calendar reads `manifest.json`, `published.json` and `reports/` from the
+private bucket instead of the `STUDIO_QUEUE` folder, with the same rules,
+on every load. Without them the R2 source is skipped and `STUDIO_QUEUE`
+works as above. On R2 nothing stops Studio: a bucket without a manifest yet
+is an empty queue, and an R2 error, or a manifest Studio cannot read, shows
+in the problems with the bucket and file concerned, never with the
+credentials. Listing the reports needs Object Read on the private bucket,
+which the token of Schedule on R2 already has.
 
 ## Schedule a post
 

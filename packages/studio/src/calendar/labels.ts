@@ -1,4 +1,4 @@
-import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, Readiness, ReleaseState, SameThemeConflict } from '../../shared/calendar'
+import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, PostponeReason, Readiness, ReleaseState, SameThemeConflict } from '../../shared/calendar'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {
@@ -27,6 +27,8 @@ export const readinessLabels: Record<Readiness, string> = {
 }
 
 export const attentionLabels: Record<AttentionKind, string> = {
+  'publish-failed': 'Publish failed',
+  'publish-postponed': 'Postponed',
   overdue: 'Overdue',
   'draft-soon': 'Draft soon',
   'broken-link': 'Broken link',
@@ -90,4 +92,12 @@ export function daysApart(days: number): string {
 /** The warning of a candidate whose theme a post near its empty day has: `same theme as <post> on <date>`. */
 export function sameThemeNote(conflict: SameThemeConflict): string {
   return `same theme as ${conflict.name} on ${formatDay(conflict.date)}`
+}
+
+/** The short form of a postpone reason, on a calendar chip. */
+export const POSTPONE_REASON_LABELS: Record<PostponeReason, string> = {
+  limit: 'limit',
+  processing: 'processing',
+  spacing: 'spacing',
+  'quiet-hours': 'quiet hours',
 }

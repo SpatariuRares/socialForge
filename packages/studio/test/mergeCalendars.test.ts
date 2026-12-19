@@ -77,6 +77,16 @@ describe('mergeCalendars date precedence', () => {
     expect(posts).toEqual([expect.objectContaining({ dateSource: 'publication', queueItem: '2026-12-19-seed-round-reel' })])
   })
 
+  it('keeps the last publisher round of a queue item on a post another source dates', async () => {
+    const lastRound = { status: 'postponed' as const, reason: 'spacing' as const, at: '2026-12-19T08:00:00.000Z' }
+    const { posts } = await merged(
+      [from('queue', 'seed-round', '2026-12-19', { queueItem: '2026-12-19-seed-round-reel', lastRound })],
+      [from('publication', 'published/seed-round', '2026-12-20')],
+    )
+
+    expect(posts).toEqual([expect.objectContaining({ dateSource: 'publication', lastRound })])
+  })
+
   it('keeps apart different posts, other formats and dated folders of another day', async () => {
     const { posts } = await merged(
       [

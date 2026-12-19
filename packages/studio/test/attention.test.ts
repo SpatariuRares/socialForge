@@ -114,3 +114,38 @@ describe('withAttention: broken links', () => {
     ])
   })
 })
+
+describe('withAttention: queued items the publisher postponed or failed', () => {
+  it('lists failed then postponed items, with their reason, before the other items', async () => {
+    const posts = [
+      post('a', '2026-12-20', { state: 'queued', dateSource: 'queue', lastRound: { status: 'postponed', reason: 'limit', at: '2026-12-19T09:00:00.000Z' } }),
+      post('b', '2026-12-18', { state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: '400: unsupported media', at: '2026-12-18T12:15:00.000Z' } }),
+      post('c', '2026-12-21', { state: 'queued', dateSource: 'queue', lastRound: { status: 'postponed', reason: 'quiet-hours', at: '2026-12-19T09:00:00.000Z' } }),
+      post('d', '2026-12-21', { state: 'queued', dateSource: 'queue' }),
+    ]
+    const data = await withAttention(async () => ({ posts }), { today })()
+    expect(data.attention).toEqual([
+      { kind: 'publish-failed', post: 'b#carousel', date: '2026-12-18', message: 'failed in the round of 2026-12-18T12:15:00.000Z: 400: unsupported media' },
+      { kind: 'publish-postponed', post: 'a#carousel', date: '2026-12-20', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: over the content publishing limit' },
+      { kind: 'publish-postponed', post: 'c#carousel', date: '2026-12-21', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours' },
+      { kind: 'overdue', post: 'b#carousel', date: '2026-12-18', message: 'dated 2026-12-18 and not published' },
+    ])
+  })
+})
+
+describe('withAttention: a reel published by Meta but not on the profile', () => {
+  it('names the remedy, removing its containers.json entry by hand', async () => {
+    const error =
+      'reel container 17900000000000001 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
+    const posts = [post('r', '2026-12-20', { kind: 'reel', id: 'r#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error, at: '2026-12-19T09:00:00.000Z' } })]
+    const data = await withAttention(async () => ({ posts }), { today })()
+    expect(data.attention).toEqual([
+      {
+        kind: 'publish-failed',
+        post: 'r#reel',
+        date: '2026-12-20',
+        message: `failed in the round of 2026-12-19T09:00:00.000Z: ${error}. It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container`,
+      },
+    ])
+  })
+})

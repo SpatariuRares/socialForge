@@ -14,7 +14,7 @@ relative path, so neither depends on the other at install time.
 | `published.json` | publisher | Studio, publisher | [`schema/published.schema.json`](schema/published.schema.json) |
 | `containers.json` | publisher | publisher | [`schema/containers.schema.json`](schema/containers.schema.json) |
 | `token.json` | publisher | publisher | [`schema/token.schema.json`](schema/token.schema.json) |
-| `reports/<at>.json` | publisher | Studio (later), people | [`schema/report.schema.json`](schema/report.schema.json) |
+| `reports/<at>.json` | publisher | Studio, people | [`schema/report.schema.json`](schema/report.schema.json) |
 
 The schemas are JSON Schema 2020-12. Each one describes its fields.
 

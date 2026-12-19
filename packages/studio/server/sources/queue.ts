@@ -1,10 +1,26 @@
+import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { CalendarData, CalendarPost } from '../../shared/calendar'
-import { readText } from '../fs'
+import {
+  POSTPONE_REASONS,
+  type CalendarData,
+  type CalendarPost,
+  type CalendarProblem,
+  type LastRound,
+  type PostponeReason,
+} from '../../shared/calendar'
+import type { CalendarSource } from '../calendar'
+import { isMissing, readText } from '../fs'
+import { r2Client } from '../scheduling/r2Client'
+import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
 
 export interface QueueConfig {
-  /** Folder holding the queue's `manifest.json` and, optionally, `published.json`. */
+  /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
   dir: string
+}
+
+export interface QueueReadOptions {
+  /** The current moment, which bounds the round reports read. Defaults to the clock. */
+  now?: () => Date
 }
 
 /**
@@ -13,16 +29,114 @@ export interface QueueConfig {
  */
 export const MANIFEST_VERSION = 1
 export const PUBLISHED_VERSION = 1
+export const REPORT_VERSION = 1
+
+/** The round reports read: those of the last `REPORT_HOURS` hours, at most the `MAX_REPORTS` most recent. */
+export const REPORT_HOURS = 48
+export const MAX_REPORTS = 50
 
 type Outcome = NonNullable<CalendarPost['published']>
 
 /**
- * Read the publishing queue of one account and place each item on its day.
+ * Where the queue files are: a local folder or the private R2 bucket. The
+ * names are the contract's (`manifest.json`, `published.json`,
+ * `reports/<at>.json`).
  */
-export async function readQueueCalendar(config: QueueConfig): Promise<CalendarData> {
-  const manifestPath = join(config.dir, 'manifest.json')
-  const manifestText = await readText(manifestPath)
-  if (manifestText === undefined) throw new Error(`queue manifest not found: ${manifestPath}`)
+interface QueueBackend {
+  /** The file as problems and warnings name it. */
+  where(name: string): string
+  /** The text of a file, undefined when it does not exist. */
+  read(name: string): Promise<string | undefined>
+  /** The names of the round reports, `reports/<at>.json`, that sort after `startAfter`, in order. */
+  listReports(startAfter: string): Promise<string[]>
+  /** False when a missing manifest is an empty queue (a bucket nobody scheduled into yet). */
+  manifestRequired: boolean
+}
+
+/**
+ * Read the publishing queue of one account from a local folder and place
+ * each item on its day. Throws on a manifest it cannot read.
+ */
+export function readQueueCalendar(config: QueueConfig, options: QueueReadOptions = {}): Promise<CalendarData> {
+  return readQueue(localBackend(config.dir), options)
+}
+
+/**
+ * The publishing queue in the private R2 bucket, as a calendar source. It
+ * never throws: an R2 error, or a manifest it cannot read, is a problem of
+ * the calendar, and its message names neither credential.
+ */
+export function r2QueueSource(config: R2Config, options: R2StoreOptions & QueueReadOptions = {}): CalendarSource {
+  const backend = r2Backend(config, options)
+  return async () => {
+    try {
+      return await readQueue(backend, options)
+    } catch (error) {
+      const path = error instanceof QueueFileError ? error.path : backend.where('manifest.json')
+      return { posts: [], problems: [{ source: 'queue', path, message: (error as Error).message }] }
+    }
+  }
+}
+
+/** A queue file that could not be read, and which one. */
+class QueueFileError extends Error {
+  constructor(
+    readonly path: string,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'QueueFileError'
+  }
+}
+
+function localBackend(dir: string): QueueBackend {
+  return {
+    where: (name) => join(dir, name),
+    read: (name) => readText(join(dir, name)),
+    async listReports(startAfter) {
+      let names: string[]
+      try {
+        names = await readdir(join(dir, 'reports'))
+      } catch (error) {
+        if (isMissing(error)) return []
+        throw error
+      }
+      return names
+        .filter((name) => name.endsWith('.json'))
+        .map((name) => `reports/${name}`)
+        .filter((name) => name > startAfter)
+        .sort()
+    },
+    manifestRequired: true,
+  }
+}
+
+function r2Backend(config: R2Config, options: R2StoreOptions): QueueBackend {
+  const r2 = r2Client(config, options)
+  const where = (name: string) => `${config.privateBucket}/${name}`
+  return {
+    where,
+    async read(name) {
+      try {
+        return (await r2.get('private', name))?.text
+      } catch (error) {
+        throw new QueueFileError(where(name), (error as Error).message)
+      }
+    },
+    async listReports(startAfter) {
+      return (await r2.list('private', 'reports/', startAfter)).filter((name) => name.endsWith('.json'))
+    },
+    manifestRequired: false,
+  }
+}
+
+async function readQueue(backend: QueueBackend, options: QueueReadOptions): Promise<CalendarData> {
+  const manifestPath = backend.where('manifest.json')
+  const manifestText = await backend.read('manifest.json')
+  if (manifestText === undefined) {
+    if (backend.manifestRequired) throw new Error(`queue manifest not found: ${manifestPath}`)
+    return { posts: [] }
+  }
   let manifest: { version?: unknown; items?: unknown }
   try {
     manifest = JSON.parse(manifestText)
@@ -35,7 +149,10 @@ export async function readQueueCalendar(config: QueueConfig): Promise<CalendarDa
     )
   }
   if (!Array.isArray(manifest.items)) throw new Error(`queue manifest.json: items is not a list: ${manifestPath}`)
-  const outcomes = await readOutcomes(join(config.dir, 'published.json'))
+  const publishedText = await backend.read('published.json')
+  const outcomes = publishedText === undefined ? new Map<string, Outcome>() : outcomesFromText(publishedText, backend.where('published.json'))
+  const problems: CalendarProblem[] = []
+  const rounds = await latestRounds(backend, (options.now ?? (() => new Date()))(), problems)
   const posts: CalendarPost[] = []
   for (const [index, entry] of manifest.items.entries()) {
     const item = parseItem(entry)
@@ -60,10 +177,84 @@ export async function readQueueCalendar(config: QueueConfig): Promise<CalendarDa
     if (outcome) {
       post.state = 'published'
       post.published = outcome
+    } else {
+      const round = rounds.get(item.id)
+      if (round) post.lastRound = round
     }
     posts.push(post)
   }
-  return { posts }
+  return problems.length > 0 ? { posts, problems } : { posts }
+}
+
+/**
+ * For each item the recent round reports mention, what the latest of them
+ * did with it: postponed or failed, or `null` when it published it or found
+ * it already published. A report that cannot be read is a problem; the
+ * others still count.
+ */
+async function latestRounds(backend: QueueBackend, now: Date, problems: CalendarProblem[]): Promise<Map<string, LastRound>> {
+  const since = `reports/${new Date(now.getTime() - REPORT_HOURS * 3600_000).toISOString()}`
+  let names: string[]
+  try {
+    names = (await backend.listReports(since)).slice(-MAX_REPORTS)
+  } catch (error) {
+    problems.push({ source: 'queue', path: backend.where('reports/'), message: (error as Error).message })
+    return new Map()
+  }
+  const decided = new Map<string, LastRound | null>()
+  for (const name of [...names].reverse()) {
+    let report: Report
+    try {
+      const text = await backend.read(name)
+      if (text === undefined) continue
+      report = parseReport(text, name)
+    } catch (error) {
+      const path = error instanceof QueueFileError ? error.path : backend.where(name)
+      problems.push({ source: 'queue', path, message: (error as Error).message })
+      continue
+    }
+    for (const id of report.done) if (!decided.has(id)) decided.set(id, null)
+    for (const { id, round } of report.rounds) if (!decided.has(id)) decided.set(id, round)
+  }
+  const rounds = new Map<string, LastRound>()
+  for (const [id, round] of decided) if (round) rounds.set(id, round)
+  return rounds
+}
+
+interface Report {
+  /** The items published or found already published in the round. */
+  done: string[]
+  rounds: { id: string; round: LastRound }[]
+}
+
+/** A round report, `reports/<at>.json`. Throws, with the reason, on one it cannot read; skips entries it cannot. */
+function parseReport(text: string, name: string): Report {
+  let record: Record<string, unknown>
+  try {
+    record = JSON.parse(text)
+  } catch {
+    throw new Error('round report: not valid JSON')
+  }
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) throw new Error('round report: not a JSON object')
+  if (record.version !== REPORT_VERSION) {
+    throw new Error(`round report: version ${JSON.stringify(record.version ?? null)} is not supported, Studio reads version ${REPORT_VERSION}`)
+  }
+  const at = typeof record.at === 'string' && record.at !== '' ? record.at : name.replace(/^reports\//, '').replace(/\.json$/, '')
+  const entries = (field: string) =>
+    (Array.isArray(record[field]) ? record[field] : []).filter(
+      (entry): entry is Record<string, unknown> =>
+        typeof entry === 'object' && entry !== null && typeof (entry as { id?: unknown }).id === 'string' && (entry as { id: string }).id !== '',
+    )
+  const rounds: Report['rounds'] = []
+  for (const entry of entries('postponed')) {
+    if (POSTPONE_REASONS.includes(entry.reason as PostponeReason)) {
+      rounds.push({ id: entry.id as string, round: { status: 'postponed', reason: entry.reason as PostponeReason, at } })
+    }
+  }
+  for (const entry of entries('failed')) {
+    if (typeof entry.error === 'string' && entry.error !== '') rounds.push({ id: entry.id as string, round: { status: 'failed', error: entry.error, at } })
+  }
+  return { done: [...entries('published'), ...entries('already')].map((entry) => entry.id as string), rounds }
 }
 
 interface QueueItem {

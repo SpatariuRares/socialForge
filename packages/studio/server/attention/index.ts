@@ -1,4 +1,4 @@
-import type { AttentionItem, CalendarPost } from '../../shared/calendar'
+import { POSTPONE_REASON_TEXTS, type AttentionItem, type CalendarPost, type LastRound } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { addDays, localToday } from '../signals/days'
 import { brokenLinks, type LinkFolder } from './links'
@@ -22,7 +22,8 @@ export interface AttentionOptions {
 
 /**
  * Wrap a calendar source so its posts carry `overdue` and `draftSoon`, and
- * its data an `attention` list: overdue posts, scheduled drafts close to
+ * its data an `attention` list: queued items the publisher failed to publish,
+ * then those it postponed, with their reason (`lastRound`), overdue posts, scheduled drafts close to
  * their date, broken links, then approved posts that a published dated
  * folder holds. Expects posts that already carry their readiness
  * (`withReadiness`). Only reads.
@@ -43,6 +44,13 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
 
     const byDate = [...posts].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const attention: AttentionItem[] = [
+      ...(['failed', 'postponed'] as const).flatMap((status) =>
+        byDate.flatMap((post) =>
+          post.lastRound?.status === status
+            ? [{ kind: `publish-${status}` as const, post: post.id, date: post.date, message: roundMessage(post.lastRound) }]
+            : [],
+        ),
+      ),
       ...byDate
         .filter((post) => post.overdue)
         .map((post) => ({ kind: 'overdue' as const, post: post.id, date: post.date, message: `dated ${post.date} and not published` })),
@@ -58,6 +66,23 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
     ]
     return { ...data, posts, attention }
   }
+}
+
+/**
+ * The publisher's error for a reel container Meta reports PUBLISHED while the
+ * reel is not on the profile. The publisher keeps the container, so that it
+ * never publishes the reel twice, and the item fails every round until its
+ * entry is removed from containers.json by hand.
+ */
+const KEPT_CONTAINER = /^reel container \S+ has status .* and the reel is not on the profile: kept, never published again/
+
+const KEPT_CONTAINER_REMEDY =
+  'It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container'
+
+function roundMessage(round: LastRound): string {
+  if (round.status === 'postponed') return `postponed in the round of ${round.at}: ${POSTPONE_REASON_TEXTS[round.reason]}`
+  const failed = `failed in the round of ${round.at}: ${round.error}`
+  return KEPT_CONTAINER.test(round.error) ? `${failed}. ${KEPT_CONTAINER_REMEDY}` : failed
 }
 
 /**

@@ -67,6 +67,12 @@ export interface CalendarPost {
   offPlan?: true
   /** The id of the publishing queue item that holds this content, when it is queued (see `server/sources/queue.ts`). */
   queueItem?: string
+  /**
+   * What the latest recent publisher round did with this queued item when it
+   * did not publish it: postponed, with its reason, or failed, with its error.
+   * The next round tries again. Absent once the item is published.
+   */
+  lastRound?: LastRound
   /** The published media, when a source links the content to it. */
   published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
@@ -93,6 +99,26 @@ export interface CalendarPost {
    */
   themeHistory?: ThemeHistory[]
 }
+
+/**
+ * Why the publisher postponed an item (the queue contract's round report):
+ * `limit`, over the content publishing limit; `processing`, the reel is still
+ * processing; `spacing`, too close to another publication; `quiet-hours`,
+ * inside the configured quiet hours.
+ */
+export const POSTPONE_REASONS = ['limit', 'processing', 'spacing', 'quiet-hours'] as const
+export type PostponeReason = (typeof POSTPONE_REASONS)[number]
+
+/** How each postpone reason reads on the calendar and in Needs attention. */
+export const POSTPONE_REASON_TEXTS: Record<PostponeReason, string> = {
+  limit: 'over the content publishing limit',
+  processing: 'the reel is still processing',
+  spacing: 'too close to another publication',
+  'quiet-hours': 'inside the quiet hours',
+}
+
+/** A publisher round that did not publish a queued item; `at` is when the round ran (UTC). */
+export type LastRound = { status: 'postponed'; reason: PostponeReason; at: string } | { status: 'failed'; error: string; at: string }
 
 /** The other posts of one theme, for the details of a post. */
 export interface ThemeHistory {
@@ -143,9 +169,19 @@ export interface CalendarData {
  * - `broken-link`: a symbolic link that points to nothing;
  * - `published-twin`: a post of a published dated folder whose content post is still approved;
  * - `no-theme`: a post from today to the end of the horizon that the ideas source gives no theme;
- * - `over-10-slides`: a carousel of the horizon with more than 10 slides, which must be published by hand.
+ * - `over-10-slides`: a carousel of the horizon with more than 10 slides, which must be published by hand;
+ * - `publish-failed`: a queued item the latest recent publisher round failed to publish;
+ * - `publish-postponed`: a queued item the latest recent publisher round postponed.
  */
-export type AttentionKind = 'overdue' | 'draft-soon' | 'broken-link' | 'published-twin' | 'no-theme' | 'over-10-slides'
+export type AttentionKind =
+  | 'publish-failed'
+  | 'publish-postponed'
+  | 'overdue'
+  | 'draft-soon'
+  | 'broken-link'
+  | 'published-twin'
+  | 'no-theme'
+  | 'over-10-slides'
 
 /** One thing that needs the owner's attention. Studio only reports it. */
 export interface AttentionItem {

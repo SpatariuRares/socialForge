@@ -6,7 +6,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 
-const isMissing = (error: unknown) => {
+export const isMissing = (error: unknown) => {
   const code = (error as NodeJS.ErrnoException).code
   return code === 'ENOENT' || code === 'EISDIR'
 }

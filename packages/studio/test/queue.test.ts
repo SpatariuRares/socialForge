@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readQueueCalendar } from '../server/sources/queue'
@@ -155,5 +155,29 @@ describe('readQueueCalendar', () => {
 
   it('fails when the queue folder has no manifest', async () => {
     await expect(readQueueCalendar({ dir: queueDir })).rejects.toThrow(/queue manifest not found/)
+  })
+
+  it('reads the round reports of the local folder: a failed item shows its error', async () => {
+    await useQueueExample('valid/manifest.json', queueDir, 'manifest.json')
+    await mkdir(join(queueDir, 'reports'))
+    await writeFile(
+      join(queueDir, 'reports', '2027-01-12T17:45:00.000Z.json'),
+      JSON.stringify({
+        version: 1,
+        at: '2027-01-12T17:45:00.000Z',
+        published: [],
+        already: [],
+        postponed: [{ id: '2027-01-11-corner-bakery-reel', reason: 'quiet-hours' }],
+        failed: [{ id: '2027-01-13-river-ferry-post', error: 'the media URL answered 404' }],
+      }),
+    )
+
+    const { posts } = await readQueueCalendar({ dir: queueDir }, { now: () => new Date('2027-01-12T18:00:00.000Z') })
+
+    expect(posts.map((post) => post.lastRound)).toEqual([
+      { status: 'postponed', reason: 'quiet-hours', at: '2027-01-12T17:45:00.000Z' },
+      undefined,
+      { status: 'failed', error: 'the media URL answered 404', at: '2027-01-12T17:45:00.000Z' },
+    ])
   })
 })

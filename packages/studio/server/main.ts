@@ -6,7 +6,7 @@ import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queu
 import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
 import { withInstagram } from './sources/instagram'
-import { readQueueCalendar } from './sources/queue'
+import { r2QueueSource, readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
@@ -54,7 +54,9 @@ const r2 = orStop(() => r2ConfigFromEnv(process.env))
 
 requirePath(project?.contentDir, 'content folder')
 requirePath(queue?.dir, 'queue folder')
-if (queue) {
+// The calendar reads the queue where scheduling writes it: R2 when configured, else the local folder.
+// R2 errors are problems of the calendar, never a stop; the local folder is checked once at startup.
+if (queue && !r2) {
   // Read the manifest once now, so an unknown version stops Studio at startup.
   await readQueueCalendar(queue).catch((error: Error) => stop(error.message))
 }
@@ -63,7 +65,8 @@ requirePath(sameTheme?.ideasFile, 'ideas file')
 const sources: CalendarSource[] = []
 if (project) sources.push(() => readProjectCalendar(project))
 if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
-if (queue) sources.push(() => readQueueCalendar(queue))
+if (r2) sources.push(r2QueueSource(r2))
+else if (queue) sources.push(() => readQueueCalendar(queue))
 
 const instagram = instagramConfigFromEnv(process.env)
 const known = sources.length > 0 ? mergeCalendars(sources) : emptyCalendar
@@ -99,7 +102,8 @@ server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
   for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
-  if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
+  if (r2) console.log(`Reading the publishing queue from the R2 bucket ${r2.privateBucket}`)
+  else if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
   if (scheduler) console.log(`Scheduling into ${queueStore?.where}`)
   if (sameTheme) console.log(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
   console.log(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')

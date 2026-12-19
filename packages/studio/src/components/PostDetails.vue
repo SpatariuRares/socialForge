@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
-import type { CalendarPost } from '../../shared/calendar'
+import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../shared/calendar'
 import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
@@ -58,6 +58,12 @@ const alsoIn = computed(() =>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
     <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
+    <p v-if="post.lastRound?.status === 'failed'" class="note failed-note">
+      Failed in the publisher round of {{ post.lastRound.at }}: {{ post.lastRound.error }}. The next round tries again.
+    </p>
+    <p v-if="post.lastRound?.status === 'postponed'" class="note postponed-note">
+      Postponed by the publisher round of {{ post.lastRound.at }}: {{ POSTPONE_REASON_TEXTS[post.lastRound.reason] }}. The next round tries again.
+    </p>
     <p v-if="post.overSlideLimit" class="note over-slides-note">
       Over 10 slides ({{ post.slides }}): Meta Business Suite cannot schedule it, publish by hand.
     </p>

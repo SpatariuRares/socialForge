@@ -57,11 +57,50 @@ describe('post state on the calendar', () => {
   })
 })
 
+describe('publisher rounds on the calendar', () => {
+  const queued: CalendarPost = {
+    id: 'queue#2026-12-21-harbour-post', cf: 'harbour', name: 'harbour', kind: 'carousel', date: '2026-12-21', time: '18:30',
+    state: 'queued', dateSource: 'queue', queueItem: '2026-12-21-harbour-post',
+  }
+
+  it('shows a postponed item with its reason on its day and in the details', async () => {
+    const wrapper = mountMonth([{ ...queued, lastRound: { status: 'postponed', reason: 'quiet-hours', at: '2026-12-19T09:00:00.000Z' } }])
+    expect(wrapper.get('[data-date="2026-12-21"] .post .postponed').text()).toBe('postponed: quiet hours')
+    await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
+    expect(wrapper.get('[aria-label="Post details"] .postponed-note').text()).toBe(
+      'Postponed by the publisher round of 2026-12-19T09:00:00.000Z: inside the quiet hours. The next round tries again.',
+    )
+  })
+
+  it('shows a failed item with its error on its day and in the details', async () => {
+    const wrapper = mountMonth([{ ...queued, lastRound: { status: 'failed', error: '400: unsupported media', at: '2026-12-19T09:00:00.000Z' } }])
+    const mark = wrapper.get('[data-date="2026-12-21"] .post .failed')
+    expect(mark.text()).toBe('failed')
+    expect(mark.attributes('title')).toBe('400: unsupported media')
+    await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
+    expect(wrapper.get('[aria-label="Post details"] .failed-note').text()).toBe(
+      'Failed in the publisher round of 2026-12-19T09:00:00.000Z: 400: unsupported media. The next round tries again.',
+    )
+  })
+})
+
 describe('NeedsAttention', () => {
   const items: AttentionItem[] = [
     { kind: 'overdue', post: late.id, date: late.date, message: 'dated 2026-12-18 and not published' },
     { kind: 'broken-link', path: 'renders/dead-link', message: 'symbolic link to a file or folder that does not exist' },
   ]
+
+  it('names failed and postponed queue items', () => {
+    const rounds: AttentionItem[] = [
+      { kind: 'publish-failed', post: late.id, date: late.date, message: 'failed in the round of 2026-12-18T12:00:00.000Z: 400' },
+      { kind: 'publish-postponed', post: scheduledDraft.id, date: scheduledDraft.date, message: 'postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours' },
+    ]
+    const wrapper = mount(NeedsAttention, { props: { items: rounds, posts: [late, scheduledDraft] } })
+    expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
+      'Publish failed late: failed in the round of 2026-12-18T12:00:00.000Z: 400',
+      'Postponed foggy: postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours',
+    ])
+  })
 
   it('lists each item with its kind and the post name or the path', () => {
     const wrapper = mount(NeedsAttention, { props: { items, posts: [late] } })

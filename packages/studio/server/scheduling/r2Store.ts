@@ -11,13 +11,13 @@
  * so two writers, in one process or on two computers, never overwrite each
  * other: the loser gets a `QueueConflictError`.
  *
- * Requests are signed with AWS Signature V4 (aws4fetch). The secret signs
- * them; it is never sent, logged or put in an error.
+ * Requests go through the shared R2 client (`r2Client.ts`), which signs them
+ * and keeps the credentials out of every error.
  */
 import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
-import { AwsClient } from 'aws4fetch'
+import { r2Client } from './r2Client'
 import { MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
   QueueConflictError,
@@ -62,44 +62,12 @@ const KEY = /^[0-9a-f]{32}\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 const MANIFEST = 'manifest.json'
 
 export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): QueueStore {
-  const send = options.fetch ?? ((request: Request) => fetch(request))
-  const client = new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' })
-  const endpoint = (jurisdiction?: string) => `https://${config.accountId}.${jurisdiction ? `${jurisdiction}.` : ''}r2.cloudflarestorage.com`
-  const buckets = {
-    public: { name: config.publicBucket, endpoint: endpoint(config.publicJurisdiction) },
-    private: { name: config.privateBucket, endpoint: endpoint(config.privateJurisdiction) },
-  }
+  const r2 = r2Client(config, options)
+  const { request, failure } = r2
   const publicUrl = config.publicUrl.replace(/\/+$/, '')
 
-  async function request(bucket: keyof typeof buckets, key: string, init: { method: string; headers?: Record<string, string>; body?: Uint8Array }) {
-    const { name, endpoint: base } = buckets[bucket]
-    const path = key.split('/').map(encodeURIComponent).join('/')
-    const signed = await client.sign(`${base}/${encodeURIComponent(name)}/${path}`, init as RequestInit)
-    try {
-      return await send(signed)
-    } catch (error) {
-      // Only the cause's message: the request it may carry holds the signed headers.
-      throw new Error(`R2 ${init.method} ${name}/${key} failed: ${(error as Error).message}`)
-    }
-  }
-
-  const failure = async (response: Response, method: string, bucket: string, key: string) => {
-    const code = /<Code>([^<]*)<\/Code>/.exec(await response.text().catch(() => ''))?.[1]
-    return new Error(`R2 ${method} ${bucket}/${key} failed: ${response.status}${code ? ` ${code}` : ''}`)
-  }
-
   /** The text and ETag of an object of the private bucket, undefined when it does not exist. */
-  async function getPrivate(key: string): Promise<{ text: string; etag: string } | undefined> {
-    const response = await request('private', key, { method: 'GET' })
-    if (response.status === 404) {
-      await response.body?.cancel()
-      return undefined
-    }
-    if (!response.ok) throw await failure(response, 'GET', config.privateBucket, key)
-    const etag = response.headers.get('etag')
-    if (!etag) throw new Error(`R2 GET ${config.privateBucket}/${key} answered without an ETag`)
-    return { text: await response.text(), etag }
-  }
+  const getPrivate = (key: string) => r2.get('private', key)
 
   async function read(): Promise<ManifestSnapshot> {
     const object = await getPrivate(MANIFEST)
@@ -133,7 +101,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
       await response.body?.cancel()
       throw new QueueConflictError()
     }
-    if (!response.ok) throw await failure(response, 'PUT', config.privateBucket, MANIFEST)
+    if (!response.ok) throw await failure(response, 'PUT', 'private', MANIFEST)
     await response.body?.cancel()
     return response.headers.get('etag') ?? (await read()).revision
   }
@@ -144,7 +112,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
       headers: { 'Content-Type': contentType, 'Cache-Control': IMMUTABLE_CACHE, 'If-None-Match': '*' },
       body: new Uint8Array(await readFile(file.path)),
     })
-    if (!response.ok) throw await failure(response, 'PUT', config.publicBucket, key)
+    if (!response.ok) throw await failure(response, 'PUT', 'public', key)
     await response.body?.cancel()
   }
 
@@ -154,7 +122,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     for (const key of keys.filter((entry) => KEY.test(entry))) {
       const response = await request('public', key, { method: 'DELETE' }).catch((error: Error) => error)
       if (response instanceof Error) errors.push(response)
-      else if (!response.ok && response.status !== 404) errors.push(await failure(response, 'DELETE', config.publicBucket, key))
+      else if (!response.ok && response.status !== 404) errors.push(await failure(response, 'DELETE', 'public', key))
       else await response.body?.cancel()
     }
     if (errors.length > 0) console.warn(`Could not remove ${errors.length} queue file(s): ${errors.map((error) => error.message).join('; ')}`)
