@@ -50,6 +50,21 @@ describe('post details', () => {
     expect(details).toMatchObject({ name: 'Caring for ferns', hook: 'Your fern is thirsty', caption: 'Water twice a week.' })
   })
 
+  it('shows the hook once: a caption that opens with the hook gives its next line', async () => {
+    await file(
+      'content/approved/fern-care/copy.json',
+      JSON.stringify({ title: 'Ferns', hook: 'Your fern is thirsty', caption: 'Your fern is THIRSTY! 🌿\n\nWater twice a week.' }),
+    )
+    await file('content/approved/moss/copy.json', JSON.stringify({ hook: 'Moss grows anywhere' }))
+    await file('renders/moss/caption.txt', 'Moss grows anywhere.')
+
+    const [fern, moss] = (await enrich([post('scheduled/2026-12-21-fern-care'), post('scheduled/2026-12-21-moss')])).posts
+
+    expect(fern).toMatchObject({ hook: 'Your fern is thirsty', caption: 'Water twice a week.' })
+    expect(moss.hook).toBe('Moss grows anywhere')
+    expect(moss).not.toHaveProperty('caption')
+  })
+
   it('falls back to the name of copy.json, and to caption.txt of the post folder', async () => {
     await file('content/drafts/2026-12-21-moss/copy.json', JSON.stringify({ name: 'Moss walls' }))
     await file('out/scheduled/2026-12-21-moss/caption.txt', 'Moss grows anywhere.\nSecond line.')
@@ -59,6 +74,25 @@ describe('post details', () => {
     expect(project).toMatchObject({ name: 'Moss walls' })
     expect(project.caption).toBeUndefined()
     expect(scheduled).toMatchObject({ name: 'Moss walls', caption: 'Moss grows anywhere.' })
+  })
+
+  it('counts the slides of a carousel from its rendered slide files, else from the slides of copy.json', async () => {
+    for (let n = 1; n <= 11; n++) await file(`out/scheduled/2026-12-21-big/post-${n}.${n === 4 ? 'mp4' : 'jpg'}`, 'x')
+    await file('out/scheduled/2026-12-21-big/post-cover.jpg', 'x')
+    await file('out/scheduled/2026-12-21-big/image.jpg', 'x')
+    for (let n = 1; n <= 3; n++) await file(`renders/small/post-${n}.jpg`, 'x')
+    await file('content/drafts/2026-12-21-plain/copy.json', JSON.stringify({ slides: [{}, {}, {}, {}, {}] }))
+
+    const posts = (
+      await enrich([
+        post('scheduled/2026-12-21-big'),
+        post('scheduled/2026-12-21-small'),
+        post('drafts/2026-12-21-plain'),
+        post('scheduled/2026-12-21-big', 'reel'),
+      ])
+    ).posts
+
+    expect(posts.map((p) => p.slides)).toEqual([11, 3, 5, undefined])
   })
 
   it('keeps the name of a post without copy.json', async () => {

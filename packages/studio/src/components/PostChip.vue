@@ -31,8 +31,9 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
         <span v-if="post.time" class="time">{{ post.time }}</span>
         <span class="state"><StateIcon :state="post.state" /><span class="state-label">{{ chipState(post) }}</span></span>
       </span>
-      <span v-if="post.offPlan || post.overdue || post.draftSoon || sameThemes?.length" class="marks">
+      <span v-if="post.offPlan || post.overdue || post.draftSoon || post.overSlideLimit || sameThemes?.length" class="marks">
         <span v-if="post.overdue" class="overdue" title="Dated before today and not published">overdue</span>
+        <span v-if="post.overSlideLimit" class="over-slides" :title="`${post.slides} slides: Meta Business Suite cannot schedule it`">over 10 slides: publish by hand</span>
         <span v-if="post.draftSoon" class="draft-soon" title="Scheduled soon and still a draft">draft soon</span>
         <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
         <span v-for="theme in sameThemes" :key="theme" class="theme-mark" :title="`Same theme as a nearby post: ${theme}`">
@@ -156,7 +157,8 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   flex-wrap: wrap;
   gap: 0.25rem;
 }
-.overdue {
+.overdue,
+.over-slides {
   padding: 0 0.3rem;
   border-radius: 4px;
   background: #fee2e2;

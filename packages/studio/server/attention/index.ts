@@ -4,6 +4,7 @@ import { addDays, localToday } from '../signals/days'
 import { brokenLinks, type LinkFolder } from './links'
 
 export { withReadiness } from './readiness'
+export { withSlideLimit, SCHEDULABLE_SLIDES } from './slides'
 export type { LinkFolder } from './links'
 
 /** How many days ahead a scheduled draft is flagged: dated today up to today + 3. */

@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import type { CalendarSource } from './calendar'
 import { postFolder, undatedId } from './checks'
-import { readJson, readText } from './fs'
+import { listNames, readJson, readText } from './fs'
 import { POST_ID_PATTERN, type PostState } from './project'
 import { findPreview, previewUrl } from './preview'
 
@@ -25,12 +25,14 @@ export interface PostDetailsOptions {
 /**
  * Wrap a calendar source so each post carries its title (`title`, else
  * `name` of copy.json), its hook, the first line of its caption and, when
- * the renders folder holds one, the URL of its preview image.
+ * the renders folder holds one, the URL of its preview image; a carousel
+ * also carries its number of slides (`slideCount`).
  *
  * copy.json is looked for in the post's own folder, then in the content
  * folder under the same post folder name (or its `<id>` without the date).
  * The caption comes from copy.json, else from `caption.txt` of the post's
- * own folder or of its renders folder. The preview is the one of
+ * own folder or of its renders folder; a first line that repeats the hook is
+ * skipped, so the panel shows the hook once. The preview is the one of
  * `server/preview.ts`, shared with the candidates.
  */
 export function withPostDetails(source: CalendarSource, options: PostDetailsOptions): CalendarSource {
@@ -48,18 +50,39 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
   const folders = unique([...own, ...names.flatMap((name) => contentFolders(name, options))])
 
   const copy = await firstOf(folders, async (folder) => asCopy(await readJson(join(folder, 'copy.json'))))
+  const hook = text(copy?.hook)
   const captionFolders = [...own, ...names.flatMap((name) => (options.rendersDir ? [join(options.rendersDir, name)] : []))]
   const caption =
-    firstLine(copy?.caption) ?? (await firstOf(captionFolders, async (folder) => firstLine(await readText(join(folder, 'caption.txt')))))
+    firstLine(copy?.caption, hook) ??
+    (await firstOf(captionFolders, async (folder) => firstLine(await readText(join(folder, 'caption.txt')), hook)))
   const preview = await findPreview(options.rendersDir, post.id)
+  const slides = post.kind === 'carousel' ? await slideCount(captionFolders, copy) : undefined
 
   return {
     ...post,
     name: text(copy?.title) ?? text(copy?.name) ?? post.name,
-    ...(text(copy?.hook) && { hook: text(copy?.hook) }),
+    ...(hook && { hook }),
     ...(caption && { caption }),
     ...(preview && { preview: previewUrl(post.id) }),
+    ...(slides !== undefined && { slides }),
   }
+}
+
+/** A rendered carousel slide, as ReelForge names it: `post-<n>.jpg`, or `post-<n>.mp4` for an animated one. */
+const SLIDE_FILE = /^post-\d+\.(jpg|mp4)$/
+
+/**
+ * The slides of a carousel: the rendered slide files of the first folder
+ * that has any (the post's own folder, then its renders folder), else the
+ * length of `slides` of copy.json (a field of the engine, not of the
+ * contract, and a lower bound: a model can add a cover and a closing slide).
+ */
+async function slideCount(folders: string[], copy: Copy | undefined): Promise<number | undefined> {
+  for (const folder of folders) {
+    const count = ((await listNames(folder, { files: true }).catch(() => undefined)) ?? []).filter((name) => SLIDE_FILE.test(name)).length
+    if (count > 0) return count
+  }
+  return Array.isArray(copy?.slides) && copy.slides.length > 0 ? copy.slides.length : undefined
 }
 
 /** The post folder name of a `cf` and its `<id>` without the date, when they can be post ids. */
@@ -93,6 +116,7 @@ interface Copy {
   name?: unknown
   hook?: unknown
   caption?: unknown
+  slides?: unknown
 }
 
 function asCopy(value: unknown): Copy | undefined {
@@ -103,13 +127,24 @@ function text(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
 }
 
-/** The first line of a text that is not blank. */
-function firstLine(value: unknown): string | undefined {
+/**
+ * The first line of a text that is not blank and does not repeat `hook`
+ * (captions often open with the hook, which the details already show).
+ */
+function firstLine(value: unknown, hook?: string): string | undefined {
   if (typeof value !== 'string') return undefined
-  return value
+  const lines = value
     .split(/\r?\n/)
     .map((line) => line.trim())
-    .find((line) => line !== '')
+    .filter((line) => line !== '')
+  const first = lines[0]
+  return first !== undefined && hook !== undefined && sameWords(first, hook) ? lines[1] : first
+}
+
+/** Whether two lines say the same words, ignoring case, punctuation and emoji. */
+function sameWords(a: string, b: string): boolean {
+  const words = (line: string) => line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  return words(a) !== '' && words(a) === words(b)
 }
 
 async function firstOf<T, R>(items: T[], read: (item: T) => Promise<R | undefined>): Promise<R | undefined> {

@@ -12,7 +12,7 @@ import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
 import { withPostDetails } from './details'
 import { findPreview } from './preview'
-import { withAttention, withReadiness } from './attention'
+import { withAttention, withReadiness, withSlideLimit } from './attention'
 import { attentionConfigFromEnv } from './attention/config'
 
 /** Stop Studio at startup with a message. */
@@ -70,7 +70,7 @@ let placed = instagram ? withInstagram(known, instagram) : known
 // Readiness and attention see every source, Instagram included, and run before the signals.
 if (project) placed = withReadiness(placed, project)
 placed = withAttention(placed, attentionConfigFromEnv(process.env, cwd, datedFolders))
-let loadCalendar = withSignals(withPostDetails(placed, details), signals)
+let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), signals))
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })
 

@@ -37,6 +37,16 @@ describe('post state on the calendar', () => {
     expect(chip.get('.overdue').text()).toBe('overdue')
   })
 
+  it('flags a carousel over 10 slides on its day and in the details, to publish by hand', async () => {
+    const big: CalendarPost = { ...scheduledDraft, draftSoon: undefined, slides: 12, overSlideLimit: true }
+    const wrapper = mountMonth([big])
+    expect(wrapper.get('[data-date="2026-12-21"] .post .over-slides').text()).toBe('over 10 slides: publish by hand')
+    await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
+    expect(wrapper.get('[aria-label="Post details"] .over-slides-note').text()).toBe(
+      'Over 10 slides (12): Meta Business Suite cannot schedule it, publish by hand.',
+    )
+  })
+
   it('names the content state and the overdue flag in the details', async () => {
     const wrapper = mountMonth([late])
     await wrapper.get('[data-date="2026-12-18"] button.chip').trigger('click')
@@ -59,6 +69,21 @@ describe('NeedsAttention', () => {
     expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
       'Overdue late: dated 2026-12-18 and not published',
       'Broken link renders/dead-link: symbolic link to a file or folder that does not exist',
+    ])
+  })
+
+  it('gathers the posts without a theme into one line that names them', () => {
+    const noTheme: AttentionItem[] = [
+      ...items,
+      { kind: 'no-theme', post: late.id, date: late.date, message: 'no theme in the ideas source' },
+      { kind: 'no-theme', post: scheduledDraft.id, date: scheduledDraft.date, message: 'no theme in the ideas source' },
+    ]
+    const wrapper = mount(NeedsAttention, { props: { items: noTheme, posts: [late, scheduledDraft] } })
+    expect(wrapper.get('h2').text()).toBe('Needs attention (4)')
+    expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
+      'Overdue late: dated 2026-12-18 and not published',
+      'Broken link renders/dead-link: symbolic link to a file or folder that does not exist',
+      'No theme 2 posts without a theme: late (2026-12-18), foggy (2026-12-21)',
     ])
   })
 

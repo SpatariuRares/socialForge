@@ -53,6 +53,9 @@ const alsoIn = computed(() =>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
     <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
+    <p v-if="post.overSlideLimit" class="note over-slides-note">
+      Over 10 slides ({{ post.slides }}): Meta Business Suite cannot schedule it, publish by hand.
+    </p>
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
