@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
-import { projectConfigFromEnv } from './config'
+import { instagramConfigFromEnv, projectConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { withInstagram } from './sources/instagram'
+import { emptyCalendar } from './calendar'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -15,12 +17,16 @@ if (project && !existsSync(project.contentDir)) {
   process.exit(1)
 }
 
+const instagram = instagramConfigFromEnv(process.env)
+const projectCalendar = project ? () => readProjectCalendar(project) : emptyCalendar
+
 const server = createStudioServer({
   staticDir,
-  loadCalendar: project ? () => readProjectCalendar(project) : undefined,
+  loadCalendar: instagram ? withInstagram(projectCalendar, instagram) : projectCalendar,
 })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
+  console.log(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')
 })

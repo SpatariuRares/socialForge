@@ -28,3 +28,18 @@ export function projectConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Proje
   }
   return { contentDir: resolve(cwd, content), states }
 }
+
+/**
+ * The Instagram source, from environment variables:
+ *
+ * - `STUDIO_INSTAGRAM_TOKEN`: an Instagram User access token (Instagram API
+ *   with Instagram Login); without it the source is skipped;
+ * - `STUDIO_TIMEZONE`: the IANA time zone that gives a media its day,
+ *   defaulting to the system's.
+ */
+export function instagramConfigFromEnv(env: NodeJS.ProcessEnv): { token: string; timeZone?: string } | undefined {
+  const token = env.STUDIO_INSTAGRAM_TOKEN?.trim()
+  if (!token) return undefined
+  const timeZone = env.STUDIO_TIMEZONE?.trim()
+  return timeZone ? { token, timeZone } : { token }
+}

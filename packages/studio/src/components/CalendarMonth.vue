@@ -62,11 +62,12 @@ const postsInMonth = computed(() => {
         >
           <span class="number">{{ day.day }}</span>
           <ul v-if="postsByDate.has(day.date)" class="posts">
-            <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state]">
+            <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state, { 'off-plan': post.offPlan }]">
               <span class="name">{{ post.name }}</span>
               <span class="meta">
                 <span class="format">{{ post.kind }}</span>
                 <span class="state">{{ post.state }}</span>
+                <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
               </span>
             </li>
           </ul>
@@ -142,6 +143,15 @@ h1 {
 .post.published {
   border-left-color: #1f8a4c;
   background: #eaf6ef;
+}
+.post.off-plan {
+  border-left-style: dashed;
+  border-left-color: #b4570b;
+  background: #fdf3e8;
+}
+.post .off-plan {
+  font-weight: 600;
+  color: #b4570b;
 }
 .post .name {
   display: block;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { projectConfigFromEnv } from '../server/config'
+import { instagramConfigFromEnv, projectConfigFromEnv } from '../server/config'
 
 describe('projectConfigFromEnv', () => {
   it('has no project when STUDIO_CONTENT is not set', () => {
@@ -20,5 +20,20 @@ describe('projectConfigFromEnv', () => {
       '/work',
     )
     expect(config).toEqual({ contentDir: resolve('/page/content'), states: { published: 'pubblicati', drafts: 'bozze' } })
+  })
+})
+
+describe('instagramConfigFromEnv', () => {
+  it('skips the Instagram source without a token', () => {
+    expect(instagramConfigFromEnv({})).toBeUndefined()
+    expect(instagramConfigFromEnv({ STUDIO_INSTAGRAM_TOKEN: '  ' })).toBeUndefined()
+  })
+
+  it('reads the token and the time zone of the days', () => {
+    expect(instagramConfigFromEnv({ STUDIO_INSTAGRAM_TOKEN: 'abc', STUDIO_TIMEZONE: 'Europe/Rome' })).toEqual({
+      token: 'abc',
+      timeZone: 'Europe/Rome',
+    })
+    expect(instagramConfigFromEnv({ STUDIO_INSTAGRAM_TOKEN: 'abc' })).toEqual({ token: 'abc' })
   })
 })

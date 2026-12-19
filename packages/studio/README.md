@@ -2,8 +2,8 @@
 
 Studio is a local web app that shows an editorial calendar of your posts. It
 always runs on your own machine. It shows the current month with the posts of
-one project folder placed on their publication day; the publishing queue,
-Instagram and the other date sources come next.
+one project folder placed on their publication day, and the media published
+on Instagram; the publishing queue and the other date sources come next.
 
 Studio runs on its own: it does not need ReelForge or any other package of
 this repository.
@@ -73,6 +73,38 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Instagram published media
+
+With an Instagram token Studio also reads the media already published on the
+account, from the user media endpoint of the Instagram API with Instagram
+Login (`GET https://graph.instagram.com/v27.0/me/media`, every page). The API
+has no endpoint for scheduled media, and stories are not listed.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
+| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) that gives a media its day |
+
+```sh
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_INSTAGRAM_TOKEN=... npm start
+```
+
+Each media is matched to a known post, strongest first:
+
+1. the shortcode of its permalink equals the one of `url` in the post's
+   `publication.json` (`/p/` or `/reel/` in the path does not matter);
+2. otherwise, its day and format equal those of a known post that no media
+   matched yet: this finds the second format of a post published as both a
+   carousel and a reel, which has one `publication.json` and one `url`. The
+   earliest media of the day wins.
+
+A matched post gets the media id (`media`). A media that matches no known
+post is **off-plan**: it occupies its day with its format and shows an
+"off-plan" mark. The format comes from `media_product_type` (`REELS` is a
+reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
+reel); stories and ads are left out. If the API fails, the calendar is served
+without Instagram and the server log says why (never the token).
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -105,10 +137,11 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state", "permalink"?, "media"?, "offPlan"? }] }`.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
-  the environment.
+  the environment, `server/sources/instagram.ts` reads and matches the
+  Instagram media.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.

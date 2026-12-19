@@ -44,4 +44,19 @@ describe('CalendarMonth', () => {
     expect(wrapper.text()).not.toContain('Next month')
     expect(wrapper.text()).not.toContain('No posts in this month.')
   })
+
+  it('marks an off-plan post found only on Instagram', () => {
+    const posts = [
+      { id: 'published/a#image', cf: 'published/a', name: 'Planned', kind: 'image', date: '2026-12-20', state: 'published' },
+      { id: 'instagram/1#reel', cf: 'instagram/1', name: 'DAbc', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, permalink: 'https://www.instagram.com/reel/DAbc/' },
+    ] as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
+
+    const [planned, offPlan] = wrapper.get('[data-date="2026-12-20"]').findAll('li')
+    expect(planned.find('.off-plan').exists()).toBe(false)
+    expect(planned.classes()).not.toContain('off-plan')
+    expect(offPlan.classes()).toContain('off-plan')
+    expect(offPlan.get('.off-plan').text()).toBe('off-plan')
+    expect(offPlan.get('.format').text()).toBe('reel')
+  })
 })

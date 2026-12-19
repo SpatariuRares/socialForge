@@ -27,6 +27,12 @@ export interface CalendarPost {
   /** ISO date, `YYYY-MM-DD`. */
   date: string
   state: ReleaseState
+  /** The Instagram permalink: `url` of publication.json, or of the media. */
+  permalink?: string
+  /** The Instagram media id, when the Instagram source found the media. */
+  media?: string
+  /** True for a media found only on Instagram, matching no known post. */
+  offPlan?: true
 }
 
 export interface CalendarData {
