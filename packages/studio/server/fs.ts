@@ -3,8 +3,8 @@
  * writes, moves or renames a file. A missing file or folder is an ordinary
  * answer (undefined), any other error is thrown.
  */
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readdir, readFile, realpath, stat } from 'node:fs/promises'
+import { join, sep } from 'node:path'
 
 export const isMissing = (error: unknown) => {
   const code = (error as NodeJS.ErrnoException).code
@@ -78,4 +78,15 @@ export async function listFolders(dir: string): Promise<string[] | undefined> {
     }
   }
   return names.sort()
+}
+
+/**
+ * Whether the real path of `path`, symbolic links followed, is inside the
+ * real path of one of `roots`. False when `path` does not exist; a root that
+ * does not exist contains nothing.
+ */
+export async function realPathInside(path: string, roots: string[]): Promise<boolean> {
+  const real = async (entry: string) => realpath(entry).catch(() => undefined)
+  const [target, ...realRoots] = await Promise.all([real(path), ...roots.map(real)])
+  return target !== undefined && realRoots.some((root) => root !== undefined && target.startsWith(root + sep))
 }

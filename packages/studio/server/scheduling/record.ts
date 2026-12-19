@@ -10,11 +10,11 @@
  * record again changes nothing, other data for a post already recorded, or a
  * permalink recorded for another post, is refused.
  */
-import { mkdir, realpath, rename, rm, writeFile } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
 import { postFolder } from '../checks'
-import { listFolders, readText } from '../fs'
+import { listFolders, readText, realPathInside } from '../fs'
 import { parsePermalink } from '../permalink'
 import { POST_ID_PATTERN, type PostState } from '../project'
 import { parsePublication, type Publication } from '../publication'
@@ -78,9 +78,9 @@ export async function planRecord(input: RecordInput): Promise<PlanResult> {
   const to = `${folderOf('published')}/${name}`
   const folder = join(input.contentDir, from)
   const target = join(input.contentDir, to)
-  if (!(await inside(folder, input.contentDir))) return refuse(`Post ${name} is outside the content folder.`)
+  if (!(await realPathInside(folder, [input.contentDir]))) return refuse(`Post ${name} is outside the content folder.`)
   const publishedDir = join(input.contentDir, folderOf('published'))
-  if ((await listFolders(publishedDir)) !== undefined && !(await inside(publishedDir, input.contentDir))) {
+  if ((await listFolders(publishedDir)) !== undefined && !(await realPathInside(publishedDir, [input.contentDir]))) {
     return refuse(`The ${folderOf('published')} folder is outside the content folder.`)
   }
 
@@ -134,10 +134,4 @@ function sameRecord(existing: Record<string, unknown>, publication: Publication)
   const { reader_test: _, ...rest } = existing
   return JSON.stringify(Object.keys(rest).sort().map((key) => [key, rest[key]])) ===
     JSON.stringify(Object.keys(publication).sort().map((key) => [key, publication[key as keyof Publication]]))
-}
-
-/** Whether the real path of `path`, links followed, is inside the real path of `root`. */
-async function inside(path: string, root: string): Promise<boolean> {
-  const [real, realRoot] = await Promise.all([realpath(path).catch(() => undefined), realpath(root).catch(() => undefined)])
-  return real !== undefined && realRoot !== undefined && real.startsWith(realRoot + sep)
 }

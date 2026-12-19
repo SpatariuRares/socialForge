@@ -9,15 +9,14 @@
  * changes project files, and clean up the queue, which removes the published
  * items from the manifest and their files from the store.
  */
-import { realpath } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { join } from 'node:path'
 import type { CalendarPost, Format } from '../../shared/calendar'
 import type { Publication } from '../publication'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readPostFiles, type PostDetailsOptions } from '../details'
 import { ContainersUnreadableError, parseItem } from '../sources/queue'
-import { listNames, readText } from '../fs'
+import { listNames, readText, realPathInside } from '../fs'
 import { applyRecord, planRecord, type PlanResult } from './record'
 import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
 import type { SchedulingConfig } from './config'
@@ -319,13 +318,8 @@ function projectRoots(files: PostDetailsOptions): string[] {
 
 /** The files whose real path, symbolic links followed, is not inside the real path of a project folder. */
 async function outsideProject(folder: string, names: string[], roots: string[]): Promise<string[]> {
-  const real = async (path: string) => realpath(path).catch(() => undefined)
-  const realRoots = (await Promise.all(roots.map(real))).filter((root): root is string => root !== undefined)
   const outside: string[] = []
-  for (const name of names) {
-    const path = await real(join(folder, name))
-    if (path === undefined || !realRoots.some((root) => path.startsWith(root + sep))) outside.push(name)
-  }
+  for (const name of names) if (!(await realPathInside(join(folder, name), roots))) outside.push(name)
   return outside
 }
 
