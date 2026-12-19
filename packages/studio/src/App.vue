@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import type { CalendarPost, SameThemePair } from '../shared/calendar'
+import type { CalendarPost, CalendarSignals, SameThemePair } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
 
 const now = new Date()
@@ -9,6 +9,7 @@ const month = now.getMonth() + 1
 const today = `${year}-${String(month).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
 const posts = ref<CalendarPost[]>([])
+const signals = ref<CalendarSignals>()
 const sameTheme = ref<SameThemePair[]>([])
 const loadError = ref(false)
 
@@ -16,9 +17,10 @@ onMounted(async () => {
   try {
     const response = await fetch('/api/calendar')
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const calendar = await response.json()
-    posts.value = calendar.posts
-    sameTheme.value = calendar.sameTheme ?? []
+    const data = await response.json()
+    posts.value = data.posts
+    signals.value = data.signals
+    sameTheme.value = data.sameTheme ?? []
   } catch {
     loadError.value = true
   }
@@ -28,7 +30,7 @@ onMounted(async () => {
 <template>
   <main>
     <p v-if="loadError" role="alert" class="error">Could not load the calendar.</p>
-    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :same-theme="sameTheme" />
+    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" :same-theme="sameTheme" />
   </main>
 </template>
 

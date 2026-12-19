@@ -1,25 +1,31 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
-import { projectConfigFromEnv, sameThemeConfigFromEnv } from './config'
+import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
+import { datedFoldersFromEnv, projectConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { readDatedFolders } from './sources/datedFolders'
+import { signalsConfigFromEnv, withSignals, type SignalsConfig } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
-import { emptyCalendar, type CalendarSource } from './calendar'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
 const staticDir = fileURLToPath(new URL('../dist', import.meta.url))
 // `npm start` runs from the package folder; INIT_CWD is where the user ran npm.
-const project = projectConfigFromEnv(process.env, process.env.INIT_CWD ?? process.cwd())
+const cwd = process.env.INIT_CWD ?? process.cwd()
+const project = projectConfigFromEnv(process.env, cwd)
+const datedFolders = datedFoldersFromEnv(process.env, cwd)
 
 if (project && !existsSync(project.contentDir)) {
   console.error(`Studio: content folder not found: ${project.contentDir}`)
   process.exit(1)
 }
 
+let signals: SignalsConfig
 let sameTheme: ReturnType<typeof sameThemeConfigFromEnv>
 try {
-  sameTheme = sameThemeConfigFromEnv(process.env, process.env.INIT_CWD ?? process.cwd())
+  signals = signalsConfigFromEnv(process.env)
+  sameTheme = sameThemeConfigFromEnv(process.env, cwd)
 } catch (error) {
   console.error(`Studio: ${(error as Error).message}`)
   process.exit(1)
@@ -29,7 +35,11 @@ if (sameTheme && !existsSync(sameTheme.ideasFile)) {
   process.exit(1)
 }
 
-let loadCalendar: CalendarSource = project ? () => readProjectCalendar(project) : emptyCalendar
+const sources: CalendarSource[] = []
+if (project) sources.push(() => readProjectCalendar(project))
+if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
+
+let loadCalendar = withSignals(sources.length > 0 ? mergeCalendars(sources) : emptyCalendar, signals)
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 
 const server = createStudioServer({ staticDir, loadCalendar })
@@ -37,5 +47,6 @@ const server = createStudioServer({ staticDir, loadCalendar })
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
+  for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
   if (sameTheme) console.log(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
 })

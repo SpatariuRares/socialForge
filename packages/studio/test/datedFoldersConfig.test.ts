@@ -1,0 +1,25 @@
+import { describe, expect, it } from 'vitest'
+import { resolve } from 'node:path'
+import { datedFoldersFromEnv } from '../server/config'
+
+describe('datedFoldersFromEnv', () => {
+  it('has no dated folders when STUDIO_DATED_FOLDERS is not set', () => {
+    expect(datedFoldersFromEnv({}, '/work')).toEqual([])
+  })
+
+  it('reads a comma-separated list of <format>=<folder>, resolved against the working directory', () => {
+    expect(
+      datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'reel=out/reels/scheduled, carousel=/page/out/carousels/scheduled' }, '/work'),
+    ).toEqual([
+      { label: 'out/reels/scheduled', dir: resolve('/work', 'out/reels/scheduled'), kind: 'reel' },
+      { label: '/page/out/carousels/scheduled', dir: resolve('/page/out/carousels/scheduled'), kind: 'carousel' },
+    ])
+  })
+
+  it('refuses an entry without a known format', () => {
+    expect(() => datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'out/reels/scheduled' }, '/work')).toThrow(
+      'STUDIO_DATED_FOLDERS: "out/reels/scheduled" must be <format>=<folder>, with format one of reel, carousel, image',
+    )
+    expect(() => datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'story=out/x' }, '/work')).toThrow(/story=out\/x/)
+  })
+})

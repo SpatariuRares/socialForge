@@ -8,10 +8,10 @@ export const FORMATS = ['reel', 'carousel', 'image'] as const
 export type Format = (typeof FORMATS)[number]
 
 /**
- * The release state of a content. Only `published` exists so far: the other
- * states of the spec (queued, planned, ...) come with their sources.
+ * The release state of a content. `planned` comes from a project's dated
+ * scheduled folders; the other states of the spec come with their sources.
  */
-export type ReleaseState = 'published'
+export type ReleaseState = 'published' | 'planned'
 
 /**
  * One content on the calendar. A post published in several formats gives one
@@ -43,8 +43,48 @@ export interface SameThemePair {
   days: number
 }
 
+/** Something a source could not read, reported instead of guessed. */
+export interface CalendarProblem {
+  /** The source that found it, e.g. `dated-folders`. */
+  source: string
+  /** The folder or file concerned, as the configuration names it. */
+  path: string
+  message: string
+}
+
 export interface CalendarData {
   posts: CalendarPost[]
+  problems?: CalendarProblem[]
+  /** Present when the server computes signals (see `server/signals/`). */
+  signals?: CalendarSignals
   /** The same-theme signal, present when an ideas file is configured. */
   sameTheme?: SameThemePair[]
+}
+
+/** A day from today to the last scheduled day with fewer posts than the target. */
+export interface EmptyDay {
+  /** ISO date, `YYYY-MM-DD`. */
+  date: string
+  /** The posts the day holds, below the target. */
+  count: number
+}
+
+/** The reels of one Monday-to-Sunday week. Weeks without reels are left out. */
+export interface WeekReels {
+  /** ISO date of the week's Monday. */
+  week: string
+  reels: number
+}
+
+/**
+ * Planning signals computed on the posts of the calendar, whatever their
+ * source. They are indicators: none of them is an error.
+ */
+export interface CalendarSignals {
+  /** The target of posts per day the empty days are measured against. */
+  postsPerDay: number
+  emptyDays: EmptyDay[]
+  /** The soft target of reels per week. */
+  reelQuota: number
+  weeklyReels: WeekReels[]
 }

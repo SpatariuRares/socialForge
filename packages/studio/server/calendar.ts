@@ -9,3 +9,17 @@ import type { CalendarData } from '../shared/calendar'
 export type CalendarSource = () => Promise<CalendarData>
 
 export const emptyCalendar: CalendarSource = async () => ({ posts: [] })
+
+/**
+ * One source that reads several, in order: their posts side by side (sorted
+ * by date) and their problems together. It does no date precedence between
+ * sources.
+ */
+export function mergeCalendars(sources: CalendarSource[]): CalendarSource {
+  return async () => {
+    const calendars = await Promise.all(sources.map((source) => source()))
+    const posts = calendars.flatMap((calendar) => calendar.posts)
+    posts.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    return { posts, problems: calendars.flatMap((calendar) => calendar.problems ?? []) }
+  }
+}

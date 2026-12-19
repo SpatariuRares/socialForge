@@ -73,6 +73,58 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Scheduled folders named by date
+
+Some projects keep their scheduled posts outside the contract, in folders of
+subfolders named `YYYY-MM-DD-<id>` (for example `out/reels/scheduled/`).
+Studio can show them too: set `STUDIO_DATED_FOLDERS` to a comma-separated
+list of `<format>=<folder>`, where format is `reel`, `carousel` or `image`
+and each folder is absolute or relative to where you run `npm`:
+
+```sh
+STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled npm start
+```
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_DATED_FOLDERS` | none: no scheduled folders are read |
+
+- Each subfolder `YYYY-MM-DD-<id>` appears on that date as a `planned` post
+  of the folder's format, named `<id>`. Files and hidden folders are ignored.
+- A subfolder whose name does not start with a valid date (`2026-13-40-x`,
+  `2026-1-5-x`, `notes`) is not placed on any day: it is listed in
+  `problems` of `GET /api/calendar`, with the reason. So is a configured
+  folder that does not exist.
+- Studio stops at startup if an entry has no known format.
+- These posts sit beside the project's posts; Studio does not yet pick one
+  date when a post appears in several sources.
+
+## Signals
+
+The calendar flags two planning signals on whatever posts it shows, from any
+source. They are indicators, not errors.
+
+- **Empty days**: each day from today to the last scheduled day that holds
+  fewer posts than the target is highlighted, with "No post" or the count
+  ("1 of 2 posts"). Days before today are never flagged, and nothing is
+  flagged when no post falls on or after today.
+- **Weekly reel quota**: under each week of the grid (Monday to Sunday),
+  "Reels this week: 1 / 2" shows the reels of that week against the quota.
+  A week below the quota is tinted, nothing more.
+
+Repeated formats are not flagged.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_POSTS_PER_DAY` | `1`: the target of posts per day, 1 or more |
+| `STUDIO_REEL_QUOTA` | `2`: the soft target of reels per week, 0 or more |
+
+```sh
+STUDIO_POSTS_PER_DAY=2 STUDIO_REEL_QUOTA=3 npm start
+```
+
+Studio stops at startup if either value is not a whole number in range.
+
 ## Themes and the same-theme signal
 
 Studio can read each post's themes from an ideas file, a Markdown note (an
@@ -155,12 +207,15 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state", "themes"? }], "sameTheme"?: [{ "theme", "posts": [id, id], "days" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state", "themes"? }], "problems": [{ "source", "path", "message" }], "signals", "sameTheme"? }`,
+  where `sameTheme` is `[{ "theme", "posts": [id, id], "days" }]`.
+  `server/signals/` computes the signals on the posts of any calendar source;
+  `server/signals/sameTheme.ts` adds the themes of `server/ideas.ts` (the
+  ideas file parser) and the same-theme pairs.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
-  the environment, `server/ideas.ts` parses the ideas file and
-  `server/signals/sameTheme.ts` adds themes and the same-theme pairs to any
-  calendar source.
+  the environment, `server/sources/datedFolders.ts` reads the scheduled
+  folders named by date.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.
