@@ -57,10 +57,20 @@ describe('post details', () => {
     )
     await file('content/approved/moss/copy.json', JSON.stringify({ hook: 'Moss grows anywhere' }))
     await file('renders/moss/caption.txt', 'Moss grows anywhere.')
+    await file(
+      'content/approved/ivy/copy.json',
+      JSON.stringify({ hook: 'Ivy climbs fast', caption: 'Ivy climbs fast, two metres a year.\nPrune it in spring.' }),
+    )
+    await file('content/approved/oak/copy.json', JSON.stringify({ hook: 'Oak lives long', caption: 'Oak lives longer than you think.' }))
 
-    const [fern, moss] = (await enrich([post('scheduled/2026-12-21-fern-care'), post('scheduled/2026-12-21-moss')])).posts
+    const [fern, moss, ivy, oak] = (
+      await enrich(['fern-care', 'moss', 'ivy', 'oak'].map((name) => post(`scheduled/2026-12-21-${name}`)))
+    ).posts
 
     expect(fern).toMatchObject({ hook: 'Your fern is thirsty', caption: 'Water twice a week.' })
+    expect(ivy.caption).toBe('Prune it in spring.')
+    // Only whole words of the hook count: "long" is not "longer".
+    expect(oak.caption).toBe('Oak lives longer than you think.')
     expect(moss.hook).toBe('Moss grows anywhere')
     expect(moss).not.toHaveProperty('caption')
   })

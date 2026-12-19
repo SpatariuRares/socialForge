@@ -31,8 +31,8 @@ export interface PostDetailsOptions {
  * copy.json is looked for in the post's own folder, then in the content
  * folder under the same post folder name (or its `<id>` without the date).
  * The caption comes from copy.json, else from `caption.txt` of the post's
- * own folder or of its renders folder; a first line that repeats the hook is
- * skipped, so the panel shows the hook once. The preview is the one of
+ * own folder or of its renders folder; a first line that opens with the hook
+ * is skipped, so the panel shows the hook once. The preview is the one of
  * `server/preview.ts`, shared with the candidates.
  */
 export function withPostDetails(source: CalendarSource, options: PostDetailsOptions): CalendarSource {
@@ -128,7 +128,7 @@ function text(value: unknown): string | undefined {
 }
 
 /**
- * The first line of a text that is not blank and does not repeat `hook`
+ * The first line of a text that is not blank and does not open with `hook`
  * (captions often open with the hook, which the details already show).
  */
 function firstLine(value: unknown, hook?: string): string | undefined {
@@ -138,13 +138,14 @@ function firstLine(value: unknown, hook?: string): string | undefined {
     .map((line) => line.trim())
     .filter((line) => line !== '')
   const first = lines[0]
-  return first !== undefined && hook !== undefined && sameWords(first, hook) ? lines[1] : first
+  return first !== undefined && hook !== undefined && opensWith(first, hook) ? lines[1] : first
 }
 
-/** Whether two lines say the same words, ignoring case, punctuation and emoji. */
-function sameWords(a: string, b: string): boolean {
-  const words = (line: string) => line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-  return words(a) !== '' && words(a) === words(b)
+/** Whether `line` opens with the words of `hook`, whole words, ignoring case, punctuation and emoji. */
+function opensWith(line: string, hook: string): boolean {
+  const words = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+  const [said, opening] = [words(line), words(hook)]
+  return opening !== '' && (said === opening || said.startsWith(`${opening} `))
 }
 
 async function firstOf<T, R>(items: T[], read: (item: T) => Promise<R | undefined>): Promise<R | undefined> {

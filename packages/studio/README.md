@@ -55,8 +55,8 @@ Instagram" link. Studio reads them from the post's files:
 - the **hook** is `hook` of `copy.json`; the **caption** line is the first
   line of `caption` of `copy.json`, else of `caption.txt` in the post's own
   folder (a scheduled folder) or in its renders folder. A first line that
-  repeats the hook (same words, case, punctuation and emoji aside) is
-  skipped for the next one, so the hook shows once;
+  opens with the hook (its whole words, case, punctuation and emoji aside)
+  is skipped for the next one, so the hook shows once;
 - the **slides** of a carousel are its rendered slide files, `post-<n>.jpg`
   or `post-<n>.mp4` (the names ReelForge renders), in the post's own folder,
   else in its renders folder; without them, the length of `slides` of
