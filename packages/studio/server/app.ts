@@ -60,6 +60,8 @@ async function serveStatic(response: ServerResponse, root: string, pathname: str
     return sendNotFound(response)
   }
   if (relativePath.endsWith('/')) relativePath += 'index.html'
+  // Browsers ask for /favicon.ico on their own: answer with the SVG icon.
+  if (relativePath === '/favicon.ico') relativePath = '/favicon.svg'
 
   const filePath = normalize(join(root, relativePath))
   if (filePath !== root && !filePath.startsWith(root + sep)) return sendNotFound(response)
