@@ -13,7 +13,7 @@ import { copyFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isMissing, readText } from '../fs'
-import { firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
+import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
 import {
   MAX_ROUNDS_READ,
   QueueConflictError,
@@ -112,6 +112,11 @@ export function localQueueStore(dir: string): QueueStore {
 
     async readOutcomes() {
       return readOutcomes(join(dir, 'published.json'))
+    },
+
+    async readContainers() {
+      const text = await readText(join(dir, 'containers.json'))
+      return text === undefined ? new Set<string>() : containerIdsFromText(text)
     },
 
     async publishedRound(id, since) {

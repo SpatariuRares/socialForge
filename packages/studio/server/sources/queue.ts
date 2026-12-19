@@ -32,6 +32,7 @@ export interface QueueReadOptions {
 export const MANIFEST_VERSION = 1
 export const PUBLISHED_VERSION = 1
 export const REPORT_VERSION = 1
+export const CONTAINERS_VERSION = 1
 
 /** The round reports read: those of the last `REPORT_HOURS` hours, at most the `MAX_REPORTS` most recent. */
 export const REPORT_HOURS = 48
@@ -361,4 +362,31 @@ export async function firstPublishedRound(names: string[], read: (name: string) 
     return typeof record.at === 'string' && record.at !== '' ? record.at : name.replace(/^reports\//, '').replace(/\.json$/, '')
   }
   return undefined
+}
+
+/** containers.json could not be read: Studio cannot tell which items the publisher is processing. */
+export class ContainersUnreadableError extends Error {
+  constructor(readonly reason: string) {
+    super(`containers.json cannot be read (${reason})`)
+    this.name = 'ContainersUnreadableError'
+  }
+}
+
+/**
+ * The ids of the items `containers.json` lists, `{ "version": 1, "items": { "<item id>": { "container", "created" } } }`:
+ * the reels the publisher is processing. Throws `ContainersUnreadableError` on a file it cannot read.
+ */
+export function containerIdsFromText(text: string): Set<string> {
+  let record: { version?: unknown; items?: unknown }
+  try {
+    record = JSON.parse(text)
+  } catch {
+    throw new ContainersUnreadableError('not valid JSON')
+  }
+  if (typeof record !== 'object' || record === null || Array.isArray(record)) throw new ContainersUnreadableError('not a JSON object')
+  if (record.version !== CONTAINERS_VERSION) {
+    throw new ContainersUnreadableError(`version ${JSON.stringify(record.version ?? null)} is not supported, Studio reads version ${CONTAINERS_VERSION}`)
+  }
+  if (typeof record.items !== 'object' || record.items === null || Array.isArray(record.items)) throw new ContainersUnreadableError('items is not an object')
+  return new Set(Object.keys(record.items))
 }

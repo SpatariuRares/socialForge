@@ -420,6 +420,11 @@ would raise a warning is not suggested). Each slot is checked as soon as it
 is chosen; the problems and the warnings show before **Schedule** confirms,
 and a problem keeps it disabled. A queued item that has not gone out shows
 **Unschedule** instead, which removes it from the manifest with its files.
+Unschedule refuses an item `published.json` records, and an item
+`containers.json` lists (in the queue folder, or the private bucket on R2):
+the publisher is processing that reel. A `containers.json` Studio cannot read
+(not JSON, a version other than `1`) refuses every unschedule, since Studio
+cannot tell which items are being processed.
 
 Scheduling copies the post's rendered files into the store and adds the item
 to `manifest.json`: it changes no file of the project. The files are the ones

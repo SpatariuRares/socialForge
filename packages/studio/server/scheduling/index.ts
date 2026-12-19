@@ -16,6 +16,7 @@ import type { Publication } from '../publication'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readPostFiles, type PostDetailsOptions } from '../details'
+import { ContainersUnreadableError } from '../sources/queue'
 import { listNames, readText } from '../fs'
 import { applyRecord, planRecord, type PlanResult } from './record'
 import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
@@ -157,6 +158,23 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {
     const [snapshot, published] = await Promise.all([store.readManifest(), store.readPublished()])
     if (published.has(itemId)) return { status: 'refused', problems: [`Item ${itemId} is already published: it stays in the queue.`] }
+    // A reel the publisher is processing: removing its files could break, or race, its publication.
+    let processing: Set<string>
+    try {
+      processing = await store.readContainers()
+    } catch (error) {
+      if (!(error instanceof ContainersUnreadableError)) throw error
+      return {
+        status: 'refused',
+        problems: [`${error.message}, so Studio cannot tell whether the publisher is processing item ${itemId}: it stays in the queue.`],
+      }
+    }
+    if (processing.has(itemId)) {
+      return {
+        status: 'refused',
+        problems: [`Item ${itemId} is being processed by the publisher (containers.json lists its container): it stays in the queue.`],
+      }
+    }
     try {
       const { item } = await store.removeItem(itemId, snapshot.revision)
       return { status: 'unscheduled', item }

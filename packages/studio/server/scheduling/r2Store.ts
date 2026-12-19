@@ -18,7 +18,7 @@ import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { r2Client } from './r2Client'
-import { firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
+import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
   MAX_ROUNDS_READ,
   QueueConflictError,
@@ -160,6 +160,11 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     },
 
     readOutcomes,
+
+    async readContainers() {
+      const object = await getPrivate('containers.json')
+      return object ? containerIdsFromText(object.text) : new Set<string>()
+    },
 
     async publishedRound(id, since) {
       const after = `reports/${new Date(since).toISOString()}`

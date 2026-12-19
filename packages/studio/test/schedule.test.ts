@@ -250,6 +250,48 @@ describe('POST /api/unschedule', () => {
   })
 })
 
+describe('POST /api/unschedule while the publisher processes the item', () => {
+  it('keeps an item that containers.json lists', async () => {
+    const { item } = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })).json()
+    await writeFile(
+      join(queueDir, 'containers.json'),
+      JSON.stringify({ version: 1, items: { [item.id]: { container: '17900000000000001', created: '2027-03-05T12:30:00.000Z' } } }),
+    )
+
+    const response = await post('/api/unschedule', { item: item.id })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual([
+      `Item ${item.id} is being processed by the publisher (containers.json lists its container): it stays in the queue.`,
+    ])
+    expect((await manifest()).items).toHaveLength(1)
+  })
+
+  it('removes an item when containers.json lists only others', async () => {
+    const { item } = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })).json()
+    await writeFile(
+      join(queueDir, 'containers.json'),
+      JSON.stringify({ version: 1, items: { 'another-reel': { container: '17900000000000001', created: '2027-03-05T12:30:00.000Z' } } }),
+    )
+
+    expect((await post('/api/unschedule', { item: item.id })).status).toBe(200)
+    expect((await manifest()).items).toEqual([])
+  })
+
+  it('keeps every item when containers.json cannot be read', async () => {
+    const { item } = await (await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })).json()
+    await writeFile(join(queueDir, 'containers.json'), JSON.stringify({ version: 2, items: {} }))
+
+    const response = await post('/api/unschedule', { item: item.id })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual([
+      `containers.json cannot be read (version 2 is not supported, Studio reads version 1), so Studio cannot tell whether the publisher is processing item ${item.id}: it stays in the queue.`,
+    ])
+    expect((await manifest()).items).toHaveLength(1)
+  })
+})
+
 describe('scheduling routes without a scheduler', () => {
   it('answers 404', async () => {
     const plain = createStudioServer({ staticDir: root })

@@ -51,6 +51,12 @@ export interface QueueStore {
   /** The outcomes `published.json` records, by item id. */
   readOutcomes(): Promise<Map<string, Outcome>>
   /**
+   * The ids of the items `containers.json` lists: reels the publisher is
+   * processing. Empty without the file; throws `ContainersUnreadableError` on
+   * one it cannot read.
+   */
+  readContainers(): Promise<Set<string>>
+  /**
    * The moment of the first round report after `since` (an ISO 8601 moment)
    * that published the item, undefined when no report kept says so.
    */

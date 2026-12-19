@@ -98,3 +98,29 @@ describe('scheduling on R2 while another Studio writes the queue', () => {
     expect(s3.keys('media')).toEqual([])
   })
 })
+
+describe('unscheduling on R2', () => {
+  it('refuses an item the publisher is processing: containers.json in the private bucket lists it', async () => {
+    const outcome = await scheduler.schedule(carousel, at)
+    if (outcome.status !== 'scheduled') throw new Error('not scheduled')
+    s3.put(
+      'queue/containers.json',
+      JSON.stringify({ version: 1, items: { [outcome.item.id]: { container: '17900000000000001', created: '2027-03-05T17:30:00.000Z' } } }),
+    )
+
+    expect(await scheduler.unschedule(outcome.item.id)).toEqual({
+      status: 'refused',
+      problems: [`Item ${outcome.item.id} is being processed by the publisher (containers.json lists its container): it stays in the queue.`],
+    })
+    expect(manifestIds()).toEqual([outcome.item.id])
+    expect(s3.keys('media')).toEqual(outcome.item.keys)
+  })
+
+  it('removes an item when there is no containers.json', async () => {
+    const outcome = await scheduler.schedule(carousel, at)
+    if (outcome.status !== 'scheduled') throw new Error('not scheduled')
+
+    expect(await scheduler.unschedule(outcome.item.id)).toMatchObject({ status: 'unscheduled' })
+    expect(manifestIds()).toEqual([])
+  })
+})
