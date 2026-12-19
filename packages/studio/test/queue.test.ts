@@ -153,8 +153,12 @@ describe('readQueueCalendar', () => {
     ])
   })
 
-  it('fails when the queue folder has no manifest', async () => {
-    await expect(readQueueCalendar({ dir: queueDir })).rejects.toThrow(/queue manifest not found/)
+  it('reads a queue folder with no manifest yet as an empty queue', async () => {
+    await expect(readQueueCalendar({ dir: queueDir })).resolves.toEqual({ posts: [] })
+  })
+
+  it('still fails when the queue folder itself is missing', async () => {
+    await expect(readQueueCalendar({ dir: join(queueDir, 'missing') })).rejects.toThrow(/queue folder not found/)
   })
 
   it('reads the round reports of the local folder: a failed item shows its error', async () => {

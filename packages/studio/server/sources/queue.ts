@@ -1,4 +1,4 @@
-import { readdir } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   FAILURE_REASONS,
@@ -55,7 +55,6 @@ interface QueueBackend {
   /** The names of the round reports, `reports/<at>.json`, that sort after `startAfter`, in order. */
   listReports(startAfter: string): Promise<string[]>
   /** False when a missing manifest is an empty queue (a bucket nobody scheduled into yet). */
-  manifestRequired: boolean
 }
 
 /**
@@ -97,7 +96,11 @@ class QueueFileError extends Error {
 function localBackend(dir: string): QueueBackend {
   return {
     where: (name) => join(dir, name),
-    read: (name) => readText(join(dir, name)),
+    async read(name) {
+      const text = await readText(join(dir, name))
+      if (text === undefined && name === 'manifest.json') await queueFolder(dir)
+      return text
+    },
     async listReports(startAfter) {
       let names: string[]
       try {
@@ -112,8 +115,16 @@ function localBackend(dir: string): QueueBackend {
         .filter((name) => name > startAfter)
         .sort()
     },
-    manifestRequired: true,
   }
+}
+
+/** Throws when the queue folder itself is missing: a folder with no manifest yet is an empty queue. */
+async function queueFolder(dir: string): Promise<void> {
+  const found = await stat(dir).catch((error) => {
+    if (isMissing(error)) throw new Error(`queue folder not found: ${dir}`)
+    throw error
+  })
+  if (!found.isDirectory()) throw new Error(`queue folder is not a folder: ${dir}`)
 }
 
 function r2Backend(config: R2Config, options: R2StoreOptions): QueueBackend {
@@ -131,7 +142,6 @@ function r2Backend(config: R2Config, options: R2StoreOptions): QueueBackend {
     async listReports(startAfter) {
       return (await r2.list('private', 'reports/', startAfter)).filter((name) => name.endsWith('.json'))
     },
-    manifestRequired: false,
   }
 }
 
@@ -139,7 +149,6 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
   const manifestPath = backend.where('manifest.json')
   const manifestText = await backend.read('manifest.json')
   if (manifestText === undefined) {
-    if (backend.manifestRequired) throw new Error(`queue manifest not found: ${manifestPath}`)
     return { posts: [] }
   }
   let manifest: { version?: unknown; items?: unknown }

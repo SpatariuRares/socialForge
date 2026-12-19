@@ -320,7 +320,7 @@ Studio can also show the posts waiting in a publishing queue, for one
 account. Set `STUDIO_QUEUE` to a folder (absolute, or relative to where you
 run `npm`) that holds a copy of the queue's files:
 
-- `manifest.json`, required: the queued items;
+- `manifest.json`: the queued items (none yet when it is missing);
 - `published.json`, optional: the publication outcomes;
 - `reports/<at>.json`, optional: the publisher's round reports (see below).
 
@@ -361,8 +361,9 @@ and permalink: the post's details show the media id and an "Open on
 Instagram" link to the permalink (the media id alone when there is none). The others show as `queued`. A `published.json` that is not
 a JSON object, or has a version other than `1`, is ignored with a warning.
 
-Studio stops at startup if the queue folder or its `manifest.json` is
-missing, or if the manifest has a version other than `1`.
+Studio stops at startup if the queue folder is missing, or if the manifest
+has a version other than `1`. A folder with no `manifest.json` yet is an
+empty queue: the first scheduled post creates it.
 
 ### Postponed and failed items
 
@@ -402,12 +403,11 @@ which the token of Schedule on R2 already has.
 ## Schedule a post
 
 With `STUDIO_QUEUE` and `STUDIO_CONTENT` set, Studio can also write to the
-queue: the `STUDIO_QUEUE` folder is then the local queue store. Create it
-with an empty manifest once:
+queue: the `STUDIO_QUEUE` folder is then the local queue store. Create the
+folder once; the first scheduled post writes its `manifest.json`:
 
 ```sh
 mkdir -p /path/to/my-page/queue
-echo '{ "version": 1, "items": [] }' > /path/to/my-page/queue/manifest.json
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
   STUDIO_QUEUE=/path/to/my-page/queue STUDIO_SCHEDULE_TIMES=12:30,18:30 npm start
 ```
