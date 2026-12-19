@@ -112,6 +112,20 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 
 - Each subfolder `YYYY-MM-DD-<id>` appears on that date as a `planned` post
   of the folder's format, named `<id>`. Files and hidden folders are ignored.
+- An entry `<format>:<state>=<folder>` declares the state of its posts:
+  `planned` (the default, the same as `<format>=<folder>`) or `published`,
+  for a folder of posts already out:
+
+  ```sh
+  STUDIO_DATED_FOLDERS=carousel=out/carousels/scheduled,carousel:published=out/carousels/published npm start
+  ```
+
+  A post of a `published` folder shows as `published` on its prefix date
+  and counts as published for [overdue posts](#needs-attention) and the
+  reel quota. Its date is still a folder-prefix date (step 4 of
+  [Date precedence](#date-precedence)): a recorded publication, Instagram
+  or the queue wins when one of them knows the post. Studio stops at
+  startup on any other state.
 - A subfolder whose name does not start with a valid date (`2026-13-40-x`,
   `2026-1-5-x`, `notes`) is not placed on any day: it is listed in
   `problems` of `GET /api/calendar`, with the reason. So is a configured
@@ -161,6 +175,45 @@ comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
 (publication.json, Instagram, queue or folder name). The entries that lost
 are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and under "Also in" in
 the details; candidates for empty days leave out their folders too.
+
+## Readiness of scheduled posts
+
+A post's release state (planned, queued, published) says when it goes out;
+its readiness says how far its content has come. When `STUDIO_CONTENT` is
+set, each post on the calendar whose folder is the same post as a folder of
+`drafts/`, `approved/` or `published/` (matched as in
+[Date precedence](#date-precedence): `YYYY-MM-DD-<id>` matches `<id>`,
+through `cf` or any `alsoIn` folder) gets that state as `readiness` in
+`GET /api/calendar`: `draft`, `approved` or `published` (published first,
+then approved, when several match). A planned post shows its readiness on
+its chip instead of "planned", and the details show it as "Content". A post
+that matches no content folder has no readiness.
+
+## Needs attention
+
+`GET /api/calendar` returns an `attention` list, shown above the month
+under "Needs attention" when it is not empty. Studio only reports: it
+changes nothing.
+
+- **Overdue**: a post dated before today that is not published: not
+  recorded (`publication.json`), not published by the queue
+  (`published.json`), not in a `published` dated folder (even when another
+  source wins its date), and not matched to an Instagram media. The post
+  gets `overdue: true` and an "overdue" badge.
+- **Draft soon**: a post not yet published whose readiness is `draft` and
+  whose date is today or up to 3 days later. The post gets
+  `draftSoon: true` and a "draft soon" mark.
+- **Broken link**: a symbolic link that points to nothing, among the
+  entries of each `STUDIO_DATED_FOLDERS` folder and of `STUDIO_RENDERS`, and
+  one level down (inside each post folder). The path is named as the
+  configuration names the folder.
+- **Published twin**: a post of a `published` dated folder whose content
+  post is still in `approved`: the content was published but not moved.
+
+Items come in this order, posts by date. Each is
+`{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
+`overdue`, `draft-soon`, `broken-link`, `published-twin` and `post` the id
+of the post concerned. Today is this machine's date.
 
 ## Signals
 
@@ -392,7 +445,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "attention" }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
@@ -400,6 +453,9 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   ideas file parser) and the same-theme pairs.
   `server/candidates/` lists the undated posts under each empty day in
   `candidates`, `[{ "date", "candidates" }]`.
+  `server/attention/` adds the readiness of each post (`readiness.ts`) and
+  the `attention` list (overdue posts, scheduled drafts, broken links,
+  published twins).
   `server/calendar.ts` merges the sources with the date precedence,
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
@@ -411,6 +467,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   calendar once and shows one month at a time, with each post in its day.
   `src/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
-  `WeekQuota.vue` the weekly reel count; `src/tokens.css` holds the design
+  `WeekQuota.vue` the weekly reel count, `NeedsAttention.vue` the
+  attention list; `src/tokens.css` holds the design
   tokens.
 - `shared/` holds the types both sides use for the calendar data.
