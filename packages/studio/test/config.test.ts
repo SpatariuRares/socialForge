@@ -56,7 +56,7 @@ describe('sameThemeConfigFromEnv', () => {
 
   it('rejects a threshold that is not a positive whole number', () => {
     expect(() => sameThemeConfigFromEnv({ STUDIO_IDEAS: '/Ideas.md', STUDIO_SAME_THEME_DAYS: 'two' }, '/work')).toThrow(
-      'STUDIO_SAME_THEME_DAYS must be a positive whole number of days, got "two"',
+      'STUDIO_SAME_THEME_DAYS must be a whole number of 1 or more, got "two"',
     )
   })
 })

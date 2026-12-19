@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { FORMATS } from '../shared/calendar'
 import { isFormat } from './checks'
+import { wholeNumberFromEnv } from './env'
 import type { PostState, ProjectConfig } from './project'
 import type { SameThemeConfig } from './signals/sameTheme'
 import type { QueueConfig } from './sources/queue'
@@ -99,10 +100,5 @@ export function sameThemeConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Sam
   const ideas = env.STUDIO_IDEAS?.trim()
   if (!ideas) return undefined
 
-  const rawDays = env.STUDIO_SAME_THEME_DAYS?.trim()
-  const days = rawDays ? Number(rawDays) : 3
-  if (!Number.isInteger(days) || days < 1) {
-    throw new Error(`STUDIO_SAME_THEME_DAYS must be a positive whole number of days, got "${rawDays}"`)
-  }
-  return { ideasFile: resolve(cwd, ideas), days }
+  return { ideasFile: resolve(cwd, ideas), days: wholeNumberFromEnv(env, 'STUDIO_SAME_THEME_DAYS', 3, 1) }
 }

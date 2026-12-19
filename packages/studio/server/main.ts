@@ -7,9 +7,29 @@ import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
 import { withInstagram } from './sources/instagram'
 import { readQueueCalendar } from './sources/queue'
-import { signalsConfigFromEnv, withSignals, type SignalsConfig } from './signals'
+import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
+
+/** Stop Studio at startup with a message. */
+function stop(message: string): never {
+  console.error(`Studio: ${message}`)
+  process.exit(1)
+}
+
+/** Stop Studio at startup when a configured path does not exist. */
+function requirePath(path: string | undefined, what: string): void {
+  if (path !== undefined && !existsSync(path)) stop(`${what} not found: ${path}`)
+}
+
+/** The value of a configuration reader, or stop Studio with its error. */
+function orStop<T>(read: () => T): T {
+  try {
+    return read()
+  } catch (error) {
+    stop((error as Error).message)
+  }
+}
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -17,39 +37,18 @@ const staticDir = fileURLToPath(new URL('../dist', import.meta.url))
 // `npm start` runs from the package folder; INIT_CWD is where the user ran npm.
 const cwd = process.env.INIT_CWD ?? process.cwd()
 const project = projectConfigFromEnv(process.env, cwd)
-const datedFolders = datedFoldersFromEnv(process.env, cwd)
+const datedFolders = orStop(() => datedFoldersFromEnv(process.env, cwd))
 const queue = queueConfigFromEnv(process.env, cwd)
+const signals = orStop(() => signalsConfigFromEnv(process.env))
+const sameTheme = orStop(() => sameThemeConfigFromEnv(process.env, cwd))
 
-if (project && !existsSync(project.contentDir)) {
-  console.error(`Studio: content folder not found: ${project.contentDir}`)
-  process.exit(1)
-}
-
-if (queue && !existsSync(queue.dir)) {
-  console.error(`Studio: queue folder not found: ${queue.dir}`)
-  process.exit(1)
-}
+requirePath(project?.contentDir, 'content folder')
+requirePath(queue?.dir, 'queue folder')
 if (queue) {
   // Read the manifest once now, so an unknown version stops Studio at startup.
-  await readQueueCalendar(queue).catch((error: Error) => {
-    console.error(`Studio: ${error.message}`)
-    process.exit(1)
-  })
+  await readQueueCalendar(queue).catch((error: Error) => stop(error.message))
 }
-
-let signals: SignalsConfig
-let sameTheme: ReturnType<typeof sameThemeConfigFromEnv>
-try {
-  signals = signalsConfigFromEnv(process.env)
-  sameTheme = sameThemeConfigFromEnv(process.env, cwd)
-} catch (error) {
-  console.error(`Studio: ${(error as Error).message}`)
-  process.exit(1)
-}
-if (sameTheme && !existsSync(sameTheme.ideasFile)) {
-  console.error(`Studio: ideas file not found: ${sameTheme.ideasFile}`)
-  process.exit(1)
-}
+requirePath(sameTheme?.ideasFile, 'ideas file')
 
 const sources: CalendarSource[] = []
 if (project) sources.push(() => readProjectCalendar(project))

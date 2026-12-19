@@ -1,3 +1,5 @@
+import { wholeNumberFromEnv } from '../env'
+
 export interface SignalsConfig {
   /** The target of posts per day that empty days are measured against. */
   postsPerDay: number
@@ -15,15 +17,7 @@ export interface SignalsConfig {
  */
 export function signalsConfigFromEnv(env: NodeJS.ProcessEnv): SignalsConfig {
   return {
-    postsPerDay: wholeNumber(env, 'STUDIO_POSTS_PER_DAY', 1, 1),
-    reelQuota: wholeNumber(env, 'STUDIO_REEL_QUOTA', 2, 0),
+    postsPerDay: wholeNumberFromEnv(env, 'STUDIO_POSTS_PER_DAY', 1, 1),
+    reelQuota: wholeNumberFromEnv(env, 'STUDIO_REEL_QUOTA', 2, 0),
   }
-}
-
-function wholeNumber(env: NodeJS.ProcessEnv, variable: string, fallback: number, min: number): number {
-  const raw = env[variable]?.trim()
-  if (!raw) return fallback
-  const value = /^\d+$/.test(raw) ? Number(raw) : NaN
-  if (!(value >= min)) throw new Error(`${variable} must be a whole number of ${min} or more, got "${raw}"`)
-  return value
 }

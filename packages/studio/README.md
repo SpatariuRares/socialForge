@@ -234,7 +234,7 @@ theme raises no flag, and the formats of one post are never paired.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_IDEAS` | none: without it posts have no themes and nothing is flagged |
-| `STUDIO_SAME_THEME_DAYS` | `3` (a positive whole number of days) |
+| `STUDIO_SAME_THEME_DAYS` | `3`: a whole number of days, 1 or more |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_IDEAS=/path/to/vault/Ideas.md npm start
