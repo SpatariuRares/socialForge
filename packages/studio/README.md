@@ -884,9 +884,12 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   queue, `server/sources/instagram.ts` reads and matches the Instagram
   media. `server/scheduling/` schedules and unschedules: `checks.ts` holds
   the checks (pure, shared by every store), `store.ts` the queue store
-  interface with its conditional writes, `localStore.ts` the local-folder
-  store, `r2Store.ts` the R2 store, `record.ts` the record of a published
-  item in its post folder, `config.ts` the `STUDIO_SCHEDULE_*` settings and
+  interface with its conditional writes and what both stores share
+  (`removeItems`, the key pattern, `findItem`), `localStore.ts` the
+  local-folder store, `r2Store.ts` the R2 store, `record.ts` the record of a
+  published item in its post folder, `afterPublication.ts` the record and
+  cleanup actions (run behind the scheduler's mutex in `index.ts`),
+  `config.ts` the `STUDIO_SCHEDULE_*` settings and
   `STUDIO_INSTAGRAM_ACCOUNT`.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar once and shows one month at a time, with each post in its day.
