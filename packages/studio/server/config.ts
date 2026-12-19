@@ -5,7 +5,7 @@ import { wholeNumberFromEnv } from './env'
 import type { PostState, ProjectConfig } from './project'
 import type { SameThemeConfig } from './signals/sameTheme'
 import type { QueueConfig } from './sources/queue'
-import type { DatedFolder } from './sources/datedFolders'
+import { isDatedFolderState, type DatedFolder } from './sources/datedFolders'
 
 const STATE_VARIABLES: Record<PostState, string> = {
   drafts: 'STUDIO_STATE_DRAFTS',
@@ -48,8 +48,10 @@ export function queueConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): QueueCo
 /**
  * A project's own scheduled folders (`YYYY-MM-DD-<id>` subfolders), from
  * `STUDIO_DATED_FOLDERS`: a comma-separated list of `<format>=<folder>`,
- * each folder absolute or relative to the working directory. Each folder is
- * labelled by its own name (see `shortLabel`).
+ * each folder absolute or relative to the working directory. An entry
+ * `<format>:<state>=<folder>` declares the state of its posts, `planned`
+ * (the default) or `published`. Each folder is labelled by its own name
+ * (see `shortLabel`).
  */
 export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedFolder[] {
   const value = env.STUDIO_DATED_FOLDERS?.trim()
@@ -61,14 +63,18 @@ export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedF
     .filter((entry) => entry !== '')
     .map((entry) => {
       const separator = entry.indexOf('=')
-      const kind = entry.slice(0, separator).trim()
+      const [kind, state] = entry.slice(0, separator).split(':').map((part) => part.trim())
       const label = entry.slice(separator + 1).trim()
       if (separator < 0 || !isFormat(kind) || label === '') {
         throw new Error(
           `STUDIO_DATED_FOLDERS: "${entry}" must be <format>=<folder>, with format one of ${FORMATS.join(', ')}`,
         )
       }
-      return { dir: resolve(cwd, label), kind }
+      if (state === undefined) return { dir: resolve(cwd, label), kind }
+      if (!isDatedFolderState(state)) {
+        throw new Error(`STUDIO_DATED_FOLDERS: "${entry}" has an unknown state "${state}": use planned or published`)
+      }
+      return { dir: resolve(cwd, label), kind, state }
     })
     .map((folder, _, all) => ({ label: shortLabel(folder.dir, all.map((other) => other.dir)), ...folder }))
 }
@@ -105,8 +111,10 @@ export function instagramConfigFromEnv(env: NodeJS.ProcessEnv): { token: string;
 /**
  * The same-theme signal, from environment variables:
  *
- * - `STUDIO_IDEAS`: the Markdown ideas file that gives posts their themes,
- *   absolute or relative to the working directory;
+ * - `STUDIO_IDEAS`: the ideas source that gives posts their themes, a
+ *   Markdown file or a folder of notes, absolute or relative to the working
+ *   directory;
+ * - `STUDIO_IDEAS_IGNORE`: comma-separated themes to leave out;
  * - `STUDIO_SAME_THEME_DAYS`: posts sharing a theme fewer than this many days
  *   apart are flagged (default 3).
  *
@@ -116,5 +124,10 @@ export function sameThemeConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Sam
   const ideas = env.STUDIO_IDEAS?.trim()
   if (!ideas) return undefined
 
-  return { ideasFile: resolve(cwd, ideas), days: wholeNumberFromEnv(env, 'STUDIO_SAME_THEME_DAYS', 3, 1) }
+  const config: SameThemeConfig = { ideasFile: resolve(cwd, ideas), days: wholeNumberFromEnv(env, 'STUDIO_SAME_THEME_DAYS', 3, 1) }
+  const ignore = (env.STUDIO_IDEAS_IGNORE ?? '')
+    .split(',')
+    .map((theme) => theme.trim())
+    .filter((theme) => theme !== '')
+  return ignore.length > 0 ? { ...config, ignore } : config
 }

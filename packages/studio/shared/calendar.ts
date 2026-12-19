@@ -9,10 +9,19 @@ export type Format = (typeof FORMATS)[number]
 
 /**
  * The release state of a content. `planned` comes from a project's dated
- * scheduled folders, `queued` from the publishing queue; the other states of
- * the spec come with their sources.
+ * scheduled folders, `queued` from the publishing queue; a dated folder
+ * declared `published` gives `published`. The content's draft / approved /
+ * published axis is `Readiness`; the other states of the spec come with
+ * their sources.
  */
 export type ReleaseState = 'published' | 'planned' | 'queued'
+
+/**
+ * How far the content of a post has come, a separate axis from its release
+ * state: the state folder of its content post (`drafts`, `approved` or
+ * `published` of the ReelForge contract).
+ */
+export type Readiness = 'draft' | 'approved' | 'published'
 
 /**
  * The source that gave a content its date, in precedence order: when a post
@@ -66,6 +75,23 @@ export interface CalendarPost {
   caption?: string
   /** The URL of the post's preview image (`/api/preview?id=<id>`), when the renders folder holds one. */
   preview?: string
+  /** The state folder of the matching content post. Absent when no content post matches. */
+  readiness?: Readiness
+  /** Dated before today and not published by any source. */
+  overdue?: true
+  /** Still a draft, and dated today or within the next days (see `server/attention/`). */
+  draftSoon?: true
+  /**
+   * For each theme of the post that other posts share, those posts, by date,
+   * however far apart. Absent when no other post shares a theme.
+   */
+  themeHistory?: ThemeHistory[]
+}
+
+/** The other posts of one theme, for the details of a post. */
+export interface ThemeHistory {
+  theme: string
+  posts: Pick<CalendarPost, 'id' | 'name' | 'kind' | 'date' | 'state'>[]
 }
 
 /**
@@ -96,6 +122,29 @@ export interface CalendarData {
   signals?: CalendarSignals
   /** Undated posts that could fill each empty day (see `server/candidates/`). */
   candidates?: DayCandidates[]
+  /** What needs the owner's attention (see `server/attention/`). */
+  attention?: AttentionItem[]
+}
+
+/**
+ * Why an item needs attention:
+ * - `overdue`: a post dated before today that no source published;
+ * - `draft-soon`: a post scheduled within the next days whose content is still a draft;
+ * - `broken-link`: a symbolic link that points to nothing;
+ * - `published-twin`: a post of a published dated folder whose content post is still approved.
+ */
+export type AttentionKind = 'overdue' | 'draft-soon' | 'broken-link' | 'published-twin'
+
+/** One thing that needs the owner's attention. Studio only reports it. */
+export interface AttentionItem {
+  kind: AttentionKind
+  /** The id of the post concerned, when it is on the calendar. */
+  post?: string
+  /** That post's date. */
+  date?: string
+  /** The file or folder concerned, as the configuration names it. */
+  path?: string
+  message: string
 }
 
 /** A day from today to the last scheduled day with fewer posts than the target. */

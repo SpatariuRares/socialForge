@@ -112,6 +112,20 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 
 - Each subfolder `YYYY-MM-DD-<id>` appears on that date as a `planned` post
   of the folder's format, named `<id>`. Files and hidden folders are ignored.
+- An entry `<format>:<state>=<folder>` declares the state of its posts:
+  `planned` (the default, the same as `<format>=<folder>`) or `published`,
+  for a folder of posts already out:
+
+  ```sh
+  STUDIO_DATED_FOLDERS=carousel=out/carousels/scheduled,carousel:published=out/carousels/published npm start
+  ```
+
+  A post of a `published` folder shows as `published` on its prefix date
+  and counts as published for [overdue posts](#needs-attention) and the
+  reel quota. Its date is still a folder-prefix date (step 4 of
+  [Date precedence](#date-precedence)): a recorded publication, Instagram
+  or the queue wins when one of them knows the post. Studio stops at
+  startup on any other state.
 - A subfolder whose name does not start with a valid date (`2026-13-40-x`,
   `2026-1-5-x`, `notes`) is not placed on any day: it is listed in
   `problems` of `GET /api/calendar`, with the reason. So is a configured
@@ -161,6 +175,47 @@ comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
 (publication.json, Instagram, queue or folder name). The entries that lost
 are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and under "Also in" in
 the details; candidates for empty days leave out their folders too.
+
+## Readiness of scheduled posts
+
+A post's release state (planned, queued, published) says when it goes out;
+its readiness says how far its content has come. When `STUDIO_CONTENT` is
+set, each post on the calendar whose folder is the same post as a folder of
+`drafts/`, `approved/` or `published/` (matched as in
+[Date precedence](#date-precedence): `YYYY-MM-DD-<id>` matches `<id>`,
+through `cf` or any `alsoIn` folder) gets that state as `readiness` in
+`GET /api/calendar`: `draft`, `approved` or `published` (published first,
+then approved, when several match). A planned post shows its readiness on
+its chip instead of "planned", and the details show it as "Content". A post
+that matches no content folder has no readiness.
+
+## Needs attention
+
+`GET /api/calendar` returns an `attention` list, shown above the month
+under "Needs attention" when it is not empty. Studio only reports: it
+changes nothing.
+
+- **Overdue**: a post dated before today that is not published: not
+  recorded (`publication.json`), not published by the queue
+  (`published.json`), whose content post is not in `published` (a post
+  moved there by hand, without `publication.json`, is published), not in a
+  `published` dated folder (even when another source wins its date), and
+  not matched to an Instagram media. The post
+  gets `overdue: true` and an "overdue" badge.
+- **Draft soon**: a post not yet published whose readiness is `draft` and
+  whose date is today or up to 3 days later. The post gets
+  `draftSoon: true` and a "draft soon" mark.
+- **Broken link**: a symbolic link that points to nothing, among the
+  entries of each `STUDIO_DATED_FOLDERS` folder and of `STUDIO_RENDERS`, and
+  one level down (inside each post folder). The path is named as the
+  configuration names the folder.
+- **Published twin**: a post of a `published` dated folder whose content
+  post is still in `approved`: the content was published but not moved.
+
+Items come in this order, posts by date. Each is
+`{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
+`overdue`, `draft-soon`, `broken-link`, `published-twin` and `post` the id
+of the post concerned. Today is this machine's date.
 
 ## Signals
 
@@ -233,8 +288,8 @@ missing, or if the manifest has a version other than `1`.
 
 ## Themes and the same-theme signal
 
-Studio can read each post's themes from an ideas file, a Markdown note (an
-Obsidian note works as is), and flag two posts that share a theme fewer than
+Studio can read each post's themes from an ideas source, a Markdown note or a
+folder of notes (an Obsidian note or vault folder works as is), and flag two posts that share a theme fewer than
 N days apart. The flag shows on both posts in the calendar; the pairs are served in
 `signals.sameTheme` of `GET /api/calendar`. A post without a
 theme raises no flag, and the formats of one post are never paired.
@@ -242,16 +297,33 @@ theme raises no flag, and the formats of one post are never paired.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_IDEAS` | none: without it posts have no themes and nothing is flagged |
+| `STUDIO_IDEAS_IGNORE` | none: comma-separated themes to leave out, compared without case |
 | `STUDIO_SAME_THEME_DAYS` | `3`: a whole number of days, 1 or more |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_IDEAS=/path/to/vault/Ideas.md npm start
 ```
 
-`STUDIO_IDEAS` is absolute or relative to where you run `npm`. Studio stops
-at startup if the file does not exist; if it later cannot be read, the
-calendar is served without themes and a warning goes to the server log. The
-file is read again on every calendar load, so edits show on refresh.
+`STUDIO_IDEAS` is a Markdown file ([the ideas file
+format](#the-ideas-file-format)) or a folder ([a folder of
+notes](#a-folder-of-notes)), absolute or relative to where you run `npm`.
+Studio stops at startup if it does not exist; if it later cannot be read, the
+calendar is served without themes and a warning goes to the server log. It
+is read again on every calendar load, so edits show on refresh.
+
+`STUDIO_IDEAS_IGNORE` leaves out themes every note carries and that say
+nothing about the subject (a tag for the page, for the note type or the
+format), so they never flag two posts:
+
+```sh
+STUDIO_IDEAS=/path/to/vault/My page STUDIO_IDEAS_IGNORE=my-page,idea,script npm start
+```
+
+In the details of a post, "Same theme" lists, under each of its themes, the
+other posts of the calendar that have it, with their format and date,
+however far apart. `GET /api/calendar` serves it as `themeHistory` of the
+post, `[{ "theme", "posts": [{ "id", "name", "kind", "date", "state" }] }]`,
+by date; the formats of the post's own folder are left out.
 
 ### The ideas file format
 
@@ -281,6 +353,39 @@ file is read again on every calendar load, so edits show on refresh.
 Here `seed-round` has the themes Glossary and Funding, and `runway` has
 Funding. Published on 2026-12-20 and 2026-12-22, they are two days apart and
 share Funding, so both are flagged.
+
+### A folder of notes
+
+When `STUDIO_IDEAS` is a folder, every `.md` note below it is read (hidden
+folders such as `.obsidian` are left out). A note gives themes to the posts
+its YAML frontmatter links:
+
+- **Themes**: the fields `themes`, `temi` and `tags`, each a list
+  (`[a, b]` or one `- item` per line) or one value. A `tags` value written
+  as text may hold several tags, split on commas or spaces. A leading `#` is
+  dropped.
+- **Posts**: the fields `post`, `posts` and `reelforge`, each a list or one
+  value, naming the post folder (`seed-round`) or linking it with a wikilink
+  (`"[[seed-round]]"`, `"[[Archive/seed-round|label]]"`: the last path
+  segment is the folder). As in the ideas file, the bare `<id>` of a dated
+  folder `YYYY-MM-DD-<id>` works too.
+- A note without a post link is ignored. Several notes linking one post (an
+  idea and its script) add up their themes.
+
+```markdown
+---
+tags: [my-page, idea, funding]
+reelforge: seed-round
+---
+# Seed round, explained
+```
+
+With `STUDIO_IDEAS_IGNORE=my-page,idea`, the post `seed-round` has the theme
+`funding`. Only the frontmatter subset above is read (plain or quoted
+values, flow and block lists); other YAML is left out.
+
+ReelForge's post contract (`copy.json`) has no theme field, so themes come
+only from the ideas source.
 
 ## Instagram published media
 
@@ -392,14 +497,19 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "attention" }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
-  `server/signals/sameTheme.ts` adds the themes of `server/ideas.ts` (the
-  ideas file parser) and the same-theme pairs.
+  `server/signals/sameTheme.ts` adds the themes, their history and the
+  same-theme pairs; `server/ideasFolder.ts` reads the ideas source, a file
+  through `server/ideas.ts` (the ideas file parser) or a folder of notes
+  through `server/ideasFrontmatter.ts` (the frontmatter parser).
   `server/candidates/` lists the undated posts under each empty day in
   `candidates`, `[{ "date", "candidates" }]`.
+  `server/attention/` adds the readiness of each post (`readiness.ts`) and
+  the `attention` list (overdue posts, scheduled drafts, broken links,
+  published twins).
   `server/calendar.ts` merges the sources with the date precedence,
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
@@ -411,6 +521,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   calendar once and shows one month at a time, with each post in its day.
   `src/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
-  `WeekQuota.vue` the weekly reel count; `src/tokens.css` holds the design
+  `WeekQuota.vue` the weekly reel count, `NeedsAttention.vue` the
+  attention list; `src/tokens.css` holds the design
   tokens.
 - `shared/` holds the types both sides use for the calendar data.
