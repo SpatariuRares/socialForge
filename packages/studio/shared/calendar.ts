@@ -71,6 +71,17 @@ export interface CalendarPost {
   overdue?: true
   /** Still a draft, and dated today or within the next days (see `server/attention/`). */
   draftSoon?: true
+  /**
+   * For each theme of the post that other posts share, those posts, by date,
+   * however far apart. Absent when no other post shares a theme.
+   */
+  themeHistory?: ThemeHistory[]
+}
+
+/** The other posts of one theme, for the details of a post. */
+export interface ThemeHistory {
+  theme: string
+  posts: Pick<CalendarPost, 'id' | 'name' | 'kind' | 'date' | 'state'>[]
 }
 
 /**

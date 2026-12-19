@@ -76,6 +76,17 @@ const alsoIn = computed(() =>
         <dd>{{ post.themes.join(', ') }}</dd>
       </template>
     </dl>
+    <section v-if="post.themeHistory?.length" class="theme-history" aria-labelledby="theme-history-title">
+      <h3 id="theme-history-title">Same theme</h3>
+      <template v-for="history in post.themeHistory" :key="history.theme">
+        <h4>{{ history.theme }}</h4>
+        <ul>
+          <li v-for="other in history.posts" :key="other.id">
+            {{ other.name }} · {{ formatLabels[other.kind] }} · {{ formatDay(other.date) }}
+          </li>
+        </ul>
+      </template>
+    </section>
     <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
       Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
     </a>
@@ -180,6 +191,29 @@ code {
 }
 .published .state {
   color: var(--color-primary-strong);
+}
+.theme-history {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+.theme-history h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.theme-history h4 {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.theme-history ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.theme-history li {
+  overflow-wrap: anywhere;
 }
 .permalink {
   align-self: flex-start;

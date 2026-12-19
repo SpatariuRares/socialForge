@@ -95,8 +95,10 @@ export function instagramConfigFromEnv(env: NodeJS.ProcessEnv): { token: string;
 /**
  * The same-theme signal, from environment variables:
  *
- * - `STUDIO_IDEAS`: the Markdown ideas file that gives posts their themes,
- *   absolute or relative to the working directory;
+ * - `STUDIO_IDEAS`: the ideas source that gives posts their themes, a
+ *   Markdown file or a folder of notes, absolute or relative to the working
+ *   directory;
+ * - `STUDIO_IDEAS_IGNORE`: comma-separated themes to leave out;
  * - `STUDIO_SAME_THEME_DAYS`: posts sharing a theme fewer than this many days
  *   apart are flagged (default 3).
  *
@@ -106,5 +108,10 @@ export function sameThemeConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Sam
   const ideas = env.STUDIO_IDEAS?.trim()
   if (!ideas) return undefined
 
-  return { ideasFile: resolve(cwd, ideas), days: wholeNumberFromEnv(env, 'STUDIO_SAME_THEME_DAYS', 3, 1) }
+  const config: SameThemeConfig = { ideasFile: resolve(cwd, ideas), days: wholeNumberFromEnv(env, 'STUDIO_SAME_THEME_DAYS', 3, 1) }
+  const ignore = (env.STUDIO_IDEAS_IGNORE ?? '')
+    .split(',')
+    .map((theme) => theme.trim())
+    .filter((theme) => theme !== '')
+  return ignore.length > 0 ? { ...config, ignore } : config
 }
