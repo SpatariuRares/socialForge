@@ -73,6 +73,32 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Signals
+
+The calendar flags two planning signals on whatever posts it shows, from any
+source. They are indicators, not errors.
+
+- **Empty days**: each day from today to the last scheduled day that holds
+  fewer posts than the target is highlighted, with "No post" or the count
+  ("1 of 2 posts"). Days before today are never flagged, and nothing is
+  flagged when no post falls on or after today.
+- **Weekly reel quota**: under each week of the grid (Monday to Sunday),
+  "Reels this week: 1 / 2" shows the reels of that week against the quota.
+  A week below the quota is tinted, nothing more.
+
+Repeated formats are not flagged.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_POSTS_PER_DAY` | `1`: the target of posts per day, 1 or more |
+| `STUDIO_REEL_QUOTA` | `2`: the soft target of reels per week, 0 or more |
+
+```sh
+STUDIO_POSTS_PER_DAY=2 STUDIO_REEL_QUOTA=3 npm start
+```
+
+Studio stops at startup if either value is not a whole number in range.
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -105,7 +131,8 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }], "signals" }`.
+  `server/signals/` computes the signals on the posts of any calendar source.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
   the environment.

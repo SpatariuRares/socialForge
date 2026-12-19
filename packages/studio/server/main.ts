@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
 import { projectConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { signalsConfigFromEnv, withSignals, type SignalsConfig } from './signals'
+import { emptyCalendar } from './calendar'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -15,9 +17,17 @@ if (project && !existsSync(project.contentDir)) {
   process.exit(1)
 }
 
+let signals: SignalsConfig
+try {
+  signals = signalsConfigFromEnv(process.env)
+} catch (error) {
+  console.error(`Studio: ${(error as Error).message}`)
+  process.exit(1)
+}
+
 const server = createStudioServer({
   staticDir,
-  loadCalendar: project ? () => readProjectCalendar(project) : undefined,
+  loadCalendar: withSignals(project ? () => readProjectCalendar(project) : emptyCalendar, signals),
 })
 
 server.listen(port, host, () => {

@@ -24,6 +24,19 @@ describe('App', () => {
     expect(wrapper.text()).toContain('No posts in this month.')
   })
 
+  it('shows the signals the server sends', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 19, 10, 0))
+    const signals = { postsPerDay: 1, emptyDays: [{ date: '2026-12-20', count: 0 }], reelQuota: 2, weeklyReels: [] }
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [], signals }))))
+
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.get('[data-date="2026-12-20"]').classes()).toContain('empty-day')
+    expect(wrapper.get('.week-reels').text()).toBe('Reels this week: 0 / 2')
+  })
+
   it('says so when the calendar cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
 

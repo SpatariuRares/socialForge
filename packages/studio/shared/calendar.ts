@@ -31,4 +31,34 @@ export interface CalendarPost {
 
 export interface CalendarData {
   posts: CalendarPost[]
+  /** Present when the server computes signals (see `server/signals/`). */
+  signals?: CalendarSignals
+}
+
+/** A day from today to the last scheduled day with fewer posts than the target. */
+export interface EmptyDay {
+  /** ISO date, `YYYY-MM-DD`. */
+  date: string
+  /** The posts the day holds, below the target. */
+  count: number
+}
+
+/** The reels of one Monday-to-Sunday week. Weeks without reels are left out. */
+export interface WeekReels {
+  /** ISO date of the week's Monday. */
+  week: string
+  reels: number
+}
+
+/**
+ * Planning signals computed on the posts of the calendar, whatever their
+ * source. They are indicators: none of them is an error.
+ */
+export interface CalendarSignals {
+  /** The target of posts per day the empty days are measured against. */
+  postsPerDay: number
+  emptyDays: EmptyDay[]
+  /** The soft target of reels per week. */
+  reelQuota: number
+  weeklyReels: WeekReels[]
 }
