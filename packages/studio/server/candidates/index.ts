@@ -1,0 +1,104 @@
+import type { Candidate, CalendarPost } from '../../shared/calendar'
+import type { CalendarSource } from '../calendar'
+import type { ProjectConfig } from '../project'
+import { readProjectFolders } from './folders'
+import { readBriefs, readPlans } from './reelforge'
+
+export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
+
+
+export interface CandidatesOptions extends ProjectConfig {
+  /**
+   * The ReelForge renders folder (`[folders] renders` of reelforge.toml),
+   * where its Post briefs and Batch plans live. Optional.
+   */
+  rendersDir?: string
+}
+
+/**
+ * Wrap a calendar source (already carrying signals) so every empty day lists
+ * the undated posts that could fill it.
+ *
+ * With ReelForge's planning files, Post briefs come first (ready ones, then
+ * those in progress, then the blocked ones), then the posts of Batch plans
+ * that have no brief yet, then the undated post folders that neither names.
+ * A brief or plan entry whose folder exists borrows its folder and state; one
+ * whose post is dated or published, or a brief that is done, is left out. A
+ * candidate already on the calendar is left out too. Only reads files.
+ */
+export function withCandidates(source: CalendarSource, options: CandidatesOptions): CalendarSource {
+  return async () => {
+    const data = await source()
+    const emptyDays = data.signals?.emptyDays ?? []
+    if (emptyDays.length === 0) return { ...data, candidates: [] }
+
+    const pool = withoutScheduled(await listCandidates(options), data.posts)
+    return { ...data, candidates: emptyDays.map(({ date }) => ({ date, candidates: pool })) }
+  }
+}
+
+async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> {
+  const folders = await readProjectFolders(options)
+  const briefs = options.rendersDir ? await readBriefs(options.rendersDir) : []
+  const plans = options.rendersDir ? await readPlans(options.rendersDir) : []
+
+  const undated = new Map(folders.undated.map((candidate) => [candidate.id, candidate]))
+  /** A brief or plan entry is out when its post exists but is not an undated candidate. */
+  const datedOrPublished = (id: string) => folders.allIds.has(id) && !undated.has(id)
+  const named = new Set<string>()
+  const ranked: { rank: number; candidate: Candidate }[] = []
+
+  const doneBriefs = new Set(briefs.filter((brief) => brief.status === 'done').map((brief) => brief.id))
+  for (const brief of briefs) {
+    if (brief.kind !== 'post') continue
+    named.add(brief.id)
+    if (brief.status === 'done' || datedOrPublished(brief.id)) continue
+    const folder = undated.get(brief.id)
+    const blockedBy = brief.blockedBy.filter((id) => !doneBriefs.has(id))
+    const candidate: Candidate = {
+      id: brief.id,
+      name: folder?.name ?? brief.angle ?? brief.id,
+      origin: 'brief',
+      ...(folder && { cf: folder.cf, state: folder.state }),
+      ...((brief.formats ?? folder?.formats) && { formats: brief.formats ?? folder?.formats }),
+      ...(brief.hook && { hook: brief.hook }),
+      briefStatus: brief.status,
+      blockedBy,
+      ...(brief.plan && { plan: brief.plan }),
+    }
+    ranked.push({ rank: blockedBy.length > 0 ? 2 : brief.status === 'ready' ? 0 : 1, candidate })
+  }
+
+  for (const post of plans) {
+    if (named.has(post.id)) continue
+    named.add(post.id)
+    if (datedOrPublished(post.id)) continue
+    const folder = undated.get(post.id)
+    const formats = post.formats ?? folder?.formats
+    ranked.push({
+      rank: 3,
+      candidate: {
+        id: post.id,
+        name: folder?.name ?? post.angle ?? post.id,
+        origin: 'plan',
+        ...(folder && { cf: folder.cf, state: folder.state }),
+        ...(formats && { formats }),
+        ...(post.hook && { hook: post.hook }),
+        plan: post.plan,
+      },
+    })
+  }
+
+  for (const candidate of folders.undated) {
+    if (!named.has(candidate.id)) ranked.push({ rank: candidate.state === 'approved' ? 4 : 5, candidate })
+  }
+
+  ranked.sort((a, b) => a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
+  return ranked.map(({ candidate }) => candidate)
+}
+
+function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candidate[] {
+  const cfs = new Set(posts.map((post) => post.cf))
+  const ids = new Set(posts.map((post) => post.cf.slice(post.cf.lastIndexOf('/') + 1)))
+  return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
+}

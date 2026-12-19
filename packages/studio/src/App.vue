@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import type { CalendarPost, CalendarSignals } from '../shared/calendar'
+import type { CalendarPost, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
 
 const now = new Date()
@@ -10,6 +10,7 @@ const today = `${year}-${String(month).padStart(2, '0')}-${String(now.getDate())
 
 const posts = ref<CalendarPost[]>([])
 const signals = ref<CalendarSignals>()
+const candidates = ref<DayCandidates[]>()
 const loadError = ref(false)
 
 onMounted(async () => {
@@ -19,6 +20,7 @@ onMounted(async () => {
     const data = await response.json()
     posts.value = data.posts
     signals.value = data.signals
+    candidates.value = data.candidates
   } catch {
     loadError.value = true
   }
@@ -28,7 +30,7 @@ onMounted(async () => {
 <template>
   <main>
     <p v-if="loadError" role="alert" class="error">Could not load the calendar.</p>
-    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" />
+    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" :candidates="candidates" />
   </main>
 </template>
 

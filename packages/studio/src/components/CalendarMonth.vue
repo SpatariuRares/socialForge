@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CalendarPost, CalendarSignals } from '../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DayCandidates } from '../../shared/calendar'
 import { monthGrid } from '../calendar/monthGrid'
 
 const props = withDefaults(
@@ -13,6 +13,8 @@ const props = withDefaults(
     posts?: CalendarPost[]
     /** Planning signals from the server; none are shown without them. */
     signals?: CalendarSignals
+    /** Undated posts listed under each empty day; none are shown without them. */
+    candidates?: DayCandidates[]
   }>(),
   { posts: () => [] },
 )
@@ -40,6 +42,25 @@ const postsByDate = computed(() => {
 const emptyDays = computed(() => new Map(props.signals?.emptyDays.map((day) => [day.date, day.count])))
 
 const reelsByWeek = computed(() => new Map(props.signals?.weeklyReels.map((week) => [week.week, week.reels])))
+
+const candidatesByDate = computed(() => new Map(props.candidates?.map((day) => [day.date, day.candidates])))
+
+function candidateMeta(candidate: Candidate): string {
+  const origin =
+    candidate.origin === 'brief'
+      ? candidate.briefStatus === 'in-progress'
+        ? 'brief in progress'
+        : 'brief'
+      : candidate.origin === 'plan'
+        ? 'plan'
+        : candidate.state === 'approved'
+          ? 'approved'
+          : 'draft'
+  const parts = [origin]
+  if (candidate.formats?.length) parts.push(candidate.formats.join(', '))
+  if (candidate.blockedBy?.length) parts.push(`blocked by ${candidate.blockedBy.join(', ')}`)
+  return parts.join(' · ')
+}
 
 function emptyNote(count: number): string {
   return count === 0 ? 'No post' : `${count} of ${props.signals?.postsPerDay} posts`
@@ -73,6 +94,18 @@ const postsInMonth = computed(() => {
           >
             <span class="number">{{ day.day }}</span>
             <span v-if="emptyDays.has(day.date)" class="empty-note">{{ emptyNote(emptyDays.get(day.date)!) }}</span>
+            <template v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)">
+              <details v-if="candidatesByDate.get(day.date)!.length > 0" class="candidates">
+                <summary>Candidates ({{ candidatesByDate.get(day.date)!.length }})</summary>
+                <ul>
+                  <li v-for="candidate in candidatesByDate.get(day.date)" :key="candidate.id" :title="candidate.hook ?? candidate.cf">
+                    <span class="name">{{ candidate.name }}</span>
+                    <span class="meta">{{ candidateMeta(candidate) }}</span>
+                  </li>
+                </ul>
+              </details>
+              <span v-else class="no-candidates">No undated draft</span>
+            </template>
             <ul v-if="postsByDate.has(day.date)" class="posts">
               <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state]">
                 <span class="name">{{ post.name }}</span>
@@ -182,6 +215,37 @@ h1 {
   margin-top: 0.2rem;
   font-size: 0.75rem;
   color: #8a5a00;
+}
+.candidates {
+  margin-top: 0.3rem;
+  font-size: 0.75rem;
+}
+.candidates summary {
+  cursor: pointer;
+  color: #8a5a00;
+}
+.candidates ul {
+  list-style: none;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.25rem;
+}
+.candidates li {
+  padding: 0.2rem 0.35rem;
+  border-left: 3px dashed #e8b84a;
+  background: #fff;
+  line-height: 1.25;
+}
+.candidates .name {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.candidates .meta,
+.no-candidates {
+  display: block;
+  color: #55555f;
+  font-size: 0.7rem;
 }
 .week-reels {
   background: #f4f4f6;

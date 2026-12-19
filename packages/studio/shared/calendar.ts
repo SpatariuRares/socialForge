@@ -43,6 +43,8 @@ export interface CalendarData {
   problems?: CalendarProblem[]
   /** Present when the server computes signals (see `server/signals/`). */
   signals?: CalendarSignals
+  /** Undated posts that could fill each empty day (see `server/candidates/`). */
+  candidates?: DayCandidates[]
 }
 
 /** A day from today to the last scheduled day with fewer posts than the target. */
@@ -71,4 +73,38 @@ export interface CalendarSignals {
   /** The soft target of reels per week. */
   reelQuota: number
   weeklyReels: WeekReels[]
+}
+
+/** Where a candidate was found: a ReelForge Post brief, a Batch plan, or a post folder alone. */
+export type CandidateOrigin = 'brief' | 'plan' | 'folder'
+
+/**
+ * A post without a date that could fill an empty day. Studio only lists it:
+ * it never moves, renames or writes anything.
+ */
+export interface Candidate {
+  /** The post id (its folder name, or the id of its brief or plan entry). */
+  id: string
+  name: string
+  origin: CandidateOrigin
+  /** The post folder, relative to the content folder, when one exists. */
+  cf?: string
+  /** The contract state of that folder. */
+  state?: 'drafts' | 'approved'
+  /** From the brief or plan, else the `formats` of copy.json. */
+  formats?: Format[]
+  hook?: string
+  /** The brief's `status`, when the candidate has a Post brief. */
+  briefStatus?: 'ready' | 'in-progress'
+  /** The briefs not done yet that block it. */
+  blockedBy?: string[]
+  /** The Batch plan it comes from, relative to the renders folder. */
+  plan?: string
+}
+
+/** The candidates listed for one empty day. */
+export interface DayCandidates {
+  /** ISO date, `YYYY-MM-DD`. */
+  date: string
+  candidates: Candidate[]
 }

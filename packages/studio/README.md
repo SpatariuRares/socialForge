@@ -125,6 +125,45 @@ STUDIO_POSTS_PER_DAY=2 STUDIO_REEL_QUOTA=3 npm start
 
 Studio stops at startup if either value is not a whole number in range.
 
+## Candidates for empty days
+
+Under each empty day, the calendar lists the posts without a date that could
+fill it (click "Candidates" to open the list). Studio only reads: it never
+moves, renames or writes a file, in the content folder or anywhere else.
+
+Without ReelForge's planning files, the candidates are the **undated post
+folders** of the `approved` and `drafts` states, approved first. A folder is
+undated when its name does not start with `YYYY-MM-DD` (the project
+convention of the contract's `layout.json`); published posts are never
+candidates.
+
+When `STUDIO_RENDERS` points at the ReelForge renders folder (`[folders]
+renders` of `reelforge.toml`), Studio also reads, as files only:
+
+- the **Post briefs**, `<renders>/<id>/brief.md`, written by the `to-briefs`
+  skill. Briefs of kind `post` come first: ready ones, then those in
+  progress, then those blocked by a brief not done yet (shown as "blocked
+  by"). Done briefs and resource briefs are not candidates.
+- the **Batch plans**, `<renders>/plans/*.md`, written by the `plan-posts`
+  skill: the posts under `## Chosen` that have no brief yet come next.
+  Discarded posts are not listed.
+
+Then come the undated folders that no brief or plan names. A brief or plan
+entry whose folder exists shows that folder's name and state; one whose post
+is dated or published is left out. Any candidate that another source already
+places on the calendar is left out too.
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_RENDERS` | none: only the undated folders are listed |
+
+```sh
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/renders npm start
+```
+
+Candidates need `STUDIO_CONTENT`. A brief whose `+++` header cannot be read
+is skipped with a warning in the server log.
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -157,8 +196,9 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }], "problems": [{ "source", "path", "message" }], "signals" }`.
-  `server/signals/` computes the signals on the posts of any calendar source.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }], "problems": [{ "source", "path", "message" }], "signals", "candidates": [{ "date", "candidates" }] }`.
+  `server/signals/` computes the signals on the posts of any calendar source;
+  `server/candidates/` lists the undated posts under each empty day.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
   the environment, `server/sources/datedFolders.ts` reads the scheduled
