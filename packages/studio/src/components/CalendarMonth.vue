@@ -1,20 +1,16 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import type { Candidate, CalendarPost, CalendarSignals, DateSource, DayCandidates, SameThemePair } from '../../shared/calendar'
-import { monthGrid } from '../calendar/monthGrid'
-
-/** How each source that can give a post its date is named on the calendar. */
-const dateSourceLabels: Record<DateSource, string> = {
-  publication: 'publication.json',
-  instagram: 'Instagram',
-  queue: 'queue',
-  folder: 'folder name',
-}
-
-function alsoInTitle(post: CalendarPost): string {
-  const others = (post.alsoIn ?? []).map((entry) => `${dateSourceLabels[entry.dateSource]} (${entry.cf})`)
-  return others.length === 0 ? 'The source of this date' : `The source of this date; also in ${others.join(', ')}`
-}
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
+import type { CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../shared/calendar'
+import { monthGrid, type GridDay } from '../calendar/monthGrid'
+import { daysApart, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
+import { useMediaQuery } from '../calendar/useMediaQuery'
+import DayCandidatesList from './DayCandidates.vue'
+import FormatIcon from './FormatIcon.vue'
+import PostChip from './PostChip.vue'
+import PostDetails from './PostDetails.vue'
+import StateIcon from './StateIcon.vue'
+import WeekQuota from './WeekQuota.vue'
 
 const props = withDefaults(
   defineProps<{
@@ -34,13 +30,24 @@ const props = withDefaults(
   { posts: () => [], sameTheme: () => [] },
 )
 
-const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const emit = defineEmits<{
+  /** Move by a number of months, -1 or 1. */
+  navigate: [delta: number]
+  /** Come back to the month of today. */
+  today: []
+}>()
 
-const title = computed(() =>
-  new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(props.year, props.month - 1, 1)),
-  ),
-)
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const formats: Format[] = ['reel', 'carousel', 'image']
+const states: ReleaseState[] = ['published', 'queued', 'planned']
+
+/** Below this width the month shows as an agenda list. */
+const narrow = useMediaQuery('(max-width: 899px)')
+
+const title = computed(() => monthTitle(props.year, props.month))
+const monthPrefix = computed(() => `${props.year}-${String(props.month).padStart(2, '0')}-`)
+const isCurrentMonth = computed(() => props.today.startsWith(monthPrefix.value))
 
 const weeks = computed(() => monthGrid(props.year, props.month))
 
@@ -54,15 +61,18 @@ const postsByDate = computed(() => {
   return byDate
 })
 
+/** For each flagged post, the themes it shares and one sentence per pair. */
 const sameThemeFlags = computed(() => {
   const names = new Map(props.posts.map((post) => [post.id, post.name]))
-  const apart = (days: number) => (days === 0 ? 'on the same day' : days === 1 ? '1 day apart' : `${days} days apart`)
-  const flags = new Map<string, string[]>()
+  const flags = new Map<string, { themes: string[]; sentences: string[] }>()
   for (const pair of props.sameTheme) {
     pair.posts.forEach((id, index) => {
       const other = names.get(pair.posts[1 - index]) ?? pair.posts[1 - index]
-      const flag = `Same theme "${pair.theme}" as ${other}, ${apart(pair.days)}`
-      flags.set(id, [...(flags.get(id) ?? []), flag])
+      const flag = flags.get(id) ?? { themes: [], sentences: [] }
+      if (!flag.themes.includes(pair.theme)) flag.themes.push(pair.theme)
+      const sentence = `Same theme "${pair.theme}" as ${other}, ${daysApart(pair.days)}`
+      if (!flag.sentences.includes(sentence)) flag.sentences.push(sentence)
+      flags.set(id, flag)
     })
   }
   return flags
@@ -74,43 +84,118 @@ const reelsByWeek = computed(() => new Map(props.signals?.weeklyReels.map((week)
 
 const candidatesByDate = computed(() => new Map(props.candidates?.map((day) => [day.date, day.candidates])))
 
-function candidateMeta(candidate: Candidate): string {
-  const origin =
-    candidate.origin === 'brief'
-      ? candidate.briefStatus === 'in-progress'
-        ? 'brief in progress'
-        : 'brief'
-      : candidate.origin === 'plan'
-        ? 'plan'
-        : candidate.state === 'approved'
-          ? 'approved'
-          : 'draft'
-  const parts = [origin]
-  if (candidate.formats?.length) parts.push(candidate.formats.join(', '))
-  if (candidate.blockedBy?.length) parts.push(`blocked by ${candidate.blockedBy.join(', ')}`)
-  return parts.join(' · ')
-}
-
 function emptyNote(count: number): string {
   return count === 0 ? 'No post' : `${count} of ${props.signals?.postsPerDay} posts`
 }
 
-const postsInMonth = computed(() => {
-  const prefix = `${props.year}-${String(props.month).padStart(2, '0')}-`
-  return props.posts.filter((post) => post.date.startsWith(prefix))
-})
+const postsInMonth = computed(() => props.posts.filter((post) => post.date.startsWith(monthPrefix.value)))
+
+/** The days of a week the agenda lists: those of the month with a post, a flag, or today. */
+function agendaDays(week: GridDay[]) {
+  return week
+    .map((day, index) => ({ ...day, weekday: weekdays[index] }))
+    .filter((day) => day.inMonth && (postsByDate.value.has(day.date) || emptyDays.value.has(day.date) || day.date === props.today))
+}
+
+function weekRange(week: GridDay[]): string {
+  const label = (day: GridDay) => `${day.day} ${monthNames[Number(day.date.slice(5, 7)) - 1]}`
+  return `${label(week[0])} – ${label(week[6])}`
+}
+
+const selected = ref<CalendarPost>()
+let trigger: HTMLElement | undefined
+
+function select(post: CalendarPost, element: HTMLElement) {
+  if (selected.value?.id === post.id) return close()
+  selected.value = post
+  trigger = element
+}
+
+function close() {
+  selected.value = undefined
+  const target = trigger
+  trigger = undefined
+  void nextTick(() => target?.isConnected && target.focus())
+}
+
+function onKeydown(event: KeyboardEvent) {
+  if (event.key === 'Escape' && selected.value) close()
+}
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <section class="calendar">
-    <h1>{{ title }}</h1>
-    <div role="grid" class="grid" :aria-label="title">
-      <div role="row" class="row">
-        <div v-for="weekday in weekdays" :key="weekday" role="columnheader" class="weekday">
-          {{ weekday }}
-        </div>
+  <section class="calendar" :class="{ 'with-details': selected }">
+    <div class="toolbar">
+      <h1>{{ title }}</h1>
+      <div class="nav">
+        <button type="button" class="button icon-only" aria-label="Previous month" @click="emit('navigate', -1)">
+          <ChevronLeft :size="18" aria-hidden="true" />
+        </button>
+        <button type="button" class="button today-button" :disabled="isCurrentMonth" @click="emit('today')">Today</button>
+        <button type="button" class="button icon-only" aria-label="Next month" @click="emit('navigate', 1)">
+          <ChevronRight :size="18" aria-hidden="true" />
+        </button>
       </div>
-      <template v-for="week in weeks" :key="week[0].date">
+      <ul class="legend" aria-label="Legend">
+        <li v-for="format in formats" :key="format" :class="['legend-format', format]">
+          <FormatIcon :kind="format" :size="13" />{{ formatLabels[format] }}
+        </li>
+        <li v-for="state in states" :key="state" :class="['legend-state', state]">
+          <StateIcon :state="state" :size="13" />{{ stateLabels[state] }}
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="narrow" class="agenda" :aria-label="title">
+      <section v-for="week in weeks" :key="week[0].date" class="agenda-week">
+        <header>
+          <h2>{{ weekRange(week) }}</h2>
+          <WeekQuota v-if="signals" compact :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" />
+        </header>
+        <ol v-if="agendaDays(week).length > 0">
+          <li
+            v-for="day in agendaDays(week)"
+            :key="day.date"
+            class="day agenda-day"
+            :class="{ today: day.date === today, 'empty-day': emptyDays.has(day.date) }"
+            :data-date="day.date"
+            :aria-current="day.date === today ? 'date' : undefined"
+          >
+            <div class="agenda-date">
+              <span class="weekday">{{ day.weekday }}</span>
+              <span class="number">{{ day.day }}</span>
+            </div>
+            <div class="agenda-content">
+              <span v-if="emptyDays.has(day.date)" class="empty-note"><CalendarX2 :size="13" aria-hidden="true" />{{ emptyNote(emptyDays.get(day.date)!) }}</span>
+              <DayCandidatesList v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)" :candidates="candidatesByDate.get(day.date)!" />
+              <ul v-if="postsByDate.has(day.date)" class="posts">
+                <PostChip
+                  v-for="post in postsByDate.get(day.date)"
+                  :key="post.id"
+                  :post="post"
+                  :same-themes="sameThemeFlags.get(post.id)?.themes"
+                  :selected="selected?.id === post.id"
+                  @select="select"
+                />
+              </ul>
+              <span v-else-if="!emptyDays.has(day.date)" class="quiet">Nothing scheduled</span>
+            </div>
+          </li>
+        </ol>
+        <p v-else class="quiet">Nothing scheduled this week.</p>
+      </section>
+    </div>
+
+    <div v-else role="grid" class="grid" :class="{ 'has-rail': signals }" :aria-label="title">
+      <div class="week head">
+        <div role="row" class="row">
+          <div v-for="weekday in weekdays" :key="weekday" role="columnheader" class="weekday">{{ weekday }}</div>
+        </div>
+        <div v-if="signals" class="rail-head" aria-hidden="true">Reels</div>
+      </div>
+      <div v-for="week in weeks" :key="week[0].date" class="week">
         <div role="row" class="row">
           <div
             v-for="day in week"
@@ -121,218 +206,329 @@ const postsInMonth = computed(() => {
             :data-date="day.date"
             :aria-current="day.date === today ? 'date' : undefined"
           >
-            <span class="number">{{ day.day }}</span>
-            <span v-if="emptyDays.has(day.date)" class="empty-note">{{ emptyNote(emptyDays.get(day.date)!) }}</span>
-            <template v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)">
-              <details v-if="candidatesByDate.get(day.date)!.length > 0" class="candidates">
-                <summary>Candidates ({{ candidatesByDate.get(day.date)!.length }})</summary>
-                <ul>
-                  <li v-for="candidate in candidatesByDate.get(day.date)" :key="candidate.id" :title="candidate.hook ?? candidate.cf">
-                    <span class="name">{{ candidate.name }}</span>
-                    <span class="meta">{{ candidateMeta(candidate) }}</span>
-                  </li>
-                </ul>
-              </details>
-              <span v-else class="no-candidates">No undated draft</span>
-            </template>
+            <div class="day-head">
+              <span class="number">{{ day.day }}</span>
+              <span v-if="emptyDays.has(day.date)" class="empty-note"><CalendarX2 :size="12" aria-hidden="true" />{{ emptyNote(emptyDays.get(day.date)!) }}</span>
+            </div>
+            <DayCandidatesList v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)" :candidates="candidatesByDate.get(day.date)!" />
             <ul v-if="postsByDate.has(day.date)" class="posts">
-              <li
+              <PostChip
                 v-for="post in postsByDate.get(day.date)"
                 :key="post.id"
-                :title="post.cf"
-                :class="['post', post.state, { 'same-theme': sameThemeFlags.has(post.id), 'off-plan': post.offPlan }]"
-              >
-                <span class="name">{{ post.name }}</span>
-                <span class="meta">
-                  <span v-if="post.time" class="time">{{ post.time }}</span>
-                  <span class="format">{{ post.kind }}</span>
-                  <span class="state">{{ post.state }}</span>
-                  <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
-                </span>
-                <template v-if="post.published">
-                  <a v-if="post.published.permalink" class="media" :href="post.published.permalink" target="_blank" rel="noopener noreferrer">media {{ post.published.media }}</a>
-                  <span v-else class="media">media {{ post.published.media }}</span>
-                </template>
-                <span v-if="post.dateSource" class="date-source" :title="alsoInTitle(post)">date: {{ dateSourceLabels[post.dateSource] }}</span>
-                <span v-for="flag in sameThemeFlags.get(post.id)" :key="flag" class="signal">{{ flag }}</span>
-              </li>
+                :post="post"
+                :same-themes="sameThemeFlags.get(post.id)?.themes"
+                :selected="selected?.id === post.id"
+                @select="select"
+              />
             </ul>
           </div>
         </div>
-        <div
-          v-if="signals"
-          class="week-reels"
-          :class="{ 'below-quota': (reelsByWeek.get(week[0].date) ?? 0) < signals.reelQuota }"
-        >
-          Reels this week: {{ reelsByWeek.get(week[0].date) ?? 0 }} / {{ signals.reelQuota }}
-        </div>
-      </template>
+        <WeekQuota v-if="signals" :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" />
+      </div>
     </div>
     <p v-if="postsInMonth.length === 0" class="empty">No posts in this month.</p>
+
+    <Transition name="panel">
+      <PostDetails
+        v-if="selected"
+        :key="selected.id"
+        class="panel"
+        :post="selected"
+        :signals="sameThemeFlags.get(selected.id)?.sentences"
+        @close="close"
+      />
+    </Transition>
   </section>
 </template>
 
 <style scoped>
 .calendar {
-  max-width: 960px;
+  --rail: 5.5rem;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 1.25rem clamp(1rem, 3vw, 2rem) 3rem;
+  transition: padding-right var(--duration) var(--ease);
+}
+@media (min-width: 1100px) {
+  .calendar.with-details {
+    padding-right: calc(23rem + 1.5rem);
+  }
+}
+
+/* Toolbar: the month, its navigation, the legend. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: 1rem;
 }
 h1 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0 0 1rem;
+  margin: 0;
+  min-width: 11ch;
+  font-size: clamp(1.625rem, 2.4vw, 2.125rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
+.nav {
+  display: flex;
+  gap: 0.375rem;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  margin: 0 0 0 auto;
+  padding: 0;
+  list-style: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.legend-format {
+  color: color-mix(in srgb, var(--swatch) 80%, black);
+}
+.legend-format.reel {
+  --swatch: var(--format-reel);
+}
+.legend-format.carousel {
+  --swatch: var(--format-carousel);
+}
+.legend-format.image {
+  --swatch: var(--format-image);
+}
+.legend-state.published {
+  margin-left: 0.6rem;
+}
+
+/* The month grid, with the weekly reel rail on the right. */
 .grid {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  overflow: hidden;
+}
+.week {
   display: grid;
-  gap: 1px;
-  background: #d9d9de;
-  border: 1px solid #d9d9de;
+  grid-template-columns: minmax(0, 1fr);
+  border-top: 1px solid var(--color-line);
+}
+.week.head {
+  border-top: 0;
+  background: var(--color-muted);
+}
+.has-rail .week {
+  grid-template-columns: minmax(0, 1fr) var(--rail);
 }
 .row {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
-.weekday {
-  background: #f4f4f6;
-  padding: 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  color: #55555f;
+.weekday,
+.rail-head {
+  padding: 0.5rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+.rail-head {
+  border-left: 1px solid var(--color-line);
+  text-align: center;
 }
 .day {
-  background: #fff;
-  min-height: 6rem;
-  padding: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 7.5rem;
+  padding: 0.45rem 0.45rem 0.55rem;
+  border-left: 1px solid var(--color-line);
+}
+.row .day:first-child {
+  border-left: 0;
 }
 .day.outside {
-  background: #fafafb;
-  color: #a0a0aa;
+  background: var(--color-outside);
 }
-.day.today .number {
-  display: inline-block;
-  min-width: 1.6rem;
-  padding: 0.1rem 0.3rem;
+.day.outside .number {
+  color: #6b7f7c;
+  font-weight: 500;
+}
+.day.outside .posts {
+  opacity: 0.7;
+}
+.day-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
+  min-height: 1.75rem;
+}
+.number {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.3rem;
   border-radius: 999px;
-  background: #2f5bea;
+  font-size: 0.875rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.today .number {
+  background: var(--color-primary-strong);
   color: #fff;
-  text-align: center;
+}
+.day.empty-day {
+  background: var(--color-accent-soft);
+  outline: 1.5px dashed color-mix(in srgb, var(--color-accent) 60%, white);
+  outline-offset: -5px;
+  padding: 0.6rem 0.7rem;
+}
+.agenda-day.empty-day {
+  padding: 0.85rem 0.9rem;
+}
+.empty-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--color-accent-strong);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
 }
 .posts {
   list-style: none;
-  margin: 0.4rem 0 0;
+  margin: 0;
   padding: 0;
   display: grid;
   gap: 0.3rem;
 }
-.post {
-  padding: 0.25rem 0.4rem;
-  border-left: 3px solid #2f5bea;
-  background: #eef2fd;
-  font-size: 0.8rem;
-  line-height: 1.25;
+.week > :deep(.week-reels) {
+  border-left: 1px solid var(--color-line);
+  background: var(--color-background);
 }
-.post.published {
-  border-left-color: #1f8a4c;
-  background: #eaf6ef;
-}
-.post.off-plan {
-  border-left-style: dashed;
-  border-left-color: #b4570b;
-  background: #fdf3e8;
-}
-.post .off-plan {
-  font-weight: 600;
-  color: #b4570b;
-}
-.post .name {
-  display: block;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.post .time {
-  font-variant-numeric: tabular-nums;
-}
-.post .media {
-  display: block;
-  font-size: 0.7rem;
-  color: #1f6a3c;
-  overflow-wrap: anywhere;
-}
-.post .date-source {
-  display: block;
-  font-size: 0.7rem;
-  color: #55555f;
-}
-.post .meta {
-  display: flex;
-  gap: 0.4rem;
-  color: #55555f;
-}
-.post.same-theme {
-  border-left-color: #c2410c;
-}
-.post .signal {
-  display: block;
-  margin-top: 0.2rem;
-  color: #9a3412;
-  font-size: 0.75rem;
-}
-.day.empty-day {
-  background: #fff8e6;
-  box-shadow: inset 0 0 0 2px #e8b84a;
-}
-.empty-note {
-  display: block;
-  margin-top: 0.2rem;
-  font-size: 0.75rem;
-  color: #8a5a00;
-}
-.candidates {
-  margin-top: 0.3rem;
-  font-size: 0.75rem;
-}
-.candidates summary {
-  cursor: pointer;
-  color: #8a5a00;
-}
-.candidates ul {
-  list-style: none;
-  margin: 0.3rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.25rem;
-}
-.candidates li {
-  padding: 0.2rem 0.35rem;
-  border-left: 3px dashed #e8b84a;
-  background: #fff;
-  line-height: 1.25;
-}
-.candidates .name {
-  display: block;
-  overflow-wrap: anywhere;
-}
-.candidates .meta,
-.no-candidates {
-  display: block;
-  color: #55555f;
-  font-size: 0.7rem;
-}
-.week-reels {
-  background: #f4f4f6;
-  padding: 0.2rem 0.5rem;
-  font-size: 0.75rem;
-  color: #55555f;
-  text-align: right;
-}
-.week-reels.below-quota {
-  color: #8a5a00;
+.week > :deep(.week-reels.below-quota) {
+  background: var(--color-accent-soft);
 }
 .empty {
-  margin-top: 1rem;
-  color: #55555f;
+  margin: 1rem 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+}
+
+/* The agenda, on narrow screens. */
+.agenda {
+  display: grid;
+  gap: 1.25rem;
+}
+.agenda-week header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.agenda-week h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-muted-foreground);
+}
+.agenda-week ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  overflow: hidden;
+}
+.agenda-day {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.75rem;
+  min-height: 0;
+  padding: 0.75rem;
+  border-left: 0;
+  border-top: 1px solid var(--color-line);
+}
+.agenda-day:first-child {
+  border-top: 0;
+}
+.agenda-date {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+}
+.agenda-date .weekday {
+  padding: 0;
+  font-size: 0.6875rem;
+}
+.agenda-content {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  padding-top: 0.2rem;
+}
+.agenda-content .empty-note {
+  font-size: 0.8125rem;
+}
+.quiet {
+  margin: 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+}
+.agenda-week > .quiet {
+  padding: 0.75rem;
+  border: 1px dashed var(--color-line-strong);
+  border-radius: var(--radius-md);
+}
+
+/* The details panel: a side sheet, a bottom sheet on narrow screens. */
+.panel {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(23rem, 100vw);
+  border-left: 1px solid var(--color-line-strong);
+}
+.panel-enter-active,
+.panel-leave-active {
+  transition:
+    transform var(--duration) var(--ease),
+    opacity var(--duration) var(--ease);
+}
+.panel-enter-from,
+.panel-leave-to {
+  transform: translateX(1.5rem);
+  opacity: 0;
+}
+@media (max-width: 899px) {
+  .panel {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 75vh;
+    border-left: 0;
+    border-radius: var(--radius-md) var(--radius-md) 0 0;
+    box-shadow: 0 -1px 0 var(--color-line-strong);
+  }
+  .panel-enter-from,
+  .panel-leave-to {
+    transform: translateY(1.5rem);
+  }
+  .legend {
+    margin-left: 0;
+  }
 }
 </style>

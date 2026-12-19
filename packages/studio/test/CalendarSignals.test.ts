@@ -37,7 +37,7 @@ describe('CalendarMonth signals', () => {
     const wrapper = mountWith(signals)
 
     const weeks = wrapper.findAll('.week-reels')
-    expect(weeks.map((week) => week.text())).toEqual([
+    expect(weeks.map((week) => week.attributes('aria-label'))).toEqual([
       'Reels this week: 0 / 2',
       'Reels this week: 0 / 2',
       'Reels this week: 3 / 2',

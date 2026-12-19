@@ -34,7 +34,7 @@ describe('App', () => {
     await flushPromises()
 
     expect(wrapper.get('[data-date="2026-12-20"]').classes()).toContain('empty-day')
-    expect(wrapper.get('.week-reels').text()).toBe('Reels this week: 0 / 2')
+    expect(wrapper.get('.week-reels').attributes('aria-label')).toBe('Reels this week: 0 / 2')
   })
 
   it('says so when the calendar cannot be loaded', async () => {
@@ -71,12 +71,29 @@ describe('App', () => {
 
     const seed = wrapper.get('[data-date="2026-12-01"] li')
     expect(seed.classes()).toContain('same-theme')
-    expect(seed.get('.signal').text()).toBe('Same theme "Glossary" as Runway, 2 days apart')
-    expect(wrapper.get('[data-date="2026-12-03"] li .signal').text()).toBe('Same theme "Glossary" as Seed round, 2 days apart')
+    expect(seed.get('.theme-mark').text()).toBe('Glossary')
+    await seed.get('button.chip').trigger('click')
+    expect(wrapper.get('[aria-label="Post details"] .signal').text()).toBe('Same theme "Glossary" as Runway, 2 days apart')
+    await wrapper.get('[data-date="2026-12-03"] button.chip').trigger('click')
+    expect(wrapper.get('[aria-label="Post details"] .signal').text()).toBe('Same theme "Glossary" as Seed round, 2 days apart')
     const other = wrapper.get('[data-date="2026-12-02"] li')
     expect(other.classes()).not.toContain('same-theme')
-    expect(other.find('.signal').exists()).toBe(false)
+    expect(other.find('.theme-mark').exists()).toBe(false)
+    await other.get('button.chip').trigger('click')
+    expect(wrapper.find('[aria-label="Post details"] .signal').exists()).toBe(false)
   })
+
+  it('hides the problems once dismissed', async () => {
+    const problems = [{ source: 'dated-folders', path: 'missing', message: 'folder not found' }]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [], problems }))))
+
+    const wrapper = mount(App)
+    await flushPromises()
+    await wrapper.get('[aria-label="Problems"] button[aria-label="Dismiss problems"]').trigger('click')
+
+    expect(wrapper.find('[aria-label="Problems"]').exists()).toBe(false)
+  })
+
   it('shows the problems the sources report', async () => {
     const problems = [
       { source: 'dated-folders', path: 'scheduled/2026-13-40-x', message: '2026-13-40 is not a valid date' },

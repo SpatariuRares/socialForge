@@ -1,0 +1,60 @@
+import type { Candidate, DateSource, Format, ReleaseState } from '../../shared/calendar'
+
+/** How each source that can give a post its date is named on the calendar. */
+export const dateSourceLabels: Record<DateSource, string> = {
+  publication: 'publication.json',
+  instagram: 'Instagram',
+  queue: 'queue',
+  folder: 'folder name',
+}
+
+export const formatLabels: Record<Format, string> = {
+  reel: 'Reel',
+  carousel: 'Carousel',
+  image: 'Image',
+}
+
+export const stateLabels: Record<ReleaseState, string> = {
+  published: 'Published',
+  queued: 'Queued',
+  planned: 'Planned',
+}
+
+const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/** `2026-12-20` as `Sun 20 Dec 2026`, read as a calendar day (no time zone). */
+export function formatDay(iso: string): string {
+  const [year, month, day] = iso.split('-').map(Number)
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
+  return `${weekdayNames[weekday]} ${day} ${monthNames[month - 1]} ${year}`
+}
+
+/** The title of a month, e.g. `December 2026`. */
+export function monthTitle(year: number, month: number): string {
+  return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, 1)),
+  )
+}
+
+/** Where a candidate comes from, its formats and what blocks it. */
+export function candidateMeta(candidate: Candidate): string {
+  const origin =
+    candidate.origin === 'brief'
+      ? candidate.briefStatus === 'in-progress'
+        ? 'brief in progress'
+        : 'brief'
+      : candidate.origin === 'plan'
+        ? 'plan'
+        : candidate.state === 'approved'
+          ? 'approved'
+          : 'draft'
+  const parts = [origin]
+  if (candidate.formats?.length) parts.push(candidate.formats.join(', '))
+  if (candidate.blockedBy?.length) parts.push(`blocked by ${candidate.blockedBy.join(', ')}`)
+  return parts.join(' · ')
+}
+
+export function daysApart(days: number): string {
+  return days === 0 ? 'on the same day' : days === 1 ? '1 day apart' : `${days} days apart`
+}

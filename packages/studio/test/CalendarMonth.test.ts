@@ -60,7 +60,7 @@ describe('CalendarMonth', () => {
     expect(offPlan.get('.format').text()).toBe('reel')
   })
 
-  it('shows which source gave each post its date', () => {
+  it('shows which source gave each post its date in its details', async () => {
     const posts = [
       { id: 'published/a#image', cf: 'published/a', name: 'A', kind: 'image', date: '2026-12-20', state: 'published', dateSource: 'publication' },
       { id: 'instagram/1#reel', cf: 'instagram/1', name: 'B', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, dateSource: 'instagram' },
@@ -69,12 +69,16 @@ describe('CalendarMonth', () => {
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
-    const items = wrapper.get('[data-date="2026-12-20"]').findAll('li')
-    expect(items.map((item) => item.get('.date-source').text())).toEqual([
-      'date: publication.json',
-      'date: Instagram',
-      'date: queue',
-      'date: folder name',
+    const sources: string[] = []
+    for (const chip of wrapper.get('[data-date="2026-12-20"]').findAll('button.chip')) {
+      await chip.trigger('click')
+      sources.push(wrapper.get('[aria-label="Post details"] .date-source').text())
+    }
+    expect(sources).toEqual([
+      'publication.json',
+      'Instagram',
+      'queue',
+      'folder name',
     ])
   })
   it('shows the time of day of a queued item', () => {
@@ -89,7 +93,7 @@ describe('CalendarMonth', () => {
     expect(untimed.find('.time').exists()).toBe(false)
   })
 
-  it('links a published outcome to its permalink, or shows its media id without one', () => {
+  it('links a published outcome to its permalink, or shows its media id without one', async () => {
     const posts = [
       { id: 'queue#a', cf: 'a', name: 'Linked', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1789', permalink: 'https://www.instagram.com/reel/DAbc/' } },
       { id: 'queue#b', cf: 'b', name: 'Media only', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1790' } },
@@ -97,12 +101,17 @@ describe('CalendarMonth', () => {
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
-    const [linked, mediaOnly, queued] = wrapper.get('[data-date="2026-12-21"]').findAll('li')
-    const link = linked.get('a.media')
-    expect(link.attributes('href')).toBe('https://www.instagram.com/reel/DAbc/')
-    expect(link.text()).toBe('media 1789')
+    const details = async (index: number) => {
+      await wrapper.get('[data-date="2026-12-21"]').findAll('button.chip')[index].trigger('click')
+      return wrapper.get('[aria-label="Post details"]')
+    }
+    const linked = await details(0)
+    expect(linked.get('.media').text()).toBe('1789')
+    expect(linked.get('a.permalink').attributes('href')).toBe('https://www.instagram.com/reel/DAbc/')
+    const mediaOnly = await details(1)
+    expect(mediaOnly.get('.media').text()).toBe('1790')
     expect(mediaOnly.find('a').exists()).toBe(false)
-    expect(mediaOnly.get('.media').text()).toBe('media 1790')
+    const queued = await details(2)
     expect(queued.find('.media').exists()).toBe(false)
   })
 })

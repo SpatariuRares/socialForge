@@ -1,17 +1,33 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { TriangleAlert, X } from 'lucide-vue-next'
 import type { CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
 
 const now = new Date()
-const year = now.getFullYear()
-const month = now.getMonth() + 1
-const today = `${year}-${String(month).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+const currentYear = now.getFullYear()
+const currentMonth = now.getMonth() + 1
+const today = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+
+const year = ref(currentYear)
+const month = ref(currentMonth)
+
+function navigate(delta: number) {
+  const index = year.value * 12 + (month.value - 1) + delta
+  year.value = Math.floor(index / 12)
+  month.value = (index % 12) + 1
+}
+
+function goToday() {
+  year.value = currentYear
+  month.value = currentMonth
+}
 
 const posts = ref<CalendarPost[]>([])
 const signals = ref<CalendarSignals>()
 const candidates = ref<DayCandidates[]>()
 const problems = ref<CalendarProblem[]>([])
+const problemsDismissed = ref(false)
 const loadError = ref(false)
 
 onMounted(async () => {
@@ -30,43 +46,147 @@ onMounted(async () => {
 </script>
 
 <template>
+  <header class="app-bar">
+    <span class="brand">
+      <svg class="logo" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+        <rect x="2" y="3" width="20" height="19" rx="4" fill="currentColor" />
+        <rect x="5" y="9" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="10" y="9" width="4" height="4" rx="1" fill="#fff" opacity="0.55" />
+        <rect x="15" y="9" width="4" height="4" rx="1" fill="#fff" opacity="0.55" />
+        <rect x="5" y="15" width="4" height="4" rx="1" fill="#fff" opacity="0.55" />
+        <rect x="10" y="15" width="4" height="4" rx="1" fill="#fff" />
+        <rect x="7" y="1" width="2" height="4" rx="1" fill="currentColor" />
+        <rect x="15" y="1" width="2" height="4" rx="1" fill="currentColor" />
+      </svg>
+      Studio
+    </span>
+    <span class="read-only">Read-only</span>
+  </header>
   <main>
-    <p v-if="loadError" role="alert" class="error">Could not load the calendar.</p>
-    <section v-if="problems.length > 0" class="problems" aria-label="Problems">
-      <h2>Not placed on the calendar</h2>
-      <ul>
-        <li v-for="problem in problems" :key="`${problem.source}:${problem.path}`">
-          <code>{{ problem.path }}</code>: {{ problem.message }} ({{ problem.source }})
-        </li>
-      </ul>
+    <p v-if="loadError" role="alert" class="error">
+      <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
+    </p>
+    <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
+      <TriangleAlert class="problems-icon" :size="18" aria-hidden="true" />
+      <div class="problems-body">
+        <h2>Not placed on the calendar</h2>
+        <ul>
+          <li v-for="problem in problems" :key="`${problem.source}:${problem.path}`">
+            <code>{{ problem.path }}</code>: {{ problem.message }} <span class="source">({{ problem.source }})</span>
+          </li>
+        </ul>
+      </div>
+      <button type="button" class="button icon-only dismiss" aria-label="Dismiss problems" @click="problemsDismissed = true">
+        <X :size="16" aria-hidden="true" />
+      </button>
     </section>
-    <CalendarMonth :year="year" :month="month" :today="today" :posts="posts" :signals="signals" :same-theme="signals?.sameTheme" :candidates="candidates" />
+    <CalendarMonth
+      :year="year"
+      :month="month"
+      :today="today"
+      :posts="posts"
+      :signals="signals"
+      :same-theme="signals?.sameTheme"
+      :candidates="candidates"
+      @navigate="navigate"
+      @today="goToday"
+    />
   </main>
 </template>
 
 <style scoped>
+.app-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 1rem clamp(1rem, 3vw, 2rem) 0;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.logo {
+  color: var(--color-primary-strong);
+}
+.read-only {
+  padding: 0.15rem 0.55rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+.error,
+.problems {
+  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
+  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
+  border-radius: var(--radius-md);
+  font-size: 0.875rem;
+}
+@media (min-width: 1504px) {
+  .error,
+  .problems {
+    margin-inline: auto;
+  }
+}
 .error {
-  max-width: 960px;
-  margin: 1rem auto 0;
-  padding: 0.75rem 1.5rem;
-  background: #fdecec;
-  color: #8a1c1c;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #fca5a5;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 600;
 }
 .problems {
-  max-width: 960px;
-  margin: 1rem auto 0;
-  padding: 0.75rem 1.5rem;
-  background: #fff8e6;
-  border-left: 4px solid #e8b84a;
-  color: #5c3d00;
-  font-size: 0.9rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.85rem 0.85rem 0.85rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--color-accent) 35%, white);
+  background: var(--color-accent-soft);
+  color: #7c2d12;
+}
+.problems-icon {
+  margin-top: 0.1rem;
+  color: var(--color-accent-strong);
 }
 .problems h2 {
-  margin: 0 0 0.4rem;
-  font-size: 1rem;
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 .problems ul {
   margin: 0;
-  padding-left: 1.2rem;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.2rem;
+}
+.problems code {
+  font-family: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.source {
+  color: #9a3412;
+}
+.dismiss {
+  min-width: 2rem;
+  min-height: 2rem;
+  border-color: transparent;
+  background: transparent;
+  color: #7c2d12;
+}
+.dismiss:hover {
+  background: color-mix(in srgb, var(--color-accent) 12%, white);
+  border-color: transparent;
 }
 </style>

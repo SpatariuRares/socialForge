@@ -27,6 +27,13 @@ npm start
 This builds the web app and starts the Studio server. Open
 http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`.
 
+The calendar opens on the current month; the arrows move to the previous or
+next month and "Today" comes back. Post chips are coloured by format (reel,
+carousel, image) with a badge for their state; click one to open its details
+(format, state, date and its source, folder, other sources, Instagram link).
+Below 900 px wide the month shows as an agenda list. Fonts and icons are
+bundled with the app: Studio loads nothing from the network.
+
 To use another address, set `HOST` and `PORT`:
 
 ```sh
@@ -72,7 +79,7 @@ STUDIO_CONTENT=test/contract/example/content npm start
 - A draft or approved post whose folder name starts with a real date,
   `YYYY-MM-DD-<id>` (the project convention of the contract's
   `layout.json`), appears on that date as a `planned` post, once per format
-  of the `formats` of its `copy.json` ("date: folder name"). A folder whose
+  of the `formats` of its `copy.json` (date source "folder name"). A folder whose
   prefix is not a real day (`2026-13-40-x`), or a dated post whose
   `copy.json` names no format, is not placed on any day: it is listed in
   `problems` of `GET /api/calendar`, with the reason. A folder name that
@@ -115,7 +122,7 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 
 Whatever a source cannot place, it reports in `problems` instead of
 guessing a date; the calendar page lists them above the month, under "Not
-placed on the calendar".
+placed on the calendar", in a notice you can dismiss.
 
 ## Date precedence
 
@@ -150,10 +157,10 @@ The kept entry takes the id, `cf`, name, state, date and time of the winning
 source, plus the media id and permalink another source knows (so the queue's
 `published.json` still matches its media). Each post says where its date
 comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
-`queue` or `folder`), shown as "date: publication.json", "date: Instagram",
-"date: queue" or "date: folder name" on the calendar. The entries that lost
-are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and in the tooltip of
-the date line; candidates for empty days leave out their folders too.
+`queue` or `folder`), shown as "Date source" in the post's details
+(publication.json, Instagram, queue or folder name). The entries that lost
+are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and under "Also in" in
+the details; candidates for empty days leave out their folders too.
 
 ## Signals
 
@@ -164,9 +171,10 @@ source. They are indicators, not errors.
   fewer posts than the target is highlighted, with "No post" or the count
   ("1 of 2 posts"). Days before today are never flagged, and nothing is
   flagged when no post falls on or after today.
-- **Weekly reel quota**: under each week of the grid (Monday to Sunday),
-  "Reels this week: 1 / 2" shows the reels of that week against the quota.
-  A week below the quota is tinted, nothing more.
+- **Weekly reel quota**: next to each week of the grid (Monday to Sunday),
+  the Reels column shows the reels of that week against the quota (1/2,
+  read out as "Reels this week: 1 / 2").
+  A week below the quota is tinted orange, nothing more.
 
 Repeated formats are not flagged.
 
@@ -216,8 +224,8 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `published.json` maps an item id to its outcome,
 `{ "<id>": { "media": "<media id>", "permalink": "<url>" } }` (`permalink`
 optional). An item listed there shows as `published`, with its media id
-and permalink: on the calendar, "media <id>" links to the permalink (the
-media id alone when there is none). The others show as `queued`. A `published.json` that is not
+and permalink: the post's details show the media id and an "Open on
+Instagram" link to the permalink (the media id alone when there is none). The others show as `queued`. A `published.json` that is not
 a JSON object is ignored with a warning.
 
 Studio stops at startup if the queue folder or its `manifest.json` is
@@ -400,5 +408,9 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   queue, `server/sources/instagram.ts` reads and matches the Instagram
   media.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
-  calendar and shows the current month, with each post in its day.
+  calendar once and shows one month at a time, with each post in its day.
+  `src/components/CalendarMonth.vue` is the month (grid or agenda),
+  `PostChip.vue` a post, `PostDetails.vue` its details panel,
+  `WeekQuota.vue` the weekly reel count; `src/tokens.css` holds the design
+  tokens.
 - `shared/` holds the types both sides use for the calendar data.

@@ -1,0 +1,191 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
+import type { CalendarPost } from '../../shared/calendar'
+import { dateSourceLabels, formatDay, formatLabels, stateLabels } from '../calendar/labels'
+import FormatIcon from './FormatIcon.vue'
+import StateIcon from './StateIcon.vue'
+
+const props = defineProps<{
+  post: CalendarPost
+  /** The same-theme warnings of this post, one sentence each. */
+  signals?: string[]
+}>()
+defineEmits<{ close: [] }>()
+
+const closeButton = ref<HTMLButtonElement>()
+onMounted(() => nextTick(() => closeButton.value?.focus()))
+
+const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
+const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
+const alsoIn = computed(() =>
+  (props.post.alsoIn ?? []).map((entry) => `${dateSourceLabels[entry.dateSource]} (${entry.cf})`).join(', '),
+)
+</script>
+
+<template>
+  <aside
+    id="post-details"
+    class="details"
+    :class="[post.kind, post.state]"
+    aria-label="Post details"
+    @keydown.esc.stop="$emit('close')"
+  >
+    <header>
+      <span class="kind"><FormatIcon :kind="post.kind" :size="16" />{{ formatLabels[post.kind] }}</span>
+      <button ref="closeButton" type="button" class="button icon-only close" aria-label="Close details" @click="$emit('close')">
+        <X :size="18" aria-hidden="true" />
+      </button>
+    </header>
+    <h2>{{ post.name }}</h2>
+    <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
+    <ul v-if="signals?.length" class="signals">
+      <li v-for="signal in signals" :key="signal" class="signal">
+        <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
+      </li>
+    </ul>
+    <dl>
+      <dt>Format</dt>
+      <dd>{{ formatLabels[post.kind] }}</dd>
+      <dt>State</dt>
+      <dd><span class="state"><StateIcon :state="post.state" :size="13" />{{ stateLabels[post.state] }}</span></dd>
+      <dt>Date</dt>
+      <dd>{{ when }}</dd>
+      <template v-if="post.dateSource">
+        <dt>Date source</dt>
+        <dd class="date-source">{{ dateSourceLabels[post.dateSource] }}</dd>
+      </template>
+      <dt>Folder</dt>
+      <dd><code>{{ post.cf || 'none' }}</code></dd>
+      <template v-if="alsoIn">
+        <dt>Also in</dt>
+        <dd>{{ alsoIn }}</dd>
+      </template>
+      <template v-if="post.published">
+        <dt>Media</dt>
+        <dd class="media">{{ post.published.media }}</dd>
+      </template>
+      <template v-if="post.themes?.length">
+        <dt>Themes</dt>
+        <dd>{{ post.themes.join(', ') }}</dd>
+      </template>
+    </dl>
+    <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
+      Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
+    </a>
+  </aside>
+</template>
+
+<style scoped>
+.details {
+  --fmt: var(--format-reel);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border-top: 4px solid var(--fmt);
+  background: var(--color-card);
+  overflow-y: auto;
+}
+.details.carousel {
+  --fmt: var(--format-carousel);
+}
+.details.image {
+  --fmt: var(--format-image);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: color-mix(in srgb, var(--fmt) 80%, black);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.close {
+  border-color: transparent;
+}
+h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+.note {
+  margin: 0;
+  color: var(--color-accent-strong);
+  font-size: 0.875rem;
+}
+.signals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.signal {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent-soft);
+  color: var(--color-accent-strong);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.signal svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.55rem 1rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+dt {
+  color: var(--color-muted-foreground);
+}
+dd {
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+code {
+  font-family: inherit;
+  font-size: 0.8125rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 4px;
+  background: var(--color-muted);
+}
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.published .state {
+  color: var(--color-primary-strong);
+}
+.permalink {
+  align-self: flex-start;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: #fff;
+  text-decoration: none;
+}
+.permalink:hover {
+  background: #9a3412;
+  border-color: #9a3412;
+}
+</style>
