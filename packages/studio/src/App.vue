@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
 import type { CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
+import WeekSummary from './components/WeekSummary.vue'
 
 const now = new Date()
 const currentYear = now.getFullYear()
@@ -87,6 +88,7 @@ onMounted(async () => {
       </svg>
       Studio
     </span>
+    <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
     <span class="read-only">Read-only</span>
   </header>
   <main>
@@ -127,8 +129,10 @@ onMounted(async () => {
 <style scoped>
 .app-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: 0.5rem 1.5rem;
   max-width: 1440px;
   margin: 0 auto;
   padding: 1rem clamp(1rem, 3vw, 2rem) 0;
@@ -143,6 +147,17 @@ onMounted(async () => {
 }
 .logo {
   color: var(--color-primary-strong);
+}
+.summary {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+@media (max-width: 699px) {
+  .summary {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: flex-start;
+  }
 }
 .read-only {
   padding: 0.15rem 0.55rem;
