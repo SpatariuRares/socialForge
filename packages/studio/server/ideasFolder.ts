@@ -12,7 +12,7 @@ const THEME_FIELDS = ['themes', 'temi']
 const POST_FIELDS = ['post', 'posts', 'reelforge']
 
 export interface IdeasOptions {
-  /** Themes to leave out, compared without case (e.g. tags every note has). */
+  /** Themes to leave out, compared without case (e.g. the page, which every note names). */
   ignore?: string[]
 }
 
