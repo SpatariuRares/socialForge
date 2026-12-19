@@ -3,18 +3,32 @@ import { ChevronRight } from 'lucide-vue-next'
 import type { Candidate } from '../../shared/calendar'
 import { candidateMeta } from '../calendar/labels'
 
-defineProps<{ candidates: Candidate[] }>()
+defineProps<{
+  /** The shortlist of this day. */
+  candidates: Candidate[]
+  /** How many candidates there are in all; "Show all" opens them. */
+  total?: number
+}>()
+defineEmits<{
+  select: [candidate: Candidate, element: HTMLElement]
+  showAll: [element: HTMLElement]
+}>()
 </script>
 
 <template>
   <details v-if="candidates.length > 0" class="candidates">
-    <summary><ChevronRight class="chevron" :size="12" :stroke-width="2.5" aria-hidden="true" />Candidates ({{ candidates.length }})</summary>
+    <summary><ChevronRight class="chevron" :size="12" :stroke-width="2.5" aria-hidden="true" />Candidates</summary>
     <ul>
-      <li v-for="candidate in candidates" :key="candidate.id" :title="candidate.hook ?? candidate.cf">
-        <span class="name">{{ candidate.name }}</span>
-        <span class="meta">{{ candidateMeta(candidate) }}</span>
+      <li v-for="candidate in candidates" :key="candidate.id">
+        <button type="button" :title="candidate.hook" @click="$emit('select', candidate, $event.currentTarget as HTMLElement)">
+          <span class="name">{{ candidate.name }}</span>
+          <span class="meta">{{ candidateMeta(candidate) }}</span>
+        </button>
       </li>
     </ul>
+    <button v-if="total" type="button" class="show-all" @click="$emit('showAll', $event.currentTarget as HTMLElement)">
+      Show all ({{ total }})
+    </button>
   </details>
   <span v-else class="no-candidates">No undated draft</span>
 </template>
@@ -53,15 +67,27 @@ ul {
   display: grid;
   gap: 0.25rem;
 }
-li {
+li button {
+  display: block;
+  width: 100%;
   padding: 0.25rem 0.4rem;
   border: 1px dashed color-mix(in srgb, var(--color-accent) 45%, white);
   border-radius: var(--radius-sm);
   background: var(--color-card);
+  color: inherit;
+  font: inherit;
   line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+}
+li button:hover {
+  border-style: solid;
 }
 .name {
-  display: block;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -70,5 +96,19 @@ li {
   display: block;
   color: var(--color-muted-foreground);
   font-size: 0.6875rem;
+}
+.show-all {
+  margin-top: 0.25rem;
+  padding: 0.1rem 0.3rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--color-accent-strong);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.show-all:hover {
+  background: var(--color-accent-soft);
 }
 </style>

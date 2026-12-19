@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
-import type { CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
+import type { Candidate, CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
 
 const now = new Date()
@@ -26,6 +26,7 @@ function goToday() {
 const posts = ref<CalendarPost[]>([])
 const signals = ref<CalendarSignals>()
 const candidates = ref<DayCandidates[]>()
+const candidatePool = ref<Candidate[]>()
 const problems = ref<CalendarProblem[]>([])
 const problemsDismissed = ref(false)
 const loadError = ref(false)
@@ -38,6 +39,7 @@ onMounted(async () => {
     posts.value = data.posts
     signals.value = data.signals
     candidates.value = data.candidates
+    candidatePool.value = data.candidatePool
     problems.value = data.problems ?? []
   } catch {
     loadError.value = true
@@ -88,6 +90,7 @@ onMounted(async () => {
       :signals="signals"
       :same-theme="signals?.sameTheme"
       :candidates="candidates"
+      :candidate-pool="candidatePool"
       @navigate="navigate"
       @today="goToday"
     />

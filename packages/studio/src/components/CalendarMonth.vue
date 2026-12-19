@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import type { CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../shared/calendar'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
+import CandidateDetails from './CandidateDetails.vue'
+import CandidatePool from './CandidatePool.vue'
 import DayCandidatesList from './DayCandidates.vue'
 import FormatIcon from './FormatIcon.vue'
 import PostChip from './PostChip.vue'
@@ -26,6 +28,8 @@ const props = withDefaults(
     sameTheme?: SameThemePair[]
     /** Undated posts listed under each empty day; none are shown without them. */
     candidates?: DayCandidates[]
+    /** Every candidate, ranked, for "Show all". */
+    candidatePool?: Candidate[]
   }>(),
   { posts: () => [], sameTheme: () => [] },
 )
@@ -107,26 +111,49 @@ let trigger: HTMLElement | undefined
 
 function select(post: CalendarPost, element: HTMLElement) {
   if (selected.value?.id === post.id) return close()
+  selectedCandidate.value = undefined
+  poolOpen.value = false
   selected.value = post
+  trigger = element
+}
+
+/** The candidate in the details panel, and whether the list of all candidates is open. */
+const selectedCandidate = ref<Candidate>()
+const poolOpen = ref(false)
+const panelOpen = computed(() => Boolean(selected.value || selectedCandidate.value || poolOpen.value))
+
+function selectCandidate(candidate: Candidate, element?: HTMLElement) {
+  selected.value = undefined
+  poolOpen.value = false
+  selectedCandidate.value = candidate
+  if (element) trigger = element
+}
+
+function showAllCandidates(element: HTMLElement) {
+  selected.value = undefined
+  selectedCandidate.value = undefined
+  poolOpen.value = true
   trigger = element
 }
 
 function close() {
   selected.value = undefined
+  selectedCandidate.value = undefined
+  poolOpen.value = false
   const target = trigger
   trigger = undefined
   void nextTick(() => target?.isConnected && target.focus())
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && selected.value) close()
+  if (event.key === 'Escape' && panelOpen.value) close()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <section class="calendar" :class="{ 'with-details': selected }">
+  <section class="calendar" :class="{ 'with-details': panelOpen }">
     <div class="toolbar">
       <h1>{{ title }}</h1>
       <div class="nav">
@@ -169,7 +196,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </div>
             <div class="agenda-content">
               <span v-if="emptyDays.has(day.date)" class="empty-note"><CalendarX2 :size="13" aria-hidden="true" />{{ emptyNote(emptyDays.get(day.date)!) }}</span>
-              <DayCandidatesList v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)" :candidates="candidatesByDate.get(day.date)!" />
+              <DayCandidatesList
+                v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
+                :candidates="candidatesByDate.get(day.date)!"
+                :total="candidatePool?.length"
+                @select="selectCandidate"
+                @show-all="showAllCandidates"
+              />
               <ul v-if="postsByDate.has(day.date)" class="posts">
                 <PostChip
                   v-for="post in postsByDate.get(day.date)"
@@ -210,7 +243,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
               <span class="number">{{ day.day }}</span>
               <span v-if="emptyDays.has(day.date)" class="empty-note"><CalendarX2 :size="12" aria-hidden="true" />{{ emptyNote(emptyDays.get(day.date)!) }}</span>
             </div>
-            <DayCandidatesList v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)" :candidates="candidatesByDate.get(day.date)!" />
+            <DayCandidatesList
+                v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
+                :candidates="candidatesByDate.get(day.date)!"
+                :total="candidatePool?.length"
+                @select="selectCandidate"
+                @show-all="showAllCandidates"
+              />
             <ul v-if="postsByDate.has(day.date)" class="posts">
               <PostChip
                 v-for="post in postsByDate.get(day.date)"
@@ -237,6 +276,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :signals="sameThemeFlags.get(selected.id)?.sentences"
         @close="close"
       />
+      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" @close="close" />
+      <CandidatePool v-else-if="poolOpen" key="candidate-pool" class="panel" :candidates="candidatePool ?? []" @close="close" @select="selectCandidate" />
     </Transition>
   </section>
 </template>

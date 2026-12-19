@@ -35,10 +35,11 @@ export async function readProjectFolders(config: ProjectConfig): Promise<Project
   return { undated, allIds }
 }
 
-/** The name (else the post id) and the contract `formats` of copy.json. */
-async function readCopy(folder: string, id: string): Promise<{ name: string; formats?: Format[] }> {
-  const copy = (await readJson(join(folder, 'copy.json'))) as { name?: unknown; formats?: unknown } | undefined
+/** The name (else the post id), the contract `formats` and the `hook` of copy.json. */
+async function readCopy(folder: string, id: string): Promise<{ name: string; formats?: Format[]; hook?: string }> {
+  const copy = (await readJson(join(folder, 'copy.json'))) as { name?: unknown; formats?: unknown; hook?: unknown } | undefined
   const name = typeof copy?.name === 'string' && copy.name.trim() !== '' ? copy.name : id
   const formats = validFormats(copy?.formats)
-  return formats ? { name, formats } : { name }
+  const hook = typeof copy?.hook === 'string' && copy.hook.trim() !== '' ? copy.hook.trim() : undefined
+  return { name, ...(formats && { formats }), ...(hook && { hook }) }
 }

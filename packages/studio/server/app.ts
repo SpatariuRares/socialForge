@@ -8,6 +8,8 @@ export interface StudioServerOptions {
   staticDir: string
   /** Where calendar data comes from. Defaults to an empty calendar. */
   loadCalendar?: CalendarSource
+  /** The preview image file of a candidate id (see `server/candidates/preview.ts`). */
+  findPreview?: (id: string) => Promise<string | undefined>
 }
 
 const contentTypes: Record<string, string> = {
@@ -16,6 +18,7 @@ const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
 }
@@ -25,7 +28,7 @@ export function createStudioServer(options: StudioServerOptions): Server {
   const loadCalendar = options.loadCalendar ?? emptyCalendar
 
   return createServer((request, response) => {
-    handle(request, response, root, loadCalendar).catch(() => {
+    handle(request, response, root, loadCalendar, options.findPreview).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
@@ -37,11 +40,17 @@ async function handle(
   response: ServerResponse,
   root: string,
   loadCalendar: CalendarSource,
+  findPreview?: (id: string) => Promise<string | undefined>,
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
   if (url.pathname === '/api/calendar' && request.method === 'GET') {
     sendJson(response, 200, await loadCalendar())
+    return
+  }
+  const preview = /^\/api\/candidates\/([^/]+)\/preview$/.exec(url.pathname)
+  if (preview && request.method === 'GET') {
+    await servePreview(response, preview[1], findPreview)
     return
   }
   if (url.pathname.startsWith('/api/')) {
@@ -72,6 +81,25 @@ async function serveStatic(response: ServerResponse, root: string, pathname: str
   } catch {
     sendNotFound(response)
   }
+}
+
+/** A candidate's preview image, found by its id only: the request never names a path. */
+async function servePreview(
+  response: ServerResponse,
+  segment: string,
+  findPreview?: (id: string) => Promise<string | undefined>,
+): Promise<void> {
+  let id: string
+  try {
+    id = decodeURIComponent(segment)
+  } catch {
+    return sendNotFound(response)
+  }
+  const file = findPreview && (await findPreview(id))
+  if (!file) return sendNotFound(response)
+  const body = await readFile(file)
+  response.writeHead(200, { 'content-type': contentTypes[extname(file)] ?? 'application/octet-stream' })
+  response.end(body)
 }
 
 function sendJson(response: ServerResponse, status: number, body: unknown): void {

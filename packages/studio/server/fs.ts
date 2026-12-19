@@ -3,7 +3,8 @@
  * writes, moves or renames a file. A missing file or folder is an ordinary
  * answer (undefined), any other error is thrown.
  */
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir, readFile, stat } from 'node:fs/promises'
+import { join } from 'node:path'
 
 const isMissing = (error: unknown) => {
   const code = (error as NodeJS.ErrnoException).code
@@ -49,4 +50,32 @@ export async function listNames(dir: string, options: { files?: boolean } = {}):
     .filter((entry) => !entry.name.startsWith('.') && (options.files ? entry.isFile() : entry.isDirectory()))
     .map((entry) => entry.name)
     .sort()
+}
+
+/**
+ * The folders of a folder that are not hidden, sorted, following symbolic
+ * links: a link to a folder counts as a folder, a link whose target does not
+ * exist is left out. Undefined when the folder does not exist.
+ */
+export async function listFolders(dir: string): Promise<string[] | undefined> {
+  let entries
+  try {
+    entries = await readdir(dir, { withFileTypes: true })
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
+  }
+  const names: string[] = []
+  for (const entry of entries) {
+    if (entry.name.startsWith('.')) continue
+    if (entry.isDirectory()) names.push(entry.name)
+    else if (entry.isSymbolicLink()) {
+      try {
+        if ((await stat(join(dir, entry.name))).isDirectory()) names.push(entry.name)
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
+  }
+  return names.sort()
 }

@@ -10,6 +10,7 @@ import { readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
+import { findPreview } from './candidates/preview'
 
 /** Stop Studio at startup with a message. */
 function stop(message: string): never {
@@ -64,7 +65,12 @@ if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 const candidates = candidatesConfigFromEnv(process.env, cwd)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })
 
-const server = createStudioServer({ staticDir, loadCalendar })
+const rendersDir = project ? candidates.rendersDir : undefined
+const server = createStudioServer({
+  staticDir,
+  loadCalendar,
+  ...(rendersDir && { findPreview: (id: string) => findPreview(rendersDir, id) }),
+})
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)

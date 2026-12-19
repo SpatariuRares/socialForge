@@ -84,8 +84,10 @@ export interface CalendarData {
   problems?: CalendarProblem[]
   /** Present when the server computes signals (see `server/signals/`). */
   signals?: CalendarSignals
-  /** Undated posts that could fill each empty day (see `server/candidates/`). */
+  /** A shortlist of the undated posts that could fill each empty day (see `server/candidates/`). */
   candidates?: DayCandidates[]
+  /** Every candidate, ranked: the list the shortlists are drawn from. */
+  candidatePool?: Candidate[]
 }
 
 /** A day from today to the last scheduled day with fewer posts than the target. */
@@ -143,9 +145,11 @@ export interface Candidate {
   blockedBy?: string[]
   /** The Batch plan it comes from, relative to the renders folder. */
   plan?: string
+  /** The URL of its preview image, when ReelForge rendered one. */
+  preview?: string
 }
 
-/** The candidates listed for one empty day. */
+/** The shortlist of candidates suggested for one empty day. */
 export interface DayCandidates {
   /** ISO date, `YYYY-MM-DD`. */
   date: string
