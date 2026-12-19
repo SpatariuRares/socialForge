@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "at": "2027-01-13T04:15:00.000Z",
+  "error": "manifest.json: version 2 is not supported, the publisher reads version 1",
+  "published": [],
+  "already": [],
+  "postponed": [],
+  "failed": [],
+  "warnings": ["published.json is not valid JSON: left as it is"]
+}

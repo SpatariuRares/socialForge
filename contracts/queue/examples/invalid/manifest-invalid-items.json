@@ -1,0 +1,100 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "no-offset",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    },
+    {
+      "id": "not-a-date",
+      "kind": "reel",
+      "at": "tomorrow",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    },
+    {
+      "id": "unknown-kind",
+      "kind": "story",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    },
+    {
+      "id": "no-files",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [],
+      "keys": []
+    },
+    {
+      "id": "name-not-a-string",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": 42,
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    },
+    {
+      "id": "",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    },
+    "not an item",
+    {
+      "id": "valid-reel",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise.",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ]
+    }
+  ]
+}

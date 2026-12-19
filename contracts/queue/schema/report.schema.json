@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Round report (reports/<at>.json), version 1",
+  "description": "What one publisher round did. A round that did nothing writes no report.",
+  "type": "object",
+  "required": ["version", "at", "published", "already", "postponed", "failed"],
+  "properties": {
+    "version": { "const": 1 },
+    "at": { "type": "string", "format": "date-time", "description": "When the round ran, UTC. Also the file name." },
+    "published": { "type": "array", "items": { "$ref": "#/$defs/outcome" }, "description": "Items published in this round." },
+    "already": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/outcome" },
+      "description": "Items found already on the profile, not published again."
+    },
+    "postponed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "reason"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "reason": {
+            "enum": ["limit", "processing", "spacing", "quiet-hours"],
+            "description": "limit: over the content publishing limit. processing: the reel container is still IN_PROGRESS. spacing: too close to another publication. quiet-hours: inside the configured quiet hours."
+          }
+        }
+      }
+    },
+    "failed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "error"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "error": { "type": "string", "minLength": 1, "description": "Why it failed. Never holds the token." }
+        }
+      },
+      "description": "Items that failed in this round. The next round retries them with new containers."
+    },
+    "error": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Why the round stopped, e.g. an unreadable manifest or one with an unknown version."
+    },
+    "warnings": { "type": "array", "items": { "type": "string" }, "description": "E.g. an unreadable outcome file, a token close to expiry." }
+  },
+  "$defs": {
+    "outcome": {
+      "type": "object",
+      "required": ["id", "media"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "media": { "type": "string", "minLength": 1 },
+        "permalink": { "type": "string", "format": "uri" }
+      }
+    }
+  }
+}

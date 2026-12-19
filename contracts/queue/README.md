@@ -1,0 +1,74 @@
+# Queue contract
+
+The files Studio and the publisher share to schedule and publish posts on one
+Instagram account. Studio writes the manifest; the publisher reads it and
+writes the outcomes, the reel containers and one report per round. All of them
+live in the private bucket.
+
+This folder belongs to neither package. Each package's tests read it by
+relative path, so neither depends on the other at install time.
+
+| File | Written by | Read by | Schema |
+| --- | --- | --- | --- |
+| `manifest.json` | Studio | Studio, publisher | [`schema/manifest.schema.json`](schema/manifest.schema.json) |
+| `published.json` | publisher | Studio, publisher | [`schema/published.schema.json`](schema/published.schema.json) |
+| `containers.json` | publisher | publisher | [`schema/containers.schema.json`](schema/containers.schema.json) |
+| `reports/<at>.json` | publisher | Studio (later), people | [`schema/report.schema.json`](schema/report.schema.json) |
+
+The schemas are JSON Schema 2020-12. Each one describes its fields.
+
+## Versions
+
+Every file has `"version": 1` at its top. A reader refuses a version it does
+not know; it never guesses. A new optional field does not change the version;
+a change an existing reader would misread does.
+
+- An unknown manifest version stops the reader: Studio stops at startup, the
+  publisher stops the round and writes the reason in the report's `error`.
+- An unknown version of an outcome file (`published.json`,
+  `containers.json`) is ignored with a warning, and the publisher never
+  overwrites it.
+
+## The files
+
+- **`manifest.json`**: `{ "version": 1, "items": [...] }`. Each item has
+  `id`, `kind` (`reel`, or `post`: a carousel with 2 to 10 files, a single
+  image with one), `at` (an ISO 8601 moment with its offset, the only source
+  of the item's day and time), `name`, `cf` (the post folder, or `null`),
+  `caption`, `files` (public URLs in publishing order) and `keys` (their
+  bucket keys, `<random>/<file>`, to remove them later).
+- **`published.json`**: `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`,
+  written right after each publish.
+- **`containers.json`**: `{ "version": 1, "items": { "<item id>": { "container", "created" } } }`,
+  the reel containers created and not yet published or given up. `created`
+  is a UTC instant; a container still in progress 24 hours later fails.
+- **`reports/<at>.json`**: one round: `version`, `at`, `published` and
+  `already` (`{ id, media, permalink? }`), `postponed` (`{ id, reason }`, the
+  reason one of `limit`, `processing`, `spacing`, `quiet-hours`), `failed`
+  (`{ id, error }`), and optionally `error` (why the round stopped) and
+  `warnings`. A round that did nothing writes no report.
+
+## Examples
+
+`examples/valid/` holds files every reader must accept, `examples/invalid/`
+files the schema refuses. An example is named after the file it stands for
+(`manifest-unknown-version.json` stands for a `manifest.json`). All data is
+invented.
+
+| Invalid example | Why it is refused |
+| --- | --- |
+| `manifest-unknown-version.json` | version 2 |
+| `manifest-no-version.json` | no version |
+| `manifest-items-not-a-list.json` | `items` is not a list |
+| `manifest-invalid-items.json` | items with no offset in `at`, a date that is not one, an unknown kind, no files, a name that is not a string, an empty id, an entry that is not an object; Studio skips each with a warning and keeps the one valid item |
+| `published-unknown-version.json` | version 2 |
+| `published-no-version.json` | no version (a bare id map) |
+| `published-no-media.json` | an outcome without `media` |
+| `containers-unknown-version.json` | version 2 |
+| `containers-no-created.json` | a container without `created` |
+| `report-unknown-version.json` | version 2 |
+| `report-unknown-reason.json` | a postponed reason outside the four |
+| `report-failed-without-error.json` | a failed item without `error` |
+
+When you add or change a file here, add its examples and update the tests of
+both packages that read it.

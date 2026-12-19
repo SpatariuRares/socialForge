@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "at": "2027-01-12T17:45:00.000Z",
+  "published": [
+    {
+      "id": "2027-01-11-corner-bakery-reel",
+      "media": "10000000000000001",
+      "permalink": "https://www.instagram.com/reel/EXAMPLE1/"
+    }
+  ],
+  "already": [{ "id": "2027-01-04-harbour-market-reel", "media": "10000000000000004" }],
+  "postponed": [
+    { "id": "2027-01-11-corner-bakery-post", "reason": "spacing" },
+    { "id": "2027-01-10-old-mill-reel", "reason": "processing" },
+    { "id": "2027-01-10-old-mill-post", "reason": "limit" },
+    { "id": "2027-01-09-night-market-post", "reason": "quiet-hours" }
+  ],
+  "failed": [
+    {
+      "id": "2027-01-08-tram-depot-post",
+      "error": "400: Only photo or video can be accepted as media type., subcode 2207026"
+    }
+  ],
+  "warnings": ["the token expires on 2027-01-18T10:00:00.000Z, in less than 7 days"]
+}

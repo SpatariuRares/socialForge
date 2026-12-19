@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Publication outcomes (published.json), version 1",
+  "description": "One entry per published item, keyed by item id. Written by the publisher right after each publish, read by Studio.",
+  "type": "object",
+  "required": ["version", "items"],
+  "properties": {
+    "version": { "const": 1 },
+    "items": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["media"],
+        "properties": {
+          "media": { "type": "string", "minLength": 1, "description": "The Instagram media id." },
+          "permalink": { "type": "string", "format": "uri" }
+        }
+      }
+    }
+  }
+}

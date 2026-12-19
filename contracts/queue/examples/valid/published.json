@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "items": {
+    "2027-01-11-corner-bakery-reel": {
+      "media": "10000000000000001",
+      "permalink": "https://www.instagram.com/reel/EXAMPLE1/"
+    },
+    "2027-01-11-corner-bakery-post": { "media": "10000000000000002" },
+    "2027-01-04-an-item-no-longer-in-the-manifest": { "media": "10000000000000003" }
+  }
+}

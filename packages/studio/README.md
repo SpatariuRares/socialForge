@@ -331,8 +331,13 @@ STUDIO_QUEUE=/path/to/my-page/queue npm start
 | --- | --- |
 | `STUDIO_QUEUE` | none: without it the queue is not read |
 
+The files follow the queue contract in
+[`contracts/queue/`](../../contracts/queue/README.md), shared with the
+publisher, with a schema and examples for each file.
+
 The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
-`kind` (`reel` or `post`), `at`, `name`, `cf`, `caption` and `files`:
+`kind` (`reel` or `post`), `at`, `name`, `cf`, `caption`, `files` and
+`keys`. The calendar uses all but `caption` and `keys`:
 
 - The day and time come from `at` only, an ISO 8601 moment with its offset
   (`2026-12-21T12:30:00+01:00`), read in that offset; the calendar shows
@@ -347,11 +352,11 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
   log.
 
 `published.json` maps an item id to its outcome,
-`{ "<id>": { "media": "<media id>", "permalink": "<url>" } }` (`permalink`
-optional). An item listed there shows as `published`, with its media id
+`{ "version": 1, "items": { "<id>": { "media": "<media id>", "permalink": "<url>" } } }`
+(`permalink` optional). An item listed there shows as `published`, with its media id
 and permalink: the post's details show the media id and an "Open on
 Instagram" link to the permalink (the media id alone when there is none). The others show as `queued`. A `published.json` that is not
-a JSON object is ignored with a warning.
+a JSON object, or has a version other than `1`, is ignored with a warning.
 
 Studio stops at startup if the queue folder or its `manifest.json` is
 missing, or if the manifest has a version other than `1`.

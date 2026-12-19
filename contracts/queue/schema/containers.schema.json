@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Reel containers in progress (containers.json), version 1",
+  "description": "The reel containers the publisher created and has not published or given up yet, keyed by item id. Written and read by the publisher only. A container listed here is never created again, and never published twice.",
+  "type": "object",
+  "required": ["version", "items"],
+  "properties": {
+    "version": { "const": 1 },
+    "items": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["container", "created"],
+        "properties": {
+          "container": { "type": "string", "minLength": 1, "description": "The Instagram container id." },
+          "created": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the container was created, UTC. A container still IN_PROGRESS 24 hours after this fails."
+          }
+        }
+      }
+    }
+  }
+}

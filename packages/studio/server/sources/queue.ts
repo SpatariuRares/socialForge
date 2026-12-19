@@ -7,8 +7,12 @@ export interface QueueConfig {
   dir: string
 }
 
-/** The manifest version Studio reads. A new optional field does not change it. */
+/**
+ * The versions of the queue contract (contracts/queue/ at the repository root)
+ * Studio reads. A new optional field does not change them.
+ */
 export const MANIFEST_VERSION = 1
+export const PUBLISHED_VERSION = 1
 
 type Outcome = NonNullable<CalendarPost['published']>
 
@@ -99,15 +103,15 @@ function parseItem(entry: unknown): QueueItem | string {
 }
 
 /**
- * The publication outcomes, `{ "<item id>": { "media", "permalink"? } }`.
- * A file that cannot be read counts as no outcome, with a warning: the items
- * stay queued. An entry without a media id is ignored.
+ * The publication outcomes, `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`.
+ * A file that cannot be read, or has another version, counts as no outcome,
+ * with a warning: the items stay queued. An entry without a media id is ignored.
  */
 async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
   const outcomes = new Map<string, Outcome>()
   const text = await readText(path)
   if (text === undefined) return outcomes
-  let record: unknown
+  let record: { version?: unknown; items?: unknown } | undefined
   try {
     record = JSON.parse(text)
   } catch {
@@ -117,7 +121,18 @@ async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
     console.warn(`Ignoring queue published.json: not a JSON object (${path})`)
     return outcomes
   }
-  for (const [id, entry] of Object.entries(record)) {
+  if (record.version !== PUBLISHED_VERSION) {
+    console.warn(
+      `Ignoring queue published.json: version ${JSON.stringify(record.version ?? null)} is not supported, Studio reads version ${PUBLISHED_VERSION} (${path})`,
+    )
+    return outcomes
+  }
+  const items = record.items
+  if (typeof items !== 'object' || items === null || Array.isArray(items)) {
+    console.warn(`Ignoring queue published.json: items is not an object (${path})`)
+    return outcomes
+  }
+  for (const [id, entry] of Object.entries(items)) {
     const { media, permalink } = (entry ?? {}) as Record<string, unknown>
     if (typeof media !== 'string' || media === '') continue
     outcomes.set(id, typeof permalink === 'string' && permalink !== '' ? { media, permalink } : { media })
