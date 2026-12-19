@@ -2,8 +2,8 @@
 
 The files Studio and the publisher share to schedule and publish posts on one
 Instagram account. Studio writes the manifest; the publisher reads it and
-writes the outcomes, the reel containers and one report per round. All of them
-live in the private bucket.
+writes the outcomes, the reel containers, its Instagram token and one report
+per round. All of them live in the private bucket.
 
 This folder belongs to neither package. Each package's tests read it by
 relative path, so neither depends on the other at install time.
@@ -13,6 +13,7 @@ relative path, so neither depends on the other at install time.
 | `manifest.json` | Studio | Studio, publisher | [`schema/manifest.schema.json`](schema/manifest.schema.json) |
 | `published.json` | publisher | Studio, publisher | [`schema/published.schema.json`](schema/published.schema.json) |
 | `containers.json` | publisher | publisher | [`schema/containers.schema.json`](schema/containers.schema.json) |
+| `token.json` | publisher | publisher | [`schema/token.schema.json`](schema/token.schema.json) |
 | `reports/<at>.json` | publisher | Studio (later), people | [`schema/report.schema.json`](schema/report.schema.json) |
 
 The schemas are JSON Schema 2020-12. Each one describes its fields.
@@ -45,6 +46,13 @@ a change an existing reader would misread does.
 - **`containers.json`**: `{ "version": 1, "items": { "<item id>": { "container", "created" } } }`,
   the reel containers created and not yet published or given up. `created`
   is a UTC instant; a container still in progress 24 hours later fails.
+- **`token.json`**: `{ "version": 1, "token", "refreshed_at", "expires_at" }`,
+  the Instagram token and when the publisher seeded or refreshed it (UTC);
+  `expires_at` is `null` after seeding, until the first refresh tells it.
+  It lives here, next to the state it serves, so a later reader (insights)
+  can share it; it is a live credential, so it never leaves the private
+  bucket and the examples hold invented values. An unreadable `token.json`
+  is never overwritten: the publisher warns and uses its secret.
 - **`reports/<at>.json`**: one round: `version`, `at`, `published` and
   `already` (`{ id, media, permalink? }`), `postponed` (`{ id, reason }`, the
   reason one of `limit`, `processing`, `spacing`, `quiet-hours`), `failed`
@@ -68,6 +76,8 @@ invented.
 | `published-no-media.json` | an outcome without `media` |
 | `containers-unknown-version.json` | version 2 |
 | `containers-no-created.json` | a container without `created` |
+| `token-unknown-version.json` | version 2 |
+| `token-no-token.json` | no `token` |
 | `report-unknown-version.json` | version 2 |
 | `report-unknown-reason.json` | a postponed reason outside the four |
 | `report-failed-without-error.json` | a failed item without `error` |

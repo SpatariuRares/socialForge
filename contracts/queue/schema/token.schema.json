@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Instagram token (token.json), version 1",
+  "description": "The Instagram user token the publisher uses, and when it got it. Written and read by the publisher only. Seeded from the Worker secret when missing, then refreshed before it expires. It holds a live credential: it lives in the private bucket only, and never in a repository; the examples hold invented values.",
+  "type": "object",
+  "required": ["version", "token", "refreshed_at", "expires_at"],
+  "properties": {
+    "version": { "const": 1 },
+    "token": { "type": "string", "minLength": 1, "description": "The long-lived Instagram user access token." },
+    "refreshed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the publisher seeded or last refreshed the token, UTC."
+    },
+    "expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "When the token expires, UTC. Null after seeding: only the first refresh tells the expiry."
+    }
+  }
+}
