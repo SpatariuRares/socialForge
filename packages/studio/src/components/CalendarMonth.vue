@@ -93,6 +93,11 @@ function isPastWeek(week: GridDay[]): boolean {
   return week[6].date < props.today
 }
 
+/** The week that holds today: the only one whose reel count below the quota is a warning. */
+function isCurrentWeek(week: GridDay[]): boolean {
+  return week[0].date <= props.today && props.today <= week[6].date
+}
+
 function emptyNote(count: number): string {
   return count === 0 ? 'No post' : `${count} of ${props.signals?.postsPerDay} posts`
 }
@@ -184,7 +189,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <section v-for="week in weeks" :key="week[0].date" class="agenda-week">
         <header>
           <h2>{{ weekRange(week) }}</h2>
-          <WeekQuota v-if="signals" compact :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" :past="isPastWeek(week)" />
+          <WeekQuota v-if="signals" compact :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" :past="isPastWeek(week)" :current="isCurrentWeek(week)" />
         </header>
         <ol v-if="agendaDays(week).length > 0">
           <li
@@ -267,7 +272,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </ul>
           </div>
         </div>
-        <WeekQuota v-if="signals" :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" :past="isPastWeek(week)" />
+        <WeekQuota v-if="signals" :reels="reelsByWeek.get(week[0].date) ?? 0" :quota="signals.reelQuota" :past="isPastWeek(week)" :current="isCurrentWeek(week)" />
       </div>
     </div>
     <p v-if="postsInMonth.length === 0" class="empty">No posts in this month.</p>

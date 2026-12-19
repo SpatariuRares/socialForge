@@ -296,8 +296,9 @@ source. They are indicators, not errors.
 - **Weekly reel quota**: next to each week of the grid (Monday to Sunday),
   the Reels column shows the reels of that week against the quota (1/2,
   read out as "Reels this week: 1 / 2").
-  From the current week on, a week below the quota is tinted orange,
-  nothing more; a past week stays neutral ("past week").
+  Only the current week is tinted orange when below the quota, nothing
+  more; a future week shows its count ("2 to go") in a neutral tone, since
+  it still has time, and a past week stays neutral ("past week").
 
 Repeated formats are not flagged.
 

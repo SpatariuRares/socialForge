@@ -7,6 +7,8 @@ const props = defineProps<{
   compact?: boolean
   /** A week already over: shown neutral, since nothing can be added to it. */
   past?: boolean
+  /** The week of today: the only one tinted when below the quota, since a future week has time left. */
+  current?: boolean
 }>()
 
 /** One mark per reel, and an empty mark for each reel still missing to the quota. */
@@ -15,8 +17,8 @@ const marks = computed(() => {
   return Array.from({ length: Math.min(total, 7) }, (_, index) => index < props.reels)
 })
 const short = computed(() => props.reels < props.quota)
-const below = computed(() => short.value && !props.past)
-const caption = computed(() => (below.value ? `${props.quota - props.reels} to go` : short.value ? 'past week' : 'on target'))
+const below = computed(() => short.value && props.current)
+const caption = computed(() => (!short.value ? 'on target' : props.past ? 'past week' : `${props.quota - props.reels} to go`))
 const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
 </script>
 
