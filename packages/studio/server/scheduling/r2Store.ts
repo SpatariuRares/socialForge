@@ -14,15 +14,16 @@
  * Requests go through the shared R2 client (`r2Client.ts`), which signs them
  * and keeps the credentials out of every error.
  */
-import { randomBytes } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { r2Client } from './r2Client'
 import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
   MAX_ROUNDS_READ,
+  newItemKeys,
+  QUEUE_KEY,
   QueueConflictError,
-  QueueItemNotFoundError,
+  removeItems,
   type ManifestSnapshot,
   type NewQueueItem,
   type Outcome,
@@ -57,9 +58,6 @@ export const IMMUTABLE_CACHE = 'public, max-age=31536000, immutable'
 
 /** The content types Instagram downloads, by file extension. */
 const CONTENT_TYPES: Record<string, string> = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.mp4': 'video/mp4' }
-
-/** A key this store writes: one random segment, one file name. Anything else is never deleted. */
-const KEY = /^[0-9a-f]{32}\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 const MANIFEST = 'manifest.json'
 
@@ -121,7 +119,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
   /** Delete the keys this store writes; a failure leaves the others to try. */
   async function removeFiles(keys: string[]): Promise<void> {
     const errors: Error[] = []
-    for (const key of keys.filter((entry) => KEY.test(entry))) {
+    for (const key of keys.filter((entry) => QUEUE_KEY.test(entry))) {
       const response = await request('public', key, { method: 'DELETE' }).catch((error: Error) => error)
       if (response instanceof Error) errors.push(response)
       else if (!response.ok && response.status !== 404) errors.push(await failure(response, 'DELETE', 'public', key))
@@ -130,21 +128,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     if (errors.length > 0) console.warn(`Could not remove ${errors.length} queue file(s): ${errors.map((error) => error.message).join('; ')}`)
   }
 
-  async function removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
-    const { items, revision } = await read()
-    if (revision !== expected) throw new QueueConflictError()
-    const removed = ids.map((id) => {
-      const entry = items.find((other) => (other as { id?: unknown } | null)?.id === id)
-      if (entry === undefined) throw new QueueItemNotFoundError(id)
-      return entry as QueueItemRecord
-    })
-    const next = await write(
-      items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
-      expected,
-    )
-    await removeFiles(removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])))
-    return { items: removed, revision: next }
-  }
+  const access = { read, write, removeFiles }
 
   async function readOutcomes() {
     const object = await getPrivate('published.json')
@@ -153,7 +137,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
 
   return {
     readManifest: read,
-    removeItems,
+    removeItems: (ids, expected) => removeItems(access, ids, expected),
 
     async readPublished() {
       return new Set((await readOutcomes()).keys())
@@ -173,9 +157,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     },
 
     async addItem(item: NewQueueItem, files, expected) {
-      const segment = randomBytes(16).toString('hex')
-      const keys = files.map((file) => `${segment}/${file.name}`)
-      if (keys.some((key) => !KEY.test(key))) throw new Error('A queue file name must be one plain file name')
+      const keys = newItemKeys(files)
       const types = files.map((file) => {
         const type = CONTENT_TYPES[extname(file.name).toLowerCase()]
         if (!type) throw new Error(`${file.name}: only .jpg, .jpeg and .mp4 files can be queued`)
@@ -200,7 +182,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     },
 
     async removeItem(id, expected) {
-      const { items, revision } = await removeItems([id], expected)
+      const { items, revision } = await removeItems(access, [id], expected)
       return { item: items[0], revision }
     },
 

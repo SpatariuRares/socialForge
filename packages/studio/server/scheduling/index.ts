@@ -21,7 +21,7 @@ import { listNames, readText } from '../fs'
 import { applyRecord, planRecord, type PlanResult } from './record'
 import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
 import type { SchedulingConfig } from './config'
-import { QueueConflictError, QueueItemNotFoundError, type ManifestSnapshot, type QueueItemRecord, type QueueStore } from './store'
+import { findItem, QueueConflictError, QueueItemNotFoundError, type ManifestSnapshot, type QueueItemRecord, type QueueStore } from './store'
 
 export interface SchedulerOptions {
   store: QueueStore
@@ -186,7 +186,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
   async function planFor(itemId: string): Promise<PlanResult> {
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
-    const entry = snapshot.items.find((other) => (other as { id?: unknown } | null)?.id === itemId) as Record<string, unknown> | undefined
+    const entry = findItem(snapshot, itemId) as Record<string, unknown> | undefined
     if (!entry) return { ok: false, problems: [`No queued item ${itemId}.`] }
     const outcome = outcomes.get(itemId)
     if (!outcome) return { ok: false, problems: [`Item ${itemId} has no publication outcome yet.`] }

@@ -9,6 +9,7 @@
  * (`QueueConflictError`), so two writers never overwrite each other: R2 does
  * it with an ETag match, the local store by comparing a hash of the file.
  */
+import { randomBytes } from 'node:crypto'
 
 /** A manifest item, as the queue contract writes it. */
 export interface QueueItemRecord {
@@ -96,4 +97,53 @@ export class QueueItemNotFoundError extends Error {
     super(`No queued item ${id}`)
     this.name = 'QueueItemNotFoundError'
   }
+}
+
+/** A key a store writes: one random segment, one file name. Anything else is never deleted. */
+export const QUEUE_KEY = /^[0-9a-f]{32}\/[A-Za-z0-9][A-Za-z0-9._-]*$/
+
+/** The keys of a new item's files, under one new random segment. Throws on a file name that is not one plain name. */
+export function newItemKeys(files: QueueFile[]): string[] {
+  const segment = randomBytes(16).toString('hex')
+  const keys = files.map((file) => `${segment}/${file.name}`)
+  if (keys.some((key) => !QUEUE_KEY.test(key))) throw new Error('A queue file name must be one plain file name')
+  return keys
+}
+
+/** The manifest entry with this id, as stored (valid or not), undefined when there is none. */
+export function findItem(snapshot: Pick<ManifestSnapshot, 'items'>, id: string): unknown {
+  return snapshot.items.find((entry) => (entry as { id?: unknown } | null)?.id === id)
+}
+
+/** What `removeItems` needs from a store: its manifest read and conditional write, and its file removal. */
+export interface ManifestAccess {
+  read(): Promise<ManifestSnapshot>
+  write(items: unknown[], expected: Revision): Promise<Revision>
+  /** Remove these keys' files, never one that does not match `QUEUE_KEY`. */
+  removeFiles(keys: string[]): Promise<void>
+}
+
+/**
+ * Remove several items from the manifest in one write, if it is still at
+ * `expected`, then their files: the body of every store's `removeItems`.
+ */
+export async function removeItems(
+  access: ManifestAccess,
+  ids: string[],
+  expected: Revision,
+): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+  const snapshot = await access.read()
+  if (snapshot.revision !== expected) throw new QueueConflictError()
+  const removed = ids.map((id) => {
+    const entry = findItem(snapshot, id)
+    if (entry === undefined) throw new QueueItemNotFoundError(id)
+    return entry as QueueItemRecord
+  })
+  const next = await access.write(
+    snapshot.items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
+    expected,
+  )
+  const keys = removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : []))
+  await access.removeFiles(keys.filter((key) => QUEUE_KEY.test(key)))
+  return { items: removed, revision: next }
 }

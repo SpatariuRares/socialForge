@@ -16,17 +16,16 @@ import { isMissing, readText } from '../fs'
 import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
 import {
   MAX_ROUNDS_READ,
+  newItemKeys,
+  QUEUE_KEY,
   QueueConflictError,
-  QueueItemNotFoundError,
+  removeItems,
   type ManifestSnapshot,
   type NewQueueItem,
   type QueueItemRecord,
   type QueueStore,
   type Revision,
 } from './store'
-
-/** A key this store writes: one random segment, one file name. Anything else is never deleted. */
-const KEY = /^[0-9a-f]{32}\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 export function localQueueStore(dir: string): QueueStore {
   const manifestPath = join(dir, 'manifest.json')
@@ -59,42 +58,28 @@ export function localQueueStore(dir: string): QueueStore {
     return hash(text)
   }
 
-  async function removeFiles(keys: string[]): Promise<void> {
-    const segments = new Set(keys.filter((key) => KEY.test(key)).map((key) => key.split('/')[0]))
-    for (const key of keys) if (KEY.test(key)) await rm(join(filesDir, key), { force: true })
+  /** Remove the files of these keys (`QUEUE_KEY` only), then their segment folders. */
+  async function removeFiles(all: string[]): Promise<void> {
+    const keys = all.filter((key) => QUEUE_KEY.test(key))
+    const segments = new Set(keys.map((key) => key.split('/')[0]))
+    for (const key of keys) await rm(join(filesDir, key), { force: true })
     for (const segment of segments) await rm(join(filesDir, segment), { recursive: true, force: true })
   }
 
-  async function removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
-    const { items, revision } = await read()
-    if (revision !== expected) throw new QueueConflictError()
-    const removed = ids.map((id) => {
-      const entry = items.find((other) => (other as { id?: unknown } | null)?.id === id)
-      if (entry === undefined) throw new QueueItemNotFoundError(id)
-      return entry as QueueItemRecord
-    })
-    const next = await write(
-      items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
-      expected,
-    )
-    await removeFiles(removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : [])))
-    return { items: removed, revision: next }
-  }
+  const access = { read, write, removeFiles }
 
   return {
     readManifest: read,
-    removeItems,
+    removeItems: (ids, expected) => removeItems(access, ids, expected),
 
     async readPublished() {
       return new Set((await readOutcomes(join(dir, 'published.json'))).keys())
     },
 
     async addItem(item: NewQueueItem, files, expected) {
-      const segment = randomBytes(16).toString('hex')
-      const keys = files.map((file) => `${segment}/${file.name}`)
-      if (keys.some((key) => !KEY.test(key))) throw new Error('A queue file name must be one plain file name')
+      const keys = newItemKeys(files)
       try {
-        await mkdir(join(filesDir, segment), { recursive: true })
+        await mkdir(join(filesDir, keys[0].split('/')[0]), { recursive: true })
         for (const [index, file] of files.entries()) await copyFile(file.path, join(filesDir, keys[index]))
         const record: QueueItemRecord = {
           ...item,
@@ -138,7 +123,7 @@ export function localQueueStore(dir: string): QueueStore {
     },
 
     async removeItem(id, expected) {
-      const { items, revision } = await removeItems([id], expected)
+      const { items, revision } = await removeItems(access, [id], expected)
       return { item: items[0], revision }
     },
   }
