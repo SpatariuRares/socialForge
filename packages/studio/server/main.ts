@@ -16,7 +16,8 @@ import { withAttention, withReadiness, withSlideLimit } from './attention'
 import { attentionConfigFromEnv } from './attention/config'
 import { createScheduler } from './scheduling'
 import { schedulingConfigFromEnv } from './scheduling/config'
-import { localQueueStore } from './scheduling/localStore'
+import { queueStoreFromConfig } from './scheduling/chooseStore'
+import { r2ConfigFromEnv } from './scheduling/r2Store'
 
 /** Stop Studio at startup with a message. */
 function stop(message: string): never {
@@ -49,6 +50,7 @@ const queue = queueConfigFromEnv(process.env, cwd)
 const signals = orStop(() => signalsConfigFromEnv(process.env))
 const sameTheme = orStop(() => sameThemeConfigFromEnv(process.env, cwd))
 const scheduling = orStop(() => schedulingConfigFromEnv(process.env))
+const r2 = orStop(() => r2ConfigFromEnv(process.env))
 
 requirePath(project?.contentDir, 'content folder')
 requirePath(queue?.dir, 'queue folder')
@@ -79,10 +81,12 @@ let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), 
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates, ideas: sameTheme?.ideasFile, sameTheme })
 
-// Scheduling needs the queue, where items go, and the project, which says what is approved.
+// Scheduling needs a queue store, where items go (R2 when configured, else the local queue
+// folder), and the project, which says what is approved.
+const queueStore = queueStoreFromConfig({ r2, queueDir: queue?.dir })
 const scheduler =
-  queue && project
-    ? createScheduler({ store: localQueueStore(queue.dir), loadCalendar: placed, files: details, config: scheduling })
+  queueStore && project
+    ? createScheduler({ store: queueStore.store, loadCalendar: placed, files: details, config: scheduling })
     : undefined
 if (scheduler) {
   const calendar = loadCalendar
@@ -96,7 +100,7 @@ server.listen(port, host, () => {
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
   for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
   if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
-  if (scheduler) console.log(`Scheduling into the local queue folder ${queue?.dir}`)
+  if (scheduler) console.log(`Scheduling into ${queueStore?.where}`)
   if (sameTheme) console.log(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
   console.log(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')
   if (project && candidates.rendersDir) console.log(`Reading Post briefs and Batch plans from ${candidates.rendersDir}`)

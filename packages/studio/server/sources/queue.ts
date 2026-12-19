@@ -110,9 +110,13 @@ function parseItem(entry: unknown): QueueItem | string {
  * with a warning: the items stay queued. An entry without a media id is ignored.
  */
 export async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
-  const outcomes = new Map<string, Outcome>()
   const text = await readText(path)
-  if (text === undefined) return outcomes
+  return text === undefined ? new Map() : outcomesFromText(text, path)
+}
+
+/** The outcomes of a `published.json` already read; `path` names it in the warnings. */
+export function outcomesFromText(text: string, path: string): Map<string, Outcome> {
+  const outcomes = new Map<string, Outcome>()
   let record: { version?: unknown; items?: unknown } | undefined
   try {
     record = JSON.parse(text)
