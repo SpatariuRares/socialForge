@@ -20,9 +20,8 @@ Each round:
    `media`) stops the round before publishing, with an `error` in the report
    naming the file, and is never overwritten;
 4. hands them, with the token, to publishing, the `PublishDue` port in
-   `src/round.ts`, which publishes image posts and carousels (see
-   [Publishing](#publishing)). Reels are not published yet: they stay due,
-   untouched and unreported, until reel publishing lands (#28);
+   `src/round.ts`, which publishes image posts, carousels and reels (see
+   [Publishing](#publishing));
 5. writes `reports/<instant>.json`, unless the round did nothing: no item
    published, found, postponed or failed, no error and no warning.
 
@@ -33,15 +32,16 @@ late round handles what was due at its instant.
 
 `src/publish.ts`, through the Graph API's
 [content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)
-calls. For each due post, in order of `at`:
+calls. For each due item, in order of `at`:
 
 1. **Duplicate guard.** The round reads the recent profile media once
    (`GET /me/media`, back to the earliest due item). A media id recorded in
    `published.json` belongs to its item and is never matched to another;
-   otherwise a feed media with the same caption, published at or after the
-   item's `at`, means the item is already out: it goes to `already` and is
-   recorded, nothing is created. If the profile cannot be read, no post is
-   published that round: each one fails with the reason.
+   otherwise a media of the same type (feed for a post, reel for a reel) with
+   the same caption, published at or after the item's `at`, means the item is
+   already out: it goes to `already` and is recorded, nothing is created. If
+   the profile cannot be read, nothing is published that round: each item
+   fails with the reason.
 2. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
    item is postponed with reason `limit`.
 3. **Image** (1 file): one container with `image_url` and `caption`, then
@@ -59,7 +59,40 @@ calls. For each due post, in order of `at`:
 
 Any failure (a Graph error, a child in `ERROR`) fails the item for this round
 with its reason in `failed`; the next round retries with new containers.
-Without a token, every due post fails with `no Instagram token`.
+Without a token, every due item fails with `no Instagram token`.
+
+### Reels, across rounds
+
+Meta processes a video for minutes, longer than a round, so a reel takes
+several rounds. Steps 1 and 4 above apply; the rest is:
+
+- **No container yet**: create one (`media_type=REELS`, `video_url`,
+  `caption`, `share_to_feed=true`) and write it to `containers.json`
+  (`{container, created}`) at once, before anything else; the item is
+  postponed with `processing`. If `containers.json` cannot be written, the
+  reel fails for the round and that container is never used.
+- **A container in `containers.json`**: read its `status_code`
+  ([IG Container](https://developers.facebook.com/docs/instagram-platform/reference/instagram-container)):
+  - `FINISHED`: the limit (over it: postponed with `limit`), then
+    `media_publish`, the outcome, and the container is dropped;
+  - `IN_PROGRESS` less than 24 hours after `created` (`CONTAINER_HOURS`):
+    postponed with `processing`;
+  - `ERROR`, `EXPIRED`, or `IN_PROGRESS` for 24 hours: failed, the container
+    dropped; the next round creates a new one;
+  - anything else (`PUBLISHED` while the reel is not on the profile): failed,
+    the container kept, so it is never published twice. Check it on
+    Instagram, then remove its entry by hand.
+
+A round interrupted between `media_publish` and `published.json` leaves the
+reel on the profile: the next round's duplicate guard finds it and records it
+as `already`. If the guard does not see it, the container is `PUBLISHED` and
+the item fails without being published again.
+
+An unreadable `containers.json` (not JSON, an unknown version, a container
+without `created`) is never overwritten: due reels fail with the reason, the
+report has it as a warning, and posts are published as usual. No cover is
+set: the queue contract has no cover field yet, so Instagram uses the first
+frame.
 
 ## One-time setup
 

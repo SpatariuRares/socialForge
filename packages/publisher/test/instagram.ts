@@ -5,6 +5,7 @@
 // The behaviour it imitates:
 // https://developers.facebook.com/docs/instagram-platform/content-publishing/
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit/
+// https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media
 
 export type Status = 'IN_PROGRESS' | 'FINISHED' | 'ERROR' | 'EXPIRED' | 'PUBLISHED'
 
@@ -37,7 +38,10 @@ export interface InstagramOptions {
   /** Published posts in the last 24 hours, and the most allowed. */
   quota?: { usage: number; total: number }
   /** The status of a container at its `poll`-th status read (0 first). FINISHED by default. */
-  status?: (container: { image_url?: string; is_carousel_item?: string }, poll: number) => Status
+  status?: (
+    container: { image_url?: string; video_url?: string; media_type?: string; is_carousel_item?: string },
+    poll: number,
+  ) => Status
   /** Fail a call: return Meta's error message, or null to answer it. */
   fail?: (call: Call) => string | null
   /** When a media is published, for its timestamp. */
@@ -96,6 +100,8 @@ export function simulatedInstagram(options: InstagramOptions = {}) {
         const children = (params.children ?? '').split(',').map((id) => containers.get(id))
         if (children.some((child) => child === undefined || statusOf(child) !== 'FINISHED'))
           return metaError('a carousel child is not ready')
+      } else if (params.media_type === 'REELS') {
+        if (!params.video_url) return metaError('video_url is required')
       } else if (!params.image_url) return metaError('image_url is required')
       const id = `c${next++}`
       containers.set(id, { id, params, polls: 0, published: false })
@@ -106,13 +112,14 @@ export function simulatedInstagram(options: InstagramOptions = {}) {
       if (container === undefined) return metaError('unknown container')
       if (container.published) return metaError('the container was already published')
       if (container.params.is_carousel_item === 'true') return metaError('a carousel item cannot be published alone')
+      if (statusOf(container) !== 'FINISHED') return metaError('the media is not ready to be published')
       if (quota.usage >= quota.total) return metaError('the content publishing limit is reached')
       container.published = true
       quota.usage++
       const media: ProfileMedia = {
         id: `1780000000000${String(next++).padStart(4, '0')}`,
         caption: container.params.caption,
-        media_product_type: 'FEED',
+        media_product_type: container.params.media_type === 'REELS' ? 'REELS' : 'FEED',
         timestamp: options.clock?.() ?? '2027-01-14T10:00:05+0000',
         permalink: `https://www.instagram.com/p/SIM${next}/`,
       }
@@ -125,7 +132,8 @@ export function simulatedInstagram(options: InstagramOptions = {}) {
       if (container !== undefined) {
         const status_code = statusOf(container)
         container.polls++
-        return json(200, { id, status_code })
+        // `status` carries Meta's reason next to an ERROR.
+        return json(200, { id, status_code, ...(status_code === 'ERROR' ? { status: 'Error: the video could not be processed' } : {}) })
       }
       const media = profile.find((entry) => entry.id === id)
       if (media !== undefined) return json(200, { id, permalink: media.permalink })

@@ -1,4 +1,4 @@
-// Publishing image posts and carousels: the PublishDue port of the round.
+// Publishing image posts, carousels and reels: the PublishDue port of the round.
 //
 // Image (1 file): one container with `image_url` and `caption`, then
 // `media_publish`. Carousel (2 to 10 files): one child container per image
@@ -12,9 +12,21 @@
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit/
 // https://developers.facebook.com/docs/instagram-platform/reference/instagram-media
 //
+// Reel (1 video): Meta processes the video for minutes, longer than a round.
+// The first round creates the container (`media_type=REELS`, `video_url`,
+// `caption`, `share_to_feed=true`) and writes it to containers.json at once,
+// before anything else. Later rounds read its `status_code`: FINISHED, the
+// limit, then `media_publish`; IN_PROGRESS for less than 24 hours, postponed
+// with `processing`; ERROR, EXPIRED or 24 hours in progress, failed and the
+// container dropped; any other status (PUBLISHED with the reel not on the
+// profile), failed with the container kept, so it is never published twice.
+// https://developers.facebook.com/docs/instagram-platform/content-publishing/#reels-posts
+// https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media#creating
+// https://developers.facebook.com/docs/instagram-platform/reference/instagram-container
+//
 // Every failure fails the item for this round with its reason; the next round
-// starts again with new containers. Reels are published by a later ticket
-// (#28): they are left due and untouched here.
+// starts again with new containers (a reel, with the container it kept).
+import type { ContainersRead } from './containers'
 import type { GraphClient } from './graph'
 import type { QueueItem } from './manifest'
 import type { Outcome, PostponeReason, RoundOutcome } from './report'
@@ -26,6 +38,9 @@ export const CHILD_POLL_INTERVAL_MS = 5_000
 /** Pages of recent profile media the duplicate guard reads at most. */
 export const PROFILE_PAGES = 10
 const PAGE_SIZE = '50'
+/** A reel container still IN_PROGRESS this long after its creation fails: Meta expires containers after 24 hours. */
+export const CONTAINER_HOURS = 24
+const HOUR = 3_600_000
 
 export interface PublishOptions {
   /** A Graph API client for the round's token. */
@@ -46,6 +61,7 @@ type Step =
   | { published: Outcome; warning?: string }
   | { already: Outcome }
   | { postponed: PostponeReason }
+  | { failed: string; warning?: string }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const sameCaption = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
@@ -96,13 +112,14 @@ async function recentMedia(graph: GraphClient, since: number): Promise<ProfileMe
 /**
  * The profile media this item already became, if any. A media id recorded in
  * published.json belongs to its item and never matches another; otherwise the
- * fallback is a feed media with the same caption, published at or after the
- * item's `at`.
+ * fallback is a media of the same type (FEED for a post, REELS for a reel)
+ * with the same caption, published at or after the item's `at`.
  */
 function duplicateOf(item: QueueItem, profile: ProfileMedia[], recorded: ReadonlySet<string>) {
   const since = Date.parse(item.at)
+  const type = item.kind === 'reel' ? 'REELS' : 'FEED'
   return profile.find(
-    (media) => !recorded.has(media.id) && media.type === 'FEED' && media.at >= since && sameCaption(media.caption, item.caption),
+    (media) => !recorded.has(media.id) && media.type === type && media.at >= since && sameCaption(media.caption, item.caption),
   )
 }
 
@@ -145,6 +162,7 @@ async function publishOne(
   const found = duplicateOf(item, profile, round.recorded)
   if (found !== undefined)
     return { already: { id: item.id, media: found.id, ...(found.permalink ? { permalink: found.permalink } : {}) } }
+  if (item.kind === 'reel') return publishReel(item, graph, round)
   if (await step('reading the content publishing limit', () => overLimit(graph))) return { postponed: 'limit' }
 
   let creation: string
@@ -170,6 +188,11 @@ async function publishOne(
       ),
     )
   }
+  return publishContainer(item, graph, creation)
+}
+
+/** `media_publish` of a ready container, then its permalink. */
+async function publishContainer(item: QueueItem, graph: GraphClient, creation: string): Promise<Step> {
   const media = await step('publishing', async () =>
     idOf(await graph.post('/me/media_publish', { creation_id: creation }), 'media_publish'),
   )
@@ -184,17 +207,78 @@ async function publishOne(
   }
 }
 
+/**
+ * One round of a reel: create its container, or read the status of the one
+ * containers.json holds and act on it. Never creates a second container while
+ * one is recorded, and never publishes a container that is not FINISHED.
+ */
+async function publishReel(item: QueueItem, graph: GraphClient, round: RoundContext): Promise<Step> {
+  let read: ContainersRead
+  try {
+    read = await round.containers()
+  } catch (error) {
+    throw new Error(`reading containers.json: ${message(error)}`)
+  }
+  if (!read.ok) throw new Error(read.error)
+
+  const pending = read.items[item.id]
+  if (pending === undefined) {
+    const container = await step('creating the reel container', async () =>
+      idOf(
+        await graph.post('/me/media', {
+          media_type: 'REELS',
+          video_url: item.files[0]!,
+          caption: item.caption,
+          share_to_feed: 'true',
+        }),
+        'reel container',
+      ),
+    )
+    // At once: a round interrupted after this reads this container again instead of creating another.
+    await step('writing containers.json', () => round.keep(item.id, { container, created: round.now.toISOString() }))
+    return { postponed: 'processing' }
+  }
+
+  const body = await step('reading the reel container status', () =>
+    graph.get(`/${pending.container}`, { fields: 'status_code,status' }),
+  )
+  const status = String(body.status_code)
+  const why = typeof body.status === 'string' && body.status !== '' ? `: ${body.status}` : ''
+  if (status === 'FINISHED') {
+    if (await step('reading the content publishing limit', () => overLimit(graph))) return { postponed: 'limit' }
+    return publishContainer(item, graph, pending.container)
+  }
+  const hours = (round.now.getTime() - Date.parse(pending.created)) / HOUR
+  if (status === 'IN_PROGRESS' && hours < CONTAINER_HOURS) return { postponed: 'processing' }
+  if (status === 'IN_PROGRESS' || status === 'ERROR' || status === 'EXPIRED') {
+    const failed =
+      status === 'IN_PROGRESS'
+        ? `reel container ${pending.container} still in progress after ${CONTAINER_HOURS} hours, dropped`
+        : `reel container ${pending.container} has status ${status}${why}, dropped`
+    // Dropped: the next round creates a new container.
+    try {
+      await round.keep(item.id, undefined)
+      return { failed }
+    } catch (error) {
+      return { failed, warning: `${item.id}: containers.json could not be written, the container is still listed: ${message(error)}` }
+    }
+  }
+  // PUBLISHED with the reel not on the profile, or a status Meta added: a new
+  // container could publish the reel twice, so the item waits for its owner.
+  throw new Error(
+    `reel container ${pending.container} has status ${status}${why} and the reel is not on the profile: kept, never published again; check it on Instagram`,
+  )
+}
+
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-/** The PublishDue port for image posts and carousels. */
+/** The PublishDue port for image posts, carousels and reels. */
 export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): PublishDue {
   return async (due, round) => {
     const outcome: RoundOutcome & { warnings: string[] } = { published: [], already: [], postponed: [], failed: [], warnings: [] }
-    // Reels: #28. Left due, not reported.
-    const posts = due.filter((item) => item.kind === 'post')
-    if (posts.length === 0) return outcome
+    if (due.length === 0) return outcome
     const failAll = (error: string) => {
-      for (const item of posts) outcome.failed.push({ id: item.id, error })
+      for (const item of due) outcome.failed.push({ id: item.id, error })
       return outcome
     }
     if (round.token === null) return failAll('no Instagram token')
@@ -202,13 +286,13 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
     const graph = client(round.token)
     let profile: ProfileMedia[]
     try {
-      profile = await recentMedia(graph, Math.min(...posts.map((item) => Date.parse(item.at))))
+      profile = await recentMedia(graph, Math.min(...due.map((item) => Date.parse(item.at))))
     } catch (error) {
       // Without the duplicate guard nothing is published.
       return failAll(`reading the profile media: ${message(error)}`)
     }
 
-    for (const item of posts) {
+    for (const item of due) {
       let result: Step
       try {
         result = await publishOne(item, graph, profile, round, sleep)
@@ -217,6 +301,7 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
         continue
       }
       if ('postponed' in result) outcome.postponed.push({ id: item.id, reason: result.postponed })
+      if ('failed' in result) outcome.failed.push({ id: item.id, error: result.failed })
       const done = 'published' in result ? result.published : 'already' in result ? result.already : null
       if (done === null) continue
       if ('published' in result) outcome.published.push(done)
@@ -230,6 +315,17 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
         outcome.warnings.push(`${item.id}: published.json could not be written, the round stopped: ${message(error)}`)
         break
       }
+      // Recorded: the reel's container is done. Left listed, it is harmless: the item is no longer due.
+      const listed = item.kind === 'reel' ? await round.containers().catch(() => null) : null
+      if (listed?.ok && listed.items[item.id] !== undefined)
+        await round.keep(item.id, undefined).catch((error: unknown) =>
+          outcome.warnings.push(`${item.id}: published, but containers.json still lists its container: ${message(error)}`),
+        )
+    }
+    // An unreadable containers.json is left as it is: the report says so once.
+    if (due.some((item) => item.kind === 'reel')) {
+      const read = await round.containers().catch(() => null)
+      if (read !== null && !read.ok) outcome.warnings.push(read.error)
     }
     return outcome
   }
