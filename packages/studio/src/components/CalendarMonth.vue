@@ -1,0 +1,113 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import type { CalendarPost } from '../../shared/calendar'
+import { monthGrid } from '../calendar/monthGrid'
+
+const props = withDefaults(
+  defineProps<{
+    year: number
+    /** 1-12 */
+    month: number
+    /** ISO date of today, `YYYY-MM-DD`. */
+    today: string
+    posts?: CalendarPost[]
+  }>(),
+  { posts: () => [] },
+)
+
+const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+const title = computed(() =>
+  new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(props.year, props.month - 1, 1)),
+  ),
+)
+
+const weeks = computed(() => monthGrid(props.year, props.month))
+
+const postsInMonth = computed(() => {
+  const prefix = `${props.year}-${String(props.month).padStart(2, '0')}-`
+  return props.posts.filter((post) => post.date.startsWith(prefix))
+})
+</script>
+
+<template>
+  <section class="calendar">
+    <h1>{{ title }}</h1>
+    <div role="grid" class="grid" :aria-label="title">
+      <div role="row" class="row">
+        <div v-for="weekday in weekdays" :key="weekday" role="columnheader" class="weekday">
+          {{ weekday }}
+        </div>
+      </div>
+      <div v-for="week in weeks" :key="week[0].date" role="row" class="row">
+        <div
+          v-for="day in week"
+          :key="day.date"
+          role="gridcell"
+          class="day"
+          :class="{ outside: !day.inMonth, today: day.date === today }"
+          :data-date="day.date"
+          :aria-current="day.date === today ? 'date' : undefined"
+        >
+          <span class="number">{{ day.day }}</span>
+        </div>
+      </div>
+    </div>
+    <p v-if="postsInMonth.length === 0" class="empty">No posts in this month.</p>
+  </section>
+</template>
+
+<style scoped>
+.calendar {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  margin: 0 0 1rem;
+}
+.grid {
+  display: grid;
+  gap: 1px;
+  background: #d9d9de;
+  border: 1px solid #d9d9de;
+}
+.row {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 1px;
+}
+.weekday {
+  background: #f4f4f6;
+  padding: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #55555f;
+}
+.day {
+  background: #fff;
+  min-height: 6rem;
+  padding: 0.5rem;
+}
+.day.outside {
+  background: #fafafb;
+  color: #a0a0aa;
+}
+.day.today .number {
+  display: inline-block;
+  min-width: 1.6rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 999px;
+  background: #2f5bea;
+  color: #fff;
+  text-align: center;
+}
+.empty {
+  margin-top: 1rem;
+  color: #55555f;
+}
+</style>
