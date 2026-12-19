@@ -1,4 +1,4 @@
-import { resolve } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { FORMATS } from '../shared/calendar'
 import { isFormat } from './checks'
 import { wholeNumberFromEnv } from './env'
@@ -48,7 +48,8 @@ export function queueConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): QueueCo
 /**
  * A project's own scheduled folders (`YYYY-MM-DD-<id>` subfolders), from
  * `STUDIO_DATED_FOLDERS`: a comma-separated list of `<format>=<folder>`,
- * each folder absolute or relative to the working directory.
+ * each folder absolute or relative to the working directory. Each folder is
+ * labelled by its own name (see `shortLabel`).
  */
 export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedFolder[] {
   const value = env.STUDIO_DATED_FOLDERS?.trim()
@@ -67,8 +68,23 @@ export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedF
           `STUDIO_DATED_FOLDERS: "${entry}" must be <format>=<folder>, with format one of ${FORMATS.join(', ')}`,
         )
       }
-      return { label, dir: resolve(cwd, label), kind }
+      return { dir: resolve(cwd, label), kind }
     })
+    .map((folder, _, all) => ({ label: shortLabel(folder.dir, all.map((other) => other.dir)), ...folder }))
+}
+
+/**
+ * How a scheduled folder is named in the calendar data (`cf`, problems): its
+ * own name, with as many parent folders as needed to tell it apart from the
+ * other configured folders. Never its absolute path, which would show the
+ * home folder.
+ */
+function shortLabel(dir: string, dirs: string[]): string {
+  const segments = dir.split(sep).filter((segment) => segment !== '')
+  const suffix = (path: string, length: number) => path.split(sep).filter((segment) => segment !== '').slice(-length).join('/')
+  let length = 1
+  while (length < segments.length && dirs.some((other) => other !== dir && suffix(other, length) === suffix(dir, length))) length++
+  return suffix(dir, length)
 }
 
 /**

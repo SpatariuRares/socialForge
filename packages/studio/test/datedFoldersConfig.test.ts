@@ -9,11 +9,24 @@ describe('datedFoldersFromEnv', () => {
 
   it('reads a comma-separated list of <format>=<folder>, resolved against the working directory', () => {
     expect(
-      datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'reel=out/reels/scheduled, carousel=/page/out/carousels/scheduled' }, '/work'),
+      datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'reel=out/reels/scheduled, carousel=/page/out/carousels/planned' }, '/work'),
     ).toEqual([
-      { label: 'out/reels/scheduled', dir: resolve('/work', 'out/reels/scheduled'), kind: 'reel' },
-      { label: '/page/out/carousels/scheduled', dir: resolve('/page/out/carousels/scheduled'), kind: 'carousel' },
+      { label: 'scheduled', dir: resolve('/work', 'out/reels/scheduled'), kind: 'reel' },
+      { label: 'planned', dir: resolve('/page/out/carousels/planned'), kind: 'carousel' },
     ])
+  })
+
+  it('names each folder by its own name, never by its absolute path', () => {
+    const [folder] = datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: 'reel=/home/someone/page/out/scheduled-reels' }, '/work')
+    expect(folder.label).toBe('scheduled-reels')
+  })
+
+  it('adds parent folders to the name only to tell two folders with the same name apart', () => {
+    const folders = datedFoldersFromEnv(
+      { STUDIO_DATED_FOLDERS: 'reel=/page/out/reels/scheduled,carousel=/page/out/carousels/scheduled,image=/page/out/images' },
+      '/work',
+    )
+    expect(folders.map((folder) => folder.label)).toEqual(['reels/scheduled', 'carousels/scheduled', 'images'])
   })
 
   it('refuses an entry without a known format', () => {
