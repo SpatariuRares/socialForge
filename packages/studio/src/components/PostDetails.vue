@@ -16,6 +16,9 @@ defineEmits<{ close: [] }>()
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
 
+/** A preview that fails to load is hidden rather than shown broken. */
+const previewFailed = ref(false)
+
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
 const alsoIn = computed(() =>
@@ -37,7 +40,16 @@ const alsoIn = computed(() =>
         <X :size="18" aria-hidden="true" />
       </button>
     </header>
+    <img
+      v-if="post.preview && !previewFailed"
+      class="preview"
+      :src="post.preview"
+      :alt="`Preview of ${post.name}`"
+      @error="previewFailed = true"
+    />
     <h2>{{ post.name }}</h2>
+    <p v-if="post.hook" class="hook">{{ post.hook }}</p>
+    <p v-if="post.caption" class="caption">{{ post.caption }}</p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
@@ -109,6 +121,15 @@ header {
 .close {
   border-color: transparent;
 }
+.preview {
+  display: block;
+  width: 100%;
+  max-height: 15rem;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  background: var(--color-muted);
+}
 h2 {
   margin: 0;
   font-size: 1.375rem;
@@ -116,6 +137,19 @@ h2 {
   line-height: 1.2;
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
+}
+.hook {
+  margin: -0.5rem 0 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--fmt) 70%, black);
+}
+.caption {
+  margin: -0.5rem 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.875rem;
+  line-height: 1.45;
 }
 .note {
   margin: 0;
