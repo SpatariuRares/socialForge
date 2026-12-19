@@ -137,13 +137,6 @@ export function slotChecks(candidate: ScheduleCandidate, queue: QueuedMoment[], 
   if (config.quietHours && inWindow(localTime(candidate.at), config.quietHours)) {
     warnings.push(`In the quiet hours (${config.quietHours.from} to ${config.quietHours.to}).`)
   }
-  for (const item of queue) {
-    if (!samePost(item.cf, candidate.cf)) continue
-    const reelFirst =
-      (candidate.format === 'reel' && item.format === 'carousel' && at < Date.parse(item.at)) ||
-      (candidate.format === 'carousel' && item.format === 'reel' && Date.parse(item.at) < at)
-    if (reelFirst) warnings.push(`The reel goes out before its own carousel (item ${item.id}, ${item.at}).`)
-  }
   return { problems, warnings }
 }
 

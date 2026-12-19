@@ -109,14 +109,11 @@ describe('scheduleChecks: warnings', () => {
     expect(check({ at: '2027-03-05T23:15:00+01:00' }).warnings).toEqual([])
   })
 
-  it('warns about a reel scheduled before its own carousel, either way round', () => {
+  it('sets no rule on the order of a reel and its own carousel, either way round', () => {
     const carousel = queued({ id: 'q-5', cf: 'harbour-lights', format: 'carousel', at: '2027-03-05T18:30:00Z' })
-    expect(check({}, [carousel]).warnings).toEqual(['The reel goes out before its own carousel (item q-5, 2027-03-05T18:30:00Z).'])
+    expect(check({}, [carousel])).toEqual({ problems: [], warnings: [] })
     const reel = queued({ id: 'q-6', cf: 'harbour-lights', format: 'reel', at: '2027-03-05T08:00:00Z' })
-    expect(check({ format: 'carousel', at: '2027-03-05T18:30:00Z', rendered: ['post-1.jpg'] }, [reel]).warnings).toEqual([
-      'The reel goes out before its own carousel (item q-6, 2027-03-05T08:00:00Z).',
-    ])
-    expect(check({ at: '2027-03-05T21:00:00Z' }, [carousel]).warnings).toEqual([])
+    expect(check({ format: 'carousel', at: '2027-03-05T18:30:00Z', rendered: ['post-1.jpg'] }, [reel])).toEqual({ problems: [], warnings: [] })
   })
 })
 

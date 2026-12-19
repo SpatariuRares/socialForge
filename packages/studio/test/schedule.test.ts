@@ -208,7 +208,6 @@ describe('POST /api/schedule/check', () => {
       problems: [],
       warnings: [
         'Within 2 hours of item 2027-03-05-harbour-lights-reel (2027-03-05T12:30:00Z).',
-        'The reel goes out before its own carousel (item 2027-03-05-harbour-lights-reel, 2027-03-05T12:30:00Z).',
       ],
     })
     expect((await manifest()).items).toHaveLength(1)
@@ -221,10 +220,10 @@ describe('GET /api/schedule/slots', () => {
     await post('/api/schedule', { post: reel, at: '2027-03-03T12:30:00Z' })
     const response = await fetch(`${baseUrl}/api/schedule/slots?post=${encodeURIComponent(carousel)}&from=2027-03-01`)
 
-    // The carousel goes before its reel: a later slot would warn.
-    expect(await response.json()).toEqual({
-      slots: ['2027-03-01T12:30:00Z', '2027-03-01T18:30:00Z', '2027-03-02T12:30:00Z', '2027-03-02T18:30:00Z'],
-    })
+    // Only the reel's own slot is taken: the carousel may go before or after it.
+    const days = ['01', '02', '03', '04', '05', '06', '07']
+    const all = days.flatMap((day) => [`2027-03-${day}T12:30:00Z`, `2027-03-${day}T18:30:00Z`])
+    expect(await response.json()).toEqual({ slots: all.filter((slot) => slot !== '2027-03-03T12:30:00Z') })
   })
 })
 

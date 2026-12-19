@@ -411,8 +411,9 @@ The same checks run for every store. A **problem** blocks the scheduling:
 A **warning** only informs:
 
 - another item is within the spacing;
-- the slot is in the quiet hours, read in the slot's own offset;
-- a reel is scheduled before its own carousel.
+- the slot is in the quiet hours, read in the slot's own offset.
+
+There is no rule on the order of a reel and its own carousel.
 
 Day and time are those of this machine; the item's `at` carries its offset
 (`2027-03-05T18:30:00+01:00`).
