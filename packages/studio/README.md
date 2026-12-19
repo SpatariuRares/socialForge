@@ -474,7 +474,13 @@ Studio stops at startup if any of these values cannot be read.
 ### The scheduling API
 
 The server answers these routes only with scheduling on, and only to a
-request from this machine that sends JSON from Studio's own page:
+request from this machine that sends JSON, addressed to `127.0.0.1`,
+`localhost` or `[::1]` on Studio's port, with no Origin or an Origin from
+that same set (a rebound host name is refused). Open Studio at one of those
+addresses to schedule. Writes run one at a time in the server, each checked
+on the manifest it writes; a rendered file whose real path (links followed)
+is outside the content, renders and scheduled folders is refused as
+"outside the project".
 
 | Route | Body | Answer |
 | --- | --- | --- |

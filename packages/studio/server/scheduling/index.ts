@@ -4,7 +4,8 @@
  * go to a queue store (`store.ts`). Nothing in the project is written,
  * moved or renamed: the files are copied into the store.
  */
-import { join } from 'node:path'
+import { realpath } from 'node:fs/promises'
+import { join, sep } from 'node:path'
 import type { CalendarPost, Format } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
@@ -56,6 +57,13 @@ interface Prepared {
 export function createScheduler(options: SchedulerOptions): Scheduler {
   const now = options.now ?? (() => new Date())
   const { store, config } = options
+  let last: Promise<unknown> = Promise.resolve()
+  /** Run `work` after every write started before it: an in-process mutex. */
+  function serially<T>(work: () => Promise<T>): Promise<T> {
+    const run = last.then(work, work)
+    last = run.catch(() => undefined)
+    return run
+  }
 
   async function prepare(postId: string, at: string): Promise<Prepared | CheckResult> {
     const post = findPost((await options.loadCalendar()).posts, postId)
@@ -96,7 +104,12 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (result.problems.length > 0 || !prepared.folder) return { status: 'refused', ...result }
     const { post, folder } = prepared
     const name = postName(post.cf)
-    const files = mediaFiles(post.kind, prepared.candidate.rendered).map((file) => ({ path: join(folder, file), name: `${name}-${file}` }))
+    const media = mediaFiles(post.kind, prepared.candidate.rendered)
+    const outside = await outsideProject(folder, media, projectRoots(options.files))
+    if (outside.length > 0) {
+      return { status: 'refused', problems: [`A rendered file is outside the project: ${outside.join(', ')}.`], warnings: result.warnings }
+    }
+    const files = media.map((file) => ({ path: join(folder, file), name: `${name}-${file}` }))
     const { item } = await store.addItem(
       {
         id: `${at.slice(0, 10)}-${name}-${post.kind}`,
@@ -131,8 +144,10 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       if (!('candidate' in prepared)) return []
       return suggestSlots(prepared.candidate, prepared.queue, config, now(), { from, days })
     },
-    schedule: (postId, at) => onFreshData(() => tryToSchedule(postId, at)),
-    unschedule: (itemId) => onFreshData(() => tryToUnschedule(itemId)),
+    // One write at a time, checks included, so each one is checked on the manifest it writes.
+    // The store's expected revision stays the guard against another process.
+    schedule: (postId, at) => serially(() => onFreshData(() => tryToSchedule(postId, at))),
+    unschedule: (itemId) => serially(() => onFreshData(() => tryToUnschedule(itemId))),
   }
 }
 
@@ -159,6 +174,25 @@ function findPost(posts: CalendarPost[], id: string): CalendarPost | undefined {
   const cf = id.slice(0, id.lastIndexOf('#'))
   const kind = id.slice(id.lastIndexOf('#') + 1)
   return posts.find((post) => post.kind === kind && cf !== '' && post.alsoIn?.some((entry) => entry.cf === cf))
+}
+
+/** The folders a rendered file may really live in: the content, renders and scheduled folders. */
+function projectRoots(files: PostDetailsOptions): string[] {
+  return [files.contentDir, files.rendersDir, ...(files.datedFolders ?? []).map((folder) => folder.dir)].filter(
+    (dir): dir is string => dir !== undefined,
+  )
+}
+
+/** The files whose real path, symbolic links followed, is not inside the real path of a project folder. */
+async function outsideProject(folder: string, names: string[], roots: string[]): Promise<string[]> {
+  const real = async (path: string) => realpath(path).catch(() => undefined)
+  const realRoots = (await Promise.all(roots.map(real))).filter((root): root is string => root !== undefined)
+  const outside: string[] = []
+  for (const name of names) {
+    const path = await real(join(folder, name))
+    if (path === undefined || !realRoots.some((root) => path.startsWith(root + sep))) outside.push(name)
+  }
+  return outside
 }
 
 /** The items of the manifest the checks can read; the others are skipped. */
