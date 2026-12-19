@@ -1,8 +1,7 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CalendarData, CalendarPost, CalendarProblem } from '../shared/calendar'
-import { validFormats } from './candidates/folders'
-import { readDatePrefix } from './checks'
+import { readDatePrefix, validFormats } from './checks'
 import { listNames, readJson } from './fs'
 import { parsePublication } from './publication'
 

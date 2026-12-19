@@ -1,4 +1,5 @@
 import { DATE_SOURCES, type CalendarData, type CalendarPost } from '../shared/calendar'
+import { postFolder, undatedId } from './checks'
 
 /**
  * Where the server gets calendar data from.
@@ -57,8 +58,6 @@ function mergePosts(all: { post: CalendarPost; source: number }[]): CalendarPost
   return kept.map(({ post }) => post)
 }
 
-const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}-(.+)$/
-
 /**
  * Whether two post folders, as two sources name them, are the same post: the
  * last segment of `cf` (the post folder) is the same, or one is a dated
@@ -67,8 +66,8 @@ const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}-(.+)$/
  * empty `cf` (a queue item without a folder) matches nothing.
  */
 export function samePost(a: string, b: string): boolean {
-  const folderA = a.slice(a.lastIndexOf('/') + 1)
-  const folderB = b.slice(b.lastIndexOf('/') + 1)
+  const folderA = postFolder(a)
+  const folderB = postFolder(b)
   if (folderA === '' || folderB === '') return false
-  return folderA === folderB || DATE_PREFIX.exec(folderA)?.[1] === folderB || DATE_PREFIX.exec(folderB)?.[1] === folderA
+  return folderA === folderB || undatedId(folderA) === folderB || undatedId(folderB) === folderA
 }

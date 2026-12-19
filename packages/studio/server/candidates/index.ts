@@ -1,11 +1,11 @@
 import type { Candidate, CalendarPost } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
+import { postFolder } from '../checks'
 import type { ProjectConfig } from '../project'
 import { readProjectFolders } from './folders'
 import { readBriefs, readPlans } from './reelforge'
 
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
-
 
 export interface CandidatesOptions extends ProjectConfig {
   /**
@@ -101,6 +101,6 @@ function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candi
   // A post merged from several sources keeps the folders of the others in `alsoIn`.
   const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
   const cfs = new Set(placed)
-  const ids = new Set(placed.map((cf) => cf.slice(cf.lastIndexOf('/') + 1)))
+  const ids = new Set(placed.map(postFolder))
   return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
 }

@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import type { CalendarPost, SameThemePair } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
+import { postFolder, undatedId } from '../checks'
 import { parseIdeas } from '../ideas'
 
 export interface SameThemeConfig {
@@ -48,10 +49,9 @@ export function sameThemePairs(posts: CalendarPost[], days: number): SameThemePa
  * folder `YYYY-MM-DD-<id>`, those linked to `<id>`.
  */
 function themesOf(post: CalendarPost, ideas: Map<string, string[]>): string[] {
-  const folder = post.cf.split('/').pop() ?? post.cf
-  const names = [folder]
-  const dated = /^\d{4}-\d{2}-\d{2}-(.+)$/.exec(folder)
-  if (dated) names.push(dated[1])
+  const folder = postFolder(post.cf)
+  const id = undatedId(folder)
+  const names = id === undefined ? [folder] : [folder, id]
   return [...new Set(names.flatMap((name) => ideas.get(name) ?? []))]
 }
 

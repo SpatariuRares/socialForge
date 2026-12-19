@@ -1,5 +1,6 @@
 import { resolve } from 'node:path'
-import { FORMATS, type Format } from '../shared/calendar'
+import { FORMATS } from '../shared/calendar'
+import { isFormat } from './checks'
 import type { PostState, ProjectConfig } from './project'
 import type { SameThemeConfig } from './signals/sameTheme'
 import type { QueueConfig } from './sources/queue'
@@ -60,12 +61,12 @@ export function datedFoldersFromEnv(env: NodeJS.ProcessEnv, cwd: string): DatedF
       const separator = entry.indexOf('=')
       const kind = entry.slice(0, separator).trim()
       const label = entry.slice(separator + 1).trim()
-      if (separator < 0 || !(FORMATS as readonly string[]).includes(kind) || label === '') {
+      if (separator < 0 || !isFormat(kind) || label === '') {
         throw new Error(
           `STUDIO_DATED_FOLDERS: "${entry}" must be <format>=<folder>, with format one of ${FORMATS.join(', ')}`,
         )
       }
-      return { label, dir: resolve(cwd, label), kind: kind as Format }
+      return { label, dir: resolve(cwd, label), kind }
     })
 }
 

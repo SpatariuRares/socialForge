@@ -1,6 +1,6 @@
 import { join } from 'node:path'
-import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
-import { readDatePrefix } from '../checks'
+import type { Candidate, Format } from '../../shared/calendar'
+import { readDatePrefix, validFormats } from '../checks'
 import { readJson } from '../fs'
 import { listPostIds, type ProjectConfig } from '../project'
 
@@ -41,9 +41,4 @@ async function readCopy(folder: string, id: string): Promise<{ name: string; for
   const name = typeof copy?.name === 'string' && copy.name.trim() !== '' ? copy.name : id
   const formats = validFormats(copy?.formats)
   return formats ? { name, formats } : { name }
-}
-
-export function validFormats(value: unknown): Format[] | undefined {
-  if (!Array.isArray(value) || value.length === 0) return undefined
-  return value.every((item) => (FORMATS as readonly unknown[]).includes(item)) ? (value as Format[]) : undefined
 }

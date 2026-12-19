@@ -1,4 +1,5 @@
-import { FORMATS, type Format } from '../shared/calendar'
+import type { Format } from '../shared/calendar'
+import { isFormat, isRealDay } from './checks'
 
 /**
  * `publication.json`, the local record of a published post, as fixed by the
@@ -38,19 +39,13 @@ export function parsePublication(value: unknown): PublicationResult {
     return refuse('account', 'not an Instagram account')
   }
   if (!Array.isArray(formats) || formats.length === 0) return refuse('formats', 'not a non-empty list')
-  if (!formats.every((format) => (FORMATS as readonly unknown[]).includes(format))) {
+  if (!formats.every(isFormat)) {
     return refuse('formats', 'unknown format')
   }
   if (new Set(formats).size !== formats.length) return refuse('formats', 'repeated format')
   if (reader_test !== undefined && !isObject(reader_test)) return refuse('reader_test', 'not an object')
 
   return { ok: true, publication: value as unknown as Publication }
-}
-
-function isRealDay(date: string): boolean {
-  const [year, month, day] = date.split('-').map(Number)
-  const parsed = new Date(Date.UTC(year, month - 1, day))
-  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

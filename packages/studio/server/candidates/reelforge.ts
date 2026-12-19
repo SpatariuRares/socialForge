@@ -6,8 +6,8 @@
  */
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
+import { validFormats } from '../checks'
 import { listNames, readText } from '../fs'
-import { validFormats } from './folders'
 
 export interface PostBrief {
   id: string

@@ -1,4 +1,5 @@
 import type { CalendarData, CalendarPost, CalendarProblem, Format } from '../../shared/calendar'
+import { readDatePrefix } from '../checks'
 import { listNames } from '../fs'
 
 /** One folder of scheduled posts named `YYYY-MM-DD-<id>`. */
@@ -12,7 +13,6 @@ export interface DatedFolder {
 }
 
 const SOURCE = 'dated-folders'
-const PREFIX_PATTERN = /^(\d{4})-(\d{2})-(\d{2})-(.+)$/
 
 /**
  * Read a project's own scheduled folders. Each subfolder named
@@ -49,13 +49,10 @@ type ParsedName = { ok: true; date: string; id: string } | { ok: false; reason: 
 
 /** Split `YYYY-MM-DD-<id>` into a real calendar date and the id. */
 export function parseDatedName(name: string): ParsedName {
-  const match = PREFIX_PATTERN.exec(name)
-  if (!match) return { ok: false, reason: 'name does not start with a YYYY-MM-DD- date prefix' }
-  const [, year, month, day, id] = match
-  const date = `${year}-${month}-${day}`
-  const parsed = new Date(`${date}T00:00:00Z`)
-  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) {
-    return { ok: false, reason: `${date} is not a valid date` }
+  const prefix = readDatePrefix(name)
+  if (prefix.status === 'malformed') return { ok: false, reason: prefix.reason }
+  if (prefix.status === 'undated' || prefix.id === undefined) {
+    return { ok: false, reason: 'name does not start with a YYYY-MM-DD- date prefix' }
   }
-  return { ok: true, date, id }
+  return { ok: true, date: prefix.date, id: prefix.id }
 }
