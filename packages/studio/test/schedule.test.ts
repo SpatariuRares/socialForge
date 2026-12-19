@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
+import { request } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -138,6 +139,63 @@ describe('POST /api/schedule', () => {
     const foreign = await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' }, { origin: 'https://elsewhere.example' })
     expect(foreign.status).toBe(403)
     expect(await manifest()).toEqual({ version: 1, items: [] })
+  })
+})
+
+/** A POST with any Host header (fetch cannot set it), as a page after DNS rebinding sends it. */
+function rawPost(path: string, body: unknown, headers: Record<string, string>): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const call = request(`${baseUrl}${path}`, { method: 'POST', headers: { 'content-type': 'application/json', ...headers } }, (response) => {
+      response.resume()
+      resolve(response.statusCode ?? 0)
+    })
+    call.on('error', reject)
+    call.end(JSON.stringify(body))
+  })
+}
+
+describe('scheduling guards', () => {
+  it('refuses a request whose Host or Origin is not this machine (DNS rebinding)', async () => {
+    const port = new URL(baseUrl).port
+    const body = { post: reel, at: '2027-03-05T12:30:00Z' }
+    expect(await rawPost('/api/schedule', body, { host: `rebind.example:${port}`, origin: `http://rebind.example:${port}` })).toBe(403)
+    expect(await rawPost('/api/schedule', body, { host: `rebind.example:${port}` })).toBe(403)
+    expect(await rawPost('/api/schedule', body, { host: `localhost:${port}`, origin: `http://rebind.example:${port}` })).toBe(403)
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+    expect(await rawPost('/api/schedule', body, { host: `localhost:${port}`, origin: `http://127.0.0.1:${port}` })).toBe(200)
+  })
+
+  it('refuses a rendered file whose real path is outside the renders folder, and copies nothing', async () => {
+    const outside = join(root, 'outside')
+    await write(join(outside, 'reel.mp4'), 'not a project file')
+    await write(join(contentDir, 'approved/2027-03-07-linked-post/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
+    await symlink(outside, join(rendersDir, 'linked-post'))
+
+    const response = await post('/api/schedule', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+  })
+
+  it('queues one of two concurrent schedules of the same reel, and refuses the other', async () => {
+    const replies = await Promise.all([
+      post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' }),
+      post('/api/schedule', { post: reel, at: '2027-03-06T12:30:00Z' }),
+    ])
+    expect(replies.map((reply) => reply.status).sort()).toEqual([200, 422])
+    expect((await manifest()).items).toHaveLength(1)
+  })
+
+  it('keeps both of two concurrent schedules of different posts', async () => {
+    await Promise.all([
+      post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' }),
+      post('/api/schedule', { post: carousel, at: '2027-03-06T18:30:00Z' }),
+    ])
+    expect((await manifest()).items.map((item: { id: string }) => item.id).sort()).toEqual([
+      '2027-03-05-harbour-lights-reel',
+      '2027-03-06-harbour-lights-carousel',
+    ])
   })
 })
 

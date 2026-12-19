@@ -86,13 +86,16 @@ const MAX_BODY = 16 * 1024
 
 /**
  * The scheduling routes. They answer only a request from this machine
- * (a loopback address) that sends JSON, from no other web page than
- * Studio's own: a page elsewhere cannot make the browser schedule a post.
+ * (a loopback address) that sends JSON, addressed to a loopback host name
+ * and from no other web page than Studio's own: a page elsewhere, even one
+ * whose name was rebound to 127.0.0.1, cannot make the browser schedule a post.
  */
 async function handleScheduling(request: IncomingMessage, response: ServerResponse, url: URL, scheduler: Scheduler): Promise<void> {
   if (!isLoopback(request.socket.remoteAddress)) return sendJson(response, 403, { error: 'Scheduling answers this machine only' })
+  const hosts = loopbackHosts(request.socket.localPort)
+  if (!hosts.has(request.headers.host ?? '')) return sendJson(response, 403, { error: 'Scheduling answers a loopback host name only' })
   const origin = request.headers.origin
-  if (origin !== undefined && hostOf(origin) !== request.headers.host) return sendJson(response, 403, { error: 'Cross-origin request' })
+  if (origin !== undefined && !hosts.has(hostOf(origin) ?? '')) return sendJson(response, 403, { error: 'Cross-origin request' })
 
   if (url.pathname === '/api/schedule/slots' && request.method === 'GET') {
     const post = url.searchParams.get('post') ?? ''
@@ -124,9 +127,17 @@ function isLoopback(address: string | undefined): boolean {
   return address === '::1' || address?.startsWith('127.') === true || address?.startsWith('::ffff:127.') === true
 }
 
+/** The Host values a request to this machine on `port` carries. */
+function loopbackHosts(port: number | undefined): Set<string> {
+  return new Set(['127.0.0.1', 'localhost', '[::1]'].map((name) => `${name}:${port}`))
+}
+
+/** The `host:port` of an http Origin, with the port written out. */
 function hostOf(origin: string): string | undefined {
   try {
-    return new URL(origin).host
+    const url = new URL(origin)
+    if (url.protocol !== 'http:') return undefined
+    return `${url.hostname}:${url.port || '80'}`
   } catch {
     return undefined
   }
