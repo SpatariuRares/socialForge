@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -61,6 +61,56 @@ describe('calendar with the same-theme signal', () => {
     ])
     expect(calendar.signals?.sameTheme).toEqual([
       { theme: 'Glossary', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
+    ])
+  })
+
+  it('reads the themes from a folder of notes, leaving out the ignored ones', async () => {
+    const vault = join(dir, 'vault')
+    await mkdir(join(vault, 'Carousels'), { recursive: true })
+    await writeFile(join(vault, 'Carousels', 'Seed.md'), '---\ntags: [page, funding]\nreelforge: seed-round\n---\n')
+    await writeFile(join(vault, 'Runway.md'), '---\ntags: [page, funding]\npost: "[[runway]]"\n---\n')
+    await writeFile(join(vault, 'Hiring.md'), '---\ntags: [page]\nreelforge: hiring\n---\n')
+    const source: CalendarSource = async () => ({
+      posts: [
+        post('published/2026-12-01-seed-round', '2026-12-01'),
+        post('approved/2026-12-03-runway', '2026-12-03'),
+        post('approved/2026-12-02-hiring', '2026-12-02'),
+      ],
+    })
+
+    const calendar = await fetchCalendar(
+      withSameThemeSignal(withPlanningSignals(source), { ideasFile: vault, days: 3, ignore: ['Page'] }),
+    )
+
+    expect(calendar.posts.map((p) => p.themes)).toEqual([['funding'], ['funding'], undefined])
+    expect(calendar.signals?.sameTheme).toEqual([
+      { theme: 'funding', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
+    ])
+  })
+
+  it('gives each themed post the other posts of each of its themes, by date, however far apart', async () => {
+    const ideasFile = join(dir, 'Ideas.md')
+    await writeFile(ideasFile, ['## Funding', '- [[seed-round]]', '- [[runway]]', '- [[valuation]]', '## Glossary', '- [[seed-round]]'].join('\n'))
+    const source: CalendarSource = async () => ({
+      posts: [
+        post('published/2026-12-20-valuation', '2026-12-20'),
+        { ...post('published/2026-12-01-seed-round', '2026-12-01'), id: 'published/2026-12-01-seed-round#carousel', kind: 'carousel' },
+        post('published/2026-12-01-seed-round', '2026-12-01'),
+        post('approved/2026-11-03-runway', '2026-11-03'),
+      ],
+    })
+
+    const calendar = await fetchCalendar(withSameThemeSignal(withPlanningSignals(source), { ideasFile, days: 3 }))
+    const seed = calendar.posts.find((p) => p.id === 'published/2026-12-01-seed-round#reel')
+
+    expect(seed?.themeHistory).toEqual([
+      {
+        theme: 'Funding',
+        posts: [
+          { id: 'approved/2026-11-03-runway#reel', name: 'approved/2026-11-03-runway', kind: 'reel', date: '2026-11-03', state: 'published' },
+          { id: 'published/2026-12-20-valuation#reel', name: 'published/2026-12-20-valuation', kind: 'reel', date: '2026-12-20', state: 'published' },
+        ],
+      },
     ])
   })
 

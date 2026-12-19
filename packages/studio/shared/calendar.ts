@@ -56,6 +56,17 @@ export interface CalendarPost {
   published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
   themes?: string[]
+  /**
+   * For each theme of the post that other posts share, those posts, by date,
+   * however far apart. Absent when no other post shares a theme.
+   */
+  themeHistory?: ThemeHistory[]
+}
+
+/** The other posts of one theme, for the details of a post. */
+export interface ThemeHistory {
+  theme: string
+  posts: Pick<CalendarPost, 'id' | 'name' | 'kind' | 'date' | 'state'>[]
 }
 
 /**

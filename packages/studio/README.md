@@ -233,8 +233,8 @@ missing, or if the manifest has a version other than `1`.
 
 ## Themes and the same-theme signal
 
-Studio can read each post's themes from an ideas file, a Markdown note (an
-Obsidian note works as is), and flag two posts that share a theme fewer than
+Studio can read each post's themes from an ideas source, a Markdown note or a
+folder of notes (an Obsidian note or vault folder works as is), and flag two posts that share a theme fewer than
 N days apart. The flag shows on both posts in the calendar; the pairs are served in
 `signals.sameTheme` of `GET /api/calendar`. A post without a
 theme raises no flag, and the formats of one post are never paired.
@@ -242,16 +242,33 @@ theme raises no flag, and the formats of one post are never paired.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_IDEAS` | none: without it posts have no themes and nothing is flagged |
+| `STUDIO_IDEAS_IGNORE` | none: comma-separated themes to leave out, compared without case |
 | `STUDIO_SAME_THEME_DAYS` | `3`: a whole number of days, 1 or more |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_IDEAS=/path/to/vault/Ideas.md npm start
 ```
 
-`STUDIO_IDEAS` is absolute or relative to where you run `npm`. Studio stops
-at startup if the file does not exist; if it later cannot be read, the
-calendar is served without themes and a warning goes to the server log. The
-file is read again on every calendar load, so edits show on refresh.
+`STUDIO_IDEAS` is a Markdown file ([the ideas file
+format](#the-ideas-file-format)) or a folder ([a folder of
+notes](#a-folder-of-notes)), absolute or relative to where you run `npm`.
+Studio stops at startup if it does not exist; if it later cannot be read, the
+calendar is served without themes and a warning goes to the server log. It
+is read again on every calendar load, so edits show on refresh.
+
+`STUDIO_IDEAS_IGNORE` leaves out themes every note carries and that say
+nothing about the subject (a tag for the page, for the note type or the
+format), so they never flag two posts:
+
+```sh
+STUDIO_IDEAS=/path/to/vault/My page STUDIO_IDEAS_IGNORE=my-page,idea,script npm start
+```
+
+In the details of a post, "Same theme" lists, under each of its themes, the
+other posts of the calendar that have it, with their format and date,
+however far apart. `GET /api/calendar` serves it as `themeHistory` of the
+post, `[{ "theme", "posts": [{ "id", "name", "kind", "date", "state" }] }]`,
+by date; the formats of the post's own folder are left out.
 
 ### The ideas file format
 
@@ -281,6 +298,39 @@ file is read again on every calendar load, so edits show on refresh.
 Here `seed-round` has the themes Glossary and Funding, and `runway` has
 Funding. Published on 2026-12-20 and 2026-12-22, they are two days apart and
 share Funding, so both are flagged.
+
+### A folder of notes
+
+When `STUDIO_IDEAS` is a folder, every `.md` note below it is read (hidden
+folders such as `.obsidian` are left out). A note gives themes to the posts
+its YAML frontmatter links:
+
+- **Themes**: the fields `themes`, `temi` and `tags`, each a list
+  (`[a, b]` or one `- item` per line) or one value. A `tags` value written
+  as text may hold several tags, split on commas or spaces. A leading `#` is
+  dropped.
+- **Posts**: the fields `post`, `posts` and `reelforge`, each a list or one
+  value, naming the post folder (`seed-round`) or linking it with a wikilink
+  (`"[[seed-round]]"`, `"[[Archive/seed-round|label]]"`: the last path
+  segment is the folder). As in the ideas file, the bare `<id>` of a dated
+  folder `YYYY-MM-DD-<id>` works too.
+- A note without a post link is ignored. Several notes linking one post (an
+  idea and its script) add up their themes.
+
+```markdown
+---
+tags: [my-page, idea, funding]
+reelforge: seed-round
+---
+# Seed round, explained
+```
+
+With `STUDIO_IDEAS_IGNORE=my-page,idea`, the post `seed-round` has the theme
+`funding`. Only the frontmatter subset above is read (plain or quoted
+values, flow and block lists); other YAML is left out.
+
+ReelForge's post contract (`copy.json`) has no theme field, so themes come
+only from the ideas source.
 
 ## Instagram published media
 
@@ -392,12 +442,14 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
-  `server/signals/sameTheme.ts` adds the themes of `server/ideas.ts` (the
-  ideas file parser) and the same-theme pairs.
+  `server/signals/sameTheme.ts` adds the themes, their history and the
+  same-theme pairs; `server/ideasFolder.ts` reads the ideas source, a file
+  through `server/ideas.ts` (the ideas file parser) or a folder of notes
+  through `server/ideasFrontmatter.ts` (the frontmatter parser).
   `server/candidates/` lists the undated posts under each empty day in
   `candidates`, `[{ "date", "candidates" }]`.
   `server/calendar.ts` merges the sources with the date precedence,

@@ -59,6 +59,13 @@ describe('sameThemeConfigFromEnv', () => {
       'STUDIO_SAME_THEME_DAYS must be a whole number of 1 or more, got "two"',
     )
   })
+
+  it('reads the themes to ignore from STUDIO_IDEAS_IGNORE, comma-separated', () => {
+    expect(sameThemeConfigFromEnv({ STUDIO_IDEAS: '/vault', STUDIO_IDEAS_IGNORE: ' page, idea ,,' }, '/work')?.ignore).toEqual([
+      'page',
+      'idea',
+    ])
+  })
 })
 
 describe('queueConfigFromEnv', () => {
