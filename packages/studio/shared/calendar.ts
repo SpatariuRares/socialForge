@@ -118,7 +118,17 @@ export const POSTPONE_REASON_TEXTS: Record<PostponeReason, string> = {
 }
 
 /** A publisher round that did not publish a queued item; `at` is when the round ran (UTC). */
-export type LastRound = { status: 'postponed'; reason: PostponeReason; at: string } | { status: 'failed'; error: string; at: string }
+/**
+ * Why the publisher failed an item, when Studio must act on it (the round
+ * report's `failed[].reason`). container-kept: a reel container PUBLISHED while
+ * the reel is not on the profile, kept so it is never published twice.
+ */
+export const FAILURE_REASONS = ['container-kept'] as const
+export type FailureReason = (typeof FAILURE_REASONS)[number]
+
+export type LastRound =
+  | { status: 'postponed'; reason: PostponeReason; at: string }
+  | { status: 'failed'; error: string; reason?: FailureReason; at: string }
 
 /** The other posts of one theme, for the details of a post. */
 export interface ThemeHistory {

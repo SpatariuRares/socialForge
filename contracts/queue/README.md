@@ -56,7 +56,9 @@ a change an existing reader would misread does.
 - **`reports/<at>.json`**: one round: `version`, `at`, `published` and
   `already` (`{ id, media, permalink? }`), `postponed` (`{ id, reason }`, the
   reason one of `limit`, `processing`, `spacing`, `quiet-hours`), `failed`
-  (`{ id, error }`), and optionally `error` (why the round stopped) and
+  (`{ id, error, reason? }`: `reason` is `container-kept` for a reel whose
+  PUBLISHED container is kept so it is never published twice; readers switch
+  on it, never on the text of `error`), and optionally `error` (why the round stopped) and
   `warnings`. A round that did nothing writes no report.
 
 ## Examples
@@ -81,6 +83,7 @@ invented.
 | `report-unknown-version.json` | version 2 |
 | `report-unknown-reason.json` | a postponed reason outside the four |
 | `report-failed-without-error.json` | a failed item without `error` |
+| `report-unknown-failure-reason.json` | a failed reason outside `container-kept` |
 
 When you add or change a file here, add its examples and update the tests of
 both packages that read it.

@@ -135,12 +135,12 @@ describe('a reel, later rounds', () => {
     const error =
       'reel container c1 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
 
-    expect(report.failed).toEqual([{ id: REEL, error }])
+    expect(report.failed).toEqual([{ id: REEL, error, reason: 'container-kept' }])
     expect(store.json('containers.json').items).toEqual({ [REEL]: CONTAINER })
 
     await runCron('2027-01-14T10:30:00Z', store.bucket, undefined, { fetch: instagram.fetch })
 
-    expect(reportOf(store, '2027-01-14T10:30:00Z').failed).toEqual([{ id: REEL, error }])
+    expect(reportOf(store, '2027-01-14T10:30:00Z').failed).toEqual([{ id: REEL, error, reason: 'container-kept' }])
     expect(store.json('containers.json').items).toEqual({ [REEL]: CONTAINER })
     expect(instagram.created()).toHaveLength(1)
     expect(instagram.published()).toEqual([])
@@ -231,6 +231,7 @@ describe('a reel interrupted between publishing and recording', () => {
         id: REEL,
         error:
           'reel container c1 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram',
+        reason: 'container-kept',
       },
     ])
     expect(instagram.published()).toHaveLength(1)

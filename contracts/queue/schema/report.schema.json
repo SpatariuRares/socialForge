@@ -34,10 +34,14 @@
         "required": ["id", "error"],
         "properties": {
           "id": { "type": "string", "minLength": 1 },
-          "error": { "type": "string", "minLength": 1, "description": "Why it failed. Never holds the token." }
+          "error": { "type": "string", "minLength": 1, "description": "Why it failed. Never holds the token." },
+          "reason": {
+            "enum": ["container-kept"],
+            "description": "Present when a reader must act on the failure, not only show it; readers switch on it, never on the text of `error`. container-kept: the reel container has status PUBLISHED (or a status Meta added) while the reel is not on the profile; the publisher keeps it, so the reel is never published twice, and the item fails every round until its entry is removed from containers.json by hand. A reader ignores a reason it does not know."
+          }
         }
       },
-      "description": "Items that failed in this round. The next round retries them with new containers."
+      "description": "Items that failed in this round. The next round retries them: posts with new containers, a reel with the container containers.json still lists, or a new one once it was dropped. An item with the reason container-kept is never retried with a new container."
     },
     "error": {
       "type": "string",

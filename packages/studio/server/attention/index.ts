@@ -69,20 +69,19 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
 }
 
 /**
- * The publisher's error for a reel container Meta reports PUBLISHED while the
- * reel is not on the profile. The publisher keeps the container, so that it
- * never publishes the reel twice, and the item fails every round until its
- * entry is removed from containers.json by hand.
+ * A failure with the reason `container-kept`: a reel container Meta reports
+ * PUBLISHED while the reel is not on the profile. The publisher keeps the
+ * container, so that it never publishes the reel twice, and the item fails
+ * every round until its entry is removed from containers.json by hand. Studio
+ * goes by the reason, never by the text of the error.
  */
-const KEPT_CONTAINER = /^reel container \S+ has status .* and the reel is not on the profile: kept, never published again/
-
 const KEPT_CONTAINER_REMEDY =
   'It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container'
 
 function roundMessage(round: LastRound): string {
   if (round.status === 'postponed') return `postponed in the round of ${round.at}: ${POSTPONE_REASON_TEXTS[round.reason]}`
   const failed = `failed in the round of ${round.at}: ${round.error}`
-  return KEPT_CONTAINER.test(round.error) ? `${failed}. ${KEPT_CONTAINER_REMEDY}` : failed
+  return round.reason === 'container-kept' ? `${failed}. ${KEPT_CONTAINER_REMEDY}` : failed
 }
 
 /**

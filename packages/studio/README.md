@@ -380,8 +380,9 @@ most recent), `reports/<at>.json`. For each queued item that is not in
 The item stays `queued` on its day, the details say what the round did and
 that the next round tries again, and **Needs attention** lists the failed
 items, then the postponed ones. A reel whose container Meta reports
-`PUBLISHED` while the reel is not on the profile fails every round: Needs
-attention says to check the reel on Instagram, then remove the item's entry
+`PUBLISHED` while the reel is not on the profile fails every round with the
+reason `container-kept` (Studio reads that reason, never the text of the
+error): Needs attention says to check the reel on Instagram, then remove the item's entry
 from `containers.json` in the private bucket by hand so the next round
 creates a new container. A report Studio cannot read (not JSON, a version
 other than `1`) shows in the problems; the others still count.

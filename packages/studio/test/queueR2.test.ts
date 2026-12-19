@@ -102,6 +102,27 @@ describe('r2QueueSource', () => {
     ])
   })
 
+  it('reads the reason of a failure, and ignores one it does not know', async () => {
+    const manifest = JSON.parse(await example('valid/manifest.json'))
+    manifest.items = ['2027-01-07-river-walk-reel', '2027-01-11-corner-bakery-post'].map((id) => ({ ...manifest.items[1], id }))
+    s3.put('queue/manifest.json', JSON.stringify(manifest))
+    s3.put('queue/reports/2027-01-12T17:45:00.000Z.json', await example('valid/report.json'))
+    s3.put('queue/reports/2027-01-12T23:30:00.000Z.json', await example('invalid/report-unknown-failure-reason.json'))
+
+    const rounds = (await source()()).posts.map((post) => post.lastRound)
+
+    expect(rounds).toEqual([
+      {
+        status: 'failed',
+        error:
+          'reel container 17900000000000007 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram',
+        reason: 'container-kept',
+        at: '2027-01-12T17:45:00.000Z',
+      },
+      { status: 'failed', error: 'the container failed', at: '2027-01-12T23:30:00.000Z' },
+    ])
+  })
+
   it('reads only the reports of the last 48 hours, and never an item published since', async () => {
     s3.put('queue/manifest.json', await example('valid/manifest.json'))
     s3.put('queue/published.json', await example('valid/published.json'))

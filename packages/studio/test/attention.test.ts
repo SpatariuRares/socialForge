@@ -137,7 +137,7 @@ describe('withAttention: a reel published by Meta but not on the profile', () =>
   it('names the remedy, removing its containers.json entry by hand', async () => {
     const error =
       'reel container 17900000000000001 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
-    const posts = [post('r', '2026-12-20', { kind: 'reel', id: 'r#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error, at: '2026-12-19T09:00:00.000Z' } })]
+    const posts = [post('r', '2026-12-20', { kind: 'reel', id: 'r#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error, reason: 'container-kept', at: '2026-12-19T09:00:00.000Z' } })]
     const data = await withAttention(async () => ({ posts }), { today })()
     expect(data.attention).toEqual([
       {
@@ -146,6 +146,22 @@ describe('withAttention: a reel published by Meta but not on the profile', () =>
         date: '2026-12-20',
         message: `failed in the round of 2026-12-19T09:00:00.000Z: ${error}. It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container`,
       },
+    ])
+  })
+
+  it('goes by the reason, never by the text of the error', async () => {
+    const kept = 'the publisher rewrote this message'
+    const lookalike =
+      'reel container 17900000000000001 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
+    const at = '2026-12-19T09:00:00.000Z'
+    const posts = [
+      post('a', '2026-12-20', { kind: 'reel', id: 'a#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: kept, reason: 'container-kept', at } }),
+      post('b', '2026-12-21', { kind: 'reel', id: 'b#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: lookalike, at } }),
+    ]
+    const data = await withAttention(async () => ({ posts }), { today })()
+    expect(data.attention?.map((item) => item.message)).toEqual([
+      `failed in the round of ${at}: ${kept}. It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container`,
+      `failed in the round of ${at}: ${lookalike}`,
     ])
   })
 })

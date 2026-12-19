@@ -19,6 +19,11 @@
     {
       "id": "2027-01-08-tram-depot-post",
       "error": "400: Only photo or video can be accepted as media type., subcode 2207026"
+    },
+    {
+      "id": "2027-01-07-river-walk-reel",
+      "error": "reel container 17900000000000007 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram",
+      "reason": "container-kept"
     }
   ],
   "warnings": ["the token expires on 2027-01-18T10:00:00.000Z, within 7 days"]

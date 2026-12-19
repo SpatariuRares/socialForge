@@ -1,10 +1,12 @@
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
+  FAILURE_REASONS,
   POSTPONE_REASONS,
   type CalendarData,
   type CalendarPost,
   type CalendarProblem,
+  type FailureReason,
   type LastRound,
   type PostponeReason,
 } from '../../shared/calendar'
@@ -252,7 +254,10 @@ function parseReport(text: string, name: string): Report {
     }
   }
   for (const entry of entries('failed')) {
-    if (typeof entry.error === 'string' && entry.error !== '') rounds.push({ id: entry.id as string, round: { status: 'failed', error: entry.error, at } })
+    if (typeof entry.error !== 'string' || entry.error === '') continue
+    // A reason Studio does not know is ignored: the failure still shows, with its error.
+    const reason = FAILURE_REASONS.includes(entry.reason as FailureReason) ? { reason: entry.reason as FailureReason } : {}
+    rounds.push({ id: entry.id as string, round: { status: 'failed', error: entry.error, ...reason, at } })
   }
   return { done: [...entries('published'), ...entries('already')].map((entry) => entry.id as string), rounds }
 }

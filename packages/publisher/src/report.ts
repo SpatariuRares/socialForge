@@ -2,6 +2,14 @@
 
 export type PostponeReason = 'limit' | 'processing' | 'spacing' | 'quiet-hours'
 
+/**
+ * Why an item failed, when a reader must act on it, not only show the error.
+ * container-kept: its reel container has status PUBLISHED (or one Meta added)
+ * while the reel is not on the profile; it is kept so it is never published
+ * twice, and the item fails every round until its owner acts.
+ */
+export type FailureReason = 'container-kept'
+
 export interface Outcome {
   id: string
   media: string
@@ -13,7 +21,7 @@ export interface RoundOutcome {
   published: Outcome[]
   already: Outcome[]
   postponed: { id: string; reason: PostponeReason }[]
-  failed: { id: string; error: string }[]
+  failed: { id: string; error: string; reason?: FailureReason }[]
   warnings?: string[]
 }
 

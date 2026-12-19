@@ -24,12 +24,14 @@
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media#creating
 // https://developers.facebook.com/docs/instagram-platform/reference/instagram-container
 //
-// Every failure fails the item for this round with its reason; the next round
-// starts again with new containers (a reel, with the container it kept).
+// Every failure fails the item for this round with its error; the next round
+// starts again with new containers (a reel, with the container it kept). A
+// kept PUBLISHED container also carries the reason `container-kept`: that item
+// fails every round until its owner removes the entry from containers.json.
 import type { ContainersRead } from './containers'
 import type { GraphClient } from './graph'
 import type { QueueItem } from './manifest'
-import type { Outcome, PostponeReason, RoundOutcome } from './report'
+import type { FailureReason, Outcome, PostponeReason, RoundOutcome } from './report'
 import type { PublishDue, RoundContext } from './round'
 
 /** Status reads of the carousel children in one round, and the pause between them. */
@@ -61,7 +63,7 @@ type Step =
   | { published: Outcome; warning?: string }
   | { already: Outcome }
   | { postponed: PostponeReason }
-  | { failed: string; warning?: string }
+  | { failed: string; reason?: FailureReason; warning?: string }
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const sameCaption = (a: string, b: string) => a.replace(/\r\n/g, '\n').trim() === b.replace(/\r\n/g, '\n').trim()
@@ -265,9 +267,10 @@ async function publishReel(item: QueueItem, graph: GraphClient, round: RoundCont
   }
   // PUBLISHED with the reel not on the profile, or a status Meta added: a new
   // container could publish the reel twice, so the item waits for its owner.
-  throw new Error(
-    `reel container ${pending.container} has status ${status}${why} and the reel is not on the profile: kept, never published again; check it on Instagram`,
-  )
+  return {
+    failed: `reel container ${pending.container} has status ${status}${why} and the reel is not on the profile: kept, never published again; check it on Instagram`,
+    reason: 'container-kept',
+  }
 }
 
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
@@ -301,7 +304,8 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
         continue
       }
       if ('postponed' in result) outcome.postponed.push({ id: item.id, reason: result.postponed })
-      if ('failed' in result) outcome.failed.push({ id: item.id, error: result.failed })
+      if ('failed' in result)
+        outcome.failed.push({ id: item.id, error: result.failed, ...(result.reason ? { reason: result.reason } : {}) })
       const done = 'published' in result ? result.published : 'already' in result ? result.already : null
       if (done === null) continue
       if ('published' in result) outcome.published.push(done)

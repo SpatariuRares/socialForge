@@ -58,7 +58,8 @@ calls. For each due item, in order of `at`:
    a warning; the next round finds the post on the profile.
 
 Any failure (a Graph error, a child in `ERROR`) fails the item for this round
-with its reason in `failed`; the next round retries with new containers.
+with its error in `failed`; the next round retries with new containers
+(a reel with the container it kept).
 Without a token, every due item fails with `no Instagram token`.
 
 ### Reels, across rounds
@@ -79,9 +80,9 @@ several rounds. Steps 1 and 4 above apply; the rest is:
     postponed with `processing`;
   - `ERROR`, `EXPIRED`, or `IN_PROGRESS` for 24 hours: failed, the container
     dropped; the next round creates a new one;
-  - anything else (`PUBLISHED` while the reel is not on the profile): failed,
-    the container kept, so it is never published twice. Check it on
-    Instagram, then remove its entry by hand.
+  - anything else (`PUBLISHED` while the reel is not on the profile): failed
+    with `reason: "container-kept"`, the container kept, so it is never
+    published twice. Check it on Instagram, then remove its entry by hand.
 
 A round interrupted between `media_publish` and `published.json` leaves the
 reel on the profile: the next round's duplicate guard finds it and records it
