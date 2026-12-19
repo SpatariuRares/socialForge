@@ -1,11 +1,9 @@
-import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
 import { readDatePrefix } from '../checks'
-import type { ProjectConfig } from '../project'
+import { readJson } from '../fs'
+import { listPostIds, type ProjectConfig } from '../project'
 
-/** From layout.json: a folder name that can be a post id. */
-const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
 /** The states whose posts can still be scheduled, approved first. */
 const SCHEDULABLE = ['approved', 'drafts'] as const
@@ -39,12 +37,7 @@ export async function readProjectFolders(config: ProjectConfig): Promise<Project
 
 /** The name (else the post id) and the contract `formats` of copy.json. */
 async function readCopy(folder: string, id: string): Promise<{ name: string; formats?: Format[] }> {
-  let copy: { name?: unknown; formats?: unknown } | undefined
-  try {
-    copy = JSON.parse(await readFile(join(folder, 'copy.json'), 'utf8'))
-  } catch {
-    copy = undefined
-  }
+  const copy = (await readJson(join(folder, 'copy.json'))) as { name?: unknown; formats?: unknown } | undefined
   const name = typeof copy?.name === 'string' && copy.name.trim() !== '' ? copy.name : id
   const formats = validFormats(copy?.formats)
   return formats ? { name, formats } : { name }
@@ -53,17 +46,4 @@ async function readCopy(folder: string, id: string): Promise<{ name: string; for
 export function validFormats(value: unknown): Format[] | undefined {
   if (!Array.isArray(value) || value.length === 0) return undefined
   return value.every((item) => (FORMATS as readonly unknown[]).includes(item)) ? (value as Format[]) : undefined
-}
-
-async function listPostIds(stateDir: string): Promise<string[]> {
-  try {
-    const entries = await readdir(stateDir, { withFileTypes: true })
-    return entries
-      .filter((entry) => entry.isDirectory() && POST_ID_PATTERN.test(entry.name))
-      .map((entry) => entry.name)
-      .sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
 }

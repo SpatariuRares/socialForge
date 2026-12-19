@@ -1,5 +1,5 @@
-import { readdir } from 'node:fs/promises'
 import type { CalendarData, CalendarPost, CalendarProblem, Format } from '../../shared/calendar'
+import { listNames } from '../fs'
 
 /** One folder of scheduled posts named `YYYY-MM-DD-<id>`. */
 export interface DatedFolder {
@@ -24,14 +24,8 @@ export async function readDatedFolders(folders: DatedFolder[]): Promise<Calendar
   const problems: CalendarProblem[] = []
 
   for (const folder of folders) {
-    let names: string[]
-    try {
-      names = (await readdir(folder.dir, { withFileTypes: true }))
-        .filter((entry) => entry.isDirectory() && !entry.name.startsWith('.'))
-        .map((entry) => entry.name)
-        .sort()
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    const names = await listNames(folder.dir)
+    if (names === undefined) {
       problems.push({ source: SOURCE, path: folder.label, message: 'folder not found' })
       continue
     }

@@ -4,9 +4,9 @@
  * `to-briefs` skill and the Batch plans `<renders>/plans/*.md` written by its
  * `plan-posts` skill. Nothing is ever written.
  */
-import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
+import { listNames, readText } from '../fs'
 import { validFormats } from './folders'
 
 export interface PostBrief {
@@ -32,7 +32,7 @@ export interface PlannedPost {
 /** Every readable Post brief of the renders folder. A brief that cannot be read is skipped with a warning. */
 export async function readBriefs(rendersDir: string): Promise<PostBrief[]> {
   const briefs: PostBrief[] = []
-  for (const name of await listEntries(rendersDir, true)) {
+  for (const name of (await listNames(rendersDir)) ?? []) {
     const text = await readText(join(rendersDir, name, 'brief.md'))
     if (text === undefined) continue
     const brief = parseBrief(text)
@@ -71,7 +71,7 @@ export function parseBrief(text: string): PostBrief | undefined {
 export async function readPlans(rendersDir: string): Promise<PlannedPost[]> {
   const posts: PlannedPost[] = []
   const plansDir = join(rendersDir, 'plans')
-  for (const file of await listEntries(plansDir, false)) {
+  for (const file of (await listNames(plansDir, { files: true })) ?? []) {
     if (!file.endsWith('.md')) continue
     const text = await readText(join(plansDir, file))
     if (text !== undefined) posts.push(...parsePlan(text, `plans/${file}`))
@@ -161,27 +161,4 @@ function firstLine(section: string | undefined): string | undefined {
     ?.split(/\r?\n/)
     .map((line) => line.trim())
     .find((line) => line !== '' && !line.startsWith('<'))
-}
-
-async function listEntries(dir: string, directories: boolean): Promise<string[]> {
-  try {
-    const entries = await readdir(dir, { withFileTypes: true })
-    return entries
-      .filter((entry) => !entry.name.startsWith('.') && (directories ? entry.isDirectory() : entry.isFile()))
-      .map((entry) => entry.name)
-      .sort()
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
-}
-
-async function readText(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, 'utf8')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT' || (error as NodeJS.ErrnoException).code === 'EISDIR')
-      return undefined
-    throw error
-  }
 }

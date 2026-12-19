@@ -1,8 +1,9 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CalendarData, CalendarPost, CalendarProblem } from '../shared/calendar'
 import { validFormats } from './candidates/folders'
 import { readDatePrefix } from './checks'
+import { listNames, readJson } from './fs'
 import { parsePublication } from './publication'
 
 /** The three post states of the ReelForge contract (`contract/layout.json`). */
@@ -97,35 +98,9 @@ function nameOf(copy: unknown, cf: string): string {
   return typeof name === 'string' && name.trim() !== '' ? name : cf.slice(cf.indexOf('/') + 1)
 }
 
-async function listPostIds(stateDir: string): Promise<string[]> {
-  let entries
-  try {
-    entries = await readdir(stateDir, { withFileTypes: true })
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
-    throw error
-  }
-  return entries
-    .filter((entry) => entry.isDirectory() && POST_ID_PATTERN.test(entry.name))
-    .map((entry) => entry.name)
-    .sort()
-}
-
-/** Parse a JSON file; undefined when it does not exist or is not valid JSON. */
-async function readJson(path: string): Promise<unknown> {
-  let text: string
-  try {
-    text = await readFile(path, 'utf8')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-    throw error
-  }
-  try {
-    return JSON.parse(text)
-  } catch {
-    console.warn(`Skipping ${path}: not valid JSON`)
-    return undefined
-  }
+/** The post ids of a state folder: its folders whose name is a valid post id. None when it does not exist. */
+export async function listPostIds(stateDir: string): Promise<string[]> {
+  return ((await listNames(stateDir)) ?? []).filter((name) => POST_ID_PATTERN.test(name))
 }
 
 async function isDirectory(path: string): Promise<boolean> {

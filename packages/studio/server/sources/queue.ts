@@ -1,6 +1,6 @@
-import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CalendarData, CalendarPost } from '../../shared/calendar'
+import { readText } from '../fs'
 
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json` and, optionally, `published.json`. */
@@ -123,14 +123,4 @@ async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
     outcomes.set(id, typeof permalink === 'string' && permalink !== '' ? { media, permalink } : { media })
   }
   return outcomes
-}
-
-/** A file's text; undefined when it does not exist. */
-async function readText(path: string): Promise<string | undefined> {
-  try {
-    return await readFile(path, 'utf8')
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
-    throw error
-  }
 }
