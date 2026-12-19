@@ -73,6 +73,32 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Scheduled folders named by date
+
+Some projects keep their scheduled posts outside the contract, in folders of
+subfolders named `YYYY-MM-DD-<id>` (for example `out/reels/scheduled/`).
+Studio can show them too: set `STUDIO_DATED_FOLDERS` to a comma-separated
+list of `<format>=<folder>`, where format is `reel`, `carousel` or `image`
+and each folder is absolute or relative to where you run `npm`:
+
+```sh
+STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled npm start
+```
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_DATED_FOLDERS` | none: no scheduled folders are read |
+
+- Each subfolder `YYYY-MM-DD-<id>` appears on that date as a `planned` post
+  of the folder's format, named `<id>`. Files and hidden folders are ignored.
+- A subfolder whose name does not start with a valid date (`2026-13-40-x`,
+  `2026-1-5-x`, `notes`) is not placed on any day: it is listed in
+  `problems` of `GET /api/calendar`, with the reason. So is a configured
+  folder that does not exist.
+- Studio stops at startup if an entry has no known format.
+- These posts sit beside the project's posts; Studio does not yet pick one
+  date when a post appears in several sources.
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -105,10 +131,11 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }], "problems": [{ "source", "path", "message" }] }`.
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
-  the environment.
+  the environment, `server/sources/datedFolders.ts` reads the scheduled
+  folders named by date.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.
