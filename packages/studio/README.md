@@ -395,6 +395,52 @@ carousel, in that order. The caption is `caption` of `copy.json`, else
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
 
+### Schedule on R2
+
+To queue posts for the [publisher](../publisher/README.md), point Studio at
+the two R2 buckets of its one-time setup. When the six required variables
+below are set, scheduling writes to R2 instead of the `STUDIO_QUEUE` folder;
+when none is set, the local folder is used. Setting only some of them stops
+Studio at startup, naming the missing ones.
+
+| Variable | Value |
+| --- | --- |
+| `STUDIO_R2_ACCOUNT_ID` | your Cloudflare account id |
+| `STUDIO_R2_ACCESS_KEY_ID` | the access key id of an R2 API token with Object Read & Write on both buckets |
+| `STUDIO_R2_SECRET_ACCESS_KEY` | its secret access key |
+| `STUDIO_R2_PUBLIC_BUCKET` | the public bucket, for the media files |
+| `STUDIO_R2_PRIVATE_BUCKET` | the private bucket, for `manifest.json` and `published.json` |
+| `STUDIO_R2_PUBLIC_URL` | the `https://` custom domain of the public bucket (`https://media.example.org`) |
+| `STUDIO_R2_PRIVATE_JURISDICTION` | optional: the jurisdiction the private bucket was created in (`eu`) |
+| `STUDIO_R2_PUBLIC_JURISDICTION` | optional: the same for the public bucket |
+
+```sh
+export STUDIO_R2_ACCOUNT_ID=... STUDIO_R2_ACCESS_KEY_ID=... STUDIO_R2_SECRET_ACCESS_KEY=...
+STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
+  STUDIO_R2_PUBLIC_BUCKET=social-forge-media STUDIO_R2_PRIVATE_BUCKET=social-forge-queue \
+  STUDIO_R2_PUBLIC_URL=https://media.example.org STUDIO_SCHEDULE_TIMES=12:30,18:30 npm start
+```
+
+Keep the credentials in your shell environment, or in a file you source
+that lives outside the repository. Studio sends them to R2 only as request signatures and never
+prints them, in its logs or in its errors.
+
+Scheduling uploads each file to the public bucket under a new random segment,
+`<random>/<post id>-<file>` (the item's `keys`), with
+`Cache-Control: public, max-age=31536000, immutable` and its type
+(`image/jpeg`, `video/mp4`); the item's `files` are
+`STUDIO_R2_PUBLIC_URL/<key>`. Then it adds the item to `manifest.json` in the
+private bucket with a conditional write on the manifest's ETag (`If-Match`,
+or `If-None-Match: *` when there is no manifest yet). If another writer
+changed the manifest in between, R2 refuses the write: Studio removes the
+files it uploaded, reads the manifest again, runs the checks on it, and tries
+once more, else refuses. If the manifest write fails for any other reason,
+the uploaded files are removed too. Unscheduling removes the item with the
+same conditional write, then its files.
+
+The calendar still reads the queue from `STUDIO_QUEUE`; reading it from R2
+comes next.
+
 ### The checks
 
 The same checks run for every store. A **problem** blocks the scheduling:
