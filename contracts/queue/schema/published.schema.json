@@ -1,20 +1,31 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Publication outcomes (published.json), version 1",
-  "description": "One entry per published item, keyed by item id. Written by the publisher right after each publish, read by Studio.",
-  "type": "object",
-  "required": ["version", "items"],
-  "properties": {
-    "version": { "const": 1 },
-    "items": {
+  "description": "One entry per published item, keyed by item id. Written by the publisher right after each publish, read by Studio. The publisher writes the versioned form only; readers also accept the legacy form, a bare id map without a version.",
+  "oneOf": [
+    {
+      "title": "Versioned form (written)",
       "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "required": ["media"],
-        "properties": {
-          "media": { "type": "string", "minLength": 1, "description": "The Instagram media id." },
-          "permalink": { "type": "string", "format": "uri" }
-        }
+      "required": ["version", "items"],
+      "properties": {
+        "version": { "const": 1 },
+        "items": { "type": "object", "additionalProperties": { "$ref": "#/$defs/outcome" } }
+      }
+    },
+    {
+      "title": "Legacy form (read only, never written)",
+      "type": "object",
+      "not": { "required": ["version"] },
+      "additionalProperties": { "$ref": "#/$defs/outcome" }
+    }
+  ],
+  "$defs": {
+    "outcome": {
+      "type": "object",
+      "required": ["media"],
+      "properties": {
+        "media": { "type": "string", "minLength": 1, "description": "The Instagram media id." },
+        "permalink": { "type": "string", "format": "uri" }
       }
     }
   }

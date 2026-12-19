@@ -19,7 +19,8 @@ The schemas are JSON Schema 2020-12. Each one describes its fields.
 
 ## Versions
 
-Every file has `"version": 1` at its top. A reader refuses a version it does
+Every file has `"version": 1` at its top (the legacy `published.json`, read
+but never written, has none). A reader refuses a version it does
 not know; it never guesses. A new optional field does not change the version;
 a change an existing reader would misread does.
 
@@ -38,7 +39,9 @@ a change an existing reader would misread does.
   `caption`, `files` (public URLs in publishing order) and `keys` (their
   bucket keys, `<random>/<file>`, to remove them later).
 - **`published.json`**: `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`,
-  written right after each publish.
+  written right after each publish. Readers also accept the legacy form,
+  the same map without a version (`{ "<item id>": { "media", "permalink"? } }`,
+  example `published.legacy.json`); the publisher never writes it.
 - **`containers.json`**: `{ "version": 1, "items": { "<item id>": { "container", "created" } } }`,
   the reel containers created and not yet published or given up. `created`
   is a UTC instant; a container still in progress 24 hours later fails.
@@ -62,7 +65,6 @@ invented.
 | `manifest-items-not-a-list.json` | `items` is not a list |
 | `manifest-invalid-items.json` | items with no offset in `at`, a date that is not one, an unknown kind, no files, a name that is not a string, an empty id, an entry that is not an object; Studio skips each with a warning and keeps the one valid item |
 | `published-unknown-version.json` | version 2 |
-| `published-no-version.json` | no version (a bare id map) |
 | `published-no-media.json` | an outcome without `media` |
 | `containers-unknown-version.json` | version 2 |
 | `containers-no-created.json` | a container without `created` |

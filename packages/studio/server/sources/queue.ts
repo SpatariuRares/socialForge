@@ -103,7 +103,8 @@ function parseItem(entry: unknown): QueueItem | string {
 }
 
 /**
- * The publication outcomes, `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`.
+ * The publication outcomes, `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`,
+ * or the legacy form without a version, `{ "<item id>": { "media", "permalink"? } }`.
  * A file that cannot be read, or has another version, counts as no outcome,
  * with a warning: the items stay queued. An entry without a media id is ignored.
  */
@@ -121,13 +122,14 @@ async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
     console.warn(`Ignoring queue published.json: not a JSON object (${path})`)
     return outcomes
   }
-  if (record.version !== PUBLISHED_VERSION) {
+  const legacy = !('version' in record)
+  if (!legacy && record.version !== PUBLISHED_VERSION) {
     console.warn(
-      `Ignoring queue published.json: version ${JSON.stringify(record.version ?? null)} is not supported, Studio reads version ${PUBLISHED_VERSION} (${path})`,
+      `Ignoring queue published.json: version ${JSON.stringify(record.version)} is not supported, Studio reads version ${PUBLISHED_VERSION} (${path})`,
     )
     return outcomes
   }
-  const items = record.items
+  const items = legacy ? record : record.items
   if (typeof items !== 'object' || items === null || Array.isArray(items)) {
     console.warn(`Ignoring queue published.json: items is not an object (${path})`)
     return outcomes

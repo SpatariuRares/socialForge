@@ -353,7 +353,9 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 
 `published.json` maps an item id to its outcome,
 `{ "version": 1, "items": { "<id>": { "media": "<media id>", "permalink": "<url>" } } }`
-(`permalink` optional). An item listed there shows as `published`, with its media id
+(`permalink` optional). Studio also reads the legacy form the publisher no
+longer writes, the same map without a version,
+`{ "<id>": { "media": "<media id>", "permalink": "<url>" } }`. An item listed there shows as `published`, with its media id
 and permalink: the post's details show the media id and an "Open on
 Instagram" link to the permalink (the media id alone when there is none). The others show as `queued`. A `published.json` that is not
 a JSON object, or has a version other than `1`, is ignored with a warning.

@@ -102,18 +102,28 @@ describe('readQueueCalendar', () => {
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no-offset'))
   })
 
-  it.each([
-    ['invalid/published-unknown-version.json', 'version 2 is not supported, Studio reads version 1'],
-    ['invalid/published-no-version.json', 'version null is not supported, Studio reads version 1'],
-  ])('keeps items queued with a warning when published.json has a version it does not know (%s)', async (example, reason) => {
+  it('also reads the legacy published.json, a bare id map without a version', async () => {
+    await useQueueExample('valid/manifest.json', queueDir, 'manifest.json')
+    await useQueueExample('valid/published.legacy.json', queueDir, 'published.json')
+
+    const calendar = await readQueueCalendar({ dir: queueDir })
+
+    expect(calendar.posts.map((p) => [p.id, p.state, p.published])).toEqual([
+      ['queue#2027-01-11-corner-bakery-reel', 'published', { media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' }],
+      ['queue#2027-01-11-corner-bakery-post', 'published', { media: '10000000000000002' }],
+      ['queue#2027-01-13-river-ferry-post', 'queued', undefined],
+    ])
+  })
+
+  it('keeps items queued with a warning when published.json has a version it does not know', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await useQueueExample('valid/manifest.json', queueDir, 'manifest.json')
-    await useQueueExample(example, queueDir, 'published.json')
+    await useQueueExample('invalid/published-unknown-version.json', queueDir, 'published.json')
 
     const calendar = await readQueueCalendar({ dir: queueDir })
 
     expect(calendar.posts.map((p) => p.state)).toEqual(['queued', 'queued', 'queued'])
-    expect(warn).toHaveBeenCalledWith(expect.stringContaining(`published.json: ${reason}`))
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('published.json: version 2 is not supported, Studio reads version 1'))
   })
 
   it('keeps items queued with a warning when published.json cannot be read', async () => {
