@@ -32,7 +32,11 @@ export type DateSource = (typeof DATE_SOURCES)[number]
 export interface CalendarPost {
   /** Unique on the calendar: `<cf>#<kind>`. */
   id: string
-  /** The post folder, relative to the content folder: `<state folder>/<post id>`. */
+  /**
+   * The post folder, relative to the folder it comes from: `<state folder>/<post id>`
+   * in the content folder, `<scheduled folder>/<post id>` for a scheduled folder.
+   * Never an absolute path.
+   */
   cf: string
   name: string
   kind: Format
@@ -56,6 +60,12 @@ export interface CalendarPost {
   published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
   themes?: string[]
+  /** The hook of the post, from its copy.json. */
+  hook?: string
+  /** The first line of the caption, from copy.json or caption.txt. */
+  caption?: string
+  /** The URL of the post's preview image (`/api/preview?id=<id>`), when the renders folder holds one. */
+  preview?: string
 }
 
 /**

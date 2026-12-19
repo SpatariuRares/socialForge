@@ -10,6 +10,7 @@ import { readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
+import { previewFinder, withPostDetails } from './details'
 
 /** Stop Studio at startup with a message. */
 function stop(message: string): never {
@@ -57,14 +58,16 @@ if (queue) sources.push(() => readQueueCalendar(queue))
 
 const instagram = instagramConfigFromEnv(process.env)
 const known = sources.length > 0 ? mergeCalendars(sources) : emptyCalendar
+const candidates = candidatesConfigFromEnv(process.env, cwd)
+// Titles, hooks, captions and previews come from the post files, whatever source placed the post.
+const details = { contentDir: project?.contentDir, states: project?.states, rendersDir: candidates.rendersDir, datedFolders }
 // Instagram runs after every other source, so its media match their posts, and before the
 // signal wrappers, so off-plan posts count for the reel quota and the themes.
-let loadCalendar = withSignals(instagram ? withInstagram(known, instagram) : known, signals)
+let loadCalendar = withSignals(withPostDetails(instagram ? withInstagram(known, instagram) : known, details), signals)
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
-const candidates = candidatesConfigFromEnv(process.env, cwd)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })
 
-const server = createStudioServer({ staticDir, loadCalendar })
+const server = createStudioServer({ staticDir, loadCalendar, loadPreview: previewFinder(details) })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)

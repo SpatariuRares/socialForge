@@ -11,6 +11,7 @@ import { readProjectCalendar } from '../server/project'
 import { readDatedFolders } from '../server/sources/datedFolders'
 import { withSignals } from '../server/signals'
 import { withCandidates } from '../server/candidates'
+import { withPostDetails } from '../server/details'
 
 let scratch: string
 let server: Server
@@ -48,7 +49,9 @@ describe('paths in the API', () => {
     }
     const project = projectConfigFromEnv(env, '/elsewhere')!
     const folders = datedFoldersFromEnv(env, '/elsewhere')
-    const known = mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)])
+    await folder('page/renders/first', { 'post-1.jpg': 'jpeg', 'caption.txt': 'A caption' })
+    const merged = mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)])
+    const known = withPostDetails(merged, { ...project, rendersDir: join(scratch, 'page/renders'), datedFolders: folders })
     const loadCalendar = withCandidates(withSignals(known, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-19' }), project)
 
     server = createStudioServer({ staticDir: scratch, loadCalendar })
@@ -61,6 +64,7 @@ describe('paths in the API', () => {
       'drafts/2026-12-21-first',
       'reels/scheduled/2026-12-22-second',
     ])
+    expect(body.posts[0].preview).toBe(`/api/preview?id=${encodeURIComponent('drafts/2026-12-21-first#carousel')}`)
     expect(body.posts[0].alsoIn).toEqual([{ dateSource: 'folder', cf: 'carousels/scheduled/2026-12-21-first' }])
     expect(body.problems.map((problem: { path: string }) => problem.path).sort()).toEqual([
       'drafts/2026-13-40-bad',

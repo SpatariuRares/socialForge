@@ -8,6 +8,12 @@ export interface StudioServerOptions {
   staticDir: string
   /** Where calendar data comes from. Defaults to an empty calendar. */
   loadCalendar?: CalendarSource
+  /**
+   * The image file that shows a post, by its id, for `GET /api/preview?id=`.
+   * It must return only files inside the configured folders (see
+   * `previewFinder` in `server/details.ts`). Without it every preview is 404.
+   */
+  loadPreview?: (id: string) => Promise<string | undefined>
 }
 
 const contentTypes: Record<string, string> = {
@@ -16,6 +22,8 @@ const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
 }
@@ -23,9 +31,10 @@ const contentTypes: Record<string, string> = {
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
   const loadCalendar = options.loadCalendar ?? emptyCalendar
+  const loadPreview = options.loadPreview ?? (async () => undefined)
 
   return createServer((request, response) => {
-    handle(request, response, root, loadCalendar).catch(() => {
+    handle(request, response, root, loadCalendar, loadPreview).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
@@ -37,12 +46,18 @@ async function handle(
   response: ServerResponse,
   root: string,
   loadCalendar: CalendarSource,
+  loadPreview: (id: string) => Promise<string | undefined>,
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
   if (url.pathname === '/api/calendar' && request.method === 'GET') {
     sendJson(response, 200, await loadCalendar())
     return
+  }
+  if (url.pathname === '/api/preview' && request.method === 'GET') {
+    const path = await loadPreview(url.searchParams.get('id') ?? '')
+    if (path === undefined) return sendNotFound(response)
+    return sendFile(response, path)
   }
   if (url.pathname.startsWith('/api/')) {
     sendJson(response, 404, { error: 'Not found' })
@@ -66,9 +81,13 @@ async function serveStatic(response: ServerResponse, root: string, pathname: str
   const filePath = normalize(join(root, relativePath))
   if (filePath !== root && !filePath.startsWith(root + sep)) return sendNotFound(response)
 
+  await sendFile(response, filePath)
+}
+
+async function sendFile(response: ServerResponse, filePath: string): Promise<void> {
   try {
     const body = await readFile(filePath)
-    const type = contentTypes[extname(filePath)] ?? 'application/octet-stream'
+    const type = contentTypes[extname(filePath).toLowerCase()] ?? 'application/octet-stream'
     response.writeHead(200, { 'content-type': type })
     response.end(body)
   } catch {
