@@ -3,13 +3,13 @@
  * its caption and its preview image, read from the files of the post. Only
  * reads: nothing is moved or written.
  */
-import { realpath } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import type { CalendarSource } from './calendar'
 import { postFolder, undatedId } from './checks'
 import { readJson, readText } from './fs'
-import type { PostState } from './project'
+import { POST_ID_PATTERN, type PostState } from './project'
+import { findPreview, previewUrl } from './preview'
 
 export interface PostDetailsOptions {
   /** The project's content folder, where each post keeps its copy.json. */
@@ -22,12 +22,6 @@ export interface PostDetailsOptions {
   datedFolders?: { label: string; dir: string }[]
 }
 
-/** The images that show a post, in the renders folder of the post: the first slide of a carousel, else the image. */
-const PREVIEW_FILES = ['post-1.jpg', 'post-1.png', 'image.jpg', 'image.png']
-
-/** From layout.json: a folder name that can be a post id (no `/`, no `..`). */
-const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
-
 /**
  * Wrap a calendar source so each post carries its title (`title`, else
  * `name` of copy.json), its hook, the first line of its caption and, when
@@ -36,22 +30,18 @@ const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
  * copy.json is looked for in the post's own folder, then in the content
  * folder under the same post folder name (or its `<id>` without the date).
  * The caption comes from copy.json, else from `caption.txt` of the post's
- * own folder or of its renders folder.
+ * own folder or of its renders folder. The preview is the one of
+ * `server/preview.ts`, shared with the candidates.
  */
 export function withPostDetails(source: CalendarSource, options: PostDetailsOptions): CalendarSource {
-  const findPreview = previewFinder(options)
   return async () => {
     const data = await source()
-    const posts = await Promise.all(data.posts.map((post) => addDetails(post, options, findPreview)))
+    const posts = await Promise.all(data.posts.map((post) => addDetails(post, options)))
     return { ...data, posts }
   }
 }
 
-async function addDetails(
-  post: CalendarPost,
-  options: PostDetailsOptions,
-  findPreview: (id: string) => Promise<string | undefined>,
-): Promise<CalendarPost> {
+async function addDetails(post: CalendarPost, options: PostDetailsOptions): Promise<CalendarPost> {
   const cfs = [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].filter((cf) => cf !== '')
   const own = cfs.flatMap((cf) => ownFolder(cf, options) ?? [])
   const names = unique(cfs.flatMap((cf) => folderNames(cf)))
@@ -61,38 +51,14 @@ async function addDetails(
   const captionFolders = [...own, ...names.flatMap((name) => (options.rendersDir ? [join(options.rendersDir, name)] : []))]
   const caption =
     firstLine(copy?.caption) ?? (await firstOf(captionFolders, async (folder) => firstLine(await readText(join(folder, 'caption.txt')))))
-  const preview = await findPreview(post.id)
+  const preview = await findPreview(options.rendersDir, post.id)
 
   return {
     ...post,
     name: text(copy?.title) ?? text(copy?.name) ?? post.name,
     ...(text(copy?.hook) && { hook: text(copy?.hook) }),
     ...(caption && { caption }),
-    ...(preview && { preview: `/api/preview?id=${encodeURIComponent(post.id)}` }),
-  }
-}
-
-/**
- * Find the preview image of a post by its calendar id (`<cf>#<format>`) or
- * by a bare post id: `<renders>/<post folder>/post-1.jpg` (or `image.jpg`),
- * trying the folder name and then its `<id>` without the date. The file must
- * resolve, links followed, inside one of the configured folders; anything
- * else is undefined. Returns the absolute path, for the server only.
- */
-export function previewFinder(options: PostDetailsOptions): (id: string) => Promise<string | undefined> {
-  const roots = [options.rendersDir, options.contentDir, ...(options.datedFolders ?? []).map((folder) => folder.dir)].filter(
-    (root): root is string => root !== undefined,
-  )
-  return async (id) => {
-    if (!options.rendersDir) return undefined
-    const cf = id.includes('#') ? id.slice(0, id.lastIndexOf('#')) : id
-    for (const name of folderNames(cf)) {
-      for (const file of PREVIEW_FILES) {
-        const path = await realpathOrUndefined(join(options.rendersDir, name, file))
-        if (path && (await insideAny(path, roots))) return path
-      }
-    }
-    return undefined
+    ...(preview && { preview: previewUrl(post.id) }),
   }
 }
 
@@ -156,20 +122,4 @@ async function firstOf<T, R>(items: T[], read: (item: T) => Promise<R | undefine
 
 function unique<T>(items: T[]): T[] {
   return [...new Set(items)]
-}
-
-async function realpathOrUndefined(path: string): Promise<string | undefined> {
-  try {
-    return await realpath(path)
-  } catch {
-    return undefined
-  }
-}
-
-async function insideAny(path: string, roots: string[]): Promise<boolean> {
-  for (const root of roots) {
-    const real = await realpathOrUndefined(root)
-    if (real && path.startsWith(real + sep)) return true
-  }
-  return false
 }

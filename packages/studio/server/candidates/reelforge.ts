@@ -7,7 +7,7 @@
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
 import { validFormats } from '../checks'
-import { listNames, readText } from '../fs'
+import { listFolders, listNames, readText } from '../fs'
 
 export interface PostBrief {
   id: string
@@ -29,27 +29,44 @@ export interface PlannedPost {
   hook?: string
 }
 
-/** Every readable Post brief of the renders folder. A brief that cannot be read is skipped with a warning. */
+/**
+ * Every readable Post brief of the renders folder, following the symbolic
+ * links to folders it holds. A brief that cannot be read is skipped with a
+ * warning; a broken link is skipped (the attention list reports it).
+ */
 export async function readBriefs(rendersDir: string): Promise<PostBrief[]> {
   const briefs: PostBrief[] = []
-  for (const name of (await listNames(rendersDir)) ?? []) {
+  for (const name of (await listFolders(rendersDir)) ?? []) {
     const text = await readText(join(rendersDir, name, 'brief.md'))
     if (text === undefined) continue
-    const brief = parseBrief(text)
-    if (brief) briefs.push(brief)
-    else console.warn(`Skipping ${name}/brief.md: its +++ header cannot be read`)
+    const brief = readBrief(text)
+    if (typeof brief === 'string') console.warn(`Skipping ${name}/brief.md: ${brief}`)
+    else briefs.push(brief)
   }
   return briefs
 }
 
 export function parseBrief(text: string): PostBrief | undefined {
+  const brief = readBrief(text)
+  return typeof brief === 'string' ? undefined : brief
+}
+
+/**
+ * A Post brief, or why it cannot be read. `status` is required by the
+ * to-briefs format, where a new brief is `ready`: a brief without one (written
+ * by hand or by an older skill) is read as `ready`.
+ */
+function readBrief(text: string): PostBrief | string {
   const match = /^\uFEFF?\+\+\+\r?\n([\s\S]*?)\r?\n\+\+\+\s*(?:\r?\n|$)([\s\S]*)$/.exec(text)
-  if (!match) return undefined
+  if (!match) return 'its +++ header cannot be read'
   const header = parseTomlHeader(match[1])
-  const { id, kind, status } = header
-  if (typeof id !== 'string' || id === '') return undefined
-  if (kind !== 'post' && kind !== 'resource') return undefined
-  if (status !== 'ready' && status !== 'in-progress' && status !== 'done') return undefined
+  const { id, kind } = header
+  const status = header.status ?? 'ready'
+  if (typeof id !== 'string' || id === '') return 'it has no id'
+  if (kind !== 'post' && kind !== 'resource') return `kind ${JSON.stringify(kind ?? null)} is not post or resource`
+  if (status !== 'ready' && status !== 'in-progress' && status !== 'done') {
+    return `status ${JSON.stringify(status)} is not ready, in-progress or done`
+  }
   const sections = markdownSections(match[2], '## ')
   const brief: PostBrief = {
     id,

@@ -1,8 +1,9 @@
 import type { Candidate, CalendarPost } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
-import { postFolder } from '../checks'
+import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
 import { readProjectFolders } from './folders'
+import { findPreview, previewUrl } from '../preview'
 import { readBriefs, readPlans } from './reelforge'
 
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
@@ -17,7 +18,8 @@ export interface CandidatesOptions extends ProjectConfig {
 
 /**
  * Wrap a calendar source (already carrying signals) so every empty day lists
- * the undated posts that could fill it.
+ * a shortlist of the undated posts that could fill it (`candidates`), and the
+ * whole ranked list is served once (`candidatePool`).
  *
  * With ReelForge's planning files, Post briefs come first (ready ones, then
  * those in progress, then the blocked ones), then the posts of Batch plans
@@ -33,7 +35,8 @@ export function withCandidates(source: CalendarSource, options: CandidatesOption
     if (emptyDays.length === 0) return { ...data, candidates: [] }
 
     const pool = withoutScheduled(await listCandidates(options), data.posts)
-    return { ...data, candidates: emptyDays.map(({ date }) => ({ date, candidates: pool })) }
+    const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(pool, index) }))
+    return { ...data, candidates: days, candidatePool: pool }
   }
 }
 
@@ -61,7 +64,7 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
       origin: 'brief',
       ...(folder && { cf: folder.cf, state: folder.state }),
       ...((brief.formats ?? folder?.formats) && { formats: brief.formats ?? folder?.formats }),
-      ...(brief.hook && { hook: brief.hook }),
+      ...((brief.hook ?? folder?.hook) && { hook: brief.hook ?? folder?.hook }),
       briefStatus: brief.status,
       blockedBy,
       ...(brief.plan && { plan: brief.plan }),
@@ -83,7 +86,7 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
         origin: 'plan',
         ...(folder && { cf: folder.cf, state: folder.state }),
         ...(formats && { formats }),
-        ...(post.hook && { hook: post.hook }),
+        ...((post.hook ?? folder?.hook) && { hook: post.hook ?? folder?.hook }),
         plan: post.plan,
       },
     })
@@ -94,13 +97,34 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
   }
 
   ranked.sort((a, b) => a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
-  return ranked.map(({ candidate }) => candidate)
+  const candidates = ranked.map(({ candidate }) => candidate)
+  if (options.rendersDir) {
+    for (const candidate of candidates) {
+      if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id)
+    }
+  }
+  return candidates
+}
+
+/** How many candidates each empty day suggests. */
+export const SHORTLIST_SIZE = 3
+
+/**
+ * The shortlist of the empty day at `index`: the ranked pool is dealt to the
+ * empty days in date order, SHORTLIST_SIZE each, starting again from the top
+ * when it runs out, so the best candidates go to the nearest days and the
+ * days do not all repeat the same ones.
+ */
+function shortlist(pool: Candidate[], index: number): Candidate[] {
+  if (pool.length <= SHORTLIST_SIZE) return pool
+  return Array.from({ length: SHORTLIST_SIZE }, (_, offset) => pool[(index * SHORTLIST_SIZE + offset) % pool.length])
 }
 
 function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candidate[] {
   // A post merged from several sources keeps the folders of the others in `alsoIn`.
   const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
   const cfs = new Set(placed)
-  const ids = new Set(placed.map(postFolder))
+  // Folders match when equal, or when one is `YYYY-MM-DD-<id>` and the other `<id>`.
+  const ids = new Set(placed.map(postFolder).flatMap((folder) => [folder, undatedId(folder) ?? folder]))
   return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
 }

@@ -1,7 +1,7 @@
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mergeCalendars } from '../server/calendar'
 import { withCandidates } from '../server/candidates'
 import { readProjectCalendar } from '../server/project'
@@ -60,6 +60,7 @@ describe('withCandidates', () => {
       origin: 'folder',
       cf: 'drafts/example-undated',
       state: 'drafts',
+      hook: 'A draft with no date prefix and the page formats',
     }
     expect((await load()).candidates).toEqual([
       { date: '2026-12-18', candidates: [undated] },
@@ -101,6 +102,7 @@ plan = "plans/2026-12-01.md"`,
         cf: 'drafts/example-undated',
         state: 'drafts',
         formats: ['image'],
+        hook: 'A draft with no date prefix and the page formats',
         briefStatus: 'in-progress',
         blockedBy: [],
       },
@@ -165,14 +167,14 @@ None.
     })
     const load = withCandidates(exampleCalendar('2026-12-19', dirs.contentDir), dirs)
 
-    const [day] = (await load()).candidates!
-    expect(day.candidates.map(({ id, origin }) => `${origin}:${id}`)).toEqual([
+    const pool = (await load()).candidatePool!
+    expect(pool.map(({ id, origin }) => `${origin}:${id}`)).toEqual([
       'brief:emergency-fund',
       'plan:rent-or-buy',
       'folder:evergreen',
       'folder:example-undated',
     ])
-    expect(day.candidates[1]).toEqual({
+    expect(pool[1]).toEqual({
       id: 'rent-or-buy',
       name: 'Renting is not throwing money away',
       origin: 'plan',
@@ -180,7 +182,7 @@ None.
       hook: '"Here is the math."',
       plan: 'plans/2026-12-01.md',
     })
-    expect(day.candidates[2]).toMatchObject({ cf: 'approved/evergreen', state: 'approved', name: 'Evergreen tip' })
+    expect(pool[2]).toMatchObject({ cf: 'approved/evergreen', state: 'approved', name: 'Evergreen tip' })
   })
 
   it('leaves out a candidate that another source already places on the calendar', async () => {
@@ -205,6 +207,24 @@ None.
     expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
   })
 
+  it('leaves out a draft whose <id> a scheduled folder YYYY-MM-DD-<id> already places', async () => {
+    const scheduled = {
+      id: 'scheduled/reels/2026-12-22-example-undated#reel',
+      cf: 'scheduled/reels/2026-12-22-example-undated',
+      name: 'example-undated',
+      kind: 'reel',
+      date: '2026-12-22',
+      state: 'planned',
+      dateSource: 'folder',
+    } as const
+    const load = withCandidates(
+      withSignals(async () => ({ posts: [scheduled] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
+      { contentDir: exampleContentDir },
+    )
+
+    expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
+  })
+
   it('lists only truly undated folders: a dated or malformed prefix is not a candidate', async () => {
     const dirs = project({
       'content/drafts/2026-13-40-bad/copy.json': JSON.stringify({ name: 'Bad prefix', formats: ['reel'] }),
@@ -217,6 +237,87 @@ None.
       { date: '2026-12-21', candidates: [expect.objectContaining({ id: 'example-undated' })] },
     ])
     expect(calendar.problems).toEqual([{ source: 'project', path: 'drafts/2026-13-40-bad', message: '2026-13-40 is not a valid date' }])
+  })
+
+  it('reads the Post briefs of folders linked into the renders folder, and skips a broken link', async () => {
+    const dirs = project({
+      'out/drafts/emergency-fund/brief.md': brief(
+        `id = "emergency-fund"\nkind = "post"\nformats = ["reel"]\nblocked_by = []\nstatus = "ready"`,
+      ),
+    })
+    const root = dirname(dirs.contentDir)
+    symlinkSync(join(root, 'out/drafts/emergency-fund'), join(dirs.rendersDir, 'emergency-fund'))
+    symlinkSync(join(root, 'out/drafts/gone'), join(dirs.rendersDir, 'gone'))
+    const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
+
+    const calendar = await load()
+
+    expect(calendar.candidates![0].candidates.map(({ origin, id }) => `${origin}:${id}`)).toEqual([
+      'brief:emergency-fund',
+      'folder:example-undated',
+    ])
+    expect(calendar.problems).toEqual([])
+  })
+
+  it('reads a brief without status as ready, and warns about each brief it skips', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const dirs = project({
+      'renders/emergency-fund/brief.md': brief(`id = "emergency-fund"\nkind = "post"\nformats = ["reel"]`),
+      'renders/odd-kind/brief.md': brief(`id = "odd-kind"\nkind = "story"\nstatus = "ready"`),
+      'renders/no-header/brief.md': '# Just notes\n',
+    })
+    const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
+
+    const [day] = (await load()).candidates!
+
+    expect(day.candidates[0]).toEqual({
+      id: 'emergency-fund',
+      name: 'emergency-fund',
+      origin: 'brief',
+      formats: ['reel'],
+      briefStatus: 'ready',
+      blockedBy: [],
+    })
+    expect(warn.mock.calls.map(([message]) => message)).toEqual([
+      'Skipping no-header/brief.md: its +++ header cannot be read',
+      'Skipping odd-kind/brief.md: kind "story" is not post or resource',
+    ])
+    warn.mockRestore()
+  })
+
+  it('gives a candidate the hook of its copy.json and the preview of its renders', async () => {
+    const dirs = project({
+      'content/approved/evergreen/copy.json': JSON.stringify({ name: 'Evergreen tip', hook: 'Nobody tells you this' }),
+      'renders/evergreen/post-1.jpg': 'jpeg',
+      'renders/example-undated/image.jpg': 'jpeg',
+    })
+    const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
+
+    const [day] = (await load()).candidates!
+
+    expect(day.candidates).toEqual([
+      expect.objectContaining({ id: 'evergreen', hook: 'Nobody tells you this', preview: '/api/preview?id=evergreen' }),
+      expect.objectContaining({ id: 'example-undated', preview: '/api/preview?id=example-undated' }),
+    ])
+  })
+
+  it('deals the ranked pool to the empty days, three each, and serves the whole pool once', async () => {
+    const copy = (name: string) => JSON.stringify({ name })
+    const dirs = project({
+      'content/approved/alpha/copy.json': copy('Alpha'),
+      'content/approved/bravo/copy.json': copy('Bravo'),
+      'content/approved/charlie/copy.json': copy('Charlie'),
+      'content/approved/delta/copy.json': copy('Delta'),
+    })
+    const load = withCandidates(exampleCalendar('2026-12-19', dirs.contentDir), dirs)
+
+    const calendar = await load()
+
+    expect(calendar.candidatePool!.map(({ id }) => id)).toEqual(['alpha', 'bravo', 'charlie', 'delta', 'example-undated'])
+    expect(calendar.candidates!.map(({ date, candidates }) => `${date}: ${candidates.map(({ id }) => id).join(' ')}`)).toEqual([
+      '2026-12-19: alpha bravo charlie',
+      '2026-12-21: delta example-undated alpha',
+    ])
   })
 
   it('lists nothing when there is no empty day', async () => {

@@ -10,7 +10,8 @@ import { readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
-import { previewFinder, withPostDetails } from './details'
+import { withPostDetails } from './details'
+import { findPreview } from './preview'
 import { withAttention, withReadiness } from './attention'
 import { attentionConfigFromEnv } from './attention/config'
 
@@ -73,7 +74,7 @@ let loadCalendar = withSignals(withPostDetails(placed, details), signals)
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })
 
-const server = createStudioServer({ staticDir, loadCalendar, loadPreview: previewFinder(details) })
+const server = createStudioServer({ staticDir, loadCalendar, findPreview: (id: string) => findPreview(candidates.rendersDir, id) })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)

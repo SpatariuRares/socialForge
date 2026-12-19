@@ -9,11 +9,11 @@ export interface StudioServerOptions {
   /** Where calendar data comes from. Defaults to an empty calendar. */
   loadCalendar?: CalendarSource
   /**
-   * The image file that shows a post, by its id, for `GET /api/preview?id=`.
-   * It must return only files inside the configured folders (see
-   * `previewFinder` in `server/details.ts`). Without it every preview is 404.
+   * The preview image file of a post or a candidate, by its id, for
+   * `GET /api/preview?id=` (see `server/preview.ts`). Without it every
+   * preview is 404.
    */
-  loadPreview?: (id: string) => Promise<string | undefined>
+  findPreview?: (id: string) => Promise<string | undefined>
 }
 
 const contentTypes: Record<string, string> = {
@@ -31,10 +31,10 @@ const contentTypes: Record<string, string> = {
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
   const loadCalendar = options.loadCalendar ?? emptyCalendar
-  const loadPreview = options.loadPreview ?? (async () => undefined)
+  const findPreview = options.findPreview ?? (async () => undefined)
 
   return createServer((request, response) => {
-    handle(request, response, root, loadCalendar, loadPreview).catch(() => {
+    handle(request, response, root, loadCalendar, findPreview).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
@@ -46,7 +46,7 @@ async function handle(
   response: ServerResponse,
   root: string,
   loadCalendar: CalendarSource,
-  loadPreview: (id: string) => Promise<string | undefined>,
+  findPreview: (id: string) => Promise<string | undefined>,
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
@@ -55,7 +55,8 @@ async function handle(
     return
   }
   if (url.pathname === '/api/preview' && request.method === 'GET') {
-    const path = await loadPreview(url.searchParams.get('id') ?? '')
+    // The request names an id only, never a path.
+    const path = await findPreview(url.searchParams.get('id') ?? '')
     if (path === undefined) return sendNotFound(response)
     return sendFile(response, path)
   }
@@ -94,6 +95,7 @@ async function sendFile(response: ServerResponse, filePath: string): Promise<voi
     sendNotFound(response)
   }
 }
+
 
 function sendJson(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8' })

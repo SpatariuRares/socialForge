@@ -24,21 +24,33 @@ const briefed: Candidate = {
 }
 const draft: Candidate = { id: 'example-undated', name: 'Example without a date', origin: 'folder', cf: 'drafts/example-undated', state: 'drafts' }
 
-const mountWith = (candidates?: DayCandidates[]) =>
-  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', signals, candidates } })
+const reel: Candidate = {
+  id: 'evergreen',
+  name: 'Evergreen tip',
+  origin: 'folder',
+  cf: 'approved/evergreen',
+  state: 'approved',
+  formats: ['reel'],
+  hook: 'Nobody tells you this',
+  preview: '/api/preview?id=evergreen',
+}
+
+const mountWith = (candidates?: DayCandidates[], candidatePool?: Candidate[]) =>
+  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', signals, candidates, candidatePool } })
 
 describe('CalendarMonth candidates', () => {
   it('lists the candidates of each empty day', () => {
     const wrapper = mountWith([
       { date: '2026-12-20', candidates: [briefed, draft] },
       { date: '2026-12-21', candidates: [draft] },
-    ])
+    ], [briefed, draft])
 
     const items = wrapper.findAll('[data-date="2026-12-20"] .candidates li')
     expect(items.map((item) => item.get('.name').text())).toEqual(['Renting is not throwing money away', 'Example without a date'])
     expect(items[0].get('.meta').text()).toBe('brief · reel, carousel · blocked by winter-outfit')
     expect(items[1].get('.meta').text()).toBe('draft')
     expect(wrapper.findAll('[data-date="2026-12-21"] .candidates li')).toHaveLength(1)
+    expect(wrapper.get('[data-date="2026-12-20"] .show-all').text()).toBe('Show all (2)')
     expect(wrapper.findAll('[data-date="2026-12-19"] .candidates')).toHaveLength(0)
   })
 
@@ -46,5 +58,39 @@ describe('CalendarMonth candidates', () => {
     const wrapper = mountWith([{ date: '2026-12-20', candidates: [] }])
 
     expect(wrapper.get('[data-date="2026-12-20"] .no-candidates').text()).toBe('No undated draft')
+  })
+
+  it('opens a candidate in the details panel, with its hook and preview', async () => {
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [reel, draft] }], [reel, draft])
+
+    await wrapper.get('[data-date="2026-12-20"] .candidates li button').trigger('click')
+
+    const panel = wrapper.get('aside[aria-label="Candidate details"]')
+    expect(panel.get('h2').text()).toBe('Evergreen tip')
+    expect(panel.get('.hook').text()).toBe('Nobody tells you this')
+    expect(panel.get('img').attributes('src')).toBe('/api/preview?id=evergreen')
+    expect(panel.text()).toContain('approved/evergreen')
+  })
+
+  it('shows every candidate once in a shared list, filtered by format', async () => {
+    const wrapper = mountWith(
+      [
+        { date: '2026-12-20', candidates: [reel] },
+        { date: '2026-12-21', candidates: [briefed] },
+      ],
+      [reel, briefed, draft],
+    )
+
+    await wrapper.get('[data-date="2026-12-21"] .show-all').trigger('click')
+
+    const panel = wrapper.get('aside[aria-label="All candidates"]')
+    const names = () => panel.findAll('li .name').map((item) => item.text())
+    expect(names()).toEqual(['Evergreen tip', 'Renting is not throwing money away', 'Example without a date'])
+    await panel.get('select').setValue('carousel')
+    expect(names()).toEqual(['Renting is not throwing money away'])
+
+    await panel.get('li button').trigger('click')
+    expect(wrapper.get('aside[aria-label="Candidate details"] h2').text()).toBe('Renting is not throwing money away')
+    expect(wrapper.find('aside[aria-label="All candidates"]').exists()).toBe(false)
   })
 })

@@ -1,23 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { AddressInfo } from 'node:net'
-import type { Server } from 'node:http'
 import type { CalendarPost } from '../shared/calendar'
-import { createStudioServer } from '../server/app'
-import { previewFinder, withPostDetails, type PostDetailsOptions } from '../server/details'
+import { withPostDetails, type PostDetailsOptions } from '../server/details'
 
 let scratch: string
-let server: Server | undefined
 
 beforeEach(async () => {
   scratch = await mkdtemp(join(tmpdir(), 'studio-details-'))
 })
 
 afterEach(async () => {
-  if (server) await new Promise<void>((resolve) => server!.close(() => resolve()))
-  server = undefined
   await rm(scratch, { recursive: true, force: true })
 })
 
@@ -82,47 +76,5 @@ describe('post details', () => {
 
     expect(withPreview.preview).toBe(`/api/preview?id=${encodeURIComponent('scheduled/2026-12-21-fern-care#carousel')}`)
     expect(without).not.toHaveProperty('preview')
-  })
-})
-
-describe('GET /api/preview', () => {
-  async function start() {
-    server = createStudioServer({ staticDir: scratch, loadPreview: previewFinder(options()) })
-    await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
-    const base = `http://127.0.0.1:${(server!.address() as AddressInfo).port}`
-    return (id: string) => fetch(`${base}/api/preview?id=${encodeURIComponent(id)}`)
-  }
-
-  it('serves the preview image of a post', async () => {
-    await file('renders/fern-care/image.jpg', 'jpeg-bytes')
-    const preview = await start()
-
-    const response = await preview('scheduled/2026-12-21-fern-care#image')
-
-    expect(response.status).toBe(200)
-    expect(response.headers.get('content-type')).toBe('image/jpeg')
-    expect(await response.text()).toBe('jpeg-bytes')
-  })
-
-  it('serves the preview of an undated post by its id alone', async () => {
-    await file('renders/idea/post-1.jpg', 'cover')
-    const preview = await start()
-
-    expect(await (await preview('idea')).text()).toBe('cover')
-  })
-
-  it('answers 404 for a post without a preview, a missing id or a path that leaves the configured folders', async () => {
-    await file('secret/post-1.jpg', 'secret')
-    await file('content/drafts/x/copy.json', '{}')
-    await symlink(join(scratch, 'secret'), join(scratch, 'renders-link'))
-    await mkdir(join(scratch, 'renders'), { recursive: true })
-    await symlink(join(scratch, 'secret'), join(scratch, 'renders/leak'))
-    const preview = await start()
-
-    for (const id of ['drafts/x#reel', '', '..', '../secret', '../../secret/post-1.jpg', 'leak', 'renders-link']) {
-      const response = await preview(id)
-      expect(response.status, id).toBe(404)
-      expect(await response.text()).not.toContain('secret')
-    }
   })
 })

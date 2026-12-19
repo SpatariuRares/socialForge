@@ -19,7 +19,7 @@ export interface ProjectConfig {
 }
 
 /** From layout.json: a folder name that can be a post id. */
-const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
+export const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
 
 const SOURCE = 'project'
 

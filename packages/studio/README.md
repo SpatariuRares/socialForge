@@ -427,9 +427,19 @@ without Instagram and the server log says why (never the token).
 
 ## Candidates for empty days
 
-Under each empty day, the calendar lists the posts without a date that could
-fill it (click "Candidates" to open the list). Studio only reads: it never
-moves, renames or writes a file, in the content folder or anywhere else.
+Under each empty day, the calendar suggests a short list of posts without a
+date that could fill it (click "Candidates" to open it). Studio only reads:
+it never moves, renames or writes a file, in the content folder or anywhere
+else.
+
+- All the candidates are ranked once (see below). The ranked list is dealt
+  to the empty days in date order, three per day, starting again from the
+  top when it runs out: the best candidates go to the nearest days, and the
+  days do not all repeat the same posts.
+- "Show all (N)" opens the whole ranked list in the side panel, once for the
+  whole month, with a filter by format.
+- Click a candidate to open its details: its preview image and hook when the
+  post has them, its formats, folder, Batch plan and what blocks it.
 
 Without ReelForge's planning files, the candidates are the **undated post
 folders** of the `approved` and `drafts` states, approved first. A folder is
@@ -442,7 +452,10 @@ When `STUDIO_RENDERS` points at the ReelForge renders folder (`[folders]
 renders` of `reelforge.toml`), Studio also reads, as files only:
 
 - the **Post briefs**, `<renders>/<id>/brief.md`, written by the `to-briefs`
-  skill. Briefs of kind `post` come first: ready ones, then those in
+  skill. `<renders>/<id>` can be a symbolic link to a folder; a broken link
+  is skipped ([Needs attention](#needs-attention) reports it). A
+  brief without `status` is read as `ready`, the status the `to-briefs`
+  format gives a new brief. Briefs of kind `post` come first: ready ones, then those in
   progress, then those blocked by a brief not done yet (shown as "blocked
   by"). Done briefs and resource briefs are not candidates.
 - the **Batch plans**, `<renders>/plans/*.md`, written by the `plan-posts`
@@ -452,7 +465,18 @@ renders` of `reelforge.toml`), Studio also reads, as files only:
 Then come the undated folders that no brief or plan names. A brief or plan
 entry whose folder exists shows that folder's name and state; one whose post
 is dated or published is left out. Any candidate that another source already
-places on the calendar is left out too.
+places on the calendar is left out too, with the folder matching of
+[Date precedence](#date-precedence): a scheduled folder
+`2026-12-21-seed-round` places the draft `seed-round`.
+
+The **hook** of a candidate is the `## Hook` of its brief or the `Hook` of
+its plan entry, else `hook` of its `copy.json`. Its **preview** is the first
+still ReelForge rendered for it, `<renders>/<id>/post-1.jpg` (the first
+carousel slide), else `<renders>/<id>/image.jpg`. The web app loads it from
+`GET /api/preview?id=<id>`, the same route as the previews of the calendar
+posts (see [Post details](#post-details)): the request names a post id only,
+never a path, and Studio serves only these two file names inside the renders
+folder (following its links, as for the briefs); anything else is a 404.
 
 | Variable | Default |
 | --- | --- |
@@ -462,8 +486,9 @@ places on the calendar is left out too.
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/renders npm start
 ```
 
-Candidates need `STUDIO_CONTENT`. A brief whose `+++` header cannot be read
-is skipped with a warning in the server log.
+Candidates need `STUDIO_CONTENT`. A brief that cannot be read (no `+++`
+header, no `id`, an unknown `kind` or `status`) is skipped with a warning in
+the server log that says why.
 
 ## The contract
 
@@ -497,7 +522,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "attention" }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention" }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
@@ -505,8 +530,11 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   same-theme pairs; `server/ideasFolder.ts` reads the ideas source, a file
   through `server/ideas.ts` (the ideas file parser) or a folder of notes
   through `server/ideasFrontmatter.ts` (the frontmatter parser).
-  `server/candidates/` lists the undated posts under each empty day in
-  `candidates`, `[{ "date", "candidates" }]`.
+  `server/candidates/` lists a shortlist of undated posts under each empty
+  day in `candidates`, `[{ "date", "candidates" }]`, and the whole ranked
+  list in `candidatePool`. `server/preview.ts` finds the preview image of a
+  post or a candidate, served by `GET /api/preview?id=<id>`;
+  `server/details.ts` adds the title, hook, caption and preview of each post.
   `server/attention/` adds the readiness of each post (`readiness.ts`) and
   the `attention` list (overdue posts, scheduled drafts, broken links,
   published twins).
@@ -522,6 +550,8 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   `src/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
   `WeekQuota.vue` the weekly reel count, `NeedsAttention.vue` the
-  attention list; `src/tokens.css` holds the design
+  attention list, `DayCandidates.vue` the shortlist of an empty day,
+  `CandidateDetails.vue` and `CandidatePool.vue` the candidate panels;
+  `src/tokens.css` holds the design
   tokens.
 - `shared/` holds the types both sides use for the calendar data.

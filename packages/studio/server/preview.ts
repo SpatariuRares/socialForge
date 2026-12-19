@@ -1,0 +1,44 @@
+/**
+ * The preview image of a post, shared by the calendar posts and the
+ * candidates: the first still ReelForge renders for a post,
+ * `<renders>/<post folder>/post-1.jpg` (the first carousel slide), else
+ * `<renders>/<post folder>/image.jpg`. Only these two names, inside the
+ * renders folder, are ever served. Reads only.
+ */
+import { stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import { postFolder, undatedId } from './checks'
+import { POST_ID_PATTERN } from './project'
+
+const PREVIEW_FILES = ['post-1.jpg', 'image.jpg'] as const
+
+/** The URL the web app loads the preview of a post or a candidate from, by its id. */
+export function previewUrl(id: string): string {
+  return `/api/preview?id=${encodeURIComponent(id)}`
+}
+
+/**
+ * The preview file of a post, or undefined. `id` is a calendar id
+ * (`<cf>#<format>`) or a bare post id (a candidate). The post folder is the
+ * last segment of `cf`, tried as is and then as its `<id>` without the
+ * `YYYY-MM-DD-` date, since the renders folder names posts by id. A name that
+ * is not one folder name (`..`, a `\`, a hidden name) finds nothing.
+ */
+export async function findPreview(rendersDir: string | undefined, id: string): Promise<string | undefined> {
+  if (!rendersDir) return undefined
+  const cf = id.includes('#') ? id.slice(0, id.lastIndexOf('#')) : id
+  const folder = postFolder(cf)
+  const names = [...new Set([folder, undatedId(folder) ?? folder])].filter((name) => POST_ID_PATTERN.test(name))
+  for (const name of names) {
+    for (const file of PREVIEW_FILES) {
+      const path = join(rendersDir, name, file)
+      try {
+        if ((await stat(path)).isFile()) return path
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code
+        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error
+      }
+    }
+  }
+  return undefined
+}
