@@ -58,10 +58,18 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
   }
 }
 
-/** Dated before today and published by no source (a record, a queue outcome, a published folder, Instagram). */
+/**
+ * Dated before today and published by no source: a record, a queue outcome, a
+ * content post in the published state, a published folder, Instagram.
+ */
 function isOverdue(post: CalendarPost, today: string, labels: string[]): boolean {
   return (
-    post.date < today && post.state !== 'published' && post.published === undefined && publishedFolderOf(post, labels) === undefined
+    post.date < today &&
+    post.state !== 'published' &&
+    post.published === undefined &&
+    // A content post in the published state counts, with or without publication.json (published by hand).
+    post.readiness !== 'published' &&
+    publishedFolderOf(post, labels) === undefined
   )
 }
 

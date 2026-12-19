@@ -197,8 +197,10 @@ changes nothing.
 
 - **Overdue**: a post dated before today that is not published: not
   recorded (`publication.json`), not published by the queue
-  (`published.json`), not in a `published` dated folder (even when another
-  source wins its date), and not matched to an Instagram media. The post
+  (`published.json`), whose content post is not in `published` (a post
+  moved there by hand, without `publication.json`, is published), not in a
+  `published` dated folder (even when another source wins its date), and
+  not matched to an Instagram media. The post
   gets `overdue: true` and an "overdue" badge.
 - **Draft soon**: a post not yet published whose readiness is `draft` and
   whose date is today or up to 3 days later. The post gets
