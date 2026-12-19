@@ -30,9 +30,43 @@ http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`.
 The calendar opens on the current month; the arrows move to the previous or
 next month and "Today" comes back. Post chips are coloured by format (reel,
 carousel, image) with a badge for their state; click one to open its details
-(format, state, date and its source, folder, other sources, Instagram link).
-Below 900 px wide the month shows as an agenda list. Fonts and icons are
-bundled with the app: Studio loads nothing from the network.
+(see [Post details](#post-details)). The details, a candidate and the list
+of candidates open in one side panel that lies over the grid: the grid keeps
+its width, so no day or badge is squeezed. Below 900 px wide the month shows
+as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
+favicon are bundled with the app: Studio loads nothing from the network.
+
+The header sums up the current week (Monday to Sunday): the posts done
+(published) and planned (every other state) this week, the target
+(`STUDIO_POSTS_PER_DAY` × 7), the reels against the weekly quota, and
+"Planned until", the last day from today on that holds a post not published
+yet ("nothing planned" without one).
+
+### Post details
+
+The details panel shows the post's preview image, its title, its hook, the
+first line of its caption, its format, state, date and date source, its
+folder, the other sources that know it ("Also in") and the "Open on
+Instagram" link. Studio reads them from the post's files:
+
+- the **title** is `title` of the post's `copy.json`, else its `name`, else
+  the folder name; the chips use it too;
+- the **hook** is `hook` of `copy.json`; the **caption** line is the first
+  line of `caption` of `copy.json`, else of `caption.txt` in the post's own
+  folder (a scheduled folder) or in its renders folder;
+- `copy.json` is looked for in the post's own folder, then in the content
+  folder's state folders under the same post folder name, or its `<id>`
+  without the date (a scheduled `2026-12-21-seed-round` finds
+  `approved/seed-round/copy.json`);
+- the **preview** is `<renders>/<id>/post-1.jpg` (the first carousel
+  slide), else `<renders>/<id>/image.jpg`, with `STUDIO_RENDERS` set. The
+  web app loads it from `GET /api/preview?id=<post id>`, the route the
+  [candidates](#candidates-for-empty-days) use too: the request names a
+  post id only, never a path.
+
+Every folder in the API and on the page is relative to the folder it comes
+from (`drafts/seed-round`, `scheduled/2026-12-21-seed-round`): Studio keeps
+absolute paths to itself.
 
 To use another address, set `HOST` and `PORT`:
 
@@ -111,7 +145,13 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 | `STUDIO_DATED_FOLDERS` | none: no scheduled folders are read |
 
 - Each subfolder `YYYY-MM-DD-<id>` appears on that date as a `planned` post
-  of the folder's format, named `<id>`. Files and hidden folders are ignored.
+  of the folder's format, named `<id>` (or the title of its `copy.json`, see
+  [Post details](#post-details)). Files and hidden folders are ignored.
+- A configured folder is named by its own folder name in `cf` and in
+  `problems`, never by its absolute path: `out/reels/scheduled` gives
+  `scheduled/2026-12-21-x`. When two configured folders have the same name,
+  parent folders are added until they differ (`reels/scheduled`,
+  `carousels/scheduled`).
 - An entry `<format>:<state>=<folder>` declares the state of its posts:
   `planned` (the default, the same as `<format>=<folder>`) or `published`,
   for a folder of posts already out:
@@ -136,7 +176,9 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 
 Whatever a source cannot place, it reports in `problems` instead of
 guessing a date; the calendar page lists them above the month, under "Not
-placed on the calendar", in a notice you can dismiss.
+placed on the calendar", in a notice you can dismiss. It lists the first 3
+and the rest behind "Show all"; once dismissed it stays hidden on reload
+(in the browser's `localStorage`) until the list of problems changes.
 
 ## Date precedence
 
@@ -156,7 +198,7 @@ A post with none of these dates is not shown. `handoff.json` and
 when they have the same format and their post folders match. The post
 folder is the last segment of `cf`: `published/<folder>` in the project, the
 queue item's `cf`, `<state folder>/<folder>` for a dated draft or approved
-post, `<configured folder>/<folder>` for a scheduled folder.
+post, `<configured folder name>/<folder>` for a scheduled folder.
 Folders match when they are equal, or when one is a scheduled folder
 `YYYY-MM-DD-<id>` and the other is `<id>`. Two scheduled folders with the
 same `<id>` and different dates stay two posts, and a queue item without a
@@ -229,7 +271,8 @@ source. They are indicators, not errors.
 - **Weekly reel quota**: next to each week of the grid (Monday to Sunday),
   the Reels column shows the reels of that week against the quota (1/2,
   read out as "Reels this week: 1 / 2").
-  A week below the quota is tinted orange, nothing more.
+  From the current week on, a week below the quota is tinted orange,
+  nothing more; a past week stays neutral ("past week").
 
 Repeated formats are not flagged.
 
@@ -522,7 +565,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention" }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention" }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`.
   `server/signals/` computes the signals on the posts of any calendar source;
@@ -549,7 +592,8 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   calendar once and shows one month at a time, with each post in its day.
   `src/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
-  `WeekQuota.vue` the weekly reel count, `NeedsAttention.vue` the
+  `WeekQuota.vue` the weekly reel count, `WeekSummary.vue` the summary of
+  the current week in the header, `NeedsAttention.vue` the
   attention list, `DayCandidates.vue` the shortlist of an empty day,
   `CandidateDetails.vue` and `CandidatePool.vue` the candidate panels;
   `src/tokens.css` holds the design

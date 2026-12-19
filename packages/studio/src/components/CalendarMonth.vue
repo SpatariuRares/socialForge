@@ -293,12 +293,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   max-width: 1440px;
   margin: 0 auto;
   padding: 1.25rem clamp(1rem, 3vw, 2rem) 3rem;
-  transition: padding-right var(--duration) var(--ease);
-}
-@media (min-width: 1100px) {
-  .calendar.with-details {
-    padding-right: calc(23rem + 1.5rem);
-  }
 }
 
 /* Toolbar: the month, its navigation, the legend. */
@@ -538,7 +532,11 @@ h1 {
   border-radius: var(--radius-md);
 }
 
-/* The details panel: a side sheet, a bottom sheet on narrow screens. */
+/*
+ * The side panel (post details, a candidate, the candidate list): a sheet over
+ * the grid, which keeps its width so no day or badge is squeezed; a bottom
+ * sheet on narrow screens.
+ */
 .panel {
   position: fixed;
   z-index: 10;
@@ -547,6 +545,7 @@ h1 {
   bottom: 0;
   width: min(23rem, 100vw);
   border-left: 1px solid var(--color-line-strong);
+  box-shadow: -12px 0 32px -16px rgb(19 78 74 / 0.35);
 }
 .panel-enter-active,
 .panel-leave-active {
