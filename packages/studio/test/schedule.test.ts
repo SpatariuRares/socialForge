@@ -20,6 +20,7 @@ let rendersDir: string
 let queueDir: string
 let server: Server
 let baseUrl: string
+let mediaRoots: string[]
 const timeZone = process.env.TZ
 
 const now = new Date('2027-03-01T10:00:00Z')
@@ -44,6 +45,7 @@ async function snapshot(dir: string): Promise<Record<string, string>> {
 }
 
 beforeEach(async () => {
+  mediaRoots = []
   root = await mkdtemp(join(tmpdir(), 'studio-schedule-'))
   contentDir = join(root, 'content')
   rendersDir = join(root, 'renders')
@@ -65,7 +67,7 @@ beforeEach(async () => {
     store: localQueueStore(queueDir),
     loadCalendar,
     files: { contentDir, rendersDir },
-    config: { times: ['12:30', '18:30'], spacingMinutes: 120 },
+    config: { times: ['12:30', '18:30'], spacingMinutes: 120, mediaRoots },
     now: () => now,
   })
   server = createStudioServer({ staticDir: root, loadCalendar, scheduler })
@@ -171,11 +173,55 @@ describe('scheduling guards', () => {
     await write(join(contentDir, 'approved/2027-03-07-linked-post/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
     await symlink(outside, join(rendersDir, 'linked-post'))
 
+    const checked = await post('/api/schedule/check', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
+    expect(await checked.json()).toEqual({ problems: ['A rendered file is outside the project: reel.mp4.'], warnings: [] })
+
     const response = await post('/api/schedule', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
 
     expect(response.status).toBe(422)
     expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
     expect(await manifest()).toEqual({ version: 1, items: [] })
+  })
+
+  it('allows media under an explicit trusted root and rechecks a retargeted link when scheduling', async () => {
+    const trusted = join(root, 'delivery')
+    const untrusted = join(root, 'elsewhere')
+    await write(join(trusted, 'reel.mp4'), 'trusted reel bytes')
+    await write(join(untrusted, 'reel.mp4'), 'untrusted reel bytes')
+    mediaRoots.push(trusted)
+    await write(join(contentDir, 'approved/2027-03-08-delivery-link/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
+    const link = join(rendersDir, 'delivery-link')
+    await symlink(trusted, link)
+
+    expect(await (await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })).json())
+      .toEqual({ problems: [], warnings: [] })
+    await rm(link)
+    await symlink(untrusted, link)
+    const response = await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+
+    await rm(link)
+    await symlink(trusted, link)
+    await rm(join(trusted, 'reel.mp4'))
+    await symlink(join(untrusted, 'reel.mp4'), join(trusted, 'reel.mp4'))
+    const nestedCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    expect(await nestedCheck.json()).toEqual({ problems: ['A rendered file is missing: reel.mp4.'], warnings: [] })
+    const nestedSchedule = await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    expect(nestedSchedule.status).toBe(422)
+    expect(await manifest()).toEqual({ version: 1, items: [] })
+
+    await rm(join(trusted, 'reel.mp4'))
+    // Keep the existing regular-file rule even under an allowed delivery directory.
+    await symlink(trusted, join(trusted, 'reel.mp4'))
+    const directoryCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    expect(await directoryCheck.json()).toEqual({ problems: ['A rendered file is missing: reel.mp4.'], warnings: [] })
+    await rm(join(trusted, 'reel.mp4'))
+    await write(join(trusted, 'reel.mp4'), 'trusted reel bytes')
+    const scheduled = await (await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })).json()
+    expect(scheduled.status).toBe('scheduled')
+    expect(await readFile(join(queueDir, 'files', scheduled.item.keys[0]), 'utf8')).toBe('trusted reel bytes')
   })
 
   it('queues one of two concurrent schedules of the same reel, and refuses the other', async () => {

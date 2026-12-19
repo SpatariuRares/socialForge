@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { schedulingConfigFromEnv } from '../server/scheduling/config'
+import { delimiter } from 'node:path'
 
 describe('schedulingConfigFromEnv', () => {
   it('has no suggested times and no quiet hours by default, and a spacing of 2 hours', () => {
@@ -20,5 +21,12 @@ describe('schedulingConfigFromEnv', () => {
   it('reads the account publication.json records, without its @, and refuses one that is not an account', () => {
     expect(schedulingConfigFromEnv({ STUDIO_INSTAGRAM_ACCOUNT: ' @example.page ' })).toMatchObject({ account: 'example.page' })
     expect(() => schedulingConfigFromEnv({ STUDIO_INSTAGRAM_ACCOUNT: 'example page' })).toThrow('STUDIO_INSTAGRAM_ACCOUNT: "example page" is not an Instagram account')
+  })
+
+  it('reads explicit absolute media roots and rejects empty or relative entries', () => {
+    expect(schedulingConfigFromEnv({ STUDIO_MEDIA_ROOTS: `/delivery/one${delimiter}/delivery/two` }).mediaRoots)
+      .toEqual(['/delivery/one', '/delivery/two'])
+    expect(() => schedulingConfigFromEnv({ STUDIO_MEDIA_ROOTS: `/delivery${delimiter}` })).toThrow('STUDIO_MEDIA_ROOTS: entries must not be empty')
+    expect(() => schedulingConfigFromEnv({ STUDIO_MEDIA_ROOTS: `relative${delimiter}/absolute` })).toThrow('STUDIO_MEDIA_ROOTS: every entry must be an absolute path')
   })
 })

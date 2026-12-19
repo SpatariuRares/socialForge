@@ -6,7 +6,7 @@ and version, and can be installed and run on its own.
 
 | Package | What it does |
 | --- | --- |
-| [`packages/studio`](packages/studio) | Studio: a local editorial calendar (read-only in v1). |
+| [`packages/studio`](packages/studio) | Local editorial calendar with optional [scheduling](packages/studio/README.md#schedule-a-post) and publication records. |
 | [`packages/publisher`](packages/publisher) | Publisher: a Cloudflare Worker that publishes the queued posts on a 15-minute cron. |
 
 ## Run Studio
@@ -20,5 +20,7 @@ npm start
 ```
 
 Then open http://127.0.0.1:4321. Studio does not need ReelForge or any other
-package of this repository. See [packages/studio/README.md](packages/studio/README.md)
-for details.
+package of this repository. See [Studio setup](packages/studio/README.md)
+for details. A local queue stays on this machine. For Instagram delivery,
+configure [R2 in Studio](packages/studio/README.md#schedule-on-r2) and
+[deploy the publisher](packages/publisher/README.md#deploy) separately.

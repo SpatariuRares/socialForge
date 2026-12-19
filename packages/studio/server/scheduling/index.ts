@@ -102,13 +102,22 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     return { post, candidate, queue: queuedMoments(snapshot, outcomes), snapshot, folder }
   }
 
+  async function validate(prepared: Prepared): Promise<CheckResult> {
+    const result = scheduleChecks(prepared.candidate, prepared.queue, config, now())
+    if (result.problems.length > 0 || !prepared.folder) return result
+    const media = mediaFiles(prepared.post.kind, prepared.candidate.rendered)
+    const outside = await outsideProject(prepared.folder, media, projectRoots(options.files, config.mediaRoots))
+    if (outside.length > 0) return { problems: [`A rendered file is outside the project: ${outside.join(', ')}.`], warnings: result.warnings }
+    return result
+  }
+
   async function check(postId: string, at: string): Promise<CheckResult> {
     if (!AT.test(at) || Number.isNaN(Date.parse(at))) {
       return { problems: ['The slot is not an ISO 8601 moment with its offset.'], warnings: [] }
     }
     const prepared = await prepare(postId, at)
     if (!('candidate' in prepared)) return prepared
-    return scheduleChecks(prepared.candidate, prepared.queue, config, now())
+    return validate(prepared)
   }
 
   async function tryToSchedule(postId: string, at: string): Promise<ScheduleOutcome> {
@@ -117,15 +126,11 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     }
     const prepared = await prepare(postId, at)
     if (!('candidate' in prepared)) return { status: 'refused', ...prepared }
-    const result = scheduleChecks(prepared.candidate, prepared.queue, config, now())
+    const result = await validate(prepared)
     if (result.problems.length > 0 || !prepared.folder) return { status: 'refused', ...result }
     const { post, folder } = prepared
     const name = postName(post.cf)
     const media = mediaFiles(post.kind, prepared.candidate.rendered)
-    const outside = await outsideProject(folder, media, projectRoots(options.files))
-    if (outside.length > 0) {
-      return { status: 'refused', problems: [`A rendered file is outside the project: ${outside.join(', ')}.`], warnings: result.warnings }
-    }
     const files = media.map((file) => ({ path: join(folder, file), name: `${name}-${file}` }))
     const { item } = await store.addItem(
       {
@@ -215,9 +220,9 @@ function findPost(posts: CalendarPost[], id: string): CalendarPost | undefined {
   return posts.find((post) => post.kind === kind && cf !== '' && post.alsoIn?.some((entry) => entry.cf === cf))
 }
 
-/** The folders a rendered file may really live in: the content, renders and scheduled folders. */
-function projectRoots(files: PostDetailsOptions): string[] {
-  return [files.contentDir, files.rendersDir, ...(files.datedFolders ?? []).map((folder) => folder.dir)].filter(
+/** The folders a rendered file may really live in: project content, renders, scheduled folders and explicit extra media roots. */
+function projectRoots(files: PostDetailsOptions, mediaRoots: string[] = []): string[] {
+  return [files.contentDir, files.rendersDir, ...(files.datedFolders ?? []).map((folder) => folder.dir), ...mediaRoots].filter(
     (dir): dir is string => dir !== undefined,
   )
 }

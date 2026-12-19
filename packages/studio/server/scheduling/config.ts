@@ -1,3 +1,4 @@
+import { delimiter, isAbsolute } from 'node:path'
 import { wholeNumberFromEnv } from '../env'
 
 /** The rules of scheduling, from `STUDIO_*` environment variables. No time of day is built in. */
@@ -10,6 +11,8 @@ export interface SchedulingConfig {
   quietHours?: { from: string; to: string }
   /** The Instagram account a recorded publication.json names, without `@`. */
   account?: string
+  /** Explicit additional trusted roots for scheduling media only. */
+  mediaRoots?: string[]
 }
 
 export const DEFAULT_SPACING_MINUTES = 120
@@ -20,7 +23,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
  * - `STUDIO_SCHEDULE_TIMES`: the suggested times, a comma-separated list of `HH:MM`;
  * - `STUDIO_SCHEDULE_SPACING_MINUTES`: the spacing, default 120;
  * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default;
- * - `STUDIO_INSTAGRAM_ACCOUNT`: the account recorded in publication.json, `@` optional.
+ * - `STUDIO_INSTAGRAM_ACCOUNT`: the account recorded in publication.json, `@` optional;
+ * - `STUDIO_MEDIA_ROOTS`: additional absolute scheduling media roots, separated by the OS path delimiter.
  *
  * Throws on a value it cannot read.
  */
@@ -32,6 +36,13 @@ export function schedulingConfigFromEnv(env: NodeJS.ProcessEnv): SchedulingConfi
   }
   const spacingMinutes = wholeNumberFromEnv(env, 'STUDIO_SCHEDULE_SPACING_MINUTES', DEFAULT_SPACING_MINUTES, 0)
   const config: SchedulingConfig = { times: [...new Set(times)].sort(), spacingMinutes }
+  const rawMediaRoots = env.STUDIO_MEDIA_ROOTS
+  if (rawMediaRoots !== undefined) {
+    const roots = rawMediaRoots.split(delimiter)
+    if (roots.some((root) => root.trim() === '')) throw new Error('STUDIO_MEDIA_ROOTS: entries must not be empty')
+    if (roots.some((root) => !isAbsolute(root))) throw new Error('STUDIO_MEDIA_ROOTS: every entry must be an absolute path')
+    config.mediaRoots = roots
+  }
   const quiet = env.STUDIO_QUIET_HOURS?.trim()
   if (quiet) {
     const [from, to, ...rest] = quiet.split('-').map((part) => part.trim())

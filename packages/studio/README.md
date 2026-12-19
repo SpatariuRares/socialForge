@@ -438,6 +438,36 @@ single `post-1.mp4` is a problem: schedule a video as a reel. The caption is `ca
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
 
+### Linked ReelForge media
+
+Studio follows links to directories when checking the slot and checks the
+files again when you confirm. Each media file must be a regular file.
+By default, media must resolve inside a configured
+content, renders or dated folder. If the renders directory links to other
+delivery folders, set `STUDIO_MEDIA_ROOTS` to those specific absolute
+directories. Separate multiple paths with `:` on macOS and Linux or `;`
+on Windows. Empty entries and relative paths are invalid. Leave the variable
+unset when the default folders suffice.
+
+For example, a project can keep `content/approved/harbour-lights` and use
+`out/reel/programmati/2027-03-05-harbour-lights` to place the Reel on the
+calendar. If `.reelforge-renders/harbour-lights` still points into
+`out/reel/bozze`, add these settings to the selected queue configuration
+before starting Studio from this package.
+
+```sh
+page=/absolute/path/to/my-page
+export STUDIO_CONTENT="$page/content"
+export STUDIO_RENDERS="$page/.reelforge-renders"
+export STUDIO_DATED_FOLDERS="reel=$page/out/reel/programmati"
+export STUDIO_MEDIA_ROOTS="$page/out/reel/bozze"
+```
+
+Only include directories whose media you trust for upload. Additional roots
+grant access to linked media for scheduling only. They neither add posts to
+the calendar nor approve drafts. A local queue is useful for testing with
+the R2 variables unset. When configured, R2 takes precedence over that queue.
+
 ### Schedule on R2
 
 To queue posts for the [publisher](../publisher/README.md), point Studio at
@@ -522,9 +552,8 @@ request from this machine that sends JSON, addressed to `127.0.0.1`,
 `localhost` or `[::1]` on Studio's port, with no Origin or an Origin from
 that same set (a rebound host name is refused). Open Studio at one of those
 addresses to schedule. Writes run one at a time in the server, each checked
-on the manifest it writes; a rendered file whose real path (links followed)
-is outside the content, renders and scheduled folders is refused as
-"outside the project".
+on the manifest it writes. Both the check and the write refuse files outside
+the [allowed media folders](#linked-reelforge-media) as "outside the project".
 
 | Route | Body | Answer |
 | --- | --- | --- |
