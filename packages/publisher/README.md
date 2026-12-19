@@ -19,13 +19,47 @@ Each round:
    `published.json` (not JSON, an unknown version, an outcome without
    `media`) stops the round before publishing, with an `error` in the report
    naming the file, and is never overwritten;
-4. hands them, with the token, to publishing, the `PublishDue` port in `src/round.ts`. In this
-   version it publishes nothing; image posts, carousels and reels come next;
+4. hands them, with the token, to publishing, the `PublishDue` port in
+   `src/round.ts`, which publishes image posts and carousels (see
+   [Publishing](#publishing)). Reels are not published yet: they stay due,
+   untouched and unreported, until reel publishing lands (#28);
 5. writes `reports/<instant>.json`, unless the round did nothing: no item
    published, found, postponed or failed, no error and no warning.
 
 The round's instant is the cron's scheduled time, not the wall clock, so a
 late round handles what was due at its instant.
+
+## Publishing
+
+`src/publish.ts`, through the Graph API's
+[content publishing](https://developers.facebook.com/docs/instagram-platform/content-publishing/)
+calls. For each due post, in order of `at`:
+
+1. **Duplicate guard.** The round reads the recent profile media once
+   (`GET /me/media`, back to the earliest due item). A media id recorded in
+   `published.json` belongs to its item and is never matched to another;
+   otherwise a feed media with the same caption, published at or after the
+   item's `at`, means the item is already out: it goes to `already` and is
+   recorded, nothing is created. If the profile cannot be read, no post is
+   published that round: each one fails with the reason.
+2. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
+   item is postponed with reason `limit`.
+3. **Image** (1 file): one container with `image_url` and `caption`, then
+   `media_publish`. **Carousel** (2 to 10 files): one child container per
+   image (`is_carousel_item=true`), then the round waits until every child
+   is `FINISHED` (up to 6 status reads 5 seconds apart, `CHILD_POLLS` and
+   `CHILD_POLL_INTERVAL_MS`). Still in progress: the item is postponed with
+   reason `processing` and no parent is created; the next round starts again
+   with fresh containers. Then the parent (`media_type=CAROUSEL`, `children`,
+   `caption`) and `media_publish`.
+4. **Outcome.** `{media, permalink}` goes to `published.json` right after the
+   item, before the next one starts (a legacy file is rewritten in version 1,
+   keeping its outcomes). If it cannot be written, the round stops there with
+   a warning; the next round finds the post on the profile.
+
+Any failure (a Graph error, a child in `ERROR`) fails the item for this round
+with its reason in `failed`; the next round retries with new containers.
+Without a token, every due post fails with `no Instagram token`.
 
 ## One-time setup
 
@@ -161,7 +195,7 @@ npm run deploy
 ## Develop
 
 ```sh
-npm test          # tests, with a simulated bucket, no network and the contract examples
+npm test          # tests, with a simulated bucket and Graph API (test/instagram.ts), no network, and the contract examples
 npm run typecheck
 ```
 

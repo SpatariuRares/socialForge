@@ -2,9 +2,9 @@
 // write the report.
 import { readText, type QueueBucket } from './bucket'
 import { parseManifest, type QueueItem } from './manifest'
-import { parseOutcomes } from './outcomes'
+import { parseOutcomes, withOutcome } from './outcomes'
 import { NO_TOKEN, type RoundToken } from './token'
-import { isEmpty, reportKey, type Report, type RoundOutcome } from './report'
+import { isEmpty, reportKey, type Outcome, type Report, type RoundOutcome } from './report'
 
 /** What publishing knows about the round it runs in. */
 export interface RoundContext {
@@ -12,6 +12,13 @@ export interface RoundContext {
   now: Date
   /** The Instagram token of the round, null when there is none (the report says why). */
   token: string | null
+  /** The media ids published.json already holds, for any item. */
+  recorded: ReadonlySet<string>
+  /**
+   * Write `outcome` to published.json at once, before the next item. Throws
+   * when it cannot: publishing must stop, or the item would be published again.
+   */
+  record(outcome: Outcome): Promise<void>
 }
 
 /** Where a round gets its token: token.json, seeded and refreshed (src/token.ts). */
@@ -22,7 +29,8 @@ export const noToken: TokenSource = async () => ({ token: null, warnings: [] })
 
 /**
  * The publishing port: given the due items in order of `at`, publish what it
- * can and say what happened to each. Filled in by later tickets.
+ * can and say what happened to each, recording each outcome as soon as it has
+ * one. Image posts and carousels: src/publish.ts.
  */
 export type PublishDue = (due: QueueItem[], round: RoundContext) => Promise<RoundOutcome>
 
@@ -87,7 +95,13 @@ export async function runRound(
       if (due.length > 0) {
         // Before setup, rounds with nothing due stay silent; the warning comes with the first due item.
         if (token.token === null && token.warnings.length === 0) warnings.push(NO_TOKEN)
-        const done = await publishDue(due, { now, token: token.token })
+        const recorded = new Set(outcomes.ok ? Object.values(outcomes.items).map((outcome) => outcome.media) : [])
+        const record = async (outcome: Outcome) => {
+          const text = withOutcome(await readText(bucket, 'published.json'), outcome)
+          await bucket.put('published.json', text, { httpMetadata: { contentType: 'application/json' } })
+          recorded.add(outcome.media)
+        }
+        const done = await publishDue(due, { now, token: token.token, recorded, record })
         report.published = done.published
         report.already = done.already
         report.postponed = done.postponed

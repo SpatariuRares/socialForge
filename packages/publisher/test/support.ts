@@ -32,6 +32,8 @@ export interface CronOptions {
   seed?: string
   /** The network; by default every request fails, so no test reaches Meta. */
   fetch?: typeof fetch
+  /** How the round waits between status reads; by default it does not wait at all. */
+  sleep?: (ms: number) => Promise<void>
 }
 
 /** The secret of rounds that do not test the token: invented. */
@@ -43,7 +45,7 @@ const offline: typeof fetch = async () => {
 
 /** Run one cron round at `at` (an ISO instant) against `bucket`. */
 export async function runCron(at: string, bucket: QueueBucket, publishDue?: PublishDue, options: CronOptions = {}) {
-  const worker = createPublisher(publishDue, { fetch: options.fetch ?? offline })
+  const worker = createPublisher(publishDue, { fetch: options.fetch ?? offline, sleep: options.sleep ?? (async () => {}) })
   const seed = 'seed' in options ? options.seed : TEST_SECRET
   const env = { QUEUE: bucket, INSTAGRAM_ACCESS_TOKEN: seed } as unknown as Env
   const controller = { scheduledTime: Date.parse(at), cron: '*/15 * * * *', noRetry() {} }
