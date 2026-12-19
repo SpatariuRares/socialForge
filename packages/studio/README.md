@@ -38,9 +38,10 @@ favicon are bundled with the app: Studio loads nothing from the network.
 
 The header sums up the current week (Monday to Sunday): the posts done
 (published) and planned (every other state) this week, the target
-(`STUDIO_POSTS_PER_DAY` × 7), the reels against the weekly quota, and
-"Planned until", the last day from today on that holds a post not published
-yet ("nothing planned" without one).
+(`STUDIO_POSTS_PER_DAY` × 7), the reels against the weekly quota,
+"Covered until", the last day from today on that holds a post ("nothing
+planned" without one), and "Empty days", how many [empty days](#signals)
+the horizon holds, across months, up to its last day ("3 until Sat 2 Jan").
 
 ### Post details
 
@@ -53,7 +54,17 @@ Instagram" link. Studio reads them from the post's files:
   the folder name; the chips use it too;
 - the **hook** is `hook` of `copy.json`; the **caption** line is the first
   line of `caption` of `copy.json`, else of `caption.txt` in the post's own
-  folder (a scheduled folder) or in its renders folder;
+  folder (a scheduled folder) or in its renders folder. A first line that
+  repeats the hook (same words, case, punctuation and emoji aside) is
+  skipped for the next one, so the hook shows once;
+- the **slides** of a carousel are its rendered slide files, `post-<n>.jpg`
+  or `post-<n>.mp4` (the names ReelForge renders), in the post's own folder,
+  else in its renders folder; without them, the length of `slides` of
+  `copy.json` (an engine field, not part of the contract, and a lower bound:
+  a model can add a cover and a closing slide). A carousel with more than 10
+  slides shows "over 10 slides: publish by hand" on its day and in its
+  details: Meta Business Suite cannot schedule it. Studio never reads
+  Business Suite;
 - `copy.json` is looked for in the post's own folder, then in the content
   folder's state folders under the same post folder name, or its `<id>`
   without the date (a scheduled `2026-12-21-seed-round` finds
@@ -253,21 +264,33 @@ changes nothing.
   configuration names the folder.
 - **Published twin**: a post of a `published` dated folder whose content
   post is still in `approved`: the content was published but not moved.
+- **No theme**: with `STUDIO_IDEAS` set, each post from today to the end of
+  the [horizon](#signals) that the ideas source gives no theme, once per
+  post folder. The page gathers them in one line, "2 posts without a theme:
+  ...", so that no same-theme flag is not read as every post checked. Not
+  listed when the ideas source cannot be read.
+- **Over 10 slides**: a carousel not yet published, from today to the end of
+  the horizon, with more than 10 slides (see [Post details](#post-details)):
+  it must be published by hand.
 
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
-`overdue`, `draft-soon`, `broken-link`, `published-twin` and `post` the id
-of the post concerned. Today is this machine's date.
+`overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
+`over-10-slides` and `post` the id of the post concerned. Today is this
+machine's date.
 
 ## Signals
 
 The calendar flags two planning signals on whatever posts it shows, from any
 source. They are indicators, not errors.
 
-- **Empty days**: each day from today to the last scheduled day that holds
-  fewer posts than the target is highlighted, with "No post" or the count
-  ("1 of 2 posts"). Days before today are never flagged, and nothing is
-  flagged when no post falls on or after today.
+- **Empty days**: each day of the horizon that holds fewer posts than the
+  target is highlighted, with "No post" or the count ("1 of 2 posts"). The
+  horizon runs from today to the later of the last scheduled day and today
+  + `STUDIO_HORIZON_DAYS`, so the days after the last post are flagged too.
+  Days before today are never flagged. `signals` of `GET /api/calendar`
+  serves `horizonDays`, `horizonEnd` (the last day checked) and
+  `coveredUntil` (the last day from today on that holds a post).
 - **Weekly reel quota**: next to each week of the grid (Monday to Sunday),
   the Reels column shows the reels of that week against the quota (1/2,
   read out as "Reels this week: 1 / 2").
@@ -280,12 +303,13 @@ Repeated formats are not flagged.
 | --- | --- |
 | `STUDIO_POSTS_PER_DAY` | `1`: the target of posts per day, 1 or more |
 | `STUDIO_REEL_QUOTA` | `2`: the soft target of reels per week, 0 or more |
+| `STUDIO_HORIZON_DAYS` | `14`: days after today always checked for empty days, 0 or more (0: up to the last scheduled post only) |
 
 ```sh
 STUDIO_POSTS_PER_DAY=2 STUDIO_REEL_QUOTA=3 npm start
 ```
 
-Studio stops at startup if either value is not a whole number in range.
+Studio stops at startup if any of these values is not a whole number in range.
 
 ## Point Studio at the publishing queue
 
@@ -355,8 +379,8 @@ calendar is served without themes and a warning goes to the server log. It
 is read again on every calendar load, so edits show on refresh.
 
 `STUDIO_IDEAS_IGNORE` leaves out themes every note carries and that say
-nothing about the subject (a tag for the page, for the note type or the
-format), so they never flag two posts:
+nothing about the subject (the page, the note type or the format), so they
+never flag two posts:
 
 ```sh
 STUDIO_IDEAS=/path/to/vault/My page STUDIO_IDEAS_IGNORE=my-page,idea,script npm start
@@ -403,10 +427,10 @@ When `STUDIO_IDEAS` is a folder, every `.md` note below it is read (hidden
 folders such as `.obsidian` are left out). A note gives themes to the posts
 its YAML frontmatter links:
 
-- **Themes**: the fields `themes`, `temi` and `tags`, each a list
-  (`[a, b]` or one `- item` per line) or one value. A `tags` value written
-  as text may hold several tags, split on commas or spaces. A leading `#` is
-  dropped.
+- **Themes**: the dedicated topic fields `themes` and `temi`, each a list
+  (`[a, b]` or one `- item` per line) or one value. A leading `#` is
+  dropped. `tags` are not themes: they describe the note (its type, its
+  format), not its subject.
 - **Posts**: the fields `post`, `posts` and `reelforge`, each a list or one
   value, naming the post folder (`seed-round`) or linking it with a wikilink
   (`"[[seed-round]]"`, `"[[Archive/seed-round|label]]"`: the last path
@@ -417,13 +441,14 @@ its YAML frontmatter links:
 
 ```markdown
 ---
-tags: [my-page, idea, funding]
+tags: [idea, carousel]
+temi: [my-page, funding]
 reelforge: seed-round
 ---
 # Seed round, explained
 ```
 
-With `STUDIO_IDEAS_IGNORE=my-page,idea`, the post `seed-round` has the theme
+With `STUDIO_IDEAS_IGNORE=my-page`, the post `seed-round` has the theme
 `funding`. Only the frontmatter subset above is read (plain or quoted
 values, flow and block lists); other YAML is left out.
 
@@ -580,7 +605,8 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   `server/details.ts` adds the title, hook, caption and preview of each post.
   `server/attention/` adds the readiness of each post (`readiness.ts`) and
   the `attention` list (overdue posts, scheduled drafts, broken links,
-  published twins).
+  published twins); `slides.ts` flags the carousels over 10 slides. The
+  posts without a theme are added by `server/signals/sameTheme.ts`.
   `server/calendar.ts` merges the sources with the date precedence,
   `server/project.ts` reads the project folder, `server/publication.ts`
   checks `publication.json` against the contract, `server/config.ts` reads
