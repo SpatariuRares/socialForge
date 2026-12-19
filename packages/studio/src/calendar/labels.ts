@@ -1,4 +1,4 @@
-import type { AttentionKind, Candidate, CalendarPost, DateSource, Format, Readiness, ReleaseState } from '../../shared/calendar'
+import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, Readiness, ReleaseState } from '../../shared/calendar'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {
@@ -55,6 +55,14 @@ export function monthTitle(year: number, month: number): string {
   return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(
     new Date(Date.UTC(year, month - 1, 1)),
   )
+}
+
+/** The badge of a candidate card. */
+export const maturityLabels: Record<CandidateMaturity, string> = {
+  approved: 'approved',
+  'brief-ready': 'brief ready',
+  'brief-draft': 'brief draft',
+  draft: 'draft',
 }
 
 /** Where a candidate comes from, its formats and what blocks it. */

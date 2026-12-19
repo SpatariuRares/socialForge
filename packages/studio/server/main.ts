@@ -72,7 +72,7 @@ if (project) placed = withReadiness(placed, project)
 placed = withAttention(placed, attentionConfigFromEnv(process.env, cwd, datedFolders))
 let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), signals))
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
-if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })
+if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates, ideas: sameTheme?.ideasFile })
 
 const server = createStudioServer({ staticDir, loadCalendar, findPreview: (id: string) => findPreview(candidates.rendersDir, id) })
 

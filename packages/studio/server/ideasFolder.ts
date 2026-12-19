@@ -69,6 +69,22 @@ function postName(link: string): string {
   return target.trim().split('/').pop()!.replace(/\.md$/, '').trim()
 }
 
+/**
+ * The posts each note of an ideas folder links, for the notes that link
+ * more than one: those posts are versions of one idea. An ideas file (the
+ * heading format) gives none, since a heading is a theme, not one idea.
+ * Throws when `path` cannot be read.
+ */
+export async function readIdeaNoteLinks(path: string): Promise<string[][]> {
+  if (!(await stat(path)).isDirectory()) return []
+  const notes: string[][] = []
+  for (const file of await markdownFiles(path)) {
+    const { posts } = noteIdeas(await readFile(file, 'utf8'))
+    if (posts.length > 1) notes.push(posts)
+  }
+  return notes
+}
+
 async function readFolder(dir: string): Promise<Map<string, string[]>> {
   const ideas = new Map<string, string[]>()
   for (const file of await markdownFiles(dir)) {

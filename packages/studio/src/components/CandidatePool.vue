@@ -2,6 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
+import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta, formatLabels } from '../calendar/labels'
 
 const props = defineProps<{ candidates: Candidate[] }>()
@@ -36,6 +37,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <button type="button" @click="$emit('select', candidate)">
           <img v-if="candidate.preview" class="thumb" :src="candidate.preview" alt="" loading="lazy" />
           <span class="text">
+            <CandidateBadge :candidate="candidate" />
             <span class="name">{{ candidate.name }}</span>
             <span v-if="candidate.hook" class="hook">{{ candidate.hook }}</span>
             <span class="meta">{{ candidateMeta(candidate) }}</span>

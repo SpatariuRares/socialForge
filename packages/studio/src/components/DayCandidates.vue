@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
 import type { Candidate } from '../../shared/calendar'
+import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta } from '../calendar/labels'
 
 defineProps<{
@@ -21,6 +22,7 @@ defineEmits<{
     <ul>
       <li v-for="candidate in candidates" :key="candidate.id">
         <button type="button" :title="candidate.hook" @click="$emit('select', candidate, $event.currentTarget as HTMLElement)">
+          <CandidateBadge :candidate="candidate" />
           <span class="name">{{ candidate.name }}</span>
           <span class="meta">{{ candidateMeta(candidate) }}</span>
         </button>

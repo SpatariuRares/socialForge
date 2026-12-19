@@ -1,9 +1,10 @@
-import type { Candidate, CalendarPost } from '../../shared/calendar'
+import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost, type CalendarProblem } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
 import { readProjectFolders } from './folders'
 import { findPreview, previewUrl } from '../preview'
+import { readIdeaNoteLinks } from '../ideasFolder'
 import { readBriefs, readPlans } from './reelforge'
 
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
@@ -14,6 +15,11 @@ export interface CandidatesOptions extends ProjectConfig {
    * where its Post briefs and Batch plans live. Optional.
    */
   rendersDir?: string
+  /**
+   * The ideas source (`STUDIO_IDEAS`). A note of an ideas folder that links
+   * several posts makes them versions of one idea. Optional.
+   */
+  ideas?: string
 }
 
 /**
@@ -24,23 +30,29 @@ export interface CandidatesOptions extends ProjectConfig {
  * With ReelForge's planning files, Post briefs come first (ready ones, then
  * those in progress, then the blocked ones), then the posts of Batch plans
  * that have no brief yet, then the undated post folders that neither names.
- * A brief or plan entry whose folder exists borrows its folder and state; one
- * whose post is dated or published, or a brief that is done, is left out. A
- * candidate already on the calendar is left out too. Only reads files.
+ * Approved content ranks first whatever its source, and a ready brief before
+ * the other briefs (see `candidateMaturity`). A brief or plan entry whose
+ * folder exists borrows its folder and state; one whose post is dated or
+ * published, or a brief that is done, is left out. A candidate already on the
+ * calendar is left out too, and so is an older version of a post on it
+ * (`<id>` before `<id>-v<N>`, or a post an ideas note links with it). A folder
+ * without copy.json is reported in `problems`. Only reads files.
  */
 export function withCandidates(source: CalendarSource, options: CandidatesOptions): CalendarSource {
   return async () => {
     const data = await source()
     const emptyDays = data.signals?.emptyDays ?? []
-    if (emptyDays.length === 0) return { ...data, candidates: [] }
+    const listed = await listCandidates(options)
+    const problems = listed.problems.length > 0 ? { problems: [...(data.problems ?? []), ...listed.problems] } : {}
+    if (emptyDays.length === 0) return { ...data, ...problems, candidates: [] }
 
-    const pool = withoutScheduled(await listCandidates(options), data.posts)
+    const pool = withoutScheduled(listed.candidates, data.posts, await readIdeaVersions(options.ideas))
     const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(pool, index) }))
-    return { ...data, candidates: days, candidatePool: pool }
+    return { ...data, ...problems, candidates: days, candidatePool: pool }
   }
 }
 
-async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> {
+async function listCandidates(options: CandidatesOptions): Promise<{ candidates: Candidate[]; problems: CalendarProblem[] }> {
   const folders = await readProjectFolders(options)
   const briefs = options.rendersDir ? await readBriefs(options.rendersDir) : []
   const plans = options.rendersDir ? await readPlans(options.rendersDir) : []
@@ -96,14 +108,19 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
     if (!named.has(candidate.id)) ranked.push({ rank: candidate.state === 'approved' ? 4 : 5, candidate })
   }
 
-  ranked.sort((a, b) => a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
+  // Maturity first (a ready brief that is blocked waits with the other briefs), then the source order.
+  const tier = ({ rank, candidate }: { rank: number; candidate: Candidate }) => {
+    const maturity = CANDIDATE_MATURITIES.indexOf(candidateMaturity(candidate))
+    return maturity === 1 && rank === 2 ? 2 : maturity
+  }
+  ranked.sort((a, b) => tier(a) - tier(b) || a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
   const candidates = ranked.map(({ candidate }) => candidate)
   if (options.rendersDir) {
     for (const candidate of candidates) {
       if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id)
     }
   }
-  return candidates
+  return { candidates, problems: folders.problems }
 }
 
 /** How many candidates each empty day suggests. */
@@ -120,11 +137,42 @@ function shortlist(pool: Candidate[], index: number): Candidate[] {
   return Array.from({ length: SHORTLIST_SIZE }, (_, offset) => pool[(index * SHORTLIST_SIZE + offset) % pool.length])
 }
 
-function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candidate[] {
+function withoutScheduled(candidates: Candidate[], posts: CalendarPost[], ideaNotes: string[][]): Candidate[] {
   // A post merged from several sources keeps the folders of the others in `alsoIn`.
   const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
   const cfs = new Set(placed)
   // Folders match when equal, or when one is `YYYY-MM-DD-<id>` and the other `<id>`.
   const ids = new Set(placed.map(postFolder).flatMap((folder) => [folder, undatedId(folder) ?? folder]))
-  return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
+  // The newest version of each post on the calendar: `<id>` is version 1 of `<id>-v<N>`.
+  const newest = new Map<string, number>()
+  for (const id of ids) {
+    const { base, version } = postVersion(id)
+    newest.set(base, Math.max(newest.get(base) ?? 0, version))
+  }
+  const superseded = (id: string) => {
+    const { base, version } = postVersion(id)
+    return (newest.get(base) ?? 0) > version
+  }
+  const linkedToPlaced = (id: string) => ideaNotes.some((note) => note.includes(id) && note.some((other) => other !== id && ids.has(other)))
+  return candidates.filter(
+    (candidate) =>
+      !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id) && !superseded(candidate.id) && !linkedToPlaced(candidate.id),
+  )
+}
+
+/** `<id>-v<N>` is version N of `<id>`; any other id is version 1 of itself. */
+function postVersion(id: string): { base: string; version: number } {
+  const match = /^(.+)-v(\d+)$/.exec(id)
+  return match ? { base: match[1], version: Number(match[2]) } : { base: id, version: 1 }
+}
+
+/** The posts each ideas note links together; none when the source cannot be read (with a warning). */
+async function readIdeaVersions(ideas: string | undefined): Promise<string[][]> {
+  if (!ideas) return []
+  try {
+    return await readIdeaNoteLinks(ideas)
+  } catch (error) {
+    console.warn(`Studio: cannot read the ideas source ${ideas}: ${(error as Error).message}`)
+    return []
+  }
 }
