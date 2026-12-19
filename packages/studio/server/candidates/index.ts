@@ -4,6 +4,7 @@ import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
 import { readProjectFolders } from './folders'
 import { findPreview, previewUrl } from '../preview'
+import { readIdeaNoteLinks } from '../ideasFolder'
 import { readBriefs, readPlans } from './reelforge'
 
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
@@ -14,6 +15,11 @@ export interface CandidatesOptions extends ProjectConfig {
    * where its Post briefs and Batch plans live. Optional.
    */
   rendersDir?: string
+  /**
+   * The ideas source (`STUDIO_IDEAS`). A note of an ideas folder that links
+   * several posts makes them versions of one idea. Optional.
+   */
+  ideas?: string
 }
 
 /**
@@ -34,7 +40,7 @@ export function withCandidates(source: CalendarSource, options: CandidatesOption
     const emptyDays = data.signals?.emptyDays ?? []
     if (emptyDays.length === 0) return { ...data, candidates: [] }
 
-    const pool = withoutScheduled(await listCandidates(options), data.posts)
+    const pool = withoutScheduled(await listCandidates(options), data.posts, await readIdeaVersions(options.ideas))
     const days = emptyDays.map(({ date }, index) => ({ date, candidates: shortlist(pool, index) }))
     return { ...data, candidates: days, candidatePool: pool }
   }
@@ -125,11 +131,42 @@ function shortlist(pool: Candidate[], index: number): Candidate[] {
   return Array.from({ length: SHORTLIST_SIZE }, (_, offset) => pool[(index * SHORTLIST_SIZE + offset) % pool.length])
 }
 
-function withoutScheduled(candidates: Candidate[], posts: CalendarPost[]): Candidate[] {
+function withoutScheduled(candidates: Candidate[], posts: CalendarPost[], ideaNotes: string[][]): Candidate[] {
   // A post merged from several sources keeps the folders of the others in `alsoIn`.
   const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
   const cfs = new Set(placed)
   // Folders match when equal, or when one is `YYYY-MM-DD-<id>` and the other `<id>`.
   const ids = new Set(placed.map(postFolder).flatMap((folder) => [folder, undatedId(folder) ?? folder]))
-  return candidates.filter((candidate) => !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id))
+  // The newest version of each post on the calendar: `<id>` is version 1 of `<id>-v<N>`.
+  const newest = new Map<string, number>()
+  for (const id of ids) {
+    const { base, version } = postVersion(id)
+    newest.set(base, Math.max(newest.get(base) ?? 0, version))
+  }
+  const superseded = (id: string) => {
+    const { base, version } = postVersion(id)
+    return (newest.get(base) ?? 0) > version
+  }
+  const linkedToPlaced = (id: string) => ideaNotes.some((note) => note.includes(id) && note.some((other) => other !== id && ids.has(other)))
+  return candidates.filter(
+    (candidate) =>
+      !(candidate.cf && cfs.has(candidate.cf)) && !ids.has(candidate.id) && !superseded(candidate.id) && !linkedToPlaced(candidate.id),
+  )
+}
+
+/** `<id>-v<N>` is version N of `<id>`; any other id is version 1 of itself. */
+function postVersion(id: string): { base: string; version: number } {
+  const match = /^(.+)-v(\d+)$/.exec(id)
+  return match ? { base: match[1], version: Number(match[2]) } : { base: id, version: 1 }
+}
+
+/** The posts each ideas note links together; none when the source cannot be read (with a warning). */
+async function readIdeaVersions(ideas: string | undefined): Promise<string[][]> {
+  if (!ideas) return []
+  try {
+    return await readIdeaNoteLinks(ideas)
+  } catch (error) {
+    console.warn(`Studio: cannot read the ideas source ${ideas}: ${(error as Error).message}`)
+    return []
+  }
 }

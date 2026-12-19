@@ -245,6 +245,40 @@ None.
     expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
   })
 
+  it('leaves out an older version of a post whose newer version <id>-v<N> is on the calendar', async () => {
+    const copy = (name: string) => JSON.stringify({ name })
+    const dirs = project({
+      'content/approved/seed-round/copy.json': copy('Seed round, first cut'),
+      'content/drafts/budget-app-v2/copy.json': copy('Budget app, second cut'),
+      'content/drafts/budget-app-v4/copy.json': copy('Budget app, fourth cut'),
+      'content/drafts/seed-round-tips/copy.json': copy('Another post'),
+    })
+    const planned = (cf: string) => ({ id: `${cf}#reel`, cf, name: cf, kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' }) as const
+    const posts = [planned('scheduled/reels/2026-12-22-seed-round-v2'), planned('scheduled/reels/2026-12-23-budget-app-v3')]
+    const load = withCandidates(
+      withSignals(async () => ({ posts: [...posts] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
+      dirs,
+    )
+
+    expect((await load()).candidatePool!.map(({ id }) => id)).toEqual(['budget-app-v4', 'example-undated', 'seed-round-tips'])
+  })
+
+  it('leaves out a candidate that an ideas note links together with a post on the calendar', async () => {
+    const dirs = project({
+      'content/drafts/rent-or-buy/copy.json': JSON.stringify({ name: 'Rent or buy' }),
+      'content/drafts/renting-math/copy.json': JSON.stringify({ name: 'Renting math' }),
+      'ideas/rent.md': '---\nthemes: [housing]\nposts: ["[[rent-or-buy]]", "[[renting-math]]"]\n---\n\nOne idea, two folders.\n',
+    })
+    const ideas = join(dirname(dirs.contentDir), 'ideas')
+    const scheduled = { id: 'scheduled/reels/2026-12-22-renting-math#reel', cf: 'scheduled/reels/2026-12-22-renting-math', name: 'm', kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' } as const
+    const load = withCandidates(
+      withSignals(async () => ({ posts: [scheduled] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
+      { ...dirs, ideas },
+    )
+
+    expect((await load()).candidatePool!.map(({ id }) => id)).toEqual(['example-undated'])
+  })
+
   it('lists only truly undated folders: a dated or malformed prefix is not a candidate', async () => {
     const dirs = project({
       'content/drafts/2026-13-40-bad/copy.json': JSON.stringify({ name: 'Bad prefix', formats: ['reel'] }),
