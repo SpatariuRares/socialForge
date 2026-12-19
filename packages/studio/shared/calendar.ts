@@ -9,9 +9,10 @@ export type Format = (typeof FORMATS)[number]
 
 /**
  * The release state of a content. `planned` comes from a project's dated
- * scheduled folders; the other states of the spec come with their sources.
+ * scheduled folders, `queued` from the publishing queue; the other states of
+ * the spec come with their sources.
  */
-export type ReleaseState = 'published' | 'planned'
+export type ReleaseState = 'published' | 'planned' | 'queued'
 
 /**
  * One content on the calendar. A post published in several formats gives one
@@ -26,7 +27,11 @@ export interface CalendarPost {
   kind: Format
   /** ISO date, `YYYY-MM-DD`. */
   date: string
+  /** Local time of day, `HH:MM`, when the source knows it (the queue `at`). */
+  time?: string
   state: ReleaseState
+  /** The published media, when a source links the content to it. */
+  published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
   themes?: string[]
 }
@@ -57,8 +62,6 @@ export interface CalendarData {
   problems?: CalendarProblem[]
   /** Present when the server computes signals (see `server/signals/`). */
   signals?: CalendarSignals
-  /** The same-theme signal, present when an ideas file is configured. */
-  sameTheme?: SameThemePair[]
 }
 
 /** A day from today to the last scheduled day with fewer posts than the target. */
@@ -87,4 +90,6 @@ export interface CalendarSignals {
   /** The soft target of reels per week. */
   reelQuota: number
   weeklyReels: WeekReels[]
+  /** The same-theme signal, present when an ideas file is configured. */
+  sameTheme?: SameThemePair[]
 }

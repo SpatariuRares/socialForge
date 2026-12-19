@@ -56,13 +56,16 @@ function themesOf(post: CalendarPost, ideas: Map<string, string[]>): string[] {
 }
 
 /**
- * Wraps a calendar source: reads the ideas file on every load, gives each
- * post its themes and adds the same-theme pairs. When the ideas file cannot
- * be read the posts are served without themes and a warning is logged.
+ * Wraps a calendar source that already carries the planning signals (see
+ * `withSignals`): reads the ideas file on every load, gives each post its
+ * themes and adds the same-theme pairs to `signals.sameTheme`. When the ideas
+ * file cannot be read the posts are served without themes and a warning is
+ * logged.
  */
 export function withSameThemeSignal(source: CalendarSource, config: SameThemeConfig): CalendarSource {
   return async () => {
     const calendar = await source()
+    if (!calendar.signals) throw new Error('withSameThemeSignal must wrap a source with signals (withSignals)')
     let ideas = new Map<string, string[]>()
     try {
       ideas = parseIdeas(await readFile(config.ideasFile, 'utf8'))
@@ -73,6 +76,6 @@ export function withSameThemeSignal(source: CalendarSource, config: SameThemeCon
       const themes = themesOf(post, ideas)
       return themes.length > 0 ? { ...post, themes } : post
     })
-    return { ...calendar, posts, sameTheme: sameThemePairs(posts, config.days) }
+    return { ...calendar, posts, signals: { ...calendar.signals, sameTheme: sameThemePairs(posts, config.days) } }
   }
 }

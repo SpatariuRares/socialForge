@@ -56,7 +56,13 @@ describe('App', () => {
         post('published/runway', 'Runway', '2026-12-03'),
         post('published/other', 'Other', '2026-12-02'),
       ],
-      sameTheme: [{ theme: 'Glossary', posts: ['published/seed#reel', 'published/runway#reel'], days: 2 }],
+      signals: {
+        postsPerDay: 1,
+        emptyDays: [],
+        reelQuota: 2,
+        weeklyReels: [],
+        sameTheme: [{ theme: 'Glossary', posts: ['published/seed#reel', 'published/runway#reel'], days: 2 }],
+      },
     }
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(calendar))))
 

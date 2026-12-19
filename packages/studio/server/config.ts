@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { FORMATS, type Format } from '../shared/calendar'
 import type { PostState, ProjectConfig } from './project'
 import type { SameThemeConfig } from './signals/sameTheme'
+import type { QueueConfig } from './sources/queue'
 import type { DatedFolder } from './sources/datedFolders'
 
 const STATE_VARIABLES: Record<PostState, string> = {
@@ -30,6 +31,16 @@ export function projectConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Proje
     if (folder) states[state] = folder
   }
   return { contentDir: resolve(cwd, content), states }
+}
+
+/**
+ * The publishing queue Studio reads, from `STUDIO_QUEUE`: the folder holding
+ * the queue's `manifest.json` and `published.json` (one account), absolute or
+ * relative to the working directory. Returns undefined when it is not set.
+ */
+export function queueConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): QueueConfig | undefined {
+  const dir = env.STUDIO_QUEUE?.trim()
+  return dir ? { dir: resolve(cwd, dir) } : undefined
 }
 
 /**

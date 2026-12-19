@@ -6,6 +6,7 @@ import type { AddressInfo } from 'node:net'
 import type { CalendarData, CalendarPost } from '../shared/calendar'
 import { createStudioServer } from '../server/app'
 import type { CalendarSource } from '../server/calendar'
+import { withSignals } from '../server/signals'
 import { withSameThemeSignal } from '../server/signals/sameTheme'
 
 let dir: string
@@ -21,6 +22,9 @@ afterEach(async () => {
 function post(cf: string, date: string): CalendarPost {
   return { id: `${cf}#reel`, cf, name: cf, kind: 'reel', date, state: 'published' }
 }
+
+const withPlanningSignals = (source: CalendarSource) =>
+  withSignals(source, { postsPerDay: 1, reelQuota: 2, today: () => '2026-11-01' })
 
 async function fetchCalendar(loadCalendar: CalendarSource): Promise<CalendarData> {
   const server = createStudioServer({ staticDir: dir, loadCalendar })
@@ -48,14 +52,14 @@ describe('calendar with the same-theme signal', () => {
       ],
     })
 
-    const calendar = await fetchCalendar(withSameThemeSignal(source, { ideasFile, days: 3 }))
+    const calendar = await fetchCalendar(withSameThemeSignal(withPlanningSignals(source), { ideasFile, days: 3 }))
 
     expect(calendar.posts.map((p) => [p.cf, p.themes])).toEqual([
       ['published/2026-12-01-seed-round', ['Glossary']],
       ['approved/2026-12-03-runway', ['Glossary', 'Funding']],
       ['published/untitled', undefined],
     ])
-    expect(calendar.sameTheme).toEqual([
+    expect(calendar.signals?.sameTheme).toEqual([
       { theme: 'Glossary', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
     ])
   })
@@ -64,9 +68,10 @@ describe('calendar with the same-theme signal', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const source: CalendarSource = async () => ({ posts: [post('published/a', '2026-12-01')] })
 
-    const calendar = await fetchCalendar(withSameThemeSignal(source, { ideasFile: join(dir, 'missing.md'), days: 3 }))
+    const calendar = await fetchCalendar(withSameThemeSignal(withPlanningSignals(source), { ideasFile: join(dir, 'missing.md'), days: 3 }))
 
-    expect(calendar).toEqual({ posts: [post('published/a', '2026-12-01')], sameTheme: [] })
+    expect(calendar.posts).toEqual([post('published/a', '2026-12-01')])
+    expect(calendar.signals).toEqual(expect.objectContaining({ postsPerDay: 1, reelQuota: 2, sameTheme: [] }))
     expect(warn).toHaveBeenCalledOnce()
     warn.mockRestore()
   })

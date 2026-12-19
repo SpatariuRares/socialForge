@@ -2,9 +2,10 @@ import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
 import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
-import { datedFoldersFromEnv, projectConfigFromEnv, sameThemeConfigFromEnv } from './config'
+import { datedFoldersFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
+import { readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals, type SignalsConfig } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 
@@ -15,10 +16,23 @@ const staticDir = fileURLToPath(new URL('../dist', import.meta.url))
 const cwd = process.env.INIT_CWD ?? process.cwd()
 const project = projectConfigFromEnv(process.env, cwd)
 const datedFolders = datedFoldersFromEnv(process.env, cwd)
+const queue = queueConfigFromEnv(process.env, cwd)
 
 if (project && !existsSync(project.contentDir)) {
   console.error(`Studio: content folder not found: ${project.contentDir}`)
   process.exit(1)
+}
+
+if (queue && !existsSync(queue.dir)) {
+  console.error(`Studio: queue folder not found: ${queue.dir}`)
+  process.exit(1)
+}
+if (queue) {
+  // Read the manifest once now, so an unknown version stops Studio at startup.
+  await readQueueCalendar(queue).catch((error: Error) => {
+    console.error(`Studio: ${error.message}`)
+    process.exit(1)
+  })
 }
 
 let signals: SignalsConfig
@@ -38,6 +52,7 @@ if (sameTheme && !existsSync(sameTheme.ideasFile)) {
 const sources: CalendarSource[] = []
 if (project) sources.push(() => readProjectCalendar(project))
 if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
+if (queue) sources.push(() => readQueueCalendar(queue))
 
 let loadCalendar = withSignals(sources.length > 0 ? mergeCalendars(sources) : emptyCalendar, signals)
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
@@ -48,5 +63,6 @@ server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
   for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
+  if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
   if (sameTheme) console.log(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
 })
