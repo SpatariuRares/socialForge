@@ -1,7 +1,8 @@
-import type { CalendarPost, SameThemePair, ThemeHistory } from '../../shared/calendar'
+import type { AttentionItem, CalendarPost, SameThemePair, ThemeHistory } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readIdeas } from '../ideasFolder'
+import { localToday } from './days'
 
 export interface SameThemeConfig {
   /** The ideas source that gives posts their themes: a Markdown file or a folder of notes. */
@@ -10,6 +11,8 @@ export interface SameThemeConfig {
   ignore?: string[]
   /** Posts sharing a theme fewer than this many days apart are flagged. */
   days: number
+  /** Today's ISO date, read on every load. Defaults to this machine's date. */
+  today?: () => string
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -76,9 +79,29 @@ function themesOf(post: CalendarPost, ideas: Map<string, string[]>): string[] {
 }
 
 /**
+ * The posts from today to the end of the horizon (`signals.horizonEnd`) that
+ * have no theme, as `no-theme` attention items, one per post folder, by date.
+ * Without them, "no same-theme pair" could be read as "every post checked".
+ */
+export function postsWithoutTheme(posts: CalendarPost[], today: string, horizonEnd: string | undefined): AttentionItem[] {
+  if (horizonEnd === undefined) return []
+  const seen = new Set<string>()
+  return [...posts]
+    .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    .filter((post) => post.date >= today && post.date <= horizonEnd && !post.themes)
+    .filter((post) => {
+      if (seen.has(post.cf)) return false
+      seen.add(post.cf)
+      return true
+    })
+    .map((post) => ({ kind: 'no-theme' as const, post: post.id, date: post.date, message: 'no theme in the ideas source' }))
+}
+
+/**
  * Wraps a calendar source that already carries the planning signals (see
  * `withSignals`): reads the ideas source on every load, gives each post its
- * themes and their history (`themeHistory`) and adds the same-theme pairs to `signals.sameTheme`. When the ideas
+ * themes and their history (`themeHistory`) and adds the same-theme pairs to `signals.sameTheme`,
+ * and the posts of the horizon without a theme to `attention` (`postsWithoutTheme`). When the ideas
  * file cannot be read the posts are served without themes and a warning is
  * logged.
  */
@@ -87,9 +110,11 @@ export function withSameThemeSignal(source: CalendarSource, config: SameThemeCon
     const calendar = await source()
     if (!calendar.signals) throw new Error('withSameThemeSignal must wrap a source with signals (withSignals)')
     let ideas = new Map<string, string[]>()
+    let read = true
     try {
       ideas = await readIdeas(config.ideasFile, { ignore: config.ignore })
     } catch (error) {
+      read = false
       console.warn(`Studio: cannot read the ideas file ${config.ideasFile}: ${(error as Error).message}`)
     }
     const themed = calendar.posts.map((post) => {
@@ -100,6 +125,14 @@ export function withSameThemeSignal(source: CalendarSource, config: SameThemeCon
       const history = themeHistory(post, themed)
       return history.length > 0 ? { ...post, themeHistory: history } : post
     })
-    return { ...calendar, posts, signals: { ...calendar.signals, sameTheme: sameThemePairs(posts, config.days) } }
+    const today = (config.today ?? (() => localToday()))()
+    // An unreadable ideas source says nothing about which posts lack a theme.
+    const untagged = read ? postsWithoutTheme(posts, today, calendar.signals.horizonEnd) : []
+    return {
+      ...calendar,
+      posts,
+      signals: { ...calendar.signals, sameTheme: sameThemePairs(posts, config.days) },
+      ...((calendar.attention || untagged.length > 0) && { attention: [...(calendar.attention ?? []), ...untagged] }),
+    }
   }
 }

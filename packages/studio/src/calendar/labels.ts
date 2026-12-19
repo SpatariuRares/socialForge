@@ -31,6 +31,8 @@ export const attentionLabels: Record<AttentionKind, string> = {
   'draft-soon': 'Draft soon',
   'broken-link': 'Broken link',
   'published-twin': 'Published twin',
+  'no-theme': 'No theme',
+  'over-10-slides': 'Over 10 slides',
 }
 
 /** The state a chip shows: the content state of a planned post when known, else its release state. */

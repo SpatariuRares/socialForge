@@ -9,6 +9,15 @@ const props = defineProps<{ items: AttentionItem[]; posts: CalendarPost[] }>()
 const names = computed(() => new Map(props.posts.map((post) => [post.id, post.name])))
 /** The post's name when it is on the calendar, else the path concerned. */
 const subject = (item: AttentionItem) => (item.post && names.value.get(item.post)) ?? item.path ?? item.post ?? ''
+
+/** The items listed one per line; the posts without a theme are gathered into one line. */
+const listed = computed(() => props.items.filter((item) => item.kind !== 'no-theme'))
+const noTheme = computed(() => props.items.filter((item) => item.kind === 'no-theme'))
+const noThemeLine = computed(() => {
+  const count = noTheme.value.length
+  const named = noTheme.value.map((item) => `${subject(item)}${item.date ? ` (${item.date})` : ''}`).join(', ')
+  return `${count} ${count === 1 ? 'post' : 'posts'} without a theme: ${named}`
+})
 </script>
 
 <template>
@@ -17,8 +26,11 @@ const subject = (item: AttentionItem) => (item.post && names.value.get(item.post
     <div>
       <h2>Needs attention ({{ items.length }})</h2>
       <ul>
-        <li v-for="(item, index) in items" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
+        <li v-for="(item, index) in listed" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
           <span class="kind">{{ attentionLabels[item.kind] }}</span> <code>{{ subject(item) }}</code>: {{ item.message }}
+        </li>
+        <li v-if="noTheme.length > 0" class="no-theme">
+          <span class="kind">{{ attentionLabels['no-theme'] }}</span> {{ noThemeLine }}
         </li>
       </ul>
     </div>

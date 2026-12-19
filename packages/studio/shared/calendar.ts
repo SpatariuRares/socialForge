@@ -73,6 +73,10 @@ export interface CalendarPost {
   hook?: string
   /** The first line of the caption, from copy.json or caption.txt. */
   caption?: string
+  /** The slides of a carousel: its rendered slide files, else `slides` of copy.json. */
+  slides?: number
+  /** A carousel with more than 10 slides: Meta Business Suite cannot schedule it, it is published by hand. */
+  overSlideLimit?: true
   /** The URL of the post's preview image (`/api/preview?id=<id>`), when the renders folder holds one. */
   preview?: string
   /** The state folder of the matching content post. Absent when no content post matches. */
@@ -133,9 +137,11 @@ export interface CalendarData {
  * - `overdue`: a post dated before today that no source published;
  * - `draft-soon`: a post scheduled within the next days whose content is still a draft;
  * - `broken-link`: a symbolic link that points to nothing;
- * - `published-twin`: a post of a published dated folder whose content post is still approved.
+ * - `published-twin`: a post of a published dated folder whose content post is still approved;
+ * - `no-theme`: a post from today to the end of the horizon that the ideas source gives no theme;
+ * - `over-10-slides`: a carousel of the horizon with more than 10 slides, which must be published by hand.
  */
-export type AttentionKind = 'overdue' | 'draft-soon' | 'broken-link' | 'published-twin'
+export type AttentionKind = 'overdue' | 'draft-soon' | 'broken-link' | 'published-twin' | 'no-theme' | 'over-10-slides'
 
 /** One thing that needs the owner's attention. Studio only reports it. */
 export interface AttentionItem {
@@ -177,6 +183,12 @@ export interface CalendarSignals {
   weeklyReels: WeekReels[]
   /** The same-theme signal, present when an ideas file is configured. */
   sameTheme?: SameThemePair[]
+  /** Days after today always checked for empty days (`STUDIO_HORIZON_DAYS`). */
+  horizonDays?: number
+  /** The last day checked for empty days: max(last scheduled day, today + horizon). Absent when nothing is checked. */
+  horizonEnd?: string
+  /** The last day from today on that holds a post, whatever its state. Absent when none does. */
+  coveredUntil?: string
 }
 
 /** Where a candidate was found: a ReelForge Post brief, a Batch plan, or a post folder alone. */
