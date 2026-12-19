@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
@@ -12,6 +12,8 @@ import { readDatedFolders } from '../server/sources/datedFolders'
 import { withSignals } from '../server/signals'
 import { withCandidates } from '../server/candidates'
 import { withPostDetails } from '../server/details'
+import { withAttention } from '../server/attention'
+import { attentionConfigFromEnv } from '../server/attention/config'
 
 let scratch: string
 let server: Server
@@ -46,12 +48,15 @@ describe('paths in the API', () => {
         `carousel=${join(scratch, 'page/out/carousels/scheduled')}`,
         `image=${join(scratch, 'page/out/missing')}`,
       ].join(','),
+      STUDIO_RENDERS: join(scratch, 'page/renders'),
     }
     const project = projectConfigFromEnv(env, '/elsewhere')!
     const folders = datedFoldersFromEnv(env, '/elsewhere')
     await folder('page/renders/first', { 'post-1.jpg': 'jpeg', 'caption.txt': 'A caption' })
     const merged = mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)])
-    const known = withPostDetails(merged, { ...project, rendersDir: join(scratch, 'page/renders'), datedFolders: folders })
+    await symlink(join(scratch, 'page/out/gone'), join(scratch, 'page/renders/broken'))
+    const attention = withAttention(merged, attentionConfigFromEnv(env, '/elsewhere', folders))
+    const known = withPostDetails(attention, { ...project, rendersDir: join(scratch, 'page/renders'), datedFolders: folders })
     const loadCalendar = withCandidates(withSignals(known, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-19' }), project)
 
     server = createStudioServer({ staticDir: scratch, loadCalendar })
@@ -66,6 +71,7 @@ describe('paths in the API', () => {
     ])
     expect(body.posts[0].preview).toBe(`/api/preview?id=${encodeURIComponent('drafts/2026-12-21-first#carousel')}`)
     expect(body.posts[0].alsoIn).toEqual([{ dateSource: 'folder', cf: 'carousels/scheduled/2026-12-21-first' }])
+    expect(body.attention.map((item: { path?: string }) => item.path).filter(Boolean)).toContain('renders/broken')
     expect(body.problems.map((problem: { path: string }) => problem.path).sort()).toEqual([
       'drafts/2026-13-40-bad',
       'missing',

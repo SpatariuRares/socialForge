@@ -1,4 +1,4 @@
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import type { DatedFolder } from '../sources/datedFolders'
 import type { LinkFolder } from './links'
 
@@ -16,7 +16,8 @@ export function attentionConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string, date
     publishedFolders: datedFolders.filter((folder) => folder.state === 'published').map((folder) => folder.label),
     linkFolders: [
       ...datedFolders.map(({ label, dir }) => ({ label, dir })),
-      ...(renders ? [{ label: renders, dir: resolve(cwd, renders) }] : []),
+      // Named by its own folder name: an absolute path would show the home folder.
+      ...(renders ? [{ label: basename(resolve(cwd, renders)), dir: resolve(cwd, renders) }] : []),
     ],
   }
 }
