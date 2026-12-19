@@ -1,6 +1,7 @@
 // One cron round: read the queue, pick the items due, hand them to publishing,
 // write the report.
 import { readText, type QueueBucket } from './bucket'
+import { parseContainers, withContainer, type ContainersRead, type PendingContainer } from './containers'
 import { parseManifest, type QueueItem } from './manifest'
 import { parseOutcomes, withOutcome } from './outcomes'
 import { NO_TOKEN, type RoundToken } from './token'
@@ -19,6 +20,14 @@ export interface RoundContext {
    * when it cannot: publishing must stop, or the item would be published again.
    */
   record(outcome: Outcome): Promise<void>
+  /** containers.json, read when publishing first asks (only reels need it). */
+  containers(): Promise<ContainersRead>
+  /**
+   * Write the container of item `id` to containers.json at once, or drop it
+   * when `entry` is undefined. Throws when it cannot, and never overwrites an
+   * unreadable file.
+   */
+  keep(id: string, entry: PendingContainer | undefined): Promise<void>
 }
 
 /** Where a round gets its token: token.json, seeded and refreshed (src/token.ts). */
@@ -30,7 +39,7 @@ export const noToken: TokenSource = async () => ({ token: null, warnings: [] })
 /**
  * The publishing port: given the due items in order of `at`, publish what it
  * can and say what happened to each, recording each outcome as soon as it has
- * one. Image posts and carousels: src/publish.ts.
+ * one. Image posts, carousels and reels: src/publish.ts.
  */
 export type PublishDue = (due: QueueItem[], round: RoundContext) => Promise<RoundOutcome>
 
@@ -101,7 +110,13 @@ export async function runRound(
           await bucket.put('published.json', text, { httpMetadata: { contentType: 'application/json' } })
           recorded.add(outcome.media)
         }
-        const done = await publishDue(due, { now, token: token.token, recorded, record })
+        let containers: Promise<ContainersRead> | undefined
+        const readContainers = () => (containers ??= readText(bucket, 'containers.json').then(parseContainers))
+        const keep = async (id: string, entry: PendingContainer | undefined) => {
+          const text = withContainer(await readText(bucket, 'containers.json'), id, entry)
+          await bucket.put('containers.json', text, { httpMetadata: { contentType: 'application/json' } })
+        }
+        const done = await publishDue(due, { now, token: token.token, recorded, record, containers: readContainers, keep })
         report.published = done.published
         report.already = done.already
         report.postponed = done.postponed

@@ -323,16 +323,3 @@ describe('a failure', () => {
     expect(instagram.calls).toEqual([])
   })
 })
-
-describe('a reel', () => {
-  it('is left due and untouched: reels are published by #28', async () => {
-    const store = memoryBucket({ 'manifest.json': queue(REEL_ITEM!) })
-    const instagram = simulatedInstagram()
-
-    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
-
-    expect(instagram.calls).toEqual([])
-    expect(store.objects.has('published.json')).toBe(false)
-    expect(store.reports()).toEqual([])
-  })
-})
