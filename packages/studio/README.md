@@ -64,10 +64,20 @@ STUDIO_CONTENT=test/contract/example/content npm start
 
 ### Which posts appear, and on which day
 
-- From the project folder, the date comes only from `publication.json`,
-  which `reelforge record` writes in the published state. A post without it
-  is not shown from this source, even if its folder name starts with a date;
-  another source (the queue, a scheduled folder) can still place it.
+- A published post is dated only by its `publication.json`, which
+  `reelforge record` writes in the published state. A published post
+  without it is not shown from this source, even if its folder name starts
+  with a date; another source (the queue, a scheduled folder) can still
+  place it.
+- A draft or approved post whose folder name starts with a real date,
+  `YYYY-MM-DD-<id>` (the project convention of the contract's
+  `layout.json`), appears on that date as a `planned` post, once per format
+  of the `formats` of its `copy.json` ("date: folder name"). A folder whose
+  prefix is not a real day (`2026-13-40-x`), or a dated post whose
+  `copy.json` names no format, is not placed on any day: it is listed in
+  `problems` of `GET /api/calendar`, with the reason. A folder name that
+  does not start with `YYYY-MM-DD` is undated: it is not shown, and can be
+  a [candidate](#candidates-for-empty-days).
 - `handoff.json` and `delivery.json` are never read as a date source.
 - A `publication.json` that breaks the contract is skipped with a warning in
   the server log.
@@ -101,6 +111,10 @@ STUDIO_DATED_FOLDERS=reel=out/reels/scheduled,carousel=out/carousels/scheduled n
 - When the same post is also recorded or queued, that date wins: see
   [Date precedence](#date-precedence).
 
+Whatever a source cannot place, it reports in `problems` instead of
+guessing a date; the calendar page lists them above the month, under "Not
+placed on the calendar".
+
 ## Date precedence
 
 A post can appear in several sources. It shows once per format, and the
@@ -109,7 +123,8 @@ first available date wins:
 1. `publication.json`, the recorded publication;
 2. Instagram, only for an off-plan post (a media no known post matches);
 3. the queue `at` (with its time of day);
-4. the `YYYY-MM-DD` prefix of a scheduled folder name.
+4. the `YYYY-MM-DD` prefix of a folder name: a draft or approved post of the
+   project, or a scheduled folder.
 
 A post with none of these dates is not shown. `handoff.json` and
 `delivery.json` are never a date source. A day can hold several posts.
@@ -117,7 +132,8 @@ A post with none of these dates is not shown. `handoff.json` and
 **How a post is identified across sources.** Two entries are the same post
 when they have the same format and their post folders match. The post
 folder is the last segment of `cf`: `published/<folder>` in the project, the
-queue item's `cf`, `<configured folder>/<folder>` for a scheduled folder.
+queue item's `cf`, `<state folder>/<folder>` for a dated draft or approved
+post, `<configured folder>/<folder>` for a scheduled folder.
 Folders match when they are equal, or when one is a scheduled folder
 `YYYY-MM-DD-<id>` and the other is `<id>`. Two scheduled folders with the
 same `<id>` and different dates stay two posts, and a queue item without a
@@ -184,7 +200,8 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `kind` (`reel` or `post`), `at`, `name`, `cf`, `caption` and `files`:
 
 - The day and time come from `at` only, an ISO 8601 moment with its offset
-  (`2026-12-21T12:30:00+01:00`), read in that offset. The `id` and `name`
+  (`2026-12-21T12:30:00+01:00`), read in that offset; the calendar shows
+  the time next to the format. The `id` and `name`
   keep the day the item was queued with, so Studio never reads a date from
   them.
 - A `reel` shows as a reel; a `post` shows as a carousel with 2 or more
@@ -197,7 +214,8 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `published.json` maps an item id to its outcome,
 `{ "<id>": { "media": "<media id>", "permalink": "<url>" } }` (`permalink`
 optional). An item listed there shows as `published`, with its media id
-and permalink; the others show as `queued`. A `published.json` that is not
+and permalink: on the calendar, "media <id>" links to the permalink (the
+media id alone when there is none). The others show as `queued`. A `published.json` that is not
 a JSON object is ignored with a warning.
 
 Studio stops at startup if the queue folder or its `manifest.json` is
@@ -301,8 +319,9 @@ moves, renames or writes a file, in the content folder or anywhere else.
 Without ReelForge's planning files, the candidates are the **undated post
 folders** of the `approved` and `drafts` states, approved first. A folder is
 undated when its name does not start with `YYYY-MM-DD` (the project
-convention of the contract's `layout.json`); published posts are never
-candidates.
+convention of the contract's `layout.json`): a dated folder is already on
+the calendar and a malformed prefix is reported in `problems`, so neither is
+a candidate. Published posts are never candidates.
 
 When `STUDIO_RENDERS` points at the ReelForge renders folder (`[folders]
 renders` of `reelforge.toml`), Studio also reads, as files only:

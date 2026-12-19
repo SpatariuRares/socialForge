@@ -69,6 +69,8 @@ describe('Studio server with a project', () => {
       expect(response.status).toBe(200)
       expect((await response.json()).posts).toEqual([
         expect.objectContaining({ cf: 'published/2026-12-20-example-image', kind: 'image', date: '2026-12-20', state: 'published', dateSource: 'publication' }),
+        expect.objectContaining({ cf: 'approved/2026-12-22-example-reel', kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' }),
+        expect.objectContaining({ cf: 'drafts/2026-12-23-example-carousel', kind: 'carousel', date: '2026-12-23', state: 'planned', dateSource: 'folder' }),
       ])
     } finally {
       await new Promise<void>((resolve) => projectServer.close(() => resolve()))

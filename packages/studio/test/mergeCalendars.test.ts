@@ -88,4 +88,15 @@ describe('mergeCalendars date precedence', () => {
       '2026-12-25 out/reels/scheduled/2026-12-25-weekly#reel',
     ])
   })
+
+  it('merges a dated project folder with the same scheduled folder of another source', async () => {
+    const { posts } = await merged(
+      [from('folder', 'drafts/2026-12-23-seed-round', '2026-12-23')],
+      [from('folder', 'out/reels/scheduled/2026-12-23-seed-round', '2026-12-23')],
+    )
+
+    expect(posts).toHaveLength(1)
+    expect(posts[0]).toMatchObject({ cf: 'drafts/2026-12-23-seed-round', dateSource: 'folder' })
+    expect(posts[0].alsoIn).toEqual([{ dateSource: 'folder', cf: 'out/reels/scheduled/2026-12-23-seed-round' }])
+  })
 })

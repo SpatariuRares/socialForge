@@ -22,7 +22,7 @@ export const emptyCalendar: CalendarSource = async () => ({ posts: [] })
 export function mergeCalendars(sources: CalendarSource[]): CalendarSource {
   return async () => {
     const calendars = await Promise.all(sources.map((source) => source()))
-    const posts = mergePosts(calendars.flatMap((calendar) => calendar.posts))
+    const posts = mergePosts(calendars.flatMap((calendar, source) => calendar.posts.map((post) => ({ post, source }))))
     posts.sort(
       (a, b) => a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '') || a.id.localeCompare(b.id),
     )
@@ -35,26 +35,26 @@ const rank = (post: CalendarPost) => {
   return index === -1 ? DATE_SOURCES.length : index
 }
 
-function mergePosts(all: CalendarPost[]): CalendarPost[] {
-  const kept: CalendarPost[] = []
-  // Stable sort: within one source the order of the sources is kept.
-  for (const post of [...all].sort((a, b) => rank(a) - rank(b))) {
+/** Merge the posts of several sources; `source` is the index of the source that read each one. */
+function mergePosts(all: { post: CalendarPost; source: number }[]): CalendarPost[] {
+  const kept: { post: CalendarPost; sources: Set<number> }[] = []
+  // Stable sort: within one date source the order of the sources is kept.
+  for (const { post, source } of [...all].sort((a, b) => rank(a.post) - rank(b.post))) {
+    // Entries of the same source are never merged.
     const winner = kept.find(
-      (other) =>
-        other.kind === post.kind &&
-        other.dateSource !== post.dateSource &&
-        !other.alsoIn?.some((entry) => entry.dateSource === post.dateSource) &&
-        samePost(other.cf, post.cf),
+      (other) => other.post.kind === post.kind && !other.sources.has(source) && samePost(other.post.cf, post.cf),
     )
     if (!winner) {
-      kept.push({ ...post })
+      kept.push({ post: { ...post }, sources: new Set([source]) })
       continue
     }
-    winner.alsoIn = [...(winner.alsoIn ?? []), { dateSource: post.dateSource ?? 'folder', cf: post.cf }]
-    if (post.published) winner.published = { ...post.published, ...winner.published }
-    if (post.permalink && !winner.permalink) winner.permalink = post.permalink
+    winner.sources.add(source)
+    const merged = winner.post
+    merged.alsoIn = [...(merged.alsoIn ?? []), { dateSource: post.dateSource ?? 'folder', cf: post.cf }]
+    if (post.published) merged.published = { ...post.published, ...merged.published }
+    if (post.permalink && !merged.permalink) merged.permalink = post.permalink
   }
-  return kept
+  return kept.map(({ post }) => post)
 }
 
 const DATE_PREFIX = /^\d{4}-\d{2}-\d{2}-(.+)$/

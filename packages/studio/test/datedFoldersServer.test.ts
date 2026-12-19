@@ -42,6 +42,8 @@ describe('Studio server with dated folders', () => {
 
     expect(body.posts.map((post: { cf: string; date: string; state: string }) => [post.cf, post.date, post.state])).toEqual([
       ['published/2026-12-20-example-image', '2026-12-20', 'published'],
+      ['approved/2026-12-22-example-reel', '2026-12-22', 'planned'],
+      ['drafts/2026-12-23-example-carousel', '2026-12-23', 'planned'],
       ['scheduled/2026-12-28-year-review', '2026-12-28', 'planned'],
     ])
     expect(body.problems).toEqual([

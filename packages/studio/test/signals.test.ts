@@ -53,8 +53,9 @@ describe('withSignals', () => {
     })
 
     expect((await load()).signals).toMatchObject({
-      emptyDays: [{ date: '2026-12-18', count: 0 }, { date: '2026-12-19', count: 0 }],
-      weeklyReels: [],
+      // The recorded image on the 20th, the dated approved reel on the 22nd, the dated draft on the 23rd.
+      emptyDays: [{ date: '2026-12-18', count: 0 }, { date: '2026-12-19', count: 0 }, { date: '2026-12-21', count: 0 }],
+      weeklyReels: [{ week: '2026-12-21', reels: 1 }],
     })
   })
 })

@@ -64,6 +64,7 @@ describe('withCandidates', () => {
     expect((await load()).candidates).toEqual([
       { date: '2026-12-18', candidates: [undated] },
       { date: '2026-12-19', candidates: [undated] },
+      { date: '2026-12-21', candidates: [undated] },
     ])
   })
 
@@ -91,33 +92,32 @@ plan = "plans/2026-12-01.md"`,
     })
     const load = withCandidates(exampleCalendar('2026-12-19', dirs.contentDir), dirs)
 
-    expect((await load()).candidates).toEqual([
+    const pool = [
+      { id: 'emergency-fund', name: 'Three months is a rule of thumb', origin: 'brief', formats: ['reel'], briefStatus: 'ready', blockedBy: [] },
       {
-        date: '2026-12-19',
-        candidates: [
-          { id: 'emergency-fund', name: 'Three months is a rule of thumb', origin: 'brief', formats: ['reel'], briefStatus: 'ready', blockedBy: [] },
-          {
-            id: 'example-undated',
-            name: 'Example without a date',
-            origin: 'brief',
-            cf: 'drafts/example-undated',
-            state: 'drafts',
-            formats: ['image'],
-            briefStatus: 'in-progress',
-            blockedBy: [],
-          },
-          {
-            id: 'rent-or-buy',
-            name: 'Renting is not throwing money away',
-            origin: 'brief',
-            formats: ['reel', 'carousel'],
-            hook: '"Here is the math."',
-            briefStatus: 'ready',
-            blockedBy: ['winter-outfit'],
-            plan: 'plans/2026-12-01.md',
-          },
-        ],
+        id: 'example-undated',
+        name: 'Example without a date',
+        origin: 'brief',
+        cf: 'drafts/example-undated',
+        state: 'drafts',
+        formats: ['image'],
+        briefStatus: 'in-progress',
+        blockedBy: [],
       },
+      {
+        id: 'rent-or-buy',
+        name: 'Renting is not throwing money away',
+        origin: 'brief',
+        formats: ['reel', 'carousel'],
+        hook: '"Here is the math."',
+        briefStatus: 'ready',
+        blockedBy: ['winter-outfit'],
+        plan: 'plans/2026-12-01.md',
+      },
+    ]
+    expect((await load()).candidates).toEqual([
+      { date: '2026-12-19', candidates: pool },
+      { date: '2026-12-21', candidates: pool },
     ])
   })
 
@@ -203,6 +203,20 @@ None.
     })
 
     expect((await load()).candidates).toEqual([{ date: '2026-12-21', candidates: [] }])
+  })
+
+  it('lists only truly undated folders: a dated or malformed prefix is not a candidate', async () => {
+    const dirs = project({
+      'content/drafts/2026-13-40-bad/copy.json': JSON.stringify({ name: 'Bad prefix', formats: ['reel'] }),
+    })
+    const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
+
+    const calendar = await load()
+
+    expect(calendar.candidates).toEqual([
+      { date: '2026-12-21', candidates: [expect.objectContaining({ id: 'example-undated' })] },
+    ])
+    expect(calendar.problems).toEqual([{ source: 'project', path: 'drafts/2026-13-40-bad', message: '2026-13-40 is not a valid date' }])
   })
 
   it('lists nothing when there is no empty day', async () => {

@@ -29,13 +29,70 @@ const examplePublished = {
   permalink: 'https://www.instagram.com/p/EXAMPLE1/',
 }
 
+const exampleApproved = {
+  id: 'approved/2026-12-22-example-reel#reel',
+  cf: 'approved/2026-12-22-example-reel',
+  name: 'Example reel',
+  kind: 'reel',
+  date: '2026-12-22',
+  state: 'planned',
+  dateSource: 'folder',
+}
+
+const exampleDraft = {
+  id: 'drafts/2026-12-23-example-carousel#carousel',
+  cf: 'drafts/2026-12-23-example-carousel',
+  name: 'Example carousel',
+  kind: 'carousel',
+  date: '2026-12-23',
+  state: 'planned',
+  dateSource: 'folder',
+}
+
+const exampleCalendar = { posts: [examplePublished, exampleApproved, exampleDraft], problems: [] }
+
 describe('readProjectCalendar', () => {
-  it('places the recorded example post on its publication date and nothing else', async () => {
-    // The other example posts have no publication.json: a draft and an approved post with a
-    // YYYY-MM-DD prefix, a draft without one, and a post moved to published by hand.
+  it('places the recorded post on its publication date and the dated drafts and approved posts on their prefix', async () => {
+    // The undated draft has no date, and the post moved to published by hand has no
+    // publication.json: neither is shown.
     const calendar = await readProjectCalendar({ contentDir: exampleContentDir })
 
-    expect(calendar).toEqual({ posts: [examplePublished] })
+    expect(calendar).toEqual(exampleCalendar)
+  })
+
+  it('gives a dated draft one content per format of its copy.json', async () => {
+    const post = join(content, 'drafts', '2026-12-24-example-both')
+    await mkdir(post)
+    await writeFile(join(post, 'copy.json'), JSON.stringify({ name: 'Both', formats: ['carousel', 'reel'] }))
+
+    const calendar = await readProjectCalendar({ contentDir: content })
+
+    expect(calendar.posts.filter((p) => p.cf === 'drafts/2026-12-24-example-both').map((p) => [p.id, p.date])).toEqual([
+      ['drafts/2026-12-24-example-both#carousel', '2026-12-24'],
+      ['drafts/2026-12-24-example-both#reel', '2026-12-24'],
+    ])
+  })
+
+  it('reports a folder with a malformed date prefix instead of guessing a date', async () => {
+    await mkdir(join(content, 'drafts', '2026-13-40-x'))
+    await writeFile(join(content, 'drafts', '2026-13-40-x', 'copy.json'), JSON.stringify({ name: 'X', formats: ['reel'] }))
+
+    const calendar = await readProjectCalendar({ contentDir: content })
+
+    expect(calendar.posts.map((p) => p.cf)).not.toContain('drafts/2026-13-40-x')
+    expect(calendar.problems).toEqual([{ source: 'project', path: 'drafts/2026-13-40-x', message: '2026-13-40 is not a valid date' }])
+  })
+
+  it('reports a dated draft whose copy.json names no format instead of guessing one', async () => {
+    await mkdir(join(content, 'approved', '2026-12-24-no-format'))
+    await writeFile(join(content, 'approved', '2026-12-24-no-format', 'copy.json'), JSON.stringify({ name: 'No format' }))
+
+    const calendar = await readProjectCalendar({ contentDir: content })
+
+    expect(calendar.posts.map((p) => p.cf)).not.toContain('approved/2026-12-24-no-format')
+    expect(calendar.problems).toEqual([
+      { source: 'project', path: 'approved/2026-12-24-no-format', message: 'copy.json has no formats: the format is not guessed' },
+    ])
   })
 
   it('never reads handoff.json or delivery.json as a date source', async () => {
@@ -52,7 +109,7 @@ describe('readProjectCalendar', () => {
 
     const calendar = await readProjectCalendar({ contentDir: content })
 
-    expect(calendar).toEqual({ posts: [examplePublished] })
+    expect(calendar).toEqual(exampleCalendar)
   })
 
   it('gives one content per published format', async () => {
@@ -73,21 +130,27 @@ describe('readProjectCalendar', () => {
     const invalid = readContract('publications.json').invalid[2].record
     await writeFile(join(content, 'published', '2026-12-20-example-image', 'publication.json'), JSON.stringify(invalid))
 
-    expect(await readProjectCalendar({ contentDir: content })).toEqual({ posts: [] })
+    expect((await readProjectCalendar({ contentDir: content })).posts).toEqual([exampleApproved, exampleDraft])
   })
 
   it('reads the published state from a renamed state folder', async () => {
     await rename(join(content, 'published'), join(content, 'pubblicati'))
 
-    const calendar = await readProjectCalendar({ contentDir: content, states: { published: 'pubblicati' } })
+    await rename(join(content, 'drafts'), join(content, 'bozze'))
 
-    expect(calendar.posts.map((p) => [p.cf, p.date])).toEqual([['pubblicati/2026-12-20-example-image', '2026-12-20']])
+    const calendar = await readProjectCalendar({ contentDir: content, states: { published: 'pubblicati', drafts: 'bozze' } })
+
+    expect(calendar.posts.map((p) => [p.cf, p.date])).toEqual([
+      ['pubblicati/2026-12-20-example-image', '2026-12-20'],
+      ['approved/2026-12-22-example-reel', '2026-12-22'],
+      ['bozze/2026-12-23-example-carousel', '2026-12-23'],
+    ])
   })
 
-  it('returns an empty calendar when the published folder does not exist yet', async () => {
-    await rm(join(content, 'published'), { recursive: true })
+  it('returns an empty calendar when the state folders do not exist yet', async () => {
+    for (const state of ['drafts', 'approved', 'published']) await rm(join(content, state), { recursive: true })
 
-    expect(await readProjectCalendar({ contentDir: content })).toEqual({ posts: [] })
+    expect(await readProjectCalendar({ contentDir: content })).toEqual({ posts: [], problems: [] })
   })
 
   it('fails when the content folder does not exist', async () => {

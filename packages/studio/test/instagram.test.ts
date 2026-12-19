@@ -171,6 +171,9 @@ describe('withInstagram', () => {
         permalink: 'https://www.instagram.com/p/EXAMPLE1/',
         published: { media: '1002', permalink: 'https://www.instagram.com/p/EXAMPLE1/' },
       },
+      // Planned posts dated by their folder name are never matched by day alone.
+      expect.objectContaining({ cf: 'approved/2026-12-22-example-reel', state: 'planned', dateSource: 'folder' }),
+      expect.objectContaining({ cf: 'drafts/2026-12-23-example-carousel', state: 'planned', dateSource: 'folder' }),
     ])
   })
 

@@ -1,12 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
+import { readDatePrefix } from '../checks'
 import type { ProjectConfig } from '../project'
 
 /** From layout.json: a folder name that can be a post id. */
 const POST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/
-/** The project convention of layout.json: a `YYYY-MM-DD` prefix dates a post. */
-const DATED_ID = /^\d{4}-\d{2}-\d{2}(?:-|$)/
 
 /** The states whose posts can still be scheduled, approved first. */
 const SCHEDULABLE = ['approved', 'drafts'] as const
@@ -27,7 +26,8 @@ export async function readProjectFolders(config: ProjectConfig): Promise<Project
     const folder = config.states?.[state] ?? state
     for (const id of await listPostIds(join(config.contentDir, folder))) {
       allIds.add(id)
-      if (state === 'published' || DATED_ID.test(id)) continue
+      // A dated folder is on the calendar; a malformed prefix is reported by the project source.
+      if (state === 'published' || readDatePrefix(id).status !== 'undated') continue
       const cf = `${folder}/${id}`
       undated.push({ id, origin: 'folder', cf, state, ...(await readCopy(join(config.contentDir, cf), id)) })
     }
