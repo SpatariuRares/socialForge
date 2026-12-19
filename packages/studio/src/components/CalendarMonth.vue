@@ -25,6 +25,16 @@ const title = computed(() =>
 
 const weeks = computed(() => monthGrid(props.year, props.month))
 
+const postsByDate = computed(() => {
+  const byDate = new Map<string, CalendarPost[]>()
+  for (const post of props.posts) {
+    const day = byDate.get(post.date)
+    if (day) day.push(post)
+    else byDate.set(post.date, [post])
+  }
+  return byDate
+})
+
 const postsInMonth = computed(() => {
   const prefix = `${props.year}-${String(props.month).padStart(2, '0')}-`
   return props.posts.filter((post) => post.date.startsWith(prefix))
@@ -51,6 +61,15 @@ const postsInMonth = computed(() => {
           :aria-current="day.date === today ? 'date' : undefined"
         >
           <span class="number">{{ day.day }}</span>
+          <ul v-if="postsByDate.has(day.date)" class="posts">
+            <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state]">
+              <span class="name">{{ post.name }}</span>
+              <span class="meta">
+                <span class="format">{{ post.kind }}</span>
+                <span class="state">{{ post.state }}</span>
+              </span>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
@@ -105,6 +124,34 @@ h1 {
   background: #2f5bea;
   color: #fff;
   text-align: center;
+}
+.posts {
+  list-style: none;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+.post {
+  padding: 0.25rem 0.4rem;
+  border-left: 3px solid #2f5bea;
+  background: #eef2fd;
+  font-size: 0.8rem;
+  line-height: 1.25;
+}
+.post.published {
+  border-left-color: #1f8a4c;
+  background: #eaf6ef;
+}
+.post .name {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.post .meta {
+  display: flex;
+  gap: 0.4rem;
+  color: #55555f;
 }
 .empty {
   margin-top: 1rem;

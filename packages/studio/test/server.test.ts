@@ -5,6 +5,8 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
+import { readProjectCalendar } from '../server/project'
+import { exampleContentDir } from './contract'
 
 let server: Server
 let staticDir: string
@@ -50,5 +52,26 @@ describe('Studio server', () => {
     const response = await fetch(`${baseUrl}/..%2f..%2fetc%2fpasswd`)
 
     expect(response.status).toBe(404)
+  })
+})
+
+describe('Studio server with a project', () => {
+  it('serves the posts of the project content folder from the calendar endpoint', async () => {
+    const projectServer = createStudioServer({
+      staticDir,
+      loadCalendar: () => readProjectCalendar({ contentDir: exampleContentDir }),
+    })
+    await new Promise<void>((resolve) => projectServer.listen(0, '127.0.0.1', resolve))
+    try {
+      const port = (projectServer.address() as AddressInfo).port
+      const response = await fetch(`http://127.0.0.1:${port}/api/calendar`)
+
+      expect(response.status).toBe(200)
+      expect((await response.json()).posts).toEqual([
+        expect.objectContaining({ cf: 'published/2026-12-20-example-image', kind: 'image', date: '2026-12-20', state: 'published' }),
+      ])
+    } finally {
+      await new Promise<void>((resolve) => projectServer.close(() => resolve()))
+    }
   })
 })

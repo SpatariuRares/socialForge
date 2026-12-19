@@ -27,4 +27,21 @@ describe('CalendarMonth', () => {
 
     expect(wrapper.text()).toContain('No posts in this month.')
   })
+
+  it('shows each post in its day cell with its format and state', () => {
+    const posts = [
+      { id: 'published/a#image', cf: 'published/a', name: 'Example image', kind: 'image', date: '2026-12-20', state: 'published' },
+      { id: 'published/b#reel', cf: 'published/b', name: 'Two on a day', kind: 'reel', date: '2026-12-20', state: 'published' },
+      { id: 'published/c#carousel', cf: 'published/c', name: 'Next month', kind: 'carousel', date: '2027-01-05', state: 'published' },
+    ] as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
+
+    const items = wrapper.get('[data-date="2026-12-20"]').findAll('li')
+    expect(items.map((item) => item.get('.name').text())).toEqual(['Example image', 'Two on a day'])
+    expect(items.map((item) => item.get('.format').text())).toEqual(['image', 'reel'])
+    expect(items.map((item) => item.get('.state').text())).toEqual(['published', 'published'])
+    expect(wrapper.get('[data-date="2026-12-19"]').findAll('li')).toHaveLength(0)
+    expect(wrapper.text()).not.toContain('Next month')
+    expect(wrapper.text()).not.toContain('No posts in this month.')
+  })
 })

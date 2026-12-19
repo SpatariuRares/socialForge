@@ -1,9 +1,9 @@
 # Studio
 
 Studio is a local web app that shows an editorial calendar of your posts. It
-always runs on your own machine. This first version shows an empty calendar
-for the current month; reading posts from your project folders, the
-publishing queue and Instagram comes next.
+always runs on your own machine. It shows the current month with the posts of
+one project folder placed on their publication day; the publishing queue,
+Instagram and the other date sources come next.
 
 Studio runs on its own: it does not need ReelForge or any other package of
 this repository.
@@ -32,6 +32,64 @@ To use another address, set `HOST` and `PORT`:
 PORT=8080 npm start
 ```
 
+## Point Studio at a project
+
+Studio reads a project's content folder, laid out as in the ReelForge
+post-structure contract: one folder per post under `drafts/`, `approved/` or
+`published/`. Set `STUDIO_CONTENT` to that folder (absolute, or relative to
+where you run `npm`):
+
+```sh
+STUDIO_CONTENT=/path/to/my-page/content npm start
+```
+
+If the project renames its state folders (`[states]` of `reelforge.toml`),
+set the new names too:
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_CONTENT` | none: without it the calendar is empty |
+| `STUDIO_STATE_DRAFTS` | `drafts` |
+| `STUDIO_STATE_APPROVED` | `approved` |
+| `STUDIO_STATE_PUBLISHED` | `published` |
+
+Studio stops at startup if the content folder does not exist.
+
+To try it on the example content of the pinned contract:
+
+```sh
+STUDIO_CONTENT=test/contract/example/content npm start
+```
+
+### Which posts appear, and on which day
+
+- The date comes only from `publication.json`, which `reelforge record`
+  writes in the published state. A post without it is not shown, even if its
+  folder name starts with a date.
+- `handoff.json` and `delivery.json` are never read as a date source.
+- A `publication.json` that breaks the contract is skipped with a warning in
+  the server log.
+- A post published in several formats shows once per format. Each entry
+  shows the post name (`name` of `copy.json`, else the folder name), its
+  format and its state.
+
+## The contract
+
+The post structure is owned by ReelForge, in its `contract/` folder. Studio
+never imports ReelForge: it reads files only. The tests use a copy of the
+contract pinned in `test/contract/`; `test/contract-source.json` records the
+repository and the ref it was copied from.
+
+To refresh the copy, or to pin another version, change `ref` in
+`test/contract-source.json` and run, with a ReelForge checkout that has that
+ref:
+
+```sh
+npm run contract:refresh -- /path/to/instagram-reel-forge
+# or
+REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
+```
+
 ## Commands
 
 | Command | What it does |
@@ -41,12 +99,16 @@ PORT=8080 npm start
 | `npm run serve` | Start the server on an existing build. |
 | `npm test` | Run the tests once. |
 | `npm run typecheck` | Check the types. |
+| `npm run contract:refresh` | Copy the pinned contract from a ReelForge checkout. |
 
 ## How it works
 
 - `server/` is a small Node HTTP server. It serves the built web app and
-  `GET /api/calendar`, which returns the calendar data as JSON
-  (`{ "posts": [] }` for now).
+  `GET /api/calendar`, which returns the calendar data as JSON:
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `server/project.ts` reads the project folder, `server/publication.ts`
+  checks `publication.json` against the contract, `server/config.ts` reads
+  the environment.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
-  calendar and shows the current month.
+  calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.
