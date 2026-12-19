@@ -1,24 +1,32 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 
-const props = defineProps<{ reels: number; quota: number; compact?: boolean }>()
+const props = defineProps<{
+  reels: number
+  quota: number
+  compact?: boolean
+  /** A week already over: shown neutral, since nothing can be added to it. */
+  past?: boolean
+}>()
 
 /** One mark per reel, and an empty mark for each reel still missing to the quota. */
 const marks = computed(() => {
   const total = Math.max(props.reels, props.quota)
   return Array.from({ length: Math.min(total, 7) }, (_, index) => index < props.reels)
 })
-const below = computed(() => props.reels < props.quota)
+const short = computed(() => props.reels < props.quota)
+const below = computed(() => short.value && !props.past)
+const caption = computed(() => (below.value ? `${props.quota - props.reels} to go` : short.value ? 'past week' : 'on target'))
 const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
 </script>
 
 <template>
-  <div class="week-reels" :class="{ 'below-quota': below, compact }" role="img" :aria-label="label" :title="label">
+  <div class="week-reels" :class="{ 'below-quota': below, past, compact }" role="img" :aria-label="label" :title="label">
     <span class="count"><strong>{{ reels }}</strong>/{{ quota }}</span>
     <span class="marks">
       <span v-for="(filled, index) in marks" :key="index" class="mark" :class="{ filled }" />
     </span>
-    <span v-if="!compact" class="caption">{{ below ? `${quota - reels} to go` : 'on target' }}</span>
+    <span v-if="!compact" class="caption">{{ caption }}</span>
   </div>
 </template>
 
@@ -65,6 +73,9 @@ const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
 }
 .below-quota {
   color: var(--color-accent-strong);
+}
+.past {
+  color: var(--color-muted-foreground);
 }
 .compact {
   flex-direction: row;

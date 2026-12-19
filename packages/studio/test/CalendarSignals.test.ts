@@ -48,6 +48,17 @@ describe('CalendarMonth signals', () => {
     expect(weeks[3].classes()).toContain('below-quota')
   })
 
+  it('tints a week below the quota only from the current week on, never a past week', () => {
+    const wrapper = mountWith({ ...signals, weeklyReels: [] })
+
+    const weeks = wrapper.findAll('.week-reels')
+    // 30 Nov and 7 Dec are past; 14 Dec holds today (19 Dec); 21 and 28 Dec are ahead.
+    expect(weeks.map((week) => week.classes().includes('below-quota'))).toEqual([false, false, true, true, true])
+    expect(weeks[0].text()).not.toContain('to go')
+    expect(weeks[2].text()).toContain('2 to go')
+    expect(weeks[0].attributes('aria-label')).toBe('Reels this week: 0 / 2')
+  })
+
   it('shows no signals when the server sends none', () => {
     const wrapper = mountWith(undefined)
 
