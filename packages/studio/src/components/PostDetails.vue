@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
 import type { CalendarPost } from '../../shared/calendar'
-import { dateSourceLabels, formatDay, formatLabels, stateLabels } from '../calendar/labels'
+import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 
@@ -39,6 +39,8 @@ const alsoIn = computed(() =>
     </header>
     <h2>{{ post.name }}</h2>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
+    <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
+    <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
@@ -49,6 +51,10 @@ const alsoIn = computed(() =>
       <dd>{{ formatLabels[post.kind] }}</dd>
       <dt>State</dt>
       <dd><span class="state"><StateIcon :state="post.state" :size="13" />{{ stateLabels[post.state] }}</span></dd>
+      <template v-if="post.readiness">
+        <dt>Content</dt>
+        <dd>{{ readinessLabels[post.readiness] }}</dd>
+      </template>
       <dt>Date</dt>
       <dd>{{ when }}</dd>
       <template v-if="post.dateSource">

@@ -1,4 +1,4 @@
-import type { Candidate, DateSource, Format, ReleaseState } from '../../shared/calendar'
+import type { AttentionKind, Candidate, CalendarPost, DateSource, Format, Readiness, ReleaseState } from '../../shared/calendar'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {
@@ -18,6 +18,24 @@ export const stateLabels: Record<ReleaseState, string> = {
   published: 'Published',
   queued: 'Queued',
   planned: 'Planned',
+}
+
+export const readinessLabels: Record<Readiness, string> = {
+  draft: 'Draft',
+  approved: 'Approved',
+  published: 'Published',
+}
+
+export const attentionLabels: Record<AttentionKind, string> = {
+  overdue: 'Overdue',
+  'draft-soon': 'Draft soon',
+  'broken-link': 'Broken link',
+  'published-twin': 'Published twin',
+}
+
+/** The state a chip shows: the content state of a planned post when known, else its release state. */
+export function chipState(post: Pick<CalendarPost, 'state' | 'readiness'>): string {
+  return post.state === 'planned' && post.readiness ? post.readiness : post.state
 }
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

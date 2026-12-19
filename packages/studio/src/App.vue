@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
-import type { CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
+import type { AttentionItem, CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
+import NeedsAttention from './components/NeedsAttention.vue'
 
 const now = new Date()
 const currentYear = now.getFullYear()
@@ -27,6 +28,7 @@ const posts = ref<CalendarPost[]>([])
 const signals = ref<CalendarSignals>()
 const candidates = ref<DayCandidates[]>()
 const problems = ref<CalendarProblem[]>([])
+const attention = ref<AttentionItem[]>([])
 const problemsDismissed = ref(false)
 const loadError = ref(false)
 
@@ -39,6 +41,7 @@ onMounted(async () => {
     signals.value = data.signals
     candidates.value = data.candidates
     problems.value = data.problems ?? []
+    attention.value = data.attention ?? []
   } catch {
     loadError.value = true
   }
@@ -66,6 +69,7 @@ onMounted(async () => {
     <p v-if="loadError" role="alert" class="error">
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
+    <NeedsAttention v-if="attention.length > 0" :items="attention" :posts="posts" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
       <TriangleAlert class="problems-icon" :size="18" aria-hidden="true" />
       <div class="problems-body">
