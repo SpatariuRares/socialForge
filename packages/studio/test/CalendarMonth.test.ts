@@ -77,4 +77,32 @@ describe('CalendarMonth', () => {
       'date: folder name',
     ])
   })
+  it('shows the time of day of a queued item', () => {
+    const posts = [
+      { id: 'queue#q', cf: 'q', name: 'Queued', kind: 'reel', date: '2026-12-21', time: '12:30', state: 'queued', dateSource: 'queue' },
+      { id: 'published/a#image', cf: 'published/a', name: 'No time', kind: 'image', date: '2026-12-21', state: 'published' },
+    ] as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
+
+    const [queued, untimed] = wrapper.get('[data-date="2026-12-21"]').findAll('li')
+    expect(queued.get('.time').text()).toBe('12:30')
+    expect(untimed.find('.time').exists()).toBe(false)
+  })
+
+  it('links a published outcome to its permalink, or shows its media id without one', () => {
+    const posts = [
+      { id: 'queue#a', cf: 'a', name: 'Linked', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1789', permalink: 'https://www.instagram.com/reel/DAbc/' } },
+      { id: 'queue#b', cf: 'b', name: 'Media only', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1790' } },
+      { id: 'queue#c', cf: 'c', name: 'Queued', kind: 'reel', date: '2026-12-21', state: 'queued' },
+    ] as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
+
+    const [linked, mediaOnly, queued] = wrapper.get('[data-date="2026-12-21"]').findAll('li')
+    const link = linked.get('a.media')
+    expect(link.attributes('href')).toBe('https://www.instagram.com/reel/DAbc/')
+    expect(link.text()).toBe('media 1789')
+    expect(mediaOnly.find('a').exists()).toBe(false)
+    expect(mediaOnly.get('.media').text()).toBe('media 1790')
+    expect(queued.find('.media').exists()).toBe(false)
+  })
 })

@@ -144,10 +144,15 @@ const postsInMonth = computed(() => {
               >
                 <span class="name">{{ post.name }}</span>
                 <span class="meta">
+                  <span v-if="post.time" class="time">{{ post.time }}</span>
                   <span class="format">{{ post.kind }}</span>
                   <span class="state">{{ post.state }}</span>
                   <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
                 </span>
+                <template v-if="post.published">
+                  <a v-if="post.published.permalink" class="media" :href="post.published.permalink" target="_blank" rel="noopener noreferrer">media {{ post.published.media }}</a>
+                  <span v-else class="media">media {{ post.published.media }}</span>
+                </template>
                 <span v-if="post.dateSource" class="date-source" :title="alsoInTitle(post)">date: {{ dateSourceLabels[post.dateSource] }}</span>
                 <span v-for="flag in sameThemeFlags.get(post.id)" :key="flag" class="signal">{{ flag }}</span>
               </li>
@@ -245,6 +250,15 @@ h1 {
 .post .name {
   display: block;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.post .time {
+  font-variant-numeric: tabular-nums;
+}
+.post .media {
+  display: block;
+  font-size: 0.7rem;
+  color: #1f6a3c;
   overflow-wrap: anywhere;
 }
 .post .date-source {
