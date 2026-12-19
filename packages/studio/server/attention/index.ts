@@ -2,6 +2,7 @@ import type { AttentionItem, CalendarPost } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { addDays, localToday } from '../signals/days'
 import { brokenLinks, type LinkFolder } from './links'
+import { isPublished, publishedFolderOf } from './published'
 
 export { withReadiness } from './readiness'
 export { withSlideLimit, SCHEDULABLE_SLIDES } from './slides'
@@ -64,21 +65,7 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
  * content post in the published state, a published folder, Instagram.
  */
 function isOverdue(post: CalendarPost, today: string, labels: string[]): boolean {
-  return (
-    post.date < today &&
-    post.state !== 'published' &&
-    post.published === undefined &&
-    // A content post in the published state counts, with or without publication.json (published by hand).
-    post.readiness !== 'published' &&
-    publishedFolderOf(post, labels) === undefined
-  )
-}
-
-/** The folder of a published dated folder that holds the post, by its `cf` or one of its `alsoIn`. */
-function publishedFolderOf(post: CalendarPost, labels: string[]): string | undefined {
-  return [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].find((cf) =>
-    labels.some((label) => cf.startsWith(`${label}/`)),
-  )
+  return post.date < today && !isPublished(post, labels)
 }
 
 function publishedTwins(posts: CalendarPost[], labels: string[]): AttentionItem[] {

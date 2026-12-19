@@ -61,10 +61,12 @@ Instagram" link. Studio reads them from the post's files:
   or `post-<n>.mp4` (the names ReelForge renders), in the post's own folder,
   else in its renders folder; without them, the length of `slides` of
   `copy.json` (an engine field, not part of the contract, and a lower bound:
-  a model can add a cover and a closing slide). A carousel with more than 10
-  slides shows "over 10 slides: publish by hand" on its day and in its
-  details: Meta Business Suite cannot schedule it. Studio never reads
-  Business Suite;
+  a model can add a cover and a closing slide). A carousel not yet published
+  with more than 10 slides shows "over 10 slides: publish by hand" on its day
+  and in its details: Meta Business Suite cannot schedule it. A carousel that
+  any source already publishes (a record, a published folder, Instagram, a
+  content post in `published`) shows nothing. Studio never reads Business
+  Suite;
 - `copy.json` is looked for in the post's own folder, then in the content
   folder's state folders under the same post folder name, or its `<id>`
   without the date (a scheduled `2026-12-21-seed-round` finds

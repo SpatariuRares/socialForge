@@ -40,3 +40,19 @@ describe('withSlideLimit', () => {
     ])
   })
 })
+
+describe('withSlideLimit on published posts', () => {
+  it('marks only the carousels not yet published by any source', async () => {
+    const posts: CalendarPost[] = [
+      carousel('2026-12-21-planned', '2026-12-21', 12),
+      { ...carousel('2026-12-15-recorded', '2026-12-15', 12), state: 'published' },
+      { ...carousel('2026-12-16-on-instagram', '2026-12-16', 12), published: { media: '17900000000000001' } },
+      { ...carousel('2026-12-17-by-hand', '2026-12-17', 12), readiness: 'published' },
+      { ...carousel('2026-12-18-moved', '2026-12-18', 12), cf: 'posted/2026-12-18-moved', id: 'posted/2026-12-18-moved#carousel' },
+    ]
+
+    const data = await withSlideLimit(async () => ({ posts }), { today: () => '2026-12-19', publishedFolders: ['posted'] })()
+
+    expect(data.posts.filter((post) => post.overSlideLimit).map((post) => post.id)).toEqual(['scheduled/2026-12-21-planned#carousel'])
+  })
+})

@@ -69,8 +69,9 @@ const details = { contentDir: project?.contentDir, states: project?.states, rend
 let placed = instagram ? withInstagram(known, instagram) : known
 // Readiness and attention see every source, Instagram included, and run before the signals.
 if (project) placed = withReadiness(placed, project)
-placed = withAttention(placed, attentionConfigFromEnv(process.env, cwd, datedFolders))
-let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), signals))
+const attention = attentionConfigFromEnv(process.env, cwd, datedFolders)
+placed = withAttention(placed, attention)
+let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), signals), { publishedFolders: attention.publishedFolders })
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates, ideas: sameTheme?.ideasFile })
 
