@@ -7,6 +7,7 @@ and version, and can be installed and run on its own.
 | Package | What it does |
 | --- | --- |
 | [`packages/studio`](packages/studio) | Studio: a local editorial calendar (read-only in v1). |
+| [`packages/publisher`](packages/publisher) | Publisher: a Cloudflare Worker that publishes the queued posts on a 15-minute cron. |
 
 ## Run Studio
 
