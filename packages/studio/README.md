@@ -73,6 +73,46 @@ STUDIO_CONTENT=test/contract/example/content npm start
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
 
+## Point Studio at the publishing queue
+
+Studio can also show the posts waiting in a publishing queue, for one
+account. Set `STUDIO_QUEUE` to a folder (absolute, or relative to where you
+run `npm`) that holds a copy of the queue's files:
+
+- `manifest.json`, required: the queued items;
+- `published.json`, optional: the publication outcomes.
+
+```sh
+STUDIO_QUEUE=/path/to/my-page/queue npm start
+```
+
+| Variable | Default |
+| --- | --- |
+| `STUDIO_QUEUE` | none: without it the queue is not read |
+
+The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
+`kind` (`reel` or `post`), `at`, `name`, `cf`, `caption` and `files`:
+
+- The day and time come from `at` only, an ISO 8601 moment with its offset
+  (`2026-12-21T12:30:00+01:00`), read in that offset. The `id` and `name`
+  keep the day the item was queued with, so Studio never reads a date from
+  them.
+- A `reel` shows as a reel; a `post` shows as a carousel with 2 or more
+  files and as an image with one.
+- `cf` is the post folder; it is empty on the calendar when the item has
+  none (`null`).
+- An item that breaks these rules is skipped with a warning in the server
+  log.
+
+`published.json` maps an item id to its outcome,
+`{ "<id>": { "media": "<media id>", "permalink": "<url>" } }` (`permalink`
+optional). An item listed there shows as `published`, with its media id
+and permalink; the others show as `queued`. A `published.json` that is not
+a JSON object is ignored with a warning.
+
+Studio stops at startup if the queue folder or its `manifest.json` is
+missing, or if the manifest has a version other than `1`.
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -105,10 +145,10 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 - `server/` is a small Node HTTP server. It serves the built web app and
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "state" }] }`.
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"? }] }`.
   `server/project.ts` reads the project folder, `server/publication.ts`
-  checks `publication.json` against the contract, `server/config.ts` reads
-  the environment.
+  checks `publication.json` against the contract, `server/sources/queue.ts`
+  reads the publishing queue, `server/config.ts` reads the environment.
 - `src/` is the Vue 3 web app, built with Vite. It asks the server for the
   calendar and shows the current month, with each post in its day.
 - `shared/` holds the types both sides use for the calendar data.

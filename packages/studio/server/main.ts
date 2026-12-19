@@ -1,26 +1,47 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
-import { projectConfigFromEnv } from './config'
+import { combineSources, type CalendarSource } from './calendar'
+import { projectConfigFromEnv, queueConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
+import { readQueueCalendar } from './sources/queue'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
 const staticDir = fileURLToPath(new URL('../dist', import.meta.url))
 // `npm start` runs from the package folder; INIT_CWD is where the user ran npm.
-const project = projectConfigFromEnv(process.env, process.env.INIT_CWD ?? process.cwd())
+const cwd = process.env.INIT_CWD ?? process.cwd()
+const project = projectConfigFromEnv(process.env, cwd)
+const queue = queueConfigFromEnv(process.env, cwd)
 
 if (project && !existsSync(project.contentDir)) {
   console.error(`Studio: content folder not found: ${project.contentDir}`)
   process.exit(1)
 }
 
+if (queue && !existsSync(queue.dir)) {
+  console.error(`Studio: queue folder not found: ${queue.dir}`)
+  process.exit(1)
+}
+if (queue) {
+  // Read the manifest once now, so an unknown version stops Studio at startup.
+  await readQueueCalendar(queue).catch((error: Error) => {
+    console.error(`Studio: ${error.message}`)
+    process.exit(1)
+  })
+}
+
+const sources: CalendarSource[] = []
+if (project) sources.push(() => readProjectCalendar(project))
+if (queue) sources.push(() => readQueueCalendar(queue))
+
 const server = createStudioServer({
   staticDir,
-  loadCalendar: project ? () => readProjectCalendar(project) : undefined,
+  loadCalendar: sources.length > 0 ? combineSources(sources) : undefined,
 })
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
+  if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
 })

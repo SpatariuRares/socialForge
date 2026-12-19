@@ -8,10 +8,10 @@ export const FORMATS = ['reel', 'carousel', 'image'] as const
 export type Format = (typeof FORMATS)[number]
 
 /**
- * The release state of a content. Only `published` exists so far: the other
- * states of the spec (queued, planned, ...) come with their sources.
+ * The release state of a content. The other states of the spec (planned,
+ * ...) come with their sources.
  */
-export type ReleaseState = 'published'
+export type ReleaseState = 'published' | 'queued'
 
 /**
  * One content on the calendar. A post published in several formats gives one
@@ -26,7 +26,11 @@ export interface CalendarPost {
   kind: Format
   /** ISO date, `YYYY-MM-DD`. */
   date: string
+  /** Local time of day, `HH:MM`, when the source knows it (the queue `at`). */
+  time?: string
   state: ReleaseState
+  /** The published media, when a source links the content to it. */
+  published?: { media: string; permalink?: string }
 }
 
 export interface CalendarData {
