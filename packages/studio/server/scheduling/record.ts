@@ -13,7 +13,7 @@
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
-import { postFolder } from '../checks'
+import { postFolder, readDatePrefix, undatedId } from '../checks'
 import { listFolders, readText, realPathInside } from '../fs'
 import { parsePermalink } from '../permalink'
 import { POST_ID_PATTERN, type PostState } from '../project'
@@ -56,8 +56,8 @@ export async function planRecord(input: RecordInput): Promise<PlanResult> {
   const link = parsePermalink(input.permalink)
   if (!link) return refuse(`The outcome of item ${input.itemId} has no Instagram permalink.`)
   if (input.cf === null || input.cf === '') return refuse(`Item ${input.itemId} names no post folder.`)
-  const name = postFolder(input.cf)
-  if (!POST_ID_PATTERN.test(name)) return refuse(`Item ${input.itemId} names no post folder.`)
+  const requestedName = postFolder(input.cf)
+  if (!POST_ID_PATTERN.test(requestedName)) return refuse(`Item ${input.itemId} names no post folder.`)
 
   const publication: Publication = {
     url: `https://www.instagram.com/${link.path === 'reels' ? 'reel' : link.path}/${link.shortcode}/`,
@@ -69,10 +69,24 @@ export async function planRecord(input: RecordInput): Promise<PlanResult> {
   if (!checked.ok) return refuse(`The publication of item ${input.itemId} breaks the contract: ${checked.field} is ${checked.reason}.`)
 
   const folderOf = (state: PostState) => input.states?.[state] ?? state
-  const found: PostState[] = []
-  for (const state of STATES) if ((await listFolders(join(input.contentDir, folderOf(state))))?.includes(name)) found.push(state)
+  // Only external deliveries can add a date to the original content ID.
+  const separator = input.cf.lastIndexOf('/')
+  const external = separator > 0 && !STATES.map(folderOf).includes(input.cf.slice(0, separator))
+  const id = external ? undatedId(requestedName) : undefined
+  const alias = id && POST_ID_PATTERN.test(id) && readDatePrefix(id).status === 'undated' ? id : undefined
+  const exact: PostState[] = []
+  const aliases: PostState[] = []
+  for (const state of STATES) {
+    const folders = await listFolders(join(input.contentDir, folderOf(state)))
+    if (folders?.includes(requestedName)) exact.push(state)
+    if (alias && folders?.includes(alias)) aliases.push(state)
+  }
+  if (exact.length && aliases.length) return refuse(`Item ${input.itemId} names an ambiguous post folder. Keep a single matching post in the content folder.`)
+  const name = alias && aliases.length ? alias : requestedName
+  const found = aliases.length ? aliases : exact
   if (found.length === 0) return refuse(`Post ${name} is in no state of the content folder.`)
   if (found.length > 1) return refuse(`Post ${name} is in more than one state (${found.map(folderOf).join(', ')}): keep a single folder.`)
+  if (aliases.length && found[0] === 'drafts') return refuse(`Post ${name} is only in drafts and cannot be recorded through an external alias.`)
 
   const from = `${folderOf(found[0])}/${name}`
   const to = `${folderOf('published')}/${name}`

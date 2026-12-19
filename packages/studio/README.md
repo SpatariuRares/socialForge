@@ -596,10 +596,19 @@ does (Studio follows the contract's files and never runs ReelForge):
 - then the post folder, with every file in it, moves from its state to
   `published` (`STUDIO_STATE_PUBLISHED`), when it is not there yet.
 
+A delivery folder can add a date to the original post ID. For example,
+`programmati/2027-03-05-harbour-lights` can refer to the unique approved
+post `approved/harbour-lights`. The preview shows the actual move to
+`published/harbour-lights`. Studio refuses to choose between dated and
+undated matches, or to promote a draft through an undated match. References
+from the project's own state folders always keep their exact ID.
+
 `date` is the day of the round report that published the item, read in the
 offset of the item's `at`, else the day of `at` itself (reports expire).
-`account` comes from `STUDIO_INSTAGRAM_ACCOUNT` (`@` optional); without it
-the record is refused. Recording the same publication again changes nothing.
+`account` comes from `STUDIO_INSTAGRAM_ACCOUNT` (`@` optional). This field
+is required for the local record. Instagram publishing requires separate
+[authorization for the Worker](../publisher/README.md#the-instagram-token).
+Recording the same publication again changes nothing.
 It is refused, and nothing changes, when the item has no outcome or no
 permalink, its post is in no state or in more than one, the post already has
 a `publication.json` with other data (a `reader_test` aside), another

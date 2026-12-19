@@ -51,12 +51,12 @@ async function writeQueue(items: unknown[], outcomes: Record<string, unknown>) {
   await write(join(queueDir, 'published.json'), JSON.stringify({ version: 1, items: outcomes }))
 }
 
-function makeScheduler(account: string | null = 'example.page') {
+function makeScheduler(account: string | null = 'example.page', states?: { drafts: string; approved: string; published: string }) {
   const project = { contentDir }
   return createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar: withReadiness(() => readProjectCalendar(project), project),
-    files: { contentDir },
+    files: { contentDir, ...(states && { states }) },
     config: { times: [], spacingMinutes: 120, ...(account !== null && { account }) },
     now: () => new Date('2027-03-06T10:00:00Z'),
   })
@@ -97,9 +97,61 @@ describe('previewing the record of a published item', () => {
     })
     expect(await snapshot(root)).toEqual(before)
   })
+
+  it('resolves a dated delivery alias to the unique approved undated post', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '17900000000000001', permalink },
+    })
+    const before = await snapshot(root)
+
+    expect(await scheduler.previewRecord(itemId)).toEqual({
+      status: 'planned', publication,
+      changes: ['Write approved/harbour-lights/publication.json', 'Move approved/harbour-lights to published/harbour-lights'],
+    })
+    expect(await snapshot(root)).toEqual(before)
+  })
+
+  it('resolves a dated alias with custom project state names without changing files', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'ready/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'delivery/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '17900000000000001', permalink },
+    })
+    scheduler = makeScheduler('example.page', { drafts: 'ideas', approved: 'ready', published: 'done' })
+    const before = await snapshot(root)
+
+    expect(await scheduler.previewRecord(itemId)).toEqual({
+      status: 'planned', publication,
+      changes: ['Write ready/harbour-lights/publication.json', 'Move ready/harbour-lights to done/harbour-lights'],
+    })
+    expect(await snapshot(root)).toEqual(before)
+  })
 })
 
 describe('recording a published item', () => {
+  it('records a Reel under its original undated ID and leaves it unchanged on retry', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    const reelId = '2027-03-05-harbour-lights-reel'
+    const reelPublication = { ...publication, formats: ['reel'], url: 'https://www.instagram.com/reel/EXAMPLE1/' }
+    await writeQueue([queued(reelId, {
+      kind: 'reel', cf: 'programmati/2027-03-05-harbour-lights',
+      files: ['file:///queue/a/harbour-lights-reel.mp4'], keys: [`${'a'.repeat(32)}/harbour-lights-reel.mp4`],
+    })], {
+      [reelId]: { media: '17900000000000001', permalink: reelPublication.url },
+    })
+
+    expect(await scheduler.record(reelId)).toMatchObject({ status: 'recorded', publication: reelPublication })
+    expect(await readFile(join(contentDir, 'published/harbour-lights/publication.json'), 'utf8'))
+      .toBe(`${JSON.stringify(reelPublication, null, 2)}\n`)
+    const before = await snapshot(root)
+    expect(await scheduler.previewRecord(reelId)).toEqual({ status: 'planned', publication: reelPublication, changes: [] })
+    expect(await scheduler.record(reelId)).toEqual({ status: 'recorded', publication: reelPublication, changes: [] })
+    expect(await snapshot(root)).toEqual(before)
+  })
+
   it('writes publication.json as the contract says and moves the post folder to published, every file kept', async () => {
     const outcome = await scheduler.record(itemId)
 
@@ -201,6 +253,74 @@ describe('the record is refused, and nothing changes,', () => {
     await writeQueue([queued(itemId)], { [itemId]: { media: '1', permalink } })
     await write(join(contentDir, 'drafts/2027-03-05-harbour-lights/copy.json'), '{}')
     expect(await refused(itemId)).toEqual(['Post 2027-03-05-harbour-lights is in more than one state (drafts, approved): keep a single folder.'])
+  })
+
+  it('refuses an ambiguous external alias without choosing either state', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    await write(join(contentDir, 'drafts/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual([
+      'Post harbour-lights is in more than one state (drafts, approved): keep a single folder.',
+    ])
+  })
+
+  it('refuses an external alias when its dated folder and undated ID both exist', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    await write(join(contentDir, 'drafts/2027-03-05-harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    const before = await snapshot(root)
+
+    expect(await scheduler.previewRecord(itemId)).toMatchObject({ status: 'refused' })
+    const outcome = await scheduler.record(itemId)
+    expect(outcome).toMatchObject({ status: 'refused' })
+    expect(await snapshot(root)).toEqual(before)
+  })
+
+  it('does not resolve a dated alias to a different dated post or strip a missing native identity', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/2027-03-06-harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual(['Post 2027-03-05-harbour-lights is in no state of the content folder.'])
+
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'approved/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual(['Post 2027-03-05-harbour-lights is in no state of the content folder.'])
+  })
+
+  it('does not publish an undated draft through an external alias', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'drafts/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual(['Post harbour-lights is only in drafts and cannot be recorded through an external alias.'])
+  })
+
+  it('does not infer an alias from a bare name or strip a nested date prefix', async () => {
+    await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
+    await write(join(contentDir, 'approved/harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: '2027-03-05-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual(['Post 2027-03-05-harbour-lights is in no state of the content folder.'])
+
+    await write(join(contentDir, 'approved/2027-03-04-harbour-lights/copy.json'), '{}')
+    await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-2027-03-04-harbour-lights' })], {
+      [itemId]: { media: '1', permalink },
+    })
+    expect(await refused(itemId)).toEqual([
+      'Post 2027-03-05-2027-03-04-harbour-lights is in no state of the content folder.',
+    ])
   })
 
   it('when the post is already recorded with other data', async () => {
