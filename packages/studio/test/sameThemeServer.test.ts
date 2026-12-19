@@ -67,9 +67,9 @@ describe('calendar with the same-theme signal', () => {
   it('reads the themes from a folder of notes, leaving out the ignored ones', async () => {
     const vault = join(dir, 'vault')
     await mkdir(join(vault, 'Carousels'), { recursive: true })
-    await writeFile(join(vault, 'Carousels', 'Seed.md'), '---\ntags: [page, funding]\nreelforge: seed-round\n---\n')
-    await writeFile(join(vault, 'Runway.md'), '---\ntags: [page, funding]\npost: "[[runway]]"\n---\n')
-    await writeFile(join(vault, 'Hiring.md'), '---\ntags: [page]\nreelforge: hiring\n---\n')
+    await writeFile(join(vault, 'Carousels', 'Seed.md'), '---\ntemi: [page, funding]\nreelforge: seed-round\n---\n')
+    await writeFile(join(vault, 'Runway.md'), '---\ntemi: [page, funding]\npost: "[[runway]]"\n---\n')
+    await writeFile(join(vault, 'Hiring.md'), '---\ntemi: [page]\nreelforge: hiring\n---\n')
     const source: CalendarSource = async () => ({
       posts: [
         post('published/2026-12-01-seed-round', '2026-12-01'),
@@ -124,5 +124,37 @@ describe('calendar with the same-theme signal', () => {
     expect(calendar.signals).toEqual(expect.objectContaining({ postsPerDay: 1, reelQuota: 2, sameTheme: [] }))
     expect(warn).toHaveBeenCalledOnce()
     warn.mockRestore()
+  })
+
+  it('lists in Needs attention the posts of the horizon without a theme, once per post folder', async () => {
+    const file = join(dir, 'Ideas.md')
+    await writeFile(file, ['## Funding', '- [[seed-round]]'].join('\n'))
+    const planned = (cf: string, date: string, kind: CalendarPost['kind'] = 'reel'): CalendarPost => ({
+      ...post(cf, date),
+      id: `${cf}#${kind}`,
+      kind,
+      state: 'planned',
+    })
+    const source: CalendarSource = async () => ({
+      posts: [
+        post('published/2026-10-20-old', '2026-10-20'),
+        planned('scheduled/2026-11-02-seed-round', '2026-11-02'),
+        planned('scheduled/2026-11-03-hiring', '2026-11-03', 'carousel'),
+        planned('scheduled/2026-11-03-hiring', '2026-11-03', 'reel'),
+        post('published/2026-11-01-runway', '2026-11-01'),
+        planned('scheduled/2026-11-30-far', '2026-11-30'),
+      ],
+      attention: [{ kind: 'overdue', post: 'x#reel', date: '2026-10-01', message: 'dated 2026-10-01 and not published' }],
+    })
+    const signals = withSignals(source, { postsPerDay: 1, reelQuota: 2, horizonDays: 5, today: () => '2026-11-01' })
+
+    const calendar = await fetchCalendar(withSameThemeSignal(signals, { ideasFile: file, days: 3, today: () => '2026-11-01' }))
+
+    expect(calendar.attention).toEqual([
+      { kind: 'overdue', post: 'x#reel', date: '2026-10-01', message: 'dated 2026-10-01 and not published' },
+      { kind: 'no-theme', post: 'published/2026-11-01-runway#reel', date: '2026-11-01', message: 'no theme in the ideas source' },
+      { kind: 'no-theme', post: 'scheduled/2026-11-03-hiring#carousel', date: '2026-11-03', message: 'no theme in the ideas source' },
+      { kind: 'no-theme', post: 'scheduled/2026-11-30-far#reel', date: '2026-11-30', message: 'no theme in the ideas source' },
+    ])
   })
 })

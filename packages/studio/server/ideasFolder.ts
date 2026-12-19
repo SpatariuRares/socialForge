@@ -3,8 +3,11 @@ import { join } from 'node:path'
 import { parseIdeas } from './ideas'
 import { parseFrontmatter, type FrontmatterValue } from './ideasFrontmatter'
 
-/** Frontmatter fields that name a note's themes. */
-const THEME_FIELDS = ['themes', 'temi', 'tags']
+/**
+ * Frontmatter fields that name a note's themes: dedicated topic fields only.
+ * `tags` describe the note (its type, its format), not its subject.
+ */
+const THEME_FIELDS = ['themes', 'temi']
 /** Frontmatter fields that link a note to its post folder. */
 const POST_FIELDS = ['post', 'posts', 'reelforge']
 
@@ -39,18 +42,15 @@ export async function readIdeas(path: string, options: IdeasOptions = {}): Promi
  * The posts one note links and the themes it gives them, from its
  * frontmatter:
  *
- * - themes: `themes`, `temi` and `tags`, a list or one value (a `tags` value
- *   may hold several, split on commas or spaces); a leading `#` is dropped;
+ * - themes: `themes` and `temi`, a list or one value; a leading `#` is
+ *   dropped (`tags` are not read);
  * - posts: `post`, `posts` and `reelforge`, a list or one value, each a post
  *   folder (`seed-round`) or a wikilink to it (`[[seed-round|label]]`, whose
  *   last path segment is the folder).
  */
 export function noteIdeas(markdown: string): { posts: string[]; themes: string[] } {
   const fields = parseFrontmatter(markdown)
-  const themes = THEME_FIELDS.flatMap((field) => {
-    const values = list(fields[field])
-    return field === 'tags' && typeof fields[field] === 'string' ? values.flatMap((value) => value.split(/[,\s]+/)) : values
-  })
+  const themes = THEME_FIELDS.flatMap((field) => list(fields[field]))
     .map((theme) => theme.replace(/^#/, '').trim())
     .filter((theme) => theme !== '')
   const posts = POST_FIELDS.flatMap((field) => list(fields[field])).map(postName).filter((post) => post !== '')
