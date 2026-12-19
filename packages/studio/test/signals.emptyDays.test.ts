@@ -42,4 +42,33 @@ describe('emptyDays', () => {
 
     expect(emptyDays(posts, { today: '2026-12-19', postsPerDay: 1 })).toEqual([])
   })
+
+  describe('with a horizon', () => {
+    it('flags empty days past the last scheduled post, up to today + the horizon', () => {
+      const posts = [post('2026-12-19'), post('2026-12-20')]
+
+      expect(emptyDays(posts, { today: '2026-12-19', postsPerDay: 1, horizonDays: 3 })).toEqual([
+        { date: '2026-12-21', count: 0 },
+        { date: '2026-12-22', count: 0 },
+      ])
+    })
+
+    it('flags the whole horizon when nothing is scheduled, across the month end', () => {
+      expect(emptyDays([post('2026-12-10')], { today: '2026-12-30', postsPerDay: 1, horizonDays: 2 })).toEqual([
+        { date: '2026-12-30', count: 0 },
+        { date: '2026-12-31', count: 0 },
+        { date: '2027-01-01', count: 0 },
+      ])
+    })
+
+    it('still runs to the last scheduled day when it lies past the horizon', () => {
+      const posts = [post('2026-12-19'), post('2026-12-23')]
+
+      expect(emptyDays(posts, { today: '2026-12-19', postsPerDay: 1, horizonDays: 1 }).map((day) => day.date)).toEqual([
+        '2026-12-20',
+        '2026-12-21',
+        '2026-12-22',
+      ])
+    })
+  })
 })

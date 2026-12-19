@@ -28,8 +28,36 @@ describe('withSignals', () => {
         ],
         reelQuota: 2,
         weeklyReels: [{ week: '2026-12-14', reels: 1 }],
+        horizonDays: 0,
+        horizonEnd: '2026-12-22',
+        coveredUntil: '2026-12-22',
       },
     })
+  })
+
+  it('flags empty days up to the horizon and says how far the posts cover', async () => {
+    const posts = [post('2026-12-19', 'reel'), post('2026-12-20', 'carousel'), post('2026-12-12', 'image')]
+    const load = withSignals(async () => ({ posts }), { postsPerDay: 1, reelQuota: 2, horizonDays: 14, today: () => '2026-12-19' })
+
+    const signals = (await load()).signals!
+    expect(signals).toMatchObject({ horizonDays: 14, horizonEnd: '2027-01-02', coveredUntil: '2026-12-20' })
+    expect(signals.emptyDays.map((day) => day.date)).toEqual([
+      '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26',
+      '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02',
+    ])
+  })
+
+  it('has no covered day when nothing falls on or after today', async () => {
+    const load = withSignals(async () => ({ posts: [post('2026-12-12', 'image')] }), {
+      postsPerDay: 1,
+      reelQuota: 2,
+      horizonDays: 2,
+      today: () => '2026-12-19',
+    })
+
+    const signals = (await load()).signals!
+    expect(signals.coveredUntil).toBeUndefined()
+    expect(signals.emptyDays).toHaveLength(3)
   })
 
   it('reads today again on every load', async () => {

@@ -28,12 +28,25 @@ const done = computed(() => thisWeek.value.filter((post) => post.state === 'publ
 const planned = computed(() => thisWeek.value.length - done.value)
 const reels = computed(() => props.signals?.weeklyReels.find((entry) => entry.week === week.value.monday)?.reels ?? 0)
 
-/** The last day from today on that holds a post not published yet. */
-const plannedUntil = computed(() => {
-  const last = props.posts
-    .filter((post) => post.state !== 'published' && post.date >= props.today)
-    .reduce<string | undefined>((latest, post) => (latest === undefined || post.date > latest ? post.date : latest), undefined)
-  return last ? formatDay(last).replace(/ \d{4}$/, '') : 'nothing planned'
+/** A day, with its year only when it is not this year's. */
+const shortDay = (iso: string) => (iso.slice(0, 4) === props.today.slice(0, 4) ? formatDay(iso).replace(/ \d{4}$/, '') : formatDay(iso))
+
+/** The last day from today on that holds a post (the server's `coveredUntil`, else from the posts). */
+const coveredUntil = computed(() => {
+  const last =
+    props.signals?.coveredUntil ??
+    props.posts
+      .filter((post) => post.date >= props.today)
+      .reduce<string | undefined>((latest, post) => (latest === undefined || post.date > latest ? post.date : latest), undefined)
+  return last ? shortDay(last) : 'nothing planned'
+})
+
+/** The empty days from today to the end of the horizon, every month included. */
+const emptyInHorizon = computed(() => {
+  const end = props.signals?.horizonEnd
+  if (!props.signals?.horizonDays || !end) return undefined
+  const count = props.signals.emptyDays.filter((day) => day.date >= props.today && day.date <= end).length
+  return `${count} until ${shortDay(end)}`
 })
 </script>
 
@@ -56,8 +69,12 @@ const plannedUntil = computed(() => {
       <dd>{{ reels }}/{{ signals.reelQuota }}</dd>
     </div>
     <div class="until">
-      <dt>Planned until</dt>
-      <dd>{{ plannedUntil }}</dd>
+      <dt>Covered until</dt>
+      <dd>{{ coveredUntil }}</dd>
+    </div>
+    <div v-if="emptyInHorizon" class="empty" :class="{ short: !emptyInHorizon.startsWith('0 ') }">
+      <dt>Empty days</dt>
+      <dd>{{ emptyInHorizon }}</dd>
     </div>
   </dl>
 </template>

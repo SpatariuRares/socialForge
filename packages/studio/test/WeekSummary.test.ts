@@ -43,17 +43,30 @@ afterEach(() => {
 })
 
 describe('week summary', () => {
-  it('counts the posts of the current week done and planned against the target, the reels against the quota, and how far the plan goes', () => {
+  it('counts the posts of the current week done and planned against the target, the reels against the quota, and how far the posts cover', () => {
     const wrapper = mount(WeekSummary, { props: { posts, signals, today: '2026-12-19' } })
 
     expect(wrapper.attributes('aria-label')).toBe('This week')
-    expect(items(wrapper)).toEqual({ Done: '2', Planned: '2', Target: '7', Reels: '1/2', 'Planned until': 'Sat 26 Dec' })
+    expect(items(wrapper)).toEqual({ Done: '2', Planned: '2', Target: '7', Reels: '1/2', 'Covered until': 'Sat 26 Dec' })
+  })
+
+  it('counts the empty days of the horizon, across months, up to its last day', () => {
+    const horizon: CalendarSignals = {
+      ...signals,
+      horizonDays: 14,
+      horizonEnd: '2027-01-02',
+      coveredUntil: '2026-12-26',
+      emptyDays: ['2026-12-21', '2026-12-27', '2026-12-31', '2027-01-01'].map((date) => ({ date, count: 0 })),
+    }
+    const wrapper = mount(WeekSummary, { props: { posts, signals: horizon, today: '2026-12-19' } })
+
+    expect(items(wrapper)).toMatchObject({ 'Covered until': 'Sat 26 Dec', 'Empty days': '4 until Sat 2 Jan 2027' })
   })
 
   it('says when nothing is planned from today on, and leaves out target and reels without signals', () => {
     const wrapper = mount(WeekSummary, { props: { posts: [post('2026-12-14', 'published')], today: '2026-12-19' } })
 
-    expect(items(wrapper)).toEqual({ Done: '1', Planned: '0', 'Planned until': 'nothing planned' })
+    expect(items(wrapper)).toEqual({ Done: '1', Planned: '0', 'Covered until': 'nothing planned' })
   })
 
   it('shows in the header of the app', async () => {
@@ -64,6 +77,6 @@ describe('week summary', () => {
     const wrapper = mount(App)
     await flushPromises()
 
-    expect(wrapper.get('header [aria-label="This week"]').text()).toContain('Planned until')
+    expect(wrapper.get('header [aria-label="This week"]').text()).toContain('Covered until')
   })
 })
