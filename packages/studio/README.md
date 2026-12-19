@@ -81,8 +81,8 @@ STUDIO_CONTENT=test/contract/example/content npm start
 - `handoff.json` and `delivery.json` are never read as a date source.
 - A `publication.json` that breaks the contract is skipped with a warning in
   the server log.
-  Its `url` may also be a `/reels/` permalink, a path Instagram uses for
-  the same media as `/reel/`.
+  Its `url` must be a `/p/`, `/reel/` or `/tv/` permalink, as the contract
+  says. Instagram media links under `/reels/` are matched by shortcode.
 - A post published in several formats shows once per format. Each entry
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
