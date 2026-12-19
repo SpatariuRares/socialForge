@@ -109,6 +109,15 @@ describe('placeInstagramMedia', () => {
     ])
   })
 
+  it('never matches a planned post by day and format alone', () => {
+    // A dated folder has no permalink: the media on its day stays off-plan, for #8 to settle.
+    const planned: CalendarPost = { id: 'out/x#reel', cf: 'out/x', name: 'x', kind: 'reel', date: '2026-12-18', state: 'planned' }
+
+    const posts = placeInstagramMedia([planned], [reel], { timeZone: 'UTC' })
+
+    expect(posts).toEqual([planned, expect.objectContaining({ id: 'instagram/1001#reel', offPlan: true })])
+  })
+
   it('leaves out stories, ads and media of an unknown kind', () => {
     const others = [
       { ...reel, id: '3001', media_product_type: 'STORY' },

@@ -87,10 +87,11 @@ export interface PlaceOptions {
  * A media matches a known post, strongest first:
  * 1. its permalink shortcode equals the one of the post's `permalink`
  *    (`url` of publication.json); the path (`/p/`, `/reel/`) is ignored;
- * 2. otherwise, its day and format equal those of a known post that no media
- *    matched yet, so the second format of a multi-format post (one
- *    publication.json, one permalink) finds its media too. The earliest media
- *    of the day wins.
+ * 2. otherwise, its day and format equal those of a recorded post (one with
+ *    a permalink) that no media matched yet, so the second format of a
+ *    multi-format post (one publication.json, one permalink) finds its media
+ *    too. The earliest media of the day wins. Posts without a permalink
+ *    (planned ones) are never matched this way.
  *
  * A matched post gets the media id. A media that matches nothing is off-plan:
  * it occupies its day with its format, owned by Instagram. Stories, ads and
@@ -116,7 +117,7 @@ export function placeInstagramMedia(
   })
   const offPlan: CalendarPost[] = []
   for (const c of unmatched) {
-    const post = posts.find((p) => !p.media && p.date === c.date && p.kind === c.kind)
+    const post = posts.find((p) => !p.media && p.permalink !== undefined && p.date === c.date && p.kind === c.kind)
     if (post) {
       post.media = c.item.id
       continue

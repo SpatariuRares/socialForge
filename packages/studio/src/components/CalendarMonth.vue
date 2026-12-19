@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CalendarPost } from '../../shared/calendar'
+import type { CalendarPost, CalendarSignals } from '../../shared/calendar'
 import { monthGrid } from '../calendar/monthGrid'
 
 const props = withDefaults(
@@ -11,6 +11,8 @@ const props = withDefaults(
     /** ISO date of today, `YYYY-MM-DD`. */
     today: string
     posts?: CalendarPost[]
+    /** Planning signals from the server; none are shown without them. */
+    signals?: CalendarSignals
   }>(),
   { posts: () => [] },
 )
@@ -35,6 +37,14 @@ const postsByDate = computed(() => {
   return byDate
 })
 
+const emptyDays = computed(() => new Map(props.signals?.emptyDays.map((day) => [day.date, day.count])))
+
+const reelsByWeek = computed(() => new Map(props.signals?.weeklyReels.map((week) => [week.week, week.reels])))
+
+function emptyNote(count: number): string {
+  return count === 0 ? 'No post' : `${count} of ${props.signals?.postsPerDay} posts`
+}
+
 const postsInMonth = computed(() => {
   const prefix = `${props.year}-${String(props.month).padStart(2, '0')}-`
   return props.posts.filter((post) => post.date.startsWith(prefix))
@@ -50,29 +60,39 @@ const postsInMonth = computed(() => {
           {{ weekday }}
         </div>
       </div>
-      <div v-for="week in weeks" :key="week[0].date" role="row" class="row">
-        <div
-          v-for="day in week"
-          :key="day.date"
-          role="gridcell"
-          class="day"
-          :class="{ outside: !day.inMonth, today: day.date === today }"
-          :data-date="day.date"
-          :aria-current="day.date === today ? 'date' : undefined"
-        >
-          <span class="number">{{ day.day }}</span>
-          <ul v-if="postsByDate.has(day.date)" class="posts">
-            <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state, { 'off-plan': post.offPlan }]">
-              <span class="name">{{ post.name }}</span>
-              <span class="meta">
-                <span class="format">{{ post.kind }}</span>
-                <span class="state">{{ post.state }}</span>
-                <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
-              </span>
-            </li>
-          </ul>
+      <template v-for="week in weeks" :key="week[0].date">
+        <div role="row" class="row">
+          <div
+            v-for="day in week"
+            :key="day.date"
+            role="gridcell"
+            class="day"
+            :class="{ outside: !day.inMonth, today: day.date === today, 'empty-day': emptyDays.has(day.date) }"
+            :data-date="day.date"
+            :aria-current="day.date === today ? 'date' : undefined"
+          >
+            <span class="number">{{ day.day }}</span>
+            <span v-if="emptyDays.has(day.date)" class="empty-note">{{ emptyNote(emptyDays.get(day.date)!) }}</span>
+            <ul v-if="postsByDate.has(day.date)" class="posts">
+              <li v-for="post in postsByDate.get(day.date)" :key="post.id" :title="post.cf" :class="['post', post.state, { 'off-plan': post.offPlan }]">
+                <span class="name">{{ post.name }}</span>
+                <span class="meta">
+                  <span class="format">{{ post.kind }}</span>
+                  <span class="state">{{ post.state }}</span>
+                  <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
+                </span>
+              </li>
+            </ul>
+          </div>
         </div>
-      </div>
+        <div
+          v-if="signals"
+          class="week-reels"
+          :class="{ 'below-quota': (reelsByWeek.get(week[0].date) ?? 0) < signals.reelQuota }"
+        >
+          Reels this week: {{ reelsByWeek.get(week[0].date) ?? 0 }} / {{ signals.reelQuota }}
+        </div>
+      </template>
     </div>
     <p v-if="postsInMonth.length === 0" class="empty">No posts in this month.</p>
   </section>
@@ -162,6 +182,26 @@ h1 {
   display: flex;
   gap: 0.4rem;
   color: #55555f;
+}
+.day.empty-day {
+  background: #fff8e6;
+  box-shadow: inset 0 0 0 2px #e8b84a;
+}
+.empty-note {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.75rem;
+  color: #8a5a00;
+}
+.week-reels {
+  background: #f4f4f6;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.75rem;
+  color: #55555f;
+  text-align: right;
+}
+.week-reels.below-quota {
+  color: #8a5a00;
 }
 .empty {
   margin-top: 1rem;
