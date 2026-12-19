@@ -16,7 +16,7 @@ import type { Publication } from '../publication'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readPostFiles, type PostDetailsOptions } from '../details'
-import { ContainersUnreadableError } from '../sources/queue'
+import { ContainersUnreadableError, parseItem } from '../sources/queue'
 import { listNames, readText } from '../fs'
 import { applyRecord, planRecord, type PlanResult } from './record'
 import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
@@ -186,14 +186,16 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
   async function planFor(itemId: string): Promise<PlanResult> {
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
-    const entry = findItem(snapshot, itemId) as Record<string, unknown> | undefined
+    const entry = findItem(snapshot, itemId)
     if (!entry) return { ok: false, problems: [`No queued item ${itemId}.`] }
     const outcome = outcomes.get(itemId)
     if (!outcome) return { ok: false, problems: [`Item ${itemId} has no publication outcome yet.`] }
-    const { kind, at, cf, files } = entry
-    if ((kind !== 'reel' && kind !== 'post') || typeof at !== 'string' || !AT.test(at) || !Array.isArray(files)) {
+    const item = parseItem(entry)
+    if (typeof item === 'string') {
+      console.warn(`Queue item ${itemId} cannot be read: ${item}`)
       return { ok: false, problems: [`Item ${itemId} cannot be read: see the server log.`] }
     }
+    const { kind, at, cf, files } = item
     if (options.files.contentDir === undefined) return { ok: false, problems: ['Set STUDIO_CONTENT to record a publication.'] }
     const round = await store.publishedRound(itemId, at).catch((error: Error) => {
       console.warn(`Could not read the round reports: ${error.message}`)
@@ -202,7 +204,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     return planRecord({
       contentDir: options.files.contentDir,
       states: options.files.states,
-      cf: typeof cf === 'string' ? cf : null,
+      cf,
       permalink: outcome.permalink,
       date: dayIn(round ?? at, at),
       account: config.account,

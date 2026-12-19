@@ -12,8 +12,10 @@ import {
 } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { isMissing, readText } from '../fs'
+import { queueFormat } from '../scheduling/checks'
 import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
+import type { QueueItemRecord } from '../scheduling/store'
 
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
@@ -169,7 +171,7 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
       id: `queue#${item.id}`,
       cf: item.cf ?? '',
       name: item.name,
-      kind: item.kind === 'reel' ? 'reel' : item.files.length === 1 ? 'image' : 'carousel',
+      kind: queueFormat(item.kind, item.files.length),
       date: item.date,
       time: item.time,
       state: 'queued',
@@ -263,13 +265,8 @@ function parseReport(text: string, name: string): Report {
   return { done: [...entries('published'), ...entries('already')].map((entry) => entry.id as string), rounds }
 }
 
-interface QueueItem {
-  id: string
-  kind: 'reel' | 'post'
-  name: string
-  cf: string | null
-  files: string[]
-  /** The day and the local time of `at`, in the offset `at` is written with. */
+/** A manifest item as Studio reads it, with the day and the local time of `at`, in the offset `at` is written with. */
+export interface ParsedQueueItem extends QueueItemRecord {
   date: string
   time: string
 }
@@ -278,16 +275,19 @@ interface QueueItem {
 const AT_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
 
 /**
- * Check one manifest item. Returns the reason when it is not valid.
+ * Check one manifest item, the one typed parse of a stored entry. Returns
+ * the reason when it is not valid.
  *
  * The day and time come from `at` only, never from `id` or `name`: an item
  * moved to another day keeps the id and name it was queued with. The queue
  * has two kinds: `reel`, and `post`, which goes out as a carousel with 2 to
- * 10 files and as a single image with one.
+ * 10 files and as a single image with one. `caption` and `keys` do not make
+ * an item invalid for Studio: a missing caption reads as `''`, and only the
+ * string entries of `keys` are kept.
  */
-function parseItem(entry: unknown): QueueItem | string {
+export function parseItem(entry: unknown): ParsedQueueItem | string {
   if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return 'not an object'
-  const { id, kind, at, name, cf, files } = entry as Record<string, unknown>
+  const { id, kind, at, name, cf, files, caption, keys } = entry as Record<string, unknown>
   if (typeof id !== 'string' || id === '') return 'id is missing'
   if (kind !== 'reel' && kind !== 'post') return `kind ${JSON.stringify(kind)} is not reel or post`
   if (typeof name !== 'string') return 'name is not a string'
@@ -297,7 +297,18 @@ function parseItem(entry: unknown): QueueItem | string {
   }
   const moment = typeof at === 'string' ? AT_PATTERN.exec(at) : null
   if (!moment || Number.isNaN(Date.parse(at as string))) return `at ${JSON.stringify(at)} is not an ISO 8601 moment with an offset`
-  return { id, kind, name, cf, files, date: moment[1], time: moment[2] }
+  return {
+    id,
+    kind,
+    at: at as string,
+    name,
+    cf,
+    caption: typeof caption === 'string' ? caption : '',
+    files,
+    keys: Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : [],
+    date: moment[1],
+    time: moment[2],
+  }
 }
 
 /**
