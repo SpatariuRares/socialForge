@@ -1,0 +1,17 @@
+// The publisher Worker: a cron round every 15 minutes, no HTTP route.
+// One-time setup and deploy: README.md. Bucket names here are placeholders;
+// change them to your own before deploying.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "social-forge-publisher",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Crons run in UTC; the round compares instants, so time zones never matter.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // Cron only: no workers.dev address and no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The private bucket: manifest.json, published.json, containers.json, token.json, reports/.
+  "r2_buckets": [{ "binding": "QUEUE", "bucket_name": "social-forge-queue" }],
+  "observability": { "enabled": true }
+}
