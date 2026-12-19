@@ -12,7 +12,7 @@ import legacy from '../../../contracts/queue/examples/valid/published.legacy.jso
 import published from '../../../contracts/queue/examples/valid/published.json'
 import type { RoundOutcome } from '../src/report'
 import type { PublishDue } from '../src/round'
-import { memoryBucket, runCron } from './support'
+import { memoryBucket, runCron, TEST_SECRET } from './support'
 
 const REEL = '2027-01-11-corner-bakery-reel' // at 11:30Z on 12 January
 const POST = '2027-01-11-corner-bakery-post' // at 17:30Z on 12 January
@@ -59,7 +59,7 @@ describe('the items due', () => {
     const { bucket } = memoryBucket({ 'manifest.json': manifest })
     const publishDue = spy()
     await runCron(LATER, bucket, publishDue)
-    expect(publishDue.mock.calls[0]![1]).toEqual({ now: new Date(LATER) })
+    expect(publishDue.mock.calls[0]![1]).toEqual({ now: new Date(LATER), token: TEST_SECRET })
   })
 })
 

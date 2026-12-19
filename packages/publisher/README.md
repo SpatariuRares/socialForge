@@ -6,19 +6,22 @@ account, even when your computer is off. It has no HTTP route: a cron runs one
 
 Each round:
 
-1. reads `manifest.json` from the private bucket and checks it against the
+1. gets the Instagram token from `token.json` (see [The Instagram
+   token](#the-instagram-token)), refreshing it when it is time. A token
+   problem is a warning in the report; it never stops the round;
+2. reads `manifest.json` from the private bucket and checks it against the
    [queue contract](../../contracts/queue/README.md). A manifest that is not
    JSON, has no version or an unknown one, or has no item list stops the round
    with an `error` in the report. An invalid item is skipped with a warning.
    No manifest at all means nothing is queued yet;
-2. takes the items **due**: `at` at or before the round's instant and no
+3. takes the items **due**: `at` at or before the round's instant and no
    outcome in `published.json`, in order of `at`. An unreadable
    `published.json` (not JSON, an unknown version, an outcome without
    `media`) stops the round before publishing, with an `error` in the report
    naming the file, and is never overwritten;
-3. hands them to publishing, the `PublishDue` port in `src/round.ts`. In this
+4. hands them, with the token, to publishing, the `PublishDue` port in `src/round.ts`. In this
    version it publishes nothing; image posts, carousels and reels come next;
-4. writes `reports/<instant>.json`, unless the round did nothing: no item
+5. writes `reports/<instant>.json`, unless the round did nothing: no item
    published, found, postponed or failed, no error and no warning.
 
 The round's instant is the cron's scheduled time, not the wall clock, so a
@@ -50,9 +53,96 @@ choose your own.
    `eu`), add `"jurisdiction": "eu"` to the same entry and `-J eu` to the
    lifecycle command. Change the Worker `name` if you like.
 
+5. **Meta app and token**: [Instagram setup](#instagram-setup) below, then
+   set the Worker secret.
+
 Studio writes to both buckets through the R2 S3 API, with an R2 API token
 kept in environment variables on your computer. The Worker needs no
 credentials for R2: it reaches the private bucket through the binding.
+
+## Instagram setup
+
+The Worker publishes through the Instagram API with Instagram Login: no
+Facebook page is needed. The account must be an Instagram professional
+account (Business or Creator), and public.
+
+1. In the [Meta App Dashboard](https://developers.facebook.com/apps/), create
+   an app: use case **Other**, app type **Business**, any name.
+2. Add the **Instagram** product (**Set up**). This adds **API setup with
+   Instagram login**.
+3. Leave the app in **development mode**. An app in development mode can use
+   its permissions on the accounts that have a role in it, so publishing to
+   your own account needs no App Review.
+4. Under **App Roles > Roles** (or **Instagram > API setup with Instagram
+   login**), add your Instagram account as an **Instagram tester**: Meta asks
+   you to log in to that account, and the account accepts the role. If Meta
+   sends an invitation instead, accept it from the account's settings
+   (apps and websites, tester invites).
+5. In **App settings > Basic**, set a **Privacy Policy URL**: any public page
+   of yours that says what the app does with the data.
+6. The app needs these permissions (scopes):
+   - `instagram_business_basic`, to read the profile and refresh the token;
+   - `instagram_business_content_publish`, to publish;
+   - `instagram_business_manage_insights`, for metrics later.
+7. In **Instagram > API setup with Instagram login**, **Generate token** for
+   your account and grant the scopes above. The dashboard gives a long-lived
+   token, valid 60 days. (A token from your own login flow is short-lived,
+   one hour: exchange it first with `grant_type=ig_exchange_token`.)
+
+Then set the token as a Worker secret. Wrangler asks for the value, so it
+never lands in your shell history or in a file:
+
+```sh
+cd packages/publisher
+npx wrangler secret put INSTAGRAM_ACCESS_TOKEN
+```
+
+Never put the token in `wrangler.jsonc`, a `.env` file under version control,
+an issue or a commit: this repository is public.
+
+## The Instagram token
+
+The token lives in `token.json` in the private bucket
+([schema](../../contracts/queue/schema/token.schema.json)): `version`,
+`token`, `refreshed_at` and `expires_at`. The secret only **seeds** it: when
+`token.json` is missing, the round writes the secret there, with no expiry
+yet, and from then on reads only `token.json`.
+
+The round refreshes the token with Meta's
+[`refresh_access_token`](https://developers.facebook.com/docs/instagram-platform/reference/refresh_access_token)
+(`grant_type=ig_refresh_token`). Meta refreshes a token at least 24 hours
+old and not yet expired, and the new one lasts 60 days. So the round
+refreshes:
+
+- a seeded token, once it is 24 hours old: the answer tells its expiry;
+- then each token 10 days before it expires (about day 50 of 60).
+
+A failed refresh never stops the round: it publishes with the token it has,
+writes why in the report's `warnings` and tries again the next round. From 7
+days before the expiry every report warns; an expired token is not refreshed
+and the report says to log in again. The thresholds are the constants at the
+top of `src/token.ts`.
+
+An unreadable `token.json` (not JSON, an unknown version, no token) is never
+overwritten: the round uses the secret and warns, until you fix or delete the
+file.
+
+The token never appears in errors, reports or logs: the Graph API client
+(`src/graph.ts`) replaces it in every message, and the logs hold counts only.
+
+### Logging in again
+
+When the token has expired, or you revoked the app, or you want another
+account:
+
+1. generate a new token (step 7 of [Instagram setup](#instagram-setup));
+2. set it as the secret again: `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`;
+3. delete the old `token.json`, so the next round seeds it from the new
+   secret (add `-J eu` if your bucket is in a jurisdiction):
+
+   ```sh
+   npx wrangler r2 object delete social-forge-queue/token.json --remote
+   ```
 
 ## Deploy
 
@@ -71,7 +161,7 @@ npm run deploy
 ## Develop
 
 ```sh
-npm test          # tests, with a simulated bucket and the contract examples
+npm test          # tests, with a simulated bucket, no network and the contract examples
 npm run typecheck
 ```
 

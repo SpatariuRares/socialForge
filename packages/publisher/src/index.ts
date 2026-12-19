@@ -1,21 +1,35 @@
 // The publisher Worker: the cron of wrangler.jsonc only, no HTTP route.
 // "Now" is the cron's scheduled instant, not the wall clock: a late round
 // handles what was due at its instant, and tests set that instant.
+import { graphClient } from './graph'
 import { publishNothing, runRound, type PublishDue } from './round'
+import { roundToken } from './token'
 
 export type { PublishDue } from './round'
 
 export interface Env {
   /** The private bucket: manifest.json, published.json, containers.json, token.json, reports/. */
   QUEUE: R2Bucket
+  /** Worker secret: seeds token.json when it is missing, never read again after. */
+  INSTAGRAM_ACCESS_TOKEN?: string
+}
+
+/** What the Worker reaches outside the bucket. */
+export interface Dependencies {
+  /** The network, for the Graph API. Tests pass their own. */
+  fetch?: typeof fetch
 }
 
 /** The Worker, with `publishDue` as its publishing port. */
-export function createPublisher(publishDue: PublishDue = publishNothing): ExportedHandler<Env> {
+export function createPublisher(publishDue: PublishDue = publishNothing, deps: Dependencies = {}): ExportedHandler<Env> {
+  // The Worker's fetch must be called unbound from its global, hence the wrapper.
+  const fetcher: typeof fetch = deps.fetch ?? ((input, init) => fetch(input, init))
   return {
     async scheduled(controller, env) {
-      const report = await runRound(env.QUEUE, new Date(controller.scheduledTime), publishDue)
-      // Logs hold counts only: ids and messages are in the report.
+      const tokens = (now: Date) =>
+        roundToken(env.QUEUE, env.INSTAGRAM_ACCESS_TOKEN, now, (token) => graphClient(token, fetcher))
+      const report = await runRound(env.QUEUE, new Date(controller.scheduledTime), publishDue, tokens)
+      // Logs hold counts only, never the token: ids and messages are in the report.
       console.log(
         JSON.stringify({
           at: report.at,

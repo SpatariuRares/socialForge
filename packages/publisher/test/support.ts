@@ -26,10 +26,26 @@ export function memoryBucket(files: Record<string, unknown> = {}) {
   }
 }
 
+/** What the Worker gets besides the bucket: its token secret and its network. */
+export interface CronOptions {
+  /** The INSTAGRAM_ACCESS_TOKEN secret, TEST_SECRET by default; pass undefined for an unset one. */
+  seed?: string
+  /** The network; by default every request fails, so no test reaches Meta. */
+  fetch?: typeof fetch
+}
+
+/** The secret of rounds that do not test the token: invented. */
+export const TEST_SECRET = 'IGexample-test-secret-not-real'
+
+const offline: typeof fetch = async () => {
+  throw new TypeError('no network in tests')
+}
+
 /** Run one cron round at `at` (an ISO instant) against `bucket`. */
-export async function runCron(at: string, bucket: QueueBucket, publishDue?: PublishDue) {
-  const worker = createPublisher(publishDue)
-  const env = { QUEUE: bucket } as unknown as Env
+export async function runCron(at: string, bucket: QueueBucket, publishDue?: PublishDue, options: CronOptions = {}) {
+  const worker = createPublisher(publishDue, { fetch: options.fetch ?? offline })
+  const seed = 'seed' in options ? options.seed : TEST_SECRET
+  const env = { QUEUE: bucket, INSTAGRAM_ACCESS_TOKEN: seed } as unknown as Env
   const controller = { scheduledTime: Date.parse(at), cron: '*/15 * * * *', noRetry() {} }
   const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
   await worker.scheduled!(controller as ScheduledController, env, ctx)

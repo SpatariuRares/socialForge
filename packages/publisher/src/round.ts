@@ -3,13 +3,22 @@
 import { readText, type QueueBucket } from './bucket'
 import { parseManifest, type QueueItem } from './manifest'
 import { parseOutcomes } from './outcomes'
+import { NO_TOKEN, type RoundToken } from './token'
 import { isEmpty, reportKey, type Report, type RoundOutcome } from './report'
 
 /** What publishing knows about the round it runs in. */
 export interface RoundContext {
   /** The round's instant: "now" for every decision of the round. */
   now: Date
+  /** The Instagram token of the round, null when there is none (the report says why). */
+  token: string | null
 }
+
+/** Where a round gets its token: token.json, seeded and refreshed (src/token.ts). */
+export type TokenSource = (now: Date) => Promise<RoundToken>
+
+/** No token: for rounds that never reach Instagram. */
+export const noToken: TokenSource = async () => ({ token: null, warnings: [] })
 
 /**
  * The publishing port: given the due items in order of `at`, publish what it
@@ -37,7 +46,12 @@ export function dueItems(items: QueueItem[], published: Set<string>, now: Date):
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 
 /** Run one round at `now` and return its report, written to the bucket unless empty. */
-export async function runRound(bucket: QueueBucket, now: Date, publishDue: PublishDue): Promise<Report> {
+export async function runRound(
+  bucket: QueueBucket,
+  now: Date,
+  publishDue: PublishDue,
+  tokenSource: TokenSource = noToken,
+): Promise<Report> {
   const report: Report = {
     version: 1,
     at: now.toISOString(),
@@ -47,6 +61,16 @@ export async function runRound(bucket: QueueBucket, now: Date, publishDue: Publi
     failed: [],
   }
   const warnings: string[] = []
+
+  // Every round, even one with nothing due, so the token is refreshed in time.
+  // A token problem is a warning: it never stops the round.
+  let token: RoundToken
+  try {
+    token = await tokenSource(now)
+  } catch (error) {
+    token = { token: null, warnings: [`the token could not be read: ${message(error)}`] }
+  }
+  warnings.push(...token.warnings)
 
   try {
     const text = await readText(bucket, 'manifest.json')
@@ -61,7 +85,9 @@ export async function runRound(bucket: QueueBucket, now: Date, publishDue: Publi
       const due = outcomes.ok ? dueItems(manifest.items, outcomes.ids, now) : []
       if (!outcomes.ok) report.error = outcomes.error
       if (due.length > 0) {
-        const done = await publishDue(due, { now })
+        // Before setup, rounds with nothing due stay silent; the warning comes with the first due item.
+        if (token.token === null && token.warnings.length === 0) warnings.push(NO_TOKEN)
+        const done = await publishDue(due, { now, token: token.token })
         report.published = done.published
         report.already = done.already
         report.postponed = done.postponed

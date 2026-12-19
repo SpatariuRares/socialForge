@@ -13,5 +13,7 @@
   "preview_urls": false,
   // The private bucket: manifest.json, published.json, containers.json, token.json, reports/.
   "r2_buckets": [{ "binding": "QUEUE", "bucket_name": "social-forge-queue" }],
+  // The INSTAGRAM_ACCESS_TOKEN secret seeds token.json when it is missing:
+  // set it with `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`, never here.
   "observability": { "enabled": true }
 }
