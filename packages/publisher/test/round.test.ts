@@ -11,7 +11,7 @@ import manifest from '../../../contracts/queue/examples/valid/manifest.json'
 import legacy from '../../../contracts/queue/examples/valid/published.legacy.json'
 import published from '../../../contracts/queue/examples/valid/published.json'
 import type { RoundOutcome } from '../src/report'
-import type { PublishDue } from '../src/round'
+import { publishNothing, type PublishDue } from '../src/round'
 import { memoryBucket, runCron, TEST_SECRET } from './support'
 
 const REEL = '2027-01-11-corner-bakery-reel' // at 11:30Z on 12 January
@@ -59,7 +59,7 @@ describe('the items due', () => {
     const { bucket } = memoryBucket({ 'manifest.json': manifest })
     const publishDue = spy()
     await runCron(LATER, bucket, publishDue)
-    expect(publishDue.mock.calls[0]![1]).toEqual({ now: new Date(LATER), token: TEST_SECRET })
+    expect(publishDue.mock.calls[0]![1]).toMatchObject({ now: new Date(LATER), token: TEST_SECRET })
   })
 })
 
@@ -74,7 +74,7 @@ describe('an empty round', () => {
 
   it('writes no report when publishing did nothing', async () => {
     const store = memoryBucket({ 'manifest.json': manifest })
-    await runCron(LATER, store.bucket) // the Worker as deployed: publishing is not there yet
+    await runCron(LATER, store.bucket, publishNothing)
     expect(store.reports()).toEqual([])
   })
 
@@ -198,7 +198,7 @@ describe('an unreadable published.json', () => {
 
   it('does not depend on containers.json, which this round never reads', async () => {
     const store = memoryBucket({ 'manifest.json': manifest, 'containers.json': containersUnknownVersion })
-    await runCron(LATER, store.bucket)
+    await runCron(LATER, store.bucket, publishNothing)
     expect(store.reports()).toEqual([])
   })
 })

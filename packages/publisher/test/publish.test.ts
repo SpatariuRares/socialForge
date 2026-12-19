@@ -1,0 +1,338 @@
+// Publishing image posts and carousels, through the Worker as deployed, against
+// a simulated Graph API (test/instagram.ts). No request ever reaches Meta.
+import { describe, expect, it } from 'vitest'
+
+import manifest from '../../../contracts/queue/examples/valid/manifest.json'
+import { simulatedInstagram } from './instagram'
+import { memoryBucket, runCron, TEST_SECRET } from './support'
+
+const [REEL_ITEM, CAROUSEL_ITEM, IMAGE_ITEM] = manifest.items
+const REEL = REEL_ITEM!.id
+const CAROUSEL = CAROUSEL_ITEM!.id // 2 files, at 17:30Z on 12 January
+const IMAGE = IMAGE_ITEM!.id // 1 file, at 09:15Z on 14 January
+const NOW = '2027-01-14T10:00:00Z'
+const REPORT = 'reports/2027-01-14T10:00:00.000Z.json'
+
+const queue = (...items: (typeof manifest.items)[number][]) => ({ version: 1, items })
+
+describe('an image post', () => {
+  it('is one container with the image and the caption, then published and recorded', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toEqual([{ image_url: IMAGE_ITEM!.files[0], caption: IMAGE_ITEM!.caption }])
+    const media = instagram.profile[0]!
+    expect(instagram.published()[0]!.params).toEqual({ creation_id: 'c1' })
+    expect(store.json('published.json')).toEqual({
+      version: 1,
+      items: { [IMAGE]: { media: media.id, permalink: media.permalink } },
+    })
+    expect(store.json(REPORT)).toEqual({
+      version: 1,
+      at: '2027-01-14T10:00:00.000Z',
+      published: [{ id: IMAGE, media: media.id, permalink: media.permalink }],
+      already: [],
+      postponed: [],
+      failed: [],
+    })
+  })
+})
+
+describe('a carousel', () => {
+  it('is one child container per image, then the parent with the children in order, then published', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toEqual([
+      { image_url: CAROUSEL_ITEM!.files[0], is_carousel_item: 'true' },
+      { image_url: CAROUSEL_ITEM!.files[1], is_carousel_item: 'true' },
+      { media_type: 'CAROUSEL', children: 'c1,c2', caption: CAROUSEL_ITEM!.caption },
+    ])
+    expect(instagram.published().map((call) => call.params)).toEqual([{ creation_id: 'c3' }])
+    const media = instagram.profile[0]!
+    expect(store.json('published.json').items).toEqual({ [CAROUSEL]: { media: media.id, permalink: media.permalink } })
+    expect(store.json(REPORT).published).toEqual([{ id: CAROUSEL, media: media.id, permalink: media.permalink }])
+  })
+
+  it('waits until every child is FINISHED before the parent', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    const waits: number[] = []
+    // The second image takes three status reads to finish.
+    const instagram = simulatedInstagram({
+      status: (child, poll) => (child.image_url === CAROUSEL_ITEM!.files[1] && poll < 3 ? 'IN_PROGRESS' : 'FINISHED'),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, sleep: async (ms) => void waits.push(ms) })
+
+    expect(waits).toEqual([5000, 5000, 5000])
+    expect(instagram.created()).toHaveLength(3)
+    expect(store.json(REPORT).published).toHaveLength(1)
+  })
+
+  it('still processing after the wait is postponed with `processing`, without a parent; the next round starts again', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    let ready = false
+    const instagram = simulatedInstagram({ status: () => (ready ? 'FINISHED' : 'IN_PROGRESS') })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toEqual([
+      { image_url: CAROUSEL_ITEM!.files[0], is_carousel_item: 'true' },
+      { image_url: CAROUSEL_ITEM!.files[1], is_carousel_item: 'true' },
+    ])
+    expect(instagram.published()).toEqual([])
+    expect(store.json(REPORT).postponed).toEqual([{ id: CAROUSEL, reason: 'processing' }])
+    expect(store.objects.has('published.json')).toBe(false)
+
+    ready = true
+    await runCron('2027-01-14T10:15:00Z', store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created().slice(2)).toEqual([
+      { image_url: CAROUSEL_ITEM!.files[0], is_carousel_item: 'true' },
+      { image_url: CAROUSEL_ITEM!.files[1], is_carousel_item: 'true' },
+      { media_type: 'CAROUSEL', children: 'c3,c4', caption: CAROUSEL_ITEM!.caption },
+    ])
+    expect(store.json('reports/2027-01-14T10:15:00.000Z.json').published).toHaveLength(1)
+  })
+
+  it('with a child in ERROR fails for the round, without a parent', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    const instagram = simulatedInstagram({
+      status: (child) => (child.image_url === CAROUSEL_ITEM!.files[1] ? 'ERROR' : 'FINISHED'),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toHaveLength(2)
+    expect(store.json(REPORT).failed).toEqual([
+      { id: CAROUSEL, error: 'waiting for the carousel images: carousel image 2 has status ERROR' },
+    ])
+  })
+})
+
+describe('the content publishing limit', () => {
+  it('is checked before each item; over it the item is postponed with `limit` and nothing is created', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({ quota: { usage: 49, total: 50 } })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    const report = store.json(REPORT)
+    expect(report.published.map((outcome: { id: string }) => outcome.id)).toEqual([CAROUSEL])
+    expect(report.postponed).toEqual([{ id: IMAGE, reason: 'limit' }])
+    expect(instagram.created()).toHaveLength(3) // the carousel's only
+    expect(instagram.calls.filter((call) => call.path === '/me/content_publishing_limit')).toHaveLength(2)
+  })
+})
+
+describe('published.json', () => {
+  it('gets each outcome right after its item, before the next one starts', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
+    const seen: string[][] = []
+    const instagram = simulatedInstagram({
+      onCall: (call) => {
+        if (call.method === 'POST' && call.params.image_url === IMAGE_ITEM!.files[0])
+          seen.push(Object.keys(store.json('published.json')?.items ?? {}))
+      },
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(seen).toEqual([[CAROUSEL]])
+    expect(Object.keys(store.json('published.json').items)).toEqual([CAROUSEL, IMAGE])
+  })
+
+  it('in the legacy form keeps its outcomes and is written in version 1', async () => {
+    const store = memoryBucket({
+      'manifest.json': queue(IMAGE_ITEM!),
+      'published.json': { 'an-older-item': { media: '10000000000000009' } },
+    })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json('published.json')).toEqual({
+      version: 1,
+      items: {
+        'an-older-item': { media: '10000000000000009' },
+        [IMAGE]: { media: instagram.profile[0]!.id, permalink: instagram.profile[0]!.permalink },
+      },
+    })
+  })
+
+  it('that cannot be written stops the round after the item, with a warning', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
+    const bucket = {
+      ...store.bucket,
+      put: async (key: string, value: string) => {
+        if (key === 'published.json') throw new Error('R2 is unavailable')
+        return store.bucket.put(key, value)
+      },
+    }
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, bucket, undefined, { fetch: instagram.fetch })
+
+    const report = store.json(REPORT)
+    expect(report.published.map((outcome: { id: string }) => outcome.id)).toEqual([CAROUSEL])
+    expect(report.warnings).toEqual([`${CAROUSEL}: published.json could not be written, the round stopped: R2 is unavailable`])
+    expect(instagram.created()).toHaveLength(3) // nothing for the image
+  })
+})
+
+describe('the duplicate guard', () => {
+  const onProfile = (caption: string, timestamp: string, type: 'FEED' | 'REELS' = 'FEED', id = '17800000000000077') => ({
+    id,
+    caption,
+    media_product_type: type,
+    timestamp,
+    permalink: `https://www.instagram.com/p/${id}/`,
+  })
+
+  it('finds an item already on the profile: same caption, feed, after its `at`; recorded, not published again', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({ profile: [onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:15:40+0000')] })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    const found = { media: '17800000000000077', permalink: 'https://www.instagram.com/p/17800000000000077/' }
+    expect(instagram.created()).toEqual([])
+    expect(store.json(REPORT).already).toEqual([{ id: IMAGE, ...found }])
+    expect(store.json('published.json').items).toEqual({ [IMAGE]: found })
+  })
+
+  it.each([
+    ['published before the item’s `at`', onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:14:59+0000')],
+    ['a reel with the same caption', onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:20:00+0000', 'REELS')],
+    ['another caption', onProfile('The first ferry of the day.', '2027-01-14T09:20:00+0000')],
+  ])('does not take %s for the item', async (_, media) => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({ profile: [media] })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).already).toEqual([])
+    expect(store.json(REPORT).published).toHaveLength(1)
+  })
+
+  it('never takes a media recorded for another item, even with the same caption', async () => {
+    const store = memoryBucket({
+      'manifest.json': queue(IMAGE_ITEM!),
+      'published.json': { version: 1, items: { 'the-same-text-last-week': { media: '17800000000000077' } } },
+    })
+    const instagram = simulatedInstagram({ profile: [onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:20:00+0000')] })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).already).toEqual([])
+    expect(store.json(REPORT).published).toHaveLength(1)
+  })
+
+  it('reads older pages of the profile back to the earliest due item', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const newer = Array.from({ length: 4 }, (_, index) =>
+      onProfile(`another post ${index}`, '2027-01-14T09:50:00+0000', 'FEED', `1780000000000010${index}`),
+    )
+    const instagram = simulatedInstagram({
+      pageSize: 2,
+      profile: [...newer, onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:16:00+0000')],
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).already).toHaveLength(1)
+    expect(instagram.calls.filter((call) => call.path === '/me/media' && call.method === 'GET')).toHaveLength(3)
+  })
+
+  it('that cannot read the profile publishes nothing: every post fails for the round', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({
+      fail: (call) => (call.path === '/me/media' && call.method === 'GET' ? 'Please retry your request later.' : null),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    const error = 'reading the profile media: 400: Please retry your request later., code 100'
+    expect(store.json(REPORT).failed).toEqual([
+      { id: CAROUSEL, error },
+      { id: IMAGE, error },
+    ])
+    expect(instagram.created()).toEqual([])
+  })
+})
+
+describe('a failure', () => {
+  it('fails the item for the round with its reason; the next round retries with new containers', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    let failing = true
+    const instagram = simulatedInstagram({
+      fail: (call) => (failing && call.path === '/me/media_publish' ? 'Media ID is not available' : null),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(store.json(REPORT).failed).toEqual([{ id: IMAGE, error: 'publishing: 400: Media ID is not available, code 100' }])
+    expect(store.objects.has('published.json')).toBe(false)
+
+    failing = false
+    await runCron('2027-01-14T10:15:00Z', store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.created()).toHaveLength(2)
+    expect(instagram.published().map((call) => call.params.creation_id)).toEqual(['c1', 'c2'])
+    expect(Object.keys(store.json('published.json').items)).toEqual([IMAGE])
+  })
+
+  it('of one item does not stop the next', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({
+      fail: (call) => (call.params.image_url === CAROUSEL_ITEM!.files[0] ? 'Only photo or video can be accepted as media type.' : null),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    const report = store.json(REPORT)
+    expect(report.failed).toEqual([
+      {
+        id: CAROUSEL,
+        error: 'creating the container of carousel image 1: 400: Only photo or video can be accepted as media type., code 100',
+      },
+    ])
+    expect(report.published.map((outcome: { id: string }) => outcome.id)).toEqual([IMAGE])
+  })
+
+  it('never shows the token', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const instagram = simulatedInstagram({ fail: (call) => (call.path === '/me/media' ? `bad token ${TEST_SECRET}` : null) })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(JSON.stringify(store.json(REPORT))).not.toContain(TEST_SECRET)
+  })
+
+  it('without a token fails every post for the round', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, seed: undefined })
+
+    expect(store.json(REPORT).failed).toEqual([{ id: IMAGE, error: 'no Instagram token' }])
+    expect(instagram.calls).toEqual([])
+  })
+})
+
+describe('a reel', () => {
+  it('is left due and untouched: reels are published by #28', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(REEL_ITEM!) })
+    const instagram = simulatedInstagram()
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.calls).toEqual([])
+    expect(store.objects.has('published.json')).toBe(false)
+    expect(store.reports()).toEqual([])
+  })
+})
