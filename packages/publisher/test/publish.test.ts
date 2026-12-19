@@ -119,7 +119,7 @@ describe('the content publishing limit', () => {
     const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!, IMAGE_ITEM!) })
     const instagram = simulatedInstagram({ quota: { usage: 49, total: 50 } })
 
-    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, vars: NO_SPACING })
 
     const report = store.json(REPORT)
     expect(report.published.map((outcome: { id: string }) => outcome.id)).toEqual([CAROUSEL])
@@ -140,7 +140,7 @@ describe('published.json', () => {
       },
     })
 
-    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, vars: NO_SPACING })
 
     expect(seen).toEqual([[CAROUSEL]])
     expect(Object.keys(store.json('published.json').items)).toEqual([CAROUSEL, IMAGE])
@@ -213,7 +213,7 @@ describe('the duplicate guard', () => {
     const store = memoryBucket({ 'manifest.json': queue(IMAGE_ITEM!) })
     const instagram = simulatedInstagram({ profile: [media] })
 
-    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, vars: NO_SPACING })
 
     expect(store.json(REPORT).already).toEqual([])
     expect(store.json(REPORT).published).toHaveLength(1)
@@ -240,7 +240,7 @@ describe('the duplicate guard', () => {
     })
     const instagram = simulatedInstagram({ profile: [onProfile(IMAGE_ITEM!.caption, '2027-01-14T09:20:00+0000')] })
 
-    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, vars: NO_SPACING })
 
     expect(store.json(REPORT).already).toEqual([])
     expect(store.json(REPORT).published).toHaveLength(1)

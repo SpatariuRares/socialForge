@@ -43,9 +43,14 @@ calls. For each due item, in order of `at`:
    type and caption, whose media it could be), means the item is already out: it goes to `already` and is recorded, nothing is created. If
    the profile cannot be read, nothing is published that round: each item
    fails with the reason.
-2. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
+2. **Pacing.** Inside the quiet hours the item is postponed with reason
+   `quiet-hours`; closer than the spacing to the last publication (the
+   newest media on the profile, or an item published earlier in the same
+   round) it is postponed with reason `spacing`. Nothing is created; a later
+   round publishes it. See [Pacing](#pacing).
+3. **Limit.** `GET /me/content_publishing_limit`: at or over the quota, the
    item is postponed with reason `limit`.
-3. **Image** (1 file): one container with `image_url` and `caption`, then
+4. **Image** (1 file): one container with `image_url` and `caption`, then
    `media_publish`. **Carousel** (2 to 10 files): one child container per
    image (`is_carousel_item=true`), then the round waits until every child
    is `FINISHED` (up to 6 status reads 5 seconds apart, `CHILD_POLLS` and
@@ -53,7 +58,7 @@ calls. For each due item, in order of `at`:
    reason `processing` and no parent is created; the next round starts again
    with fresh containers. Then the parent (`media_type=CAROUSEL`, `children`,
    `caption`) and `media_publish`.
-4. **Outcome.** `{media, permalink}` goes to `published.json` right after the
+5. **Outcome.** `{media, permalink}` goes to `published.json` right after the
    item, before the next one starts (a legacy file is rewritten in version 1,
    keeping its outcomes). If it cannot be written, the round stops there with
    a warning; the next round finds the post on the profile.
@@ -63,10 +68,26 @@ with its error in `failed`; the next round retries with new containers
 (a reel with the container it kept).
 Without a token, every due item fails with `no Instagram token`.
 
+### Pacing
+
+Set in the `vars` of `wrangler.jsonc` (change them there and deploy):
+
+| Var | Default | Meaning |
+| --- | --- | --- |
+| `PUBLISH_SPACING_MINUTES` | `120` | The least time between two publications, in minutes; `0` turns it off. With the default and a round every 15 minutes, one item goes out per round at most, two hours apart. |
+| `PUBLISH_QUIET_HOURS` | empty (none) | `HH:MM-HH:MM`, a window of the day, which can run past midnight (`22:00-07:00`), in which nothing is published. |
+| `PUBLISH_TIME_ZONE` | `UTC` | The IANA time zone the quiet hours are read in, e.g. `Europe/Rome`. |
+
+A value the Worker cannot read is a warning in the report, and its default
+is used. A reel's container is created and processed in the quiet hours or
+within the spacing; only `media_publish` waits. Studio warns about the same
+rules when you schedule (`STUDIO_SCHEDULE_SPACING_MINUTES`,
+`STUDIO_QUIET_HOURS`); keep both sets in step.
+
 ### Reels, across rounds
 
 Meta processes a video for minutes, longer than a round, so a reel takes
-several rounds. Steps 1 and 4 above apply; the rest is:
+several rounds. Steps 1 and 5 above apply; the rest is:
 
 - **No container yet**: create one (`media_type=REELS`, `video_url`,
   `caption`, `share_to_feed=true`) and write it to `containers.json`
@@ -75,7 +96,8 @@ several rounds. Steps 1 and 4 above apply; the rest is:
   reel fails for the round and that container is never used.
 - **A container in `containers.json`**: read its `status_code`
   ([IG Container](https://developers.facebook.com/docs/instagram-platform/reference/instagram-container)):
-  - `FINISHED`: the limit (over it: postponed with `limit`), then
+  - `FINISHED`: pacing (postponed with `quiet-hours` or `spacing`), the
+    limit (over it: postponed with `limit`), then
     `media_publish`, the outcome, and the container is dropped;
   - `IN_PROGRESS` less than 24 hours after `created` (`CONTAINER_HOURS`):
     postponed with `processing`;

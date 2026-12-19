@@ -7,8 +7,11 @@
 // then `media_publish`.
 // https://developers.facebook.com/docs/instagram-platform/content-publishing/
 //
-// Before each item: the duplicate guard (recent profile media, GET /me/media)
-// and the content publishing limit (GET /me/content_publishing_limit).
+// Before each item: the duplicate guard (recent profile media, GET /me/media),
+// then pacing (src/pacing.ts: quiet hours, then spacing from the last
+// publication), then the content publishing limit
+// (GET /me/content_publishing_limit). A reel's container is created whatever
+// the pacing; only its media_publish waits.
 // https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/content_publishing_limit/
 // https://developers.facebook.com/docs/instagram-platform/reference/instagram-media
 //
@@ -31,6 +34,7 @@
 import type { ContainersRead } from './containers'
 import type { GraphClient } from './graph'
 import type { QueueItem } from './manifest'
+import { inQuietHours, pacingFromVars, tooClose, type Pacing } from './pacing'
 import type { FailureReason, Outcome, PostponeReason, RoundOutcome } from './report'
 import type { PublishDue, RoundContext } from './round'
 
@@ -49,7 +53,12 @@ export interface PublishOptions {
   client: (token: string) => GraphClient
   /** How the round waits between status reads. */
   sleep?: (ms: number) => Promise<void>
+  /** Spacing and quiet hours (src/pacing.ts); their defaults when absent. */
+  pacing?: Pacing
 }
+
+/** Why the round cannot publish now, from spacing and quiet hours, or null when it can. */
+type Gate = () => PostponeReason | null
 
 interface ProfileMedia {
   id: string
@@ -180,11 +189,15 @@ async function publishOne(
   round: RoundContext,
   sleep: (ms: number) => Promise<void>,
   until: number,
+  gate: Gate,
 ): Promise<Step> {
   const found = duplicateOf(item, profile, round.recorded, until)
   if (found !== undefined)
     return { already: { id: item.id, media: found.id, ...(found.permalink ? { permalink: found.permalink } : {}) } }
-  if (item.kind === 'reel') return publishReel(item, graph, round)
+  if (item.kind === 'reel') return publishReel(item, graph, round, gate)
+  // Before any container: one created now would only expire while the item waits.
+  const wait = gate()
+  if (wait !== null) return { postponed: wait }
   if (await step('reading the content publishing limit', () => overLimit(graph))) return { postponed: 'limit' }
 
   let creation: string
@@ -234,7 +247,7 @@ async function publishContainer(item: QueueItem, graph: GraphClient, creation: s
  * containers.json holds and act on it. Never creates a second container while
  * one is recorded, and never publishes a container that is not FINISHED.
  */
-async function publishReel(item: QueueItem, graph: GraphClient, round: RoundContext): Promise<Step> {
+async function publishReel(item: QueueItem, graph: GraphClient, round: RoundContext, gate: Gate): Promise<Step> {
   let read: ContainersRead
   try {
     read = await round.containers()
@@ -267,6 +280,9 @@ async function publishReel(item: QueueItem, graph: GraphClient, round: RoundCont
   const status = String(body.status_code)
   const why = typeof body.status === 'string' && body.status !== '' ? `: ${body.status}` : ''
   if (status === 'FINISHED') {
+    // Creating and processing the container publishes nothing: only media_publish waits.
+    const wait = gate()
+    if (wait !== null) return { postponed: wait }
     if (await step('reading the content publishing limit', () => overLimit(graph))) return { postponed: 'limit' }
     return publishContainer(item, graph, pending.container)
   }
@@ -296,10 +312,11 @@ async function publishReel(item: QueueItem, graph: GraphClient, round: RoundCont
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 /** The PublishDue port for image posts, carousels and reels. */
-export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): PublishDue {
+export function publishPosts({ client, sleep = defaultSleep, pacing = pacingFromVars({}) }: PublishOptions): PublishDue {
   return async (due, round) => {
     const outcome: RoundOutcome & { warnings: string[] } = { published: [], already: [], postponed: [], failed: [], warnings: [] }
     if (due.length === 0) return outcome
+    outcome.warnings.push(...pacing.warnings)
     const failAll = (error: string) => {
       for (const item of due) outcome.failed.push({ id: item.id, error })
       return outcome
@@ -316,10 +333,15 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
     }
 
     const ends = windowEnds(due)
+    // The last publication: the newest media on the profile, then each item this round publishes.
+    let last = Math.max(...profile.map((media) => media.at).filter((at) => !Number.isNaN(at)))
+    if (!Number.isFinite(last)) last = Number.NaN
+    const gate: Gate = () =>
+      inQuietHours(pacing, round.now) ? 'quiet-hours' : tooClose(pacing, round.now, last) ? 'spacing' : null
     for (const item of due) {
       let result: Step
       try {
-        result = await publishOne(item, graph, profile, round, sleep, ends.get(item.id)!)
+        result = await publishOne(item, graph, profile, round, sleep, ends.get(item.id)!, gate)
       } catch (error) {
         outcome.failed.push({ id: item.id, error: message(error) })
         continue
@@ -329,8 +351,10 @@ export function publishPosts({ client, sleep = defaultSleep }: PublishOptions): 
         outcome.failed.push({ id: item.id, error: result.failed, ...(result.reason ? { reason: result.reason } : {}) })
       const done = 'published' in result ? result.published : 'already' in result ? result.already : null
       if (done === null) continue
-      if ('published' in result) outcome.published.push(done)
-      else outcome.already.push(done)
+      if ('published' in result) {
+        outcome.published.push(done)
+        last = round.now.getTime()
+      } else outcome.already.push(done)
       if ('warning' in result && result.warning) outcome.warnings.push(result.warning)
       try {
         await round.record(done)

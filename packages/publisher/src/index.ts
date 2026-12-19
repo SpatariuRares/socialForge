@@ -2,13 +2,14 @@
 // "Now" is the cron's scheduled instant, not the wall clock: a late round
 // handles what was due at its instant, and tests set that instant.
 import { graphClient } from './graph'
+import { pacingFromVars, type PacingVars } from './pacing'
 import { publishPosts } from './publish'
 import { runRound, type PublishDue } from './round'
 import { roundToken } from './token'
 
 export type { PublishDue } from './round'
 
-export interface Env {
+export interface Env extends PacingVars {
   /** The private bucket: manifest.json, published.json, containers.json, token.json, reports/. */
   QUEUE: R2Bucket
   /** Worker secret: seeds token.json when it is missing, never read again after. */
@@ -27,9 +28,11 @@ export interface Dependencies {
 export function createPublisher(publishDue?: PublishDue, deps: Dependencies = {}): ExportedHandler<Env> {
   // The Worker's fetch must be called unbound from its global, hence the wrapper.
   const fetcher: typeof fetch = deps.fetch ?? ((input, init) => fetch(input, init))
-  const publish = publishDue ?? publishPosts({ client: (token) => graphClient(token, fetcher), sleep: deps.sleep })
   return {
     async scheduled(controller, env) {
+      // Spacing and quiet hours come from the vars of wrangler.jsonc (src/pacing.ts).
+      const publish =
+        publishDue ?? publishPosts({ client: (token) => graphClient(token, fetcher), sleep: deps.sleep, pacing: pacingFromVars(env) })
       const tokens = (now: Date) =>
         roundToken(env.QUEUE, env.INSTAGRAM_ACCESS_TOKEN, now, (token) => graphClient(token, fetcher))
       const report = await runRound(env.QUEUE, new Date(controller.scheduledTime), publish, tokens)

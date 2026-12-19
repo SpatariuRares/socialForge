@@ -13,6 +13,18 @@
   "preview_urls": false,
   // The private bucket: manifest.json, published.json, containers.json, token.json, reports/.
   "r2_buckets": [{ "binding": "QUEUE", "bucket_name": "social-forge-queue" }],
+  // Pacing (src/pacing.ts). PUBLISH_SPACING_MINUTES: the least time between two
+  // publications, counted from the newest media on the profile and from each
+  // item published in the same round; 0 turns it off. PUBLISH_QUIET_HOURS:
+  // "HH:MM-HH:MM" (it can run past midnight), nothing published inside it;
+  // empty for none. PUBLISH_TIME_ZONE: the IANA zone of the quiet hours.
+  // Items held back are postponed with `spacing` or `quiet-hours` and published
+  // in a later round.
+  "vars": {
+    "PUBLISH_SPACING_MINUTES": "120",
+    "PUBLISH_QUIET_HOURS": "",
+    "PUBLISH_TIME_ZONE": "UTC"
+  },
   // The INSTAGRAM_ACCESS_TOKEN secret seeds token.json when it is missing:
   // set it with `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`, never here.
   "observability": { "enabled": true }
