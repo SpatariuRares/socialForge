@@ -11,6 +11,8 @@ import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
 import { findPreview } from './candidates/preview'
+import { withAttention, withReadiness } from './attention'
+import { attentionConfigFromEnv } from './attention/config'
 
 /** Stop Studio at startup with a message. */
 function stop(message: string): never {
@@ -60,7 +62,11 @@ const instagram = instagramConfigFromEnv(process.env)
 const known = sources.length > 0 ? mergeCalendars(sources) : emptyCalendar
 // Instagram runs after every other source, so its media match their posts, and before the
 // signal wrappers, so off-plan posts count for the reel quota and the themes.
-let loadCalendar = withSignals(instagram ? withInstagram(known, instagram) : known, signals)
+let placed = instagram ? withInstagram(known, instagram) : known
+// Readiness and attention see every source, Instagram included, and run before the signals.
+if (project) placed = withReadiness(placed, project)
+placed = withAttention(placed, attentionConfigFromEnv(process.env, cwd, datedFolders))
+let loadCalendar = withSignals(placed, signals)
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
 const candidates = candidatesConfigFromEnv(process.env, cwd)
 if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates })

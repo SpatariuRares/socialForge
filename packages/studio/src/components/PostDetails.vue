@@ -2,7 +2,7 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
 import type { CalendarPost } from '../../shared/calendar'
-import { dateSourceLabels, formatDay, formatLabels, stateLabels } from '../calendar/labels'
+import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 
@@ -39,6 +39,8 @@ const alsoIn = computed(() =>
     </header>
     <h2>{{ post.name }}</h2>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
+    <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
+    <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
@@ -49,6 +51,10 @@ const alsoIn = computed(() =>
       <dd>{{ formatLabels[post.kind] }}</dd>
       <dt>State</dt>
       <dd><span class="state"><StateIcon :state="post.state" :size="13" />{{ stateLabels[post.state] }}</span></dd>
+      <template v-if="post.readiness">
+        <dt>Content</dt>
+        <dd>{{ readinessLabels[post.readiness] }}</dd>
+      </template>
       <dt>Date</dt>
       <dd>{{ when }}</dd>
       <template v-if="post.dateSource">
@@ -70,6 +76,17 @@ const alsoIn = computed(() =>
         <dd>{{ post.themes.join(', ') }}</dd>
       </template>
     </dl>
+    <section v-if="post.themeHistory?.length" class="theme-history" aria-labelledby="theme-history-title">
+      <h3 id="theme-history-title">Same theme</h3>
+      <template v-for="history in post.themeHistory" :key="history.theme">
+        <h4>{{ history.theme }}</h4>
+        <ul>
+          <li v-for="other in history.posts" :key="other.id">
+            {{ other.name }} · {{ formatLabels[other.kind] }} · {{ formatDay(other.date) }}
+          </li>
+        </ul>
+      </template>
+    </section>
     <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
       Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
     </a>
@@ -174,6 +191,29 @@ code {
 }
 .published .state {
   color: var(--color-primary-strong);
+}
+.theme-history {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.875rem;
+}
+.theme-history h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+.theme-history h4 {
+  margin: 0.25rem 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.theme-history ul {
+  margin: 0;
+  padding-left: 1.1rem;
+}
+.theme-history li {
+  overflow-wrap: anywhere;
 }
 .permalink {
   align-self: flex-start;

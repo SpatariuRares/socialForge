@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next'
 import type { CalendarPost } from '../../shared/calendar'
+import { chipState } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 
@@ -15,7 +16,7 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, selected }]"
+    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected }]"
   >
     <button
       type="button"
@@ -28,9 +29,11 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
       <span class="meta">
         <span class="format"><FormatIcon :kind="post.kind" :size="13" /><span class="sr-only">{{ post.kind }}</span></span>
         <span v-if="post.time" class="time">{{ post.time }}</span>
-        <span class="state"><StateIcon :state="post.state" /><span class="state-label">{{ post.state }}</span></span>
+        <span class="state"><StateIcon :state="post.state" /><span class="state-label">{{ chipState(post) }}</span></span>
       </span>
-      <span v-if="post.offPlan || sameThemes?.length" class="marks">
+      <span v-if="post.offPlan || post.overdue || post.draftSoon || sameThemes?.length" class="marks">
+        <span v-if="post.overdue" class="overdue" title="Dated before today and not published">overdue</span>
+        <span v-if="post.draftSoon" class="draft-soon" title="Scheduled soon and still a draft">draft soon</span>
         <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
         <span v-for="theme in sameThemes" :key="theme" class="theme-mark" :title="`Same theme as a nearby post: ${theme}`">
           <TriangleAlert :size="11" :stroke-width="2.5" aria-hidden="true" />{{ theme }}
@@ -153,7 +156,19 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   flex-wrap: wrap;
   gap: 0.25rem;
 }
+.overdue {
+  padding: 0 0.3rem;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #991b1b;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+.late .chip {
+  border-left-color: #dc2626;
+}
 .off-plan,
+.draft-soon,
 .theme-mark {
   display: inline-flex;
   align-items: center;

@@ -10,13 +10,23 @@ export interface DatedFolder {
   dir: string
   /** The format of every post in the folder. */
   kind: Format
+  /** The state of every post in the folder: `planned` (the default) or `published`. */
+  state?: DatedFolderState
+}
+
+export const DATED_FOLDER_STATES = ['planned', 'published'] as const
+export type DatedFolderState = (typeof DATED_FOLDER_STATES)[number]
+
+export function isDatedFolderState(value: unknown): value is DatedFolderState {
+  return (DATED_FOLDER_STATES as readonly unknown[]).includes(value)
 }
 
 const SOURCE = 'dated-folders'
 
 /**
  * Read a project's own scheduled folders. Each subfolder named
- * `YYYY-MM-DD-<id>` is a planned post on that date. A subfolder whose name
+ * `YYYY-MM-DD-<id>` is a post on that date, in the folder's state (planned
+ * by default). A subfolder whose name
  * has no valid date prefix is reported in `problems`, never guessed.
  */
 export async function readDatedFolders(folders: DatedFolder[]): Promise<CalendarData & { problems: CalendarProblem[] }> {
@@ -37,7 +47,7 @@ export async function readDatedFolders(folders: DatedFolder[]): Promise<Calendar
         problems.push({ source: SOURCE, path: cf, message: parsed.reason })
         continue
       }
-      posts.push({ id: `${cf}#${folder.kind}`, cf, name: parsed.id, kind: folder.kind, date: parsed.date, state: 'planned', dateSource: 'folder' })
+      posts.push({ id: `${cf}#${folder.kind}`, cf, name: parsed.id, kind: folder.kind, date: parsed.date, state: folder.state ?? 'planned', dateSource: 'folder' })
     }
   }
 

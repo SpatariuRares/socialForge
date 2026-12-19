@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { CircleAlert } from 'lucide-vue-next'
+import type { AttentionItem, CalendarPost } from '../../shared/calendar'
+import { attentionLabels } from '../calendar/labels'
+
+const props = defineProps<{ items: AttentionItem[]; posts: CalendarPost[] }>()
+
+const names = computed(() => new Map(props.posts.map((post) => [post.id, post.name])))
+/** The post's name when it is on the calendar, else the path concerned. */
+const subject = (item: AttentionItem) => (item.post && names.value.get(item.post)) ?? item.path ?? item.post ?? ''
+</script>
+
+<template>
+  <section class="attention" aria-label="Needs attention">
+    <CircleAlert class="attention-icon" :size="18" aria-hidden="true" />
+    <div>
+      <h2>Needs attention ({{ items.length }})</h2>
+      <ul>
+        <li v-for="(item, index) in items" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
+          <span class="kind">{{ attentionLabels[item.kind] }}</span> <code>{{ subject(item) }}</code>: {{ item.message }}
+        </li>
+      </ul>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.attention {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
+  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
+  padding: 0.85rem 1rem;
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-md);
+  background: #fef2f2;
+  color: #7f1d1d;
+  font-size: 0.875rem;
+}
+@media (min-width: 1504px) {
+  .attention {
+    margin-inline: auto;
+  }
+}
+.attention-icon {
+  margin-top: 0.1rem;
+  color: #dc2626;
+}
+h2 {
+  margin: 0 0 0.35rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.2rem;
+}
+.kind {
+  font-weight: 700;
+}
+code {
+  font-family: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+</style>
