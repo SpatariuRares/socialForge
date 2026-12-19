@@ -77,4 +77,29 @@ describe('App', () => {
     expect(other.classes()).not.toContain('same-theme')
     expect(other.find('.signal').exists()).toBe(false)
   })
+  it('shows the problems the sources report', async () => {
+    const problems = [
+      { source: 'dated-folders', path: 'scheduled/2026-13-40-x', message: '2026-13-40 is not a valid date' },
+      { source: 'dated-folders', path: 'missing', message: 'folder not found' },
+    ]
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [], problems }))))
+
+    const wrapper = mount(App)
+    await flushPromises()
+
+    const list = wrapper.get('[aria-label="Problems"]')
+    expect(list.findAll('li').map((item) => item.text())).toEqual([
+      'scheduled/2026-13-40-x: 2026-13-40 is not a valid date (dated-folders)',
+      'missing: folder not found (dated-folders)',
+    ])
+  })
+
+  it('shows no problem list when the sources report none', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ posts: [], problems: [] }))))
+
+    const wrapper = mount(App)
+    await flushPromises()
+
+    expect(wrapper.find('[aria-label="Problems"]').exists()).toBe(false)
+  })
 })
