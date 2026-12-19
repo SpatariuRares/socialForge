@@ -123,7 +123,7 @@ plan = "plans/2026-12-01.md"`,
     ])
   })
 
-  it('lists the chosen posts of Batch plans that have no brief, after the briefs and before the plain folders', async () => {
+  it('lists the chosen posts of Batch plans that have no brief, after the briefs and before the plain drafts', async () => {
     const plan = `# Batch plan 2026-12-01
 
 Asked: 3 posts. Language: en.
@@ -169,12 +169,12 @@ None.
 
     const pool = (await load()).candidatePool!
     expect(pool.map(({ id, origin }) => `${origin}:${id}`)).toEqual([
+      'folder:evergreen',
       'brief:emergency-fund',
       'plan:rent-or-buy',
-      'folder:evergreen',
       'folder:example-undated',
     ])
-    expect(pool[1]).toEqual({
+    expect(pool[2]).toEqual({
       id: 'rent-or-buy',
       name: 'Renting is not throwing money away',
       origin: 'plan',
@@ -182,7 +182,27 @@ None.
       hook: '"Here is the math."',
       plan: 'plans/2026-12-01.md',
     })
-    expect(pool[2]).toMatchObject({ cf: 'approved/evergreen', state: 'approved', name: 'Evergreen tip' })
+    expect(pool[0]).toMatchObject({ cf: 'approved/evergreen', state: 'approved', name: 'Evergreen tip' })
+  })
+
+  it('ranks by maturity: approved content, then ready briefs, then other briefs and plans, then drafts', async () => {
+    const dirs = project({
+      'content/approved/evergreen/copy.json': JSON.stringify({ name: 'Evergreen tip' }),
+      'renders/emergency-fund/brief.md': brief(`id = "emergency-fund"\nkind = "post"\nblocked_by = []\nstatus = "ready"`),
+      'renders/side-hustle/brief.md': brief(`id = "side-hustle"\nkind = "post"\nblocked_by = []\nstatus = "in-progress"`),
+      'renders/plans/2026-12-01.md': '# Batch plan\n\n## Chosen\n\n### rent-or-buy\n\n- Formats: reel\n',
+    })
+    const load = withCandidates(exampleCalendar('2026-12-19', dirs.contentDir), dirs)
+
+    const pool = (await load()).candidatePool!
+
+    expect(pool.map(({ origin, id }) => `${origin}:${id}`)).toEqual([
+      'folder:evergreen',
+      'brief:emergency-fund',
+      'brief:side-hustle',
+      'plan:rent-or-buy',
+      'folder:example-undated',
+    ])
   })
 
   it('leaves out a candidate that another source already places on the calendar', async () => {

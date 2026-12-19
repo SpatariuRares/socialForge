@@ -208,6 +208,21 @@ export interface Candidate {
   preview?: string
 }
 
+/**
+ * How far a candidate has come, the badge of its card and the first key of
+ * its rank: approved content, a Post brief with status `ready`, another brief
+ * or a Batch plan entry, a plain draft folder.
+ */
+export const CANDIDATE_MATURITIES = ['approved', 'brief-ready', 'brief-draft', 'draft'] as const
+export type CandidateMaturity = (typeof CANDIDATE_MATURITIES)[number]
+
+export function candidateMaturity(candidate: Candidate): CandidateMaturity {
+  if (candidate.state === 'approved') return 'approved'
+  if (candidate.origin === 'brief' && candidate.briefStatus === 'ready') return 'brief-ready'
+  if (candidate.origin === 'brief' || candidate.origin === 'plan') return 'brief-draft'
+  return 'draft'
+}
+
 /** The shortlist of candidates suggested for one empty day. */
 export interface DayCandidates {
   /** ISO date, `YYYY-MM-DD`. */

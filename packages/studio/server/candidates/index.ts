@@ -1,4 +1,4 @@
-import type { Candidate, CalendarPost } from '../../shared/calendar'
+import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import type { ProjectConfig } from '../project'
@@ -96,7 +96,12 @@ async function listCandidates(options: CandidatesOptions): Promise<Candidate[]> 
     if (!named.has(candidate.id)) ranked.push({ rank: candidate.state === 'approved' ? 4 : 5, candidate })
   }
 
-  ranked.sort((a, b) => a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
+  // Maturity first (a ready brief that is blocked waits with the other briefs), then the source order.
+  const tier = ({ rank, candidate }: { rank: number; candidate: Candidate }) => {
+    const maturity = CANDIDATE_MATURITIES.indexOf(candidateMaturity(candidate))
+    return maturity === 1 && rank === 2 ? 2 : maturity
+  }
+  ranked.sort((a, b) => tier(a) - tier(b) || a.rank - b.rank || a.candidate.id.localeCompare(b.candidate.id))
   const candidates = ranked.map(({ candidate }) => candidate)
   if (options.rendersDir) {
     for (const candidate of candidates) {

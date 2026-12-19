@@ -93,4 +93,16 @@ describe('CalendarMonth candidates', () => {
     expect(wrapper.get('aside[aria-label="Candidate details"] h2').text()).toBe('Renting is not throwing money away')
     expect(wrapper.find('aside[aria-label="All candidates"]').exists()).toBe(false)
   })
+
+  it('shows the maturity badge of each candidate, on the day and in the shared list', async () => {
+    const plan: Candidate = { id: 'side-hustle', name: 'Side hustle', origin: 'plan', plan: 'plans/2026-12-01.md' }
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [reel, briefed, plan] }, { date: '2026-12-21', candidates: [draft] }], [reel, briefed, plan, draft])
+
+    const dayBadges = wrapper.findAll('.candidates li .badge').map((badge) => badge.text())
+    expect(dayBadges).toEqual(['approved', 'brief ready', 'brief draft', 'draft'])
+
+    await wrapper.get('[data-date="2026-12-20"] .show-all').trigger('click')
+    const panel = wrapper.get('aside[aria-label="All candidates"]')
+    expect(panel.findAll('li .badge').map((badge) => badge.text())).toEqual(['approved', 'brief ready', 'brief draft', 'draft'])
+  })
 })
