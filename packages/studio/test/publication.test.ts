@@ -35,4 +35,9 @@ describe('parsePublication', () => {
     expect(parsePublication({ ...base, formats: ['reel', 'reel'] })).toMatchObject({ ok: false, field: 'formats' })
     expect(parsePublication({ ...base, formats: [] })).toMatchObject({ ok: false, field: 'formats' })
   })
+
+  it.each(['p', 'reel', 'reels'])('accepts an Instagram permalink under /%s/', (path) => {
+    const record = { ...(cases.valid[0] as object), url: `https://www.instagram.com/${path}/EXAMPLE1/` }
+    expect(parsePublication(record).ok).toBe(true)
+  })
 })

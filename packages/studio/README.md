@@ -81,6 +81,8 @@ STUDIO_CONTENT=test/contract/example/content npm start
 - `handoff.json` and `delivery.json` are never read as a date source.
 - A `publication.json` that breaks the contract is skipped with a warning in
   the server log.
+  Its `url` may also be a `/reels/` permalink, a path Instagram uses for
+  the same media as `/reel/`.
 - A post published in several formats shows once per format. Each entry
   shows the post name (`name` of `copy.json`, else the folder name), its
   format and its state.
@@ -295,7 +297,7 @@ Each media is matched to a known post, strongest first:
 1. its media id equals the one a source already links to the post
    (`published.media`, e.g. from the queue's `published.json`);
 2. the shortcode of its permalink equals the one of `url` in the post's
-   `publication.json` (`/p/` or `/reel/` in the path does not matter);
+   `publication.json` (`/p/`, `/reel/` or `/reels/` in the path does not matter);
 3. otherwise, its day and format equal those of a recorded post (one with
    `publication.json`) that no media matched yet: this finds the second
    format of a post published as both a carousel and a reel, which has one

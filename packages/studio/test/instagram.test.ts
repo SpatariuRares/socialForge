@@ -65,6 +65,19 @@ const recorded = (cf: string, kind: CalendarPost['kind'], date: string, permalin
 })
 
 describe('placeInstagramMedia', () => {
+  it.each([
+    ['/p/', '/reels/'],
+    ['/reels/', '/reel/'],
+    ['/reel/', '/p/'],
+  ])('matches a permalink under %s to the same shortcode under %s', (recordedPath, mediaPath) => {
+    const known = [recorded('published/a', 'image', '2026-12-20', `https://www.instagram.com${recordedPath}EXAMPLE1/`)]
+    const media = { ...image, timestamp: '2026-11-01T10:00:00+0000', permalink: `https://www.instagram.com${mediaPath}EXAMPLE1/` }
+
+    const posts = placeInstagramMedia(known, [media], { timeZone: 'UTC' })
+
+    expect(posts).toEqual([{ ...known[0], published: { media: '1002', permalink: media.permalink } }])
+  })
+
   it('matches a media to the known post whose publication.json has its permalink', () => {
     const known = [recorded('published/a', 'image', '2026-12-20', 'https://www.instagram.com/p/EXAMPLE1/')]
     // The API may answer with another path for the same shortcode.

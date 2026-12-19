@@ -1,5 +1,6 @@
 import type { CalendarPost, Format } from '../../shared/calendar'
 import type { CalendarSource } from '../calendar'
+import { parsePermalink } from '../permalink'
 
 /**
  * The Instagram source: the media already published on the account.
@@ -88,7 +89,7 @@ export interface PlaceOptions {
  * 0. its id equals the post's `published.media`, set by another source
  *    (the queue's `published.json`);
  * 1. its permalink shortcode equals the one of the post's `permalink`
- *    (`url` of publication.json); the path (`/p/`, `/reel/`) is ignored;
+ *    (`url` of publication.json); the path (`/p/`, `/reel/`, `/reels/`) is ignored;
  * 2. otherwise, its day and format equal those of a recorded post (one with
  *    a permalink) that no media matched yet, so the second format of a
  *    multi-format post (one publication.json, one permalink) finds its media
@@ -162,7 +163,7 @@ function formatOf(media: InstagramMedia): Format | undefined {
 }
 
 function shortcode(permalink: string | undefined): string | undefined {
-  return permalink?.match(/^https:\/\/www\.instagram\.com\/(?:p|reel|reels|tv)\/([A-Za-z0-9_-]+)\/?/)?.[1]
+  return parsePermalink(permalink)?.shortcode
 }
 
 /** Meta writes `+0000`; `Date.parse` wants `+00:00`. */
