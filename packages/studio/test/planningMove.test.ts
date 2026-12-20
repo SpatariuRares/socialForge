@@ -1,0 +1,103 @@
+import { afterEach, describe, expect, it } from 'vitest'
+import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import { tmpdir } from 'node:os'
+import { moveDelivery } from '../server/planning/move'
+
+let root = ''
+const setup = async () => {
+  root = await mkdtemp(join(tmpdir(), 'studio-planning-move-'))
+  const sourceRoot = join(root, 'drafts')
+  const targetRoot = join(root, 'approved')
+  const rendersDir = join(root, 'renders')
+  const sourceName = 'orbit'
+  const targetName = '2026-12-24-orbit'
+  await mkdir(join(sourceRoot, sourceName), { recursive: true })
+  await mkdir(targetRoot)
+  await mkdir(rendersDir)
+  await writeFile(join(sourceRoot, sourceName, 'copy.json'), '{"caption":"keep"}')
+  await writeFile(join(sourceRoot, sourceName, 'handoff.json'), JSON.stringify({ folder: join(sourceRoot, sourceName), note: 'keep' }))
+  await writeFile(join(sourceRoot, sourceName, 'delivery.json'), JSON.stringify({ path: join(sourceRoot, sourceName) }))
+  await symlink('../drafts/orbit', join(rendersDir, 'orbit'))
+  return { sourceRoot, targetRoot, rendersDir, sourceName, targetName }
+}
+
+afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = '' })
+
+describe('moveDelivery', () => {
+  it('moves an undated delivery, repairs its matching render link and metadata paths, and preserves unrelated text', async () => {
+    const input = await setup()
+    await moveDelivery({ ...input, contentId: 'orbit' })
+    expect(await lstat(join(input.targetRoot, input.targetName))).toMatchObject({ isDirectory: expect.any(Function) })
+    await expect(lstat(join(input.sourceRoot, input.sourceName))).rejects.toMatchObject({ code: 'ENOENT' })
+    expect(await readlink(join(input.rendersDir, 'orbit'))).toBe('../approved/2026-12-24-orbit')
+    expect(await readFile(join(input.targetRoot, input.targetName, 'handoff.json'), 'utf8')).toContain(input.targetRoot)
+    expect(await readFile(join(input.targetRoot, input.targetName, 'delivery.json'), 'utf8')).toContain(input.targetRoot)
+    expect(await readFile(join(input.targetRoot, input.targetName, 'copy.json'), 'utf8')).toContain('keep')
+    expect(JSON.parse(await readFile(join(input.targetRoot, input.targetName, 'handoff.json'), 'utf8'))).toMatchObject({ note: 'keep' })
+  })
+
+  it('rebases descendant path fields in arrays while preserving captions and paths outside the source', async () => {
+    const input = await setup()
+    const source = join(input.sourceRoot, input.sourceName)
+    const outside = join(root, 'outside', 'image.jpg')
+    await writeFile(join(source, 'handoff.json'), JSON.stringify({
+      caption: `Keep mentioning ${source}/caption.txt`,
+      caption_file: join(source, 'caption.txt'),
+      carousel: { files: [join(source, 'slide-1.jpg'), outside] },
+      reel: { file: join(source, 'reel.mp4') },
+      preview: join(source, 'preview.jpg'),
+      archive: join(source, 'archive.zip'),
+    }))
+    await moveDelivery({ ...input, contentId: 'orbit' })
+    const result = JSON.parse(await readFile(join(input.targetRoot, input.targetName, 'handoff.json'), 'utf8'))
+    const target = join(input.targetRoot, input.targetName)
+    expect(result.caption_file).toBe(join(target, 'caption.txt'))
+    expect(result.carousel.files).toEqual([join(target, 'slide-1.jpg'), outside])
+    expect(result.reel.file).toBe(join(target, 'reel.mp4'))
+    expect(result.preview).toBe(join(target, 'preview.jpg'))
+    expect(result.archive).toBe(join(target, 'archive.zip'))
+    expect(result.caption).toBe(`Keep mentioning ${source}/caption.txt`)
+  })
+
+  it('rejects invalid target dates and delivery IDs that do not match contentId', async () => {
+    const input = await setup()
+    await expect(moveDelivery({ ...input, targetName: '2026-02-30-orbit', contentId: 'orbit' })).rejects.toThrow()
+    await expect(moveDelivery({ ...input, targetName: '2026-12-24-other', contentId: 'orbit' })).rejects.toThrow()
+  })
+
+  it('rejects symlinked metadata without changing its target', async () => {
+    const input = await setup()
+    const outside = join(root, 'external.json')
+    await writeFile(outside, '{"folder":"unchanged"}')
+    await rm(join(input.sourceRoot, input.sourceName, 'delivery.json'))
+    await symlink(outside, join(input.sourceRoot, input.sourceName, 'delivery.json'))
+    await expect(moveDelivery({ ...input, contentId: 'orbit' })).rejects.toThrow()
+    expect(await readFile(outside, 'utf8')).toBe('{"folder":"unchanged"}')
+  })
+
+  it('leaves metadata bytes unchanged when it contains no delivery path references', async () => {
+    const input = await setup()
+    const original = '{ "caption": "This prose mentions drafts/orbit", "files": ["elsewhere.jpg"] }\n'
+    await writeFile(join(input.sourceRoot, input.sourceName, 'handoff.json'), original)
+    await moveDelivery({ ...input, contentId: 'orbit' })
+    expect(await readFile(join(input.targetRoot, input.targetName, 'handoff.json'), 'utf8')).toBe(original)
+  })
+
+  it('refuses destination collisions and leaves the source intact', async () => {
+    const input = await setup()
+    await mkdir(join(input.targetRoot, input.targetName), { recursive: true })
+    await expect(moveDelivery({ ...input, contentId: 'orbit' })).rejects.toThrow()
+    expect((await lstat(join(input.sourceRoot, input.sourceName))).isDirectory()).toBe(true)
+  })
+
+  it('rejects a symlinked source delivery without moving its target', async () => {
+    const input = await setup()
+    const outside = join(root, 'outside')
+    await mkdir(outside)
+    await rm(join(input.sourceRoot, input.sourceName), { recursive: true })
+    await symlink(outside, join(input.sourceRoot, input.sourceName))
+    await expect(moveDelivery({ ...input, contentId: 'orbit' })).rejects.toThrow()
+    expect((await lstat(outside)).isDirectory()).toBe(true)
+  })
+})
