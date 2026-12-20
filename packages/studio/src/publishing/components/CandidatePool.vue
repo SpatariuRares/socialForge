@@ -73,9 +73,9 @@ li[draggable="true"] button:active { cursor: grabbing; }
 .pool {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 1.25rem 1.25rem 1.5rem;
-  border-top: 6px solid var(--warn);
+  gap: .875rem;
+  padding: 1.125rem;
+  border-top: 0;
   background: var(--sheet);
   overflow-y: auto;
 }
@@ -86,52 +86,61 @@ header {
 }
 h2 {
   margin: 0;
-  font-size: 1.75rem;
-  font-weight: 850;
+  font-size: 1.35rem;
+  font-weight: 700;
   font-stretch: var(--stretch-display);
-  line-height: 1;
+  line-height: 1.2;
   text-wrap: balance;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .close {
-  border-color: transparent;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
 }
 .filter {
-  display: inline-flex;
+  display: grid;
   align-items: center;
-  gap: 0.5rem;
-  font-size: 0.8125rem;
+  gap: .75rem;
+  font-size: .875rem;
   color: var(--ink-soft);
+  grid-template-columns: auto minmax(0, 1fr);
+  justify-content: space-between;
+  font-weight: 600;
 }
 ol {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: .5rem;
 }
 li button {
   display: flex;
-  gap: 0.6rem;
+  gap: .75rem;
   width: 100%;
-  padding: 0.45rem 0.55rem;
-  border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--sheet));
-  border-radius: var(--radius-sm);
+  padding: .65rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
   background: var(--sheet);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  align-items: flex-start;
+  min-height: 4.25rem;
+  transition: border-color var(--duration) var(--ease), background-color var(--duration) var(--ease), transform var(--duration) var(--ease);
 }
 li button:hover {
   border-style: solid;
+  border-color: var(--brand);
+  background: var(--paper);
 }
 .thumb {
   flex: none;
-  width: 3rem;
-  height: 3.75rem;
+  width: 3.25rem;
+  height: 4rem;
   object-fit: cover;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--sheet-sunk);
 }
 .text {
@@ -140,13 +149,16 @@ li button:hover {
   min-width: 0;
 }
 .name {
-  font-size: 0.875rem;
-  font-weight: 600;
+  font-size: .9375rem;
+  font-weight: 650;
   overflow-wrap: anywhere;
+  line-height: 1.35;
 }
 .hook {
   font-size: 0.8125rem;
   overflow-wrap: anywhere;
+  color: var(--ink-soft);
+  line-height: 1.4;
 }
 .themes {
   color: var(--ink);
@@ -158,10 +170,25 @@ li button:hover {
   color: var(--ink-soft);
   font-size: 0.75rem;
 }
-/* Touch screens cannot drag: Add to calendar in the candidate's details does it. */
 @media (pointer: coarse) {
   .drag-hint {
     display: none;
   }
+}
+
+.filter select {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: .4rem .7rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+}
+
+li button:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  outline-offset: 2px;
 }
 </style>

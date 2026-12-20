@@ -59,26 +59,23 @@ async function copyCaption(): Promise<void> {
 <style scoped>
 .export {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.75rem 0.85rem 0.85rem;
-  border: 1.5px solid var(--warn);
-  border-radius: var(--radius-sm);
-  background: var(--warn-soft);
+  gap: .75rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
 }
 h3 {
   margin: 0;
   padding-bottom: 0.3rem;
-  border-bottom: 1.5px solid var(--ink);
-  font-size: 0.75rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9rem;
+  font-weight: 650;
 }
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
+  gap: .5rem;
 }
 .actions .button {
   display: inline-flex;
@@ -87,6 +84,7 @@ h3 {
   min-height: 2.5rem;
   padding: 0 0.9rem;
   text-decoration: none;
+  border-radius: var(--radius-sm);
 }
 .export-problem {
   margin: 0;

@@ -46,13 +46,15 @@ const altTexts = computed(() =>
   gap: 0.45rem 1rem;
   margin: 0;
   font-size: 0.875rem;
+  padding: .75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
 }
 dt {
   color: var(--ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
   padding-top: 0.15rem;
 }
 dd {

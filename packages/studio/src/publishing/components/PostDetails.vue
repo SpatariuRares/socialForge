@@ -195,9 +195,9 @@ const alsoIn = computed(() =>
   --fmt: var(--format-reel);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-top: 6px solid var(--fmt);
+  gap: 1.125rem;
+  padding: 1.25rem;
+  border-top: 0;
   background: var(--sheet);
   overflow-y: auto;
 }
@@ -216,15 +216,16 @@ header {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: var(--fmt);
-  font-size: 0.75rem;
-  font-weight: 750;
+  color: var(--brand);
+  font-size: .75rem;
+  font-weight: 650;
   font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: .02em;
+  text-transform: none;
 }
 .close {
-  border-color: transparent;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
 }
 .preview {
   display: block;
@@ -237,19 +238,19 @@ header {
 }
 h2 {
   margin: 0;
-  font-size: 2rem;
-  font-weight: 850;
+  font-size: clamp(1.5rem, 5vw, 1.85rem);
+  font-weight: 700;
   font-stretch: var(--stretch-display);
-  line-height: 1;
+  line-height: 1.12;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .hook {
-  margin: -0.5rem 0 0;
+  margin: -.5rem 0 0;
   font-size: 0.9375rem;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--ink-soft);
 }
 .caption {
   margin: -0.5rem 0 0;
@@ -288,18 +289,17 @@ h2 {
 dl {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.55rem 1rem;
+  gap: .65rem 1rem;
   margin: 0;
   font-size: 0.875rem;
 }
 dt {
   color: var(--ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
   padding-top: 0.15rem;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
 }
 dd {
   margin: 0;
@@ -315,9 +315,9 @@ code {
 }
 .next-step {
   display: grid;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem 1rem;
-  border: 1.5px solid var(--ink);
+  gap: .875rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--paper);
 }
@@ -329,22 +329,20 @@ code {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding-bottom: 0.5rem;
+  padding-bottom: .65rem;
   border-bottom: 1px solid var(--rule);
 }
 .next-label {
   color: var(--ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.015em;
 }
 .next-text {
   margin: 0;
   font-size: 0.9375rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.5;
 }
 .next-hint {
   margin: 0;
@@ -378,12 +376,13 @@ code {
 .theme-history h3 {
   margin: 0;
   padding-bottom: 0.3rem;
-  border-bottom: 1.5px solid var(--ink);
-  font-size: 0.75rem;
-  font-weight: 750;
+  border-bottom: 1px solid var(--rule);
+  font-size: .9rem;
+  font-weight: 650;
   font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
+  border-color: var(--rule);
 }
 .theme-history h4 {
   margin: 0.25rem 0 0;
@@ -402,12 +401,14 @@ code {
   justify-self: start;
   min-height: 2.5rem;
   padding: 0 1rem;
-  background: var(--signal);
-  color: var(--ink);
+  background: var(--signal-soft);
+  color: var(--brand-strong);
   text-decoration: none;
+  border-radius: var(--radius-sm);
 }
 .permalink:hover {
-  background: var(--ink);
-  color: var(--signal);
+  background: var(--brand);
+  color: var(--on-ink);
 }
+
 </style>

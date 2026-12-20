@@ -133,11 +133,13 @@ async function confirm() {
 <style scoped>
 .record {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.85rem;
+  gap: .75rem;
+  padding: 1rem;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: 0.875rem;
+  border-color: var(--rule);
+  background: var(--sheet);
 }
 h3 {
   display: flex;
@@ -145,7 +147,7 @@ h3 {
   gap: 0.35rem;
   margin: 0;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 650;
 }
 .hint {
   margin: 0;
@@ -180,7 +182,7 @@ h3 {
 }
 .actions {
   display: flex;
-  gap: 0.5rem;
+  gap: .5rem;
 }
 .record-button {
   justify-self: start;
@@ -220,5 +222,16 @@ code {
   padding: 0.05rem 0.3rem;
   border-radius: 2px;
   background: var(--sheet-sunk);
+}
+
+.actions .button {
+  min-height: 2.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.permalink-input, .went-out {
+  min-height: 2.625rem;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
 }
 </style>

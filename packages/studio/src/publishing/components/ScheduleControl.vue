@@ -194,11 +194,13 @@ watch(at, check)
 <style scoped>
 .schedule {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.85rem;
+  gap: .75rem;
+  padding: 1rem;
   border: 1px solid var(--rule);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   font-size: 0.875rem;
+  border-color: var(--rule);
+  background: var(--sheet);
 }
 h3 {
   display: flex;
@@ -206,26 +208,32 @@ h3 {
   gap: 0.35rem;
   margin: 0;
   font-size: 0.9375rem;
-  font-weight: 700;
+  font-weight: 650;
 }
 .fields {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: .75rem;
 }
 label {
   display: grid;
-  gap: 0.25rem;
+  gap: .375rem;
   color: var(--ink-soft);
   font-weight: 600;
+  min-width: min(100%, 8rem);
+  flex: 1;
 }
 input {
-  min-height: 2.25rem;
-  padding: 0 0.5rem;
+  min-height: 2.625rem;
+  padding: .5rem .65rem;
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   font: inherit;
   color: var(--ink);
+  width: 100%;
+  min-width: 0;
+  border-color: var(--rule);
+  background: var(--sheet);
 }
 .slots {
   display: flex;
@@ -234,8 +242,9 @@ input {
   gap: 0.4rem;
 }
 .slot {
-  min-height: 2rem;
+  min-height: 2.5rem;
   font-size: 0.8125rem;
+  border-radius: var(--radius-sm);
 }
 .hint {
   margin: 0;
@@ -293,5 +302,10 @@ code {
   padding: 0.05rem 0.3rem;
   border-radius: 2px;
   background: var(--sheet-sunk);
+}
+
+.confirm, .unschedule {
+  min-height: 2.75rem;
+  border-radius: var(--radius-sm);
 }
 </style>

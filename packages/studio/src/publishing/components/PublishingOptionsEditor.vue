@@ -119,15 +119,17 @@ watch(
 <style scoped>
 .publishing-options {
   display: grid;
-  gap: 0.6rem;
+  gap: .75rem;
   margin: 0;
   padding: 0.6rem 0 0;
   border: 0;
   border-top: 1px solid var(--rule);
+  padding-top: .75rem;
+  border-color: var(--rule);
 }
 legend {
   padding: 0;
-  font-weight: 700;
+  font-weight: 650;
 }
 label {
   display: grid;
@@ -140,6 +142,7 @@ label {
   align-items: center;
   gap: 0.4rem;
   color: var(--ink);
+  min-height: 2.5rem;
 }
 input:not([type='checkbox']),
 textarea {
@@ -155,5 +158,15 @@ textarea {
   color: var(--ink-soft);
   font-weight: 400;
   font-size: 0.8125rem;
+}
+
+input:not([type='checkbox']), textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.625rem;
+  padding: .55rem .65rem;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
 }
 </style>

@@ -53,9 +53,9 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
 .details {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem 1.5rem 1.5rem;
-  border-top: 6px solid var(--warn);
+  gap: 1.125rem;
+  padding: 1.25rem;
+  border-top: 0;
   background: var(--sheet);
   overflow-y: auto;
 }
@@ -66,22 +66,23 @@ header {
   gap: 0.5rem;
 }
 .kind {
-  color: var(--warn);
+  color: var(--brand);
   font-size: 0.75rem;
-  font-weight: 750;
+  font-weight: 600;
   font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0;
+  text-transform: none;
 }
 .close {
-  border-color: transparent;
+  border-color: var(--rule);
+  border-radius: var(--radius-sm);
 }
 h2 {
   margin: 0;
-  font-size: 2rem;
-  font-weight: 850;
+  font-size: clamp(1.5rem, 5vw, 1.85rem);
+  font-weight: 700;
   font-stretch: var(--stretch-display);
-  line-height: 1;
+  line-height: 1.12;
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
@@ -101,8 +102,8 @@ h2 {
 .hook {
   margin: 0;
   font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 500;
+  line-height: 1.5;
 }
 dl {
   display: grid;

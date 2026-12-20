@@ -118,9 +118,12 @@ function onTabKey(event: KeyboardEvent): void {
 }
 .formats {
   display: flex;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
   overflow: hidden;
+  gap: .25rem;
+  padding: .25rem;
+  background: var(--paper);
 }
 .tab {
   --fmt: var(--format-reel);
@@ -129,22 +132,22 @@ function onTabKey(event: KeyboardEvent): void {
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0 0.6rem;
   border: 0;
   background: var(--sheet);
   color: var(--ink);
-  font-size: 0.75rem;
-  font-weight: 750;
+  font-size: .8125rem;
+  font-weight: 600;
   font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  transition:
-    background-color var(--duration) var(--ease),
+  letter-spacing: 0;
+  text-transform: none;
+  transition: background-color var(--duration) var(--ease),
     color var(--duration) var(--ease);
+  border-radius: var(--radius-sm);
 }
 .tab + .tab {
-  border-left: 1.5px solid var(--ink);
+  border-left: 0;
 }
 .tab.carousel {
   --fmt: var(--format-carousel);
@@ -156,7 +159,7 @@ function onTabKey(event: KeyboardEvent): void {
   background: var(--signal-soft);
 }
 .tab[aria-selected='true'] {
-  background: var(--ink);
+  background: var(--brand);
   color: var(--on-ink);
 }
 .swatch {
@@ -164,7 +167,7 @@ function onTabKey(event: KeyboardEvent): void {
   place-items: center;
   width: 1.05rem;
   height: 1.05rem;
-  border-radius: 2px;
+  border-radius: 50%;
   background: var(--fmt);
   color: var(--sheet);
 }
@@ -180,7 +183,7 @@ function onTabKey(event: KeyboardEvent): void {
 }
 .stage {
   display: grid;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--ink);
   overflow: hidden;
 }
@@ -231,11 +234,8 @@ function onTabKey(event: KeyboardEvent): void {
 .render-version {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 550;
   text-align: center;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -243,4 +243,5 @@ function onTabKey(event: KeyboardEvent): void {
     transition: none;
   }
 }
+
 </style>

@@ -95,7 +95,7 @@ const problemOf = (slide: MediaSlide) =>
 <style scoped>
 .viewer {
   position: relative;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--ink);
   outline-offset: 3px;
 }
@@ -108,7 +108,7 @@ const problemOf = (slide: MediaSlide) =>
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
   scrollbar-width: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
 }
 .track::-webkit-scrollbar {
   display: none;
@@ -155,14 +155,14 @@ const problemOf = (slide: MediaSlide) =>
   top: 0.6rem;
   right: 0.6rem;
   padding: 0.2rem 0.5rem 0.15rem;
-  border-radius: 2px;
-  background: var(--ink);
+  border-radius: 999px;
+  background: rgb(18 24 40 / .78);
   color: var(--on-ink);
   font-size: 0.875rem;
-  font-weight: 850;
+  font-weight: 650;
   font-stretch: var(--stretch-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.04em;
+  letter-spacing: 0;
   pointer-events: none;
 }
 .nav {
@@ -170,17 +170,16 @@ const problemOf = (slide: MediaSlide) =>
   top: 50%;
   display: grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  margin-top: -1rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-top: -1.375rem;
   padding: 0;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
   border-radius: 50%;
   background: var(--sheet);
   color: var(--ink);
   box-shadow: 0 2px 8px -3px rgb(21 19 15 / 0.6);
-  transition:
-    opacity var(--duration) var(--ease),
+  transition: opacity var(--duration) var(--ease),
     background-color var(--duration) var(--ease),
     color var(--duration) var(--ease);
 }
@@ -207,12 +206,11 @@ const problemOf = (slide: MediaSlide) =>
   list-style: none;
 }
 .dots li {
-  width: 0.4rem;
-  height: 0.4rem;
+  width: .45rem;
+  height: .45rem;
   border-radius: 50%;
   background: var(--rule-strong);
-  transition:
-    background-color var(--duration) var(--ease),
+  transition: background-color var(--duration) var(--ease),
     transform var(--duration) var(--ease);
 }
 .dots li.bad {
@@ -231,4 +229,5 @@ const problemOf = (slide: MediaSlide) =>
     transition: none;
   }
 }
+
 </style>

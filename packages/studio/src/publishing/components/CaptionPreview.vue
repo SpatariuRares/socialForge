@@ -64,16 +64,17 @@ const nearLimit = computed(() => {
 .caption-preview {
   display: grid;
   gap: 0.5rem;
+  padding: .875rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--paper);
 }
 h3 {
   margin: 0;
   padding-bottom: 0.3rem;
-  border-bottom: 1.5px solid var(--ink);
-  font-size: 0.75rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.9rem;
+  font-weight: 650;
 }
 .text {
   margin: 0;

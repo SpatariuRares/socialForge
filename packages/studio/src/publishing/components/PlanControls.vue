@@ -57,11 +57,11 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
 <style scoped>
 .plan-controls {
   display: grid;
-  gap: 0.875rem;
-  padding: 1rem;
-  border: 1px solid var(--rule-strong);
+  gap: .6rem;
+  padding: .75rem;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
-  background: var(--paper);
+  background: var(--sheet);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -92,8 +92,12 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
   background: var(--sheet);
   color: inherit;
   font: inherit;
+  border-color: var(--rule);
 }
-.button { min-height: 2.5rem; }
+.button {
+  min-height: 2.5rem;
+  border-radius: var(--radius-sm);
+}
 .plan-message, .plan-error { margin: 0; font-size: 0.8125rem; }
 .plan-error { color: var(--alert-ink); }
 </style>
