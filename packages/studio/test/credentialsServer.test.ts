@@ -109,6 +109,7 @@ describe('R2 keys kept in the credential store', () => {
       connected: false,
       source: 'none',
       store: { available: true, name: 'Keychain' },
+      variables: { accessKeyId: 'STUDIO_R2_ACCESS_KEY_ID', secretAccessKey: 'STUDIO_R2_SECRET_ACCESS_KEY' },
       buckets: { queue: 'queue', media: 'media' },
     })
     expect((await calendar()).scheduling).toBeUndefined()

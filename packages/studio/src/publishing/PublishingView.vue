@@ -6,6 +6,9 @@ import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
 import QueueCleanup from './components/QueueCleanup.vue'
+import ConnectQueue from './components/ConnectQueue.vue'
+import KeysMenu from './components/KeysMenu.vue'
+import type { CredentialsStatus } from '../../shared/credentials'
 import { todayIn } from '../../shared/timeZone'
 import { activeProfile, api } from '../shell/profile'
 
@@ -91,15 +94,40 @@ async function loadCalendar() {
   }
 }
 
-onMounted(loadCalendar)
+/** The profile's R2 keys: where they come from, never the keys. Nothing when the server does not say. */
+const credentials = ref<CredentialsStatus>()
+async function loadCredentials() {
+  try {
+    const response = await fetch(api('/api/credentials'))
+    const data = response.ok ? await response.json() : undefined
+    credentials.value = typeof data?.r2 === 'boolean' && typeof data?.store === 'object' ? data : undefined
+  } catch {
+    credentials.value = undefined
+  }
+}
+
+/** Keys saved or removed: scheduling connected or disconnected, so the calendar is read again. */
+function keysChanged(status: CredentialsStatus) {
+  credentials.value = status
+  void loadCalendar()
+}
+
+onMounted(() => {
+  void loadCalendar()
+  void loadCredentials()
+})
 </script>
 
 <template>
   <main class="publishing">
     <header class="desk">
       <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
-      <span class="mode">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Read-only' }}</span>
+      <div class="desk-tags">
+        <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
+        <span class="mode">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Read-only' }}</span>
+      </div>
     </header>
+    <ConnectQueue v-if="credentials?.r2 && !credentials.connected" :status="credentials" @changed="keysChanged" />
     <p v-if="loadError" role="alert" class="error">
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
@@ -155,6 +183,13 @@ onMounted(loadCalendar)
   margin: 0 auto;
   padding: 0.85rem var(--gutter);
   border-bottom: 1px solid var(--rule);
+  position: relative;
+}
+.desk-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 .mode {
   padding: 0.2rem 0.55rem;

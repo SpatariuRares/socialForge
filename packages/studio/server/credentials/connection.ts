@@ -16,7 +16,10 @@ import type { ComposedPublishing } from '../publishing/compose'
 import type { PublishingOptions } from '../publishing/routes'
 import { r2Client } from '../publishing/scheduling/r2Client'
 import { r2ConfigFromEnv, type R2Config, type R2StoreOptions } from '../publishing/scheduling/r2Store'
+import type { CredentialsStatus } from '../../shared/credentials'
 import type { OpenedStore, R2Keys } from './store'
+
+export type { CredentialsStatus }
 
 const KEY_ID = 'STUDIO_R2_ACCESS_KEY_ID'
 const SECRET = 'STUDIO_R2_SECRET_ACCESS_KEY'
@@ -24,17 +27,6 @@ const SECRET = 'STUDIO_R2_SECRET_ACCESS_KEY'
 const R2_SETTINGS = ['STUDIO_R2_ACCOUNT_ID', 'STUDIO_R2_PRIVATE_BUCKET', 'STUDIO_R2_PUBLIC_BUCKET', 'STUDIO_R2_PUBLIC_URL']
 /** A key the test lists under: no object is ever named so, so the test reads nothing. */
 const CHECK_PREFIX = '_studio_check_'
-
-export interface CredentialsStatus {
-  /** The profile queues on R2, so it needs keys. */
-  r2: boolean
-  /** Scheduling on R2 has keys. */
-  connected: boolean
-  /** Where the keys in use come from. */
-  source: 'env' | 'store' | 'none'
-  store: { available: boolean; name: string; reason?: string }
-  buckets?: { queue: string; media: string }
-}
 
 export interface CredentialsOutcome {
   status: number
@@ -156,7 +148,14 @@ export async function connectProfile(options: ConnectOptions): Promise<Connected
     return next
   }
 
-  const status = (): CredentialsStatus => ({ r2, connected: keys !== undefined, source, store: storeState, ...(buckets && { buckets }) })
+  const status = (): CredentialsStatus => ({
+    r2,
+    connected: keys !== undefined,
+    source,
+    store: storeState,
+    variables: { accessKeyId: idVariable, secretAccessKey: secretVariable },
+    ...(buckets && { buckets }),
+  })
   /** A save or removal cannot happen now, or undefined when it can. */
   const refusal = (): CredentialsOutcome | undefined => {
     if (!r2) return { status: 404, body: { error: 'This profile has no R2 buckets' } }
