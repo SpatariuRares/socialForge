@@ -80,36 +80,37 @@ const name = computed(() => listing.value?.path.split(/[\\/]/).filter(Boolean).p
 <style scoped>
 .picker {
   display: grid;
-  gap: 0.6rem;
-  padding: 0.75rem;
-  border: 1.5px solid var(--ink);
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--sheet);
 }
 .path {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 .path input {
   min-width: 0;
-  min-height: 2.25rem;
-  padding: 0 0.6rem;
-  border: 1.5px solid var(--rule-strong);
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
-  background: var(--paper);
-  font-size: 0.875rem;
+  background: var(--sheet);
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 .path input:focus {
-  border-color: var(--ink);
+  border-color: var(--brand);
 }
 .folders {
   max-height: 18rem;
   margin: 0;
   padding: 0;
   overflow-y: auto;
-  border-top: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
   list-style: none;
 }
 .folders li {
@@ -123,8 +124,8 @@ const name = computed(() => listing.value?.path.split(/[\\/]/).filter(Boolean).p
   align-items: center;
   gap: 0.55rem;
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.65rem;
   border: 0;
   background: none;
   text-align: left;
@@ -140,18 +141,16 @@ const name = computed(() => listing.value?.path.split(/[\\/]/).filter(Boolean).p
   white-space: nowrap;
 }
 .project-tag {
-  padding: 0.1rem 0.35rem;
+  padding: 0.2rem 0.5rem;
   border-radius: var(--radius-sm);
   background: var(--signal);
-  font-size: 0.625rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--brand-strong);
+  font-size: 0.75rem;
+  font-weight: 650;
 }
 .choose-row {
-  min-height: 1.9rem;
-  margin-right: 0.35rem;
+  min-height: 2.25rem;
+  margin: 0.25rem;
 }
 .empty {
   gap: 0.5rem;
@@ -169,6 +168,12 @@ const name = computed(() => listing.value?.path.split(/[\\/]/).filter(Boolean).p
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.folder:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+@media (max-width: 480px) {
+  .path { grid-template-columns: auto minmax(0, 1fr); }
+  .path > button[type='submit'] { grid-column: 1 / -1; }
+  .actions > .button.primary { flex: 1 1 100%; }
 }
 .error {
   display: flex;

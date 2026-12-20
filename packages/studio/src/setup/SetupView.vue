@@ -23,40 +23,39 @@ const emit = defineEmits<{ done: [id: string] }>()
 <style scoped>
 .setup {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 2rem clamp(2rem, 5vw, 5rem);
+  grid-template-columns: minmax(15rem, 0.72fr) minmax(0, 1.28fr);
+  gap: clamp(1.5rem, 4vw, 3.5rem);
   align-items: start;
   max-width: 1440px;
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4.5rem) clamp(1rem, 3vw, 2rem) 4rem;
+  padding: clamp(1.5rem, 4vw, 3.5rem) clamp(1rem, 3vw, 2rem) 4rem;
 }
 .intro {
   position: sticky;
-  top: 6rem;
+  top: 2rem;
 }
 h1 {
   margin: 0;
-  font-size: 6rem;
-  font-weight: 900;
-  font-stretch: var(--stretch-display);
-  line-height: 0.88;
-  letter-spacing: -0.015em;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
+  max-width: 10ch;
+  color: var(--ink);
+  font-size: clamp(2.5rem, 4.3vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.045em;
 }
 .summary {
   max-width: 30ch;
   margin: 1.25rem 0 0;
   color: var(--ink-soft);
-  font-size: 1.375rem;
-  line-height: 1.3;
+  font-size: 1.125rem;
+  line-height: 1.55;
   text-wrap: balance;
 }
 .kept {
   max-width: 40ch;
   margin: 1.5rem 0 0;
   padding-top: 0.75rem;
-  border-top: 1px solid var(--rule-strong);
+  border-top: 1px solid var(--rule);
   color: var(--ink-soft);
   font-size: 0.8125rem;
   line-height: 1.45;
@@ -68,7 +67,7 @@ code {
 }
 .sheet {
   padding: clamp(1rem, 3vw, 2rem);
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--sheet);
 }
@@ -79,11 +78,12 @@ code {
   .intro {
     position: static;
   }
-  h1 {
-    font-size: 4rem;
-  }
   .summary {
-    font-size: 1.125rem;
+    font-size: 1rem;
   }
+}
+@media (max-width: 560px) {
+  .setup { padding-top: 1.25rem; }
+  .sheet { padding: 1rem; }
 }
 </style>

@@ -141,26 +141,24 @@ function done() {
 <style scoped>
 .settings {
   display: grid;
-  gap: 2rem;
+  gap: 1.5rem;
   max-width: 1100px;
   margin: 0 auto;
-  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem) 4rem;
+  padding: clamp(1.5rem, 4vw, 3rem) clamp(1rem, 3vw, 2rem) 4rem;
 }
 h1 {
   margin: 0;
-  font-size: 4rem;
-  font-weight: 900;
-  font-stretch: var(--stretch-display);
-  line-height: 0.9;
-  letter-spacing: -0.01em;
-  text-transform: uppercase;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
 }
 .summary {
   max-width: 60ch;
   margin: 0.75rem 0 0;
   color: var(--ink-soft);
-  font-size: 1.125rem;
-  line-height: 1.35;
+  font-size: 1rem;
+  line-height: 1.55;
 }
 code {
   font-family: inherit;
@@ -173,26 +171,24 @@ code {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-  padding-bottom: 0.6rem;
-  border-bottom: 3px solid var(--ink);
+  padding: 1rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
 }
 h2 {
   display: flex;
   align-items: baseline;
   gap: 0.5rem;
   margin: 0;
-  font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 1.1rem;
+  font-weight: 650;
 }
 .editor h2 {
-  padding-bottom: 0.6rem;
-  border-bottom: 3px solid var(--ink);
-  font-size: 2rem;
-  font-weight: 900;
-  font-stretch: var(--stretch-display);
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  font-size: 1.75rem;
+  font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
 }
@@ -210,7 +206,7 @@ h2 {
   max-width: 22rem;
   margin-left: auto;
   padding: 0 0.6rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
 }
@@ -226,7 +222,7 @@ h2 {
   box-shadow: none;
 }
 .search:focus-within {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--signal);
 }
@@ -246,12 +242,15 @@ h2 {
   grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.6fr) minmax(7rem, 0.7fr) auto auto;
   align-items: center;
   gap: 0.5rem 1rem;
-  min-height: 3.25rem;
-  padding: 0.4rem 0.25rem;
-  border-bottom: 1px solid var(--rule);
+  min-height: 4rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
 }
+.list { display: grid; gap: 0.55rem; }
 .list li:hover {
-  background: color-mix(in srgb, var(--signal-soft) 45%, transparent);
+  border-color: var(--rule-strong);
 }
 .handle {
   justify-self: start;
@@ -284,11 +283,8 @@ h2 {
   padding: 0.15rem 0.4rem;
   border: 1px solid var(--ink);
   border-radius: var(--radius-sm);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
+  font-weight: 600;
   white-space: nowrap;
 }
 .tag.faint {
@@ -347,10 +343,8 @@ h2 {
 .notice {
   color: var(--ink);
 }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 899px) {
-  h1 {
-    font-size: 2.75rem;
-  }
   .search {
     order: 3;
     max-width: none;
@@ -382,5 +376,11 @@ h2 {
     flex-wrap: wrap;
     padding-top: 0.25rem;
   }
+}
+@media (max-width: 480px) {
+  .bar { padding: 0.85rem; }
+  .add { flex: 1 1 100%; margin-left: 0; }
+  .list li { padding: 0.7rem; }
+  .confirm-text { flex-basis: 100%; }
 }
 </style>

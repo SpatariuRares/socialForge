@@ -285,17 +285,19 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
 }
 section {
   display: grid;
-  gap: 0.75rem;
+  gap: 0.9rem;
+  padding: 1.15rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
 }
 h2 {
   margin: 0;
-  padding-bottom: 0.4rem;
-  border-bottom: 2px solid var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--ink);
+  font-size: 1.05rem;
+  font-weight: 650;
 }
 .hint {
   max-width: 68ch;
@@ -307,7 +309,7 @@ h2 {
 .grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.9rem 1rem;
+  gap: 1rem;
 }
 .wide {
   grid-column: 1 / -1;
@@ -315,14 +317,12 @@ h2 {
 .field {
   display: grid;
   align-content: start;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 .field > span:first-child {
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 .field small {
   color: var(--ink-soft);
@@ -331,9 +331,9 @@ h2 {
 }
 input {
   min-width: 0;
-  min-height: 2.5rem;
-  padding: 0.45rem 0.6rem;
-  border: 1.5px solid var(--ink);
+  min-height: 2.75rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   font-variant-numeric: tabular-nums;
@@ -341,7 +341,7 @@ input {
 .at-input {
   display: flex;
   align-items: stretch;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
 }
@@ -357,7 +357,7 @@ input {
   padding-left: 0.1rem;
 }
 .at-input:focus-within {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   box-shadow: 0 0 0 5px var(--signal);
 }
@@ -415,7 +415,7 @@ code {
 }
 .folders th,
 .folders td {
-  padding: 0.5rem 0.4rem;
+  padding: 0.65rem 0.4rem;
   border-bottom: 1px solid var(--rule);
   text-align: left;
   vertical-align: middle;
@@ -456,7 +456,8 @@ code {
   align-items: center;
   gap: 0.4rem 0.75rem;
   padding: 0.6rem 0.75rem;
-  border: 1px solid var(--rule-strong);
+  border: 1px solid var(--rule);
+  background: var(--sheet-sunk);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
 }
@@ -483,8 +484,10 @@ code {
 }
 .actions .button {
   min-height: 2.75rem;
-  padding: 0 1.1rem;
+  padding: 0 1.15rem;
 }
+input:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 @media (max-width: 899px) {
   .row,
   .grid {
@@ -521,5 +524,11 @@ code {
   .actions .button.primary {
     flex: 1;
   }
+}
+@media (max-width: 480px) {
+  section { padding: 0.9rem; }
+  .project { align-items: stretch; }
+  .project-path { min-width: 100%; }
+  .folder-actions .link + .link { margin-left: 0.25rem; }
 }
 </style>
