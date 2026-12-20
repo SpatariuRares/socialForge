@@ -246,6 +246,14 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       if (result.problems.length > 0) return refused(result.problems, result.warnings)
       if (!folder) return refused(['The post has no rendered files.'], result.warnings)
       const local = queueFiles(post, folder, candidate.rendered)
+      // Re-rendered slides keep the queued options only when they still fit them.
+      const misfit = optionsMisfit(item.options, item.kind, local)
+      if (misfit) {
+        return refused(
+          [`The slides changed since the item was queued and its publishing options no longer fit them (${misfit}): unschedule it and schedule it again.`],
+          result.warnings,
+        )
+      }
       files = (await store.sameFiles(item.keys, local)) ? undefined : local
     } else {
       // A post this computer's project does not hold: only the slot can be checked, the files stay as uploaded.
@@ -327,6 +335,14 @@ async function outsideProject(folder: string, names: string[], roots: string[]):
   const outside: string[] = []
   for (const name of names) if (!(await realPathInside(join(folder, name), roots))) outside.push(name)
   return outside
+}
+
+/** Why queued `options` do not fit the files an item would now publish (their count, a video slide with alt text), or undefined when they do. */
+function optionsMisfit(options: PublishingOptions | undefined, kind: 'reel' | 'post', files: QueueFile[]): string | undefined {
+  const problem = optionsProblem(options, kind, files.length)
+  if (problem) return problem
+  const video = files.findIndex((file, index) => file.name.endsWith('.mp4') && typeof options?.alt_text?.[index] === 'string')
+  return video >= 0 && kind === 'post' ? `options.alt_text has text for slide ${video + 1}, now a video` : undefined
 }
 
 /** The items of the manifest the checks can read; the others are skipped. */

@@ -179,6 +179,40 @@ describe('scheduling with publishing options', () => {
   })
 })
 
+describe('moving a queued carousel whose slides changed', () => {
+  async function queued() {
+    await post('/api/schedule', { post: carousel, at: '2027-03-05T18:30:00+01:00', options: { alt_text: ['The pier.', null] } })
+    return (await manifest()) as { items: { id: string }[] }
+  }
+
+  it('refuses when the alt text no longer has one entry per slide, and writes nothing', async () => {
+    const before = await queued()
+    await write(join(rendersDir, 'harbour-lights/post-3.jpg'), 'a new third slide')
+
+    const response = await post('/api/schedule/move', { item: before.items[0]!.id, at: '2027-03-06T18:30:00+01:00' })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual([
+      'The slides changed since the item was queued and its publishing options no longer fit them (options.alt_text does not have one entry per file): unschedule it and schedule it again.',
+    ])
+    expect(await manifest()).toEqual(before)
+  })
+
+  it('refuses when a slide with alt text became a video, and writes nothing', async () => {
+    const before = await queued()
+    await rm(join(rendersDir, 'harbour-lights/post-1.jpg'))
+    await write(join(rendersDir, 'harbour-lights/post-1.mp4'), 'slide one, now a video')
+
+    const response = await post('/api/schedule/move', { item: before.items[0]!.id, at: '2027-03-06T18:30:00+01:00' })
+
+    expect(response.status).toBe(422)
+    expect((await response.json()).problems).toEqual([
+      'The slides changed since the item was queued and its publishing options no longer fit them (options.alt_text has text for slide 1, now a video): unschedule it and schedule it again.',
+    ])
+    expect(await manifest()).toEqual(before)
+  })
+})
+
 describe('the length of an alt text', () => {
   it('is counted in code points, as the schema counts it: 1,000 emoji fit, 1,001 do not', async () => {
     const { optionsProblem } = await import('../shared/publishingOptions')
