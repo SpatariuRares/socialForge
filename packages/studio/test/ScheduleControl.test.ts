@@ -22,7 +22,8 @@ function stubFetch(replies: Record<string, Reply>) {
   const requests: { path: string; body?: unknown }[] = []
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const path = url.split('?')[0]
-    requests.push({ path, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) })
+    // The panel's preview reads the post's media on its own: not a request of these controls.
+    if (path !== '/api/post-media') requests.push({ path, ...(init?.body ? { body: JSON.parse(String(init.body)) } : {}) })
     const reply = replies[path] ?? { status: 404, body: {} }
     return new Response(JSON.stringify(reply.body), { status: reply.status ?? 200 })
   })

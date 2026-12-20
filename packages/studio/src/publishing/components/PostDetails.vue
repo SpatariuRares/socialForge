@@ -8,6 +8,9 @@ import StateIcon from './StateIcon.vue'
 import ScheduleControl from './ScheduleControl.vue'
 import RecordPublication from './RecordPublication.vue'
 import PlanControls from './PlanControls.vue'
+import PostPreview from './PostPreview.vue'
+import CaptionPreview from './CaptionPreview.vue'
+import { usePostMedia } from '../calendar/usePostMedia'
 
 const props = defineProps<{
   post: CalendarPost
@@ -25,6 +28,8 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
 
 /** A preview that fails to load is hidden rather than shown broken. */
 const previewFailed = ref(false)
+/** The whole post: every slide, the reel and the caption. Until it loads, or if it cannot, the first still stands in. */
+const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
@@ -47,16 +52,23 @@ const alsoIn = computed(() =>
         <X :size="18" aria-hidden="true" />
       </button>
     </header>
-    <img
-      v-if="post.preview && !previewFailed"
-      class="preview"
-      :src="post.preview"
-      :alt="`Preview of ${post.name}`"
-      @error="previewFailed = true"
-    />
+    <PostPreview v-if="media" :media="media" :name="post.name" />
+    <template v-else>
+      <img
+        v-if="post.preview && !previewFailed"
+        class="preview"
+        :src="post.preview"
+        :alt="`Preview of ${post.name}`"
+        @error="previewFailed = true"
+      />
+      <p v-if="mediaFailed" class="note media-failed">
+        The whole post could not be loaded: only its first still is shown.
+      </p>
+    </template>
     <h2>{{ post.name }}</h2>
     <p v-if="post.hook" class="hook">{{ post.hook }}</p>
-    <p v-if="post.caption" class="caption">{{ post.caption }}</p>
+    <CaptionPreview v-if="media" :caption="media.caption" />
+    <p v-else-if="post.caption" class="caption">{{ post.caption }}</p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
     <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>

@@ -86,6 +86,18 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
 - **Side panel**: a sheet over the grid with a 1.5px ink edge and a soft
   shadow, a 6px top bar in the post's format colour (warn for candidates);
   a bottom sheet below 900px, whose top edge is a 1.5px ink rule.
+- **Post preview** (`PostPreview.vue`, `SlideViewer.vue`,
+  `CaptionPreview.vue`): the whole post on an ink stage, like a proof on a
+  light table. Slides at 4:5 snap sideways, with an ink `n/N` counter in
+  display numerals, round sheet arrows that turn highlighter on hover, and
+  dots (ink for the current slide, alert for a slide with a problem). The
+  reel plays at 9:16 with a label-type cover note. A post with two formats
+  gets an ink-framed tab row, the open format inverted to ink. A missing
+  or unreadable file is a dashed alert box in the slide's place, never a
+  blank. The caption sits under a label head over a 1.5px ink rule, folded
+  at 125 characters, its counts in display numerals, alert when over the
+  limit. The chip carries the post's cover as a 4:5 thumbnail, hidden in a
+  chip narrower than 7.5rem.
 - **Coming area** (`src/shell/ComingArea.vue`): the area name huge, one line
   on its purpose, a `Coming next` highlighter tag, and the issues that will
   build it as ruled rows (`#15` in display numerals, title, outbound arrow).
