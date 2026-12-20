@@ -1,9 +1,10 @@
-import { lstat, readlink } from 'node:fs/promises'
-import { basename, dirname, join, resolve } from 'node:path'
+import { lstat } from 'node:fs/promises'
+import { basename, dirname, join } from 'node:path'
 import type { CalendarData, CalendarPost, Candidate, PlanControls } from '../../../shared/calendar'
 import { postFolder, readDatePrefix, undatedId } from '../checks'
 import { listPostIds, POST_ID_PATTERN, type PostState, type ProjectConfig } from '../project'
 import type { DatedFolder } from '../sources/datedFolders'
+import { readRenderLink } from './renderLink'
 
 export interface PlanningConfig {
   project: ProjectConfig
@@ -54,9 +55,9 @@ function plannedDelivery(post: CalendarPost, folders: DatedFolder[]): Delivery |
 async function draftDelivery(id: string, config: PlanningConfig): Promise<Delivery | undefined> {
   const { rendersDir, draftFolders, datedFolders } = config
   if (!rendersDir || !draftFolders.length) return
-  const link = join(rendersDir, id)
-  if (!(await entry(link))?.isSymbolicLink()) return
-  const path = resolve(rendersDir, await readlink(link))
+  // A relative link, or a junction (Windows) only when it leads inside a draft folder.
+  const path = await readRenderLink(join(rendersDir, id), draftFolders.map((f) => f.dir))
+  if (path === undefined) return
   const name = basename(path)
   if (name !== id && name !== 'senza-data-' + id && undatedId(name) !== id) return
   const folders = draftFolders.filter((f) => f.dir === dirname(path))

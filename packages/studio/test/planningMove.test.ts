@@ -60,6 +60,23 @@ describe('moveDelivery', () => {
     expect(result.caption).toBe(`Keep mentioning ${source}/caption.txt`)
   })
 
+  it('moves a delivery whose render link is absolute (a Windows junction) to the delivery', async () => {
+    const input = await setup()
+    await rm(join(input.rendersDir, 'orbit'))
+    await symlink(join(input.sourceRoot, input.sourceName), join(input.rendersDir, 'orbit'))
+    await moveDelivery({ ...input, contentId: 'orbit' })
+    expect(await readlink(join(input.rendersDir, 'orbit'))).toBe(join('..', 'approved', '2026-12-24-orbit'))
+  })
+
+  it('refuses an absolute render link that points elsewhere, and leaves the delivery in place', async () => {
+    const other = await setup()
+    await mkdir(join(root, 'outside'))
+    await rm(join(other.rendersDir, 'orbit'))
+    await symlink(join(root, 'outside'), join(other.rendersDir, 'orbit'))
+    await expect(moveDelivery({ ...other, contentId: 'orbit' })).rejects.toThrow('Render link does not match the delivery')
+    expect((await lstat(join(other.sourceRoot, other.sourceName))).isDirectory()).toBe(true)
+  })
+
   it('rejects invalid target dates and delivery IDs that do not match contentId', async () => {
     const input = await setup()
     await expect(moveDelivery({ ...input, targetName: '2026-02-30-orbit', contentId: 'orbit' })).rejects.toThrow()

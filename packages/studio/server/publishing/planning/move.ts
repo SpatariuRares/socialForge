@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
-import { lstat, readFile, readlink, rename, rm, symlink, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { lstat, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { readDatePrefix, undatedId } from '../checks'
 import { POST_ID_PATTERN } from '../project'
+import { readRenderLink, replaceRenderLink } from './renderLink'
 
 export interface MoveDeliveryInput {
   sourceRoot: string
@@ -46,15 +47,15 @@ export async function moveDelivery(input: MoveDeliveryInput): Promise<void> {
   }
 
   let linkPath: string | undefined
-  let newLink: string | undefined
   if (rendersDir) {
     const candidate = join(rendersDir, contentId)
     if (await exists(candidate)) {
-      const info = await lstat(candidate)
-      if (!info.isSymbolicLink()) throw new Error('Render entry is not a symbolic link')
-      const oldLink = await readlink(candidate)
-      if (isAbsolute(oldLink) || resolve(dirname(candidate), oldLink) !== source) throw new Error('Render link does not match the delivery')
-      newLink = relative(dirname(candidate), target)
+      if (!(await lstat(candidate)).isSymbolicLink()) throw new Error('Render entry is not a symbolic link')
+      // A relative link, or a junction (absolute) whose real path is the delivery itself.
+      const linked = await readRenderLink(candidate, [sourceRoot])
+      if (linked === undefined || (linked !== source && !(await sameRealPath(linked, source)))) {
+        throw new Error('Render link does not match the delivery')
+      }
       linkPath = candidate
     }
   }
@@ -68,9 +69,7 @@ export async function moveDelivery(input: MoveDeliveryInput): Promise<void> {
       await atomicReplace(path, content.after, temporary)
       written.push(name)
     }
-    if (linkPath && newLink !== undefined) {
-      await atomicSymlink(linkPath, newLink, temporary)
-    }
+    if (linkPath) await replaceRenderLink(linkPath, target, temporary)
   } catch (error) {
     await Promise.all([...temporary].map((path) => rm(path, { force: true })))
     for (const name of written) await atomicReplace(join(target, name), metadata.get(name)!.before, temporary)
@@ -104,12 +103,9 @@ async function atomicReplace(path: string, contents: string, temporary: Set<stri
   temporary.delete(temp)
 }
 
-async function atomicSymlink(path: string, target: string, temporary: Set<string>): Promise<void> {
-  const temp = join(dirname(path), `.${randomUUID()}.tmp`)
-  await symlink(target, temp)
-  temporary.add(temp)
-  await rename(temp, path)
-  temporary.delete(temp)
+async function sameRealPath(a: string, b: string): Promise<boolean> {
+  const [left, right] = await Promise.all([realpath(a).catch(() => undefined), realpath(b).catch(() => undefined)])
+  return left !== undefined && left === right
 }
 
 async function requireDirectory(path: string): Promise<void> {

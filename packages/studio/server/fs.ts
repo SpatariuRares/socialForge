@@ -4,7 +4,7 @@
  * answer (undefined), any other error is thrown.
  */
 import { readdir, readFile, realpath, stat } from 'node:fs/promises'
-import { join, sep } from 'node:path'
+import path, { join } from 'node:path'
 
 export const isMissing = (error: unknown) => {
   const code = (error as NodeJS.ErrnoException).code
@@ -85,8 +85,18 @@ export async function listFolders(dir: string): Promise<string[] | undefined> {
  * real path of one of `roots`. False when `path` does not exist; a root that
  * does not exist contains nothing.
  */
-export async function realPathInside(path: string, roots: string[]): Promise<boolean> {
+export async function realPathInside(file: string, roots: string[]): Promise<boolean> {
   const real = async (entry: string) => realpath(entry).catch(() => undefined)
-  const [target, ...realRoots] = await Promise.all([real(path), ...roots.map(real)])
-  return target !== undefined && realRoots.some((root) => root !== undefined && target.startsWith(root + sep))
+  const [target, ...realRoots] = await Promise.all([real(file), ...roots.map(real)])
+  return target !== undefined && realRoots.some((root) => root !== undefined && isInside(root, target))
+}
+
+/**
+ * Whether `target` is strictly under `root`, both absolute: by the relative
+ * path between them, so a drive root (`C:\`) or `/` works and another drive
+ * never does. `paths` is `node:path` of the system, or `path.win32` in tests.
+ */
+export function isInside(root: string, target: string, paths: typeof path.win32 = path): boolean {
+  const rel = paths.relative(root, target)
+  return rel !== '' && rel !== '..' && !rel.startsWith('..' + paths.sep) && !paths.isAbsolute(rel)
 }

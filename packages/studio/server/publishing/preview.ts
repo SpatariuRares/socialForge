@@ -35,7 +35,7 @@ export async function findPreview(rendersDir: string | undefined, id: string): P
   for (const name of names) {
     // The folder's own names, compared exactly: a case-insensitive disk would also open `POST-1.JPG`, which scheduling refuses.
     const entries = await readdir(join(rendersDir, name)).catch((error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return []
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return [] as string[]
       throw error
     })
     for (const file of PREVIEW_FILES) {
