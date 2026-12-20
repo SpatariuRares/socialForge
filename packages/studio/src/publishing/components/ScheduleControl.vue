@@ -2,6 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarClock, CircleX, TriangleAlert } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
+import type { PostMedia } from '../../../shared/postMedia'
+import type { PublishingOptions } from '../../../shared/publishingOptions'
+import PublishingOptionsEditor from './PublishingOptionsEditor.vue'
 import { formatDay } from '../calendar/labels'
 import { api } from '../../shell/profile'
 import { localMoment, moveQueuedItem } from '../calendar/queueMove'
@@ -10,6 +13,8 @@ const props = defineProps<{
   post: CalendarPost
   /** ISO date of today, `YYYY-MM-DD`. */
   today: string
+  /** The post's media, for the slides the publishing options name. */
+  media?: PostMedia
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -25,6 +30,8 @@ const warnings = ref<string[]>([])
 const checked = ref(false)
 const busy = ref(false)
 const done = ref('')
+/** The publishing options the owner set; undefined when none. */
+const options = ref<PublishingOptions>()
 
 /** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
 const at = computed(() => localMoment(date.value, time.value))
@@ -75,7 +82,7 @@ async function confirm() {
   if (at.value === undefined) return
   busy.value = true
   try {
-    const { ok, data } = await send('/api/schedule', { post: props.post.id, at: at.value })
+    const { ok, data } = await send('/api/schedule', { post: props.post.id, at: at.value, ...(options.value && { options: options.value }) })
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
@@ -157,6 +164,7 @@ watch(at, check)
         <span class="hint">Free slots</span>
         <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
       </div>
+      <PublishingOptionsEditor v-model="options" :format="post.kind" :media="media" />
       <button type="button" class="button primary confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
         Schedule{{ at ? ` for ${slotLabel(at)}` : '' }}
       </button>

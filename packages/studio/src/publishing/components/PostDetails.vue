@@ -6,6 +6,7 @@ import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 import ScheduleControl from './ScheduleControl.vue'
+import PublishingOptionsSummary from './PublishingOptionsSummary.vue'
 import RecordPublication from './RecordPublication.vue'
 import PlanControls from './PlanControls.vue'
 import PostPreview from './PostPreview.vue'
@@ -132,7 +133,8 @@ const alsoIn = computed(() =>
         </ul>
       </template>
     </section>
-    <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" @changed="$emit('changed')" />
+    <PublishingOptionsSummary v-if="post.options" :options="post.options" />
+    <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" :media="media" @changed="$emit('changed')" />
     <RecordPublication
       v-if="scheduling && post.queueItem && post.state === 'published'"
       :key="`record-${post.id}`"
