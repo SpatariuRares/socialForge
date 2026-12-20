@@ -46,9 +46,9 @@ summary {
   align-items: center;
   gap: 0.15rem;
   padding: 0.1rem 0.3rem 0.1rem 0.15rem;
-  border-radius: 4px;
+  border-radius: 2px;
   list-style: none;
-  color: var(--color-accent-strong);
+  color: var(--warn);
   font-weight: 600;
   transition: background-color var(--duration) var(--ease);
 }
@@ -56,7 +56,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary:hover {
-  background: var(--color-accent-soft);
+  background: var(--warn-soft);
 }
 .chevron {
   transition: transform var(--duration) var(--ease);
@@ -75,9 +75,9 @@ li button {
   display: block;
   width: 100%;
   padding: 0.25rem 0.4rem;
-  border: 1px dashed color-mix(in srgb, var(--color-accent) 45%, white);
+  border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--sheet));
   border-radius: var(--radius-sm);
-  background: var(--color-card);
+  background: var(--sheet);
   color: inherit;
   font: inherit;
   line-height: 1.3;
@@ -98,18 +98,18 @@ li button:hover {
 .meta,
 .no-candidates {
   display: block;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.6875rem;
 }
 .themes {
   display: block;
-  color: var(--color-primary-strong);
+  color: var(--ink);
   font-size: 0.6875rem;
   overflow-wrap: anywhere;
 }
 .same-theme {
   display: block;
-  color: var(--color-accent-strong);
+  color: var(--warn);
   font-size: 0.6875rem;
   font-weight: 600;
 }
@@ -117,14 +117,14 @@ li button:hover {
   margin-top: 0.25rem;
   padding: 0.1rem 0.3rem;
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   background: transparent;
-  color: var(--color-accent-strong);
+  color: var(--warn);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 .show-all:hover {
-  background: var(--color-accent-soft);
+  background: var(--warn-soft);
 }
 </style>

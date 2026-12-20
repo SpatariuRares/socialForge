@@ -60,7 +60,7 @@ async function confirm() {
       </ul>
       <pre class="publication">{{ publication }}</pre>
       <div class="actions">
-        <button type="button" class="button confirm-record" :disabled="busy" @click="confirm">Record</button>
+        <button type="button" class="button primary confirm-record" :disabled="busy" @click="confirm">Record</button>
         <button type="button" class="button" :disabled="busy" @click="changes = undefined">Cancel</button>
       </div>
     </template>
@@ -79,7 +79,7 @@ async function confirm() {
   display: grid;
   gap: 0.6rem;
   padding: 0.85rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
 }
@@ -93,7 +93,7 @@ h3 {
 }
 .hint {
   margin: 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 .changes,
 .problems {
@@ -107,7 +107,7 @@ h3 {
   display: flex;
   align-items: flex-start;
   gap: 0.4rem;
-  color: var(--color-destructive);
+  color: var(--alert);
   font-weight: 600;
 }
 .problems svg {
@@ -117,8 +117,8 @@ h3 {
 .publication {
   margin: 0;
   padding: 0.5rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
   font-size: 0.8125rem;
   overflow-x: auto;
 }
@@ -131,14 +131,14 @@ h3 {
 }
 .record-done {
   margin: 0;
-  color: var(--color-primary-strong);
+  color: var(--ink);
   font-weight: 600;
 }
 code {
   font-family: inherit;
   font-size: 0.8125rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 </style>

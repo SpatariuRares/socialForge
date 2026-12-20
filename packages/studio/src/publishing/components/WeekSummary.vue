@@ -83,33 +83,51 @@ const emptyInHorizon = computed(() => {
 </template>
 
 <style scoped>
-.period {
-  color: var(--color-foreground);
-  font-weight: 700;
-}
-.week-summary, dl {
+.week-summary,
+dl {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0.25rem 1rem;
+  gap: 0.35rem 1.35rem;
   margin: 0;
-  font-size: 0.8125rem;
+}
+.period {
+  padding: 0.15rem 0.45rem;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 0.6875rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  align-self: center;
 }
 dl > div {
   display: inline-flex;
   align-items: baseline;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 dt {
-  color: var(--color-muted-foreground);
-  font-weight: 600;
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
 }
 dd {
   margin: 0;
-  font-weight: 800;
+  font-size: 1.375rem;
+  font-weight: 850;
+  font-stretch: var(--stretch-display);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
 }
+.until dd,
+.empty dd {
+  font-size: 1.125rem;
+}
 .short dd {
-  color: var(--color-accent-strong);
+  color: var(--warn);
 }
 </style>

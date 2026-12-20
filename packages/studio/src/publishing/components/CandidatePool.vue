@@ -69,8 +69,8 @@ li[draggable="true"] button:active { cursor: grabbing; }
   flex-direction: column;
   gap: 0.75rem;
   padding: 1.25rem 1.25rem 1.5rem;
-  border-top: 4px dashed var(--color-accent);
-  background: var(--color-card);
+  border-top: 6px solid var(--warn);
+  background: var(--sheet);
   overflow-y: auto;
 }
 header {
@@ -80,8 +80,12 @@ header {
 }
 h2 {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: 1.75rem;
+  font-weight: 850;
+  font-stretch: var(--stretch-display);
+  line-height: 1;
+  text-wrap: balance;
+  text-transform: uppercase;
 }
 .close {
   border-color: transparent;
@@ -91,7 +95,7 @@ h2 {
   align-items: center;
   gap: 0.5rem;
   font-size: 0.8125rem;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 ol {
   list-style: none;
@@ -105,9 +109,9 @@ li button {
   gap: 0.6rem;
   width: 100%;
   padding: 0.45rem 0.55rem;
-  border: 1px dashed color-mix(in srgb, var(--color-accent) 45%, white);
+  border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--sheet));
   border-radius: var(--radius-sm);
-  background: var(--color-card);
+  background: var(--sheet);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -121,8 +125,8 @@ li button:hover {
   width: 3rem;
   height: 3.75rem;
   object-fit: cover;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 .text {
   display: grid;
@@ -139,13 +143,13 @@ li button:hover {
   overflow-wrap: anywhere;
 }
 .themes {
-  color: var(--color-primary-strong);
+  color: var(--ink);
   font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 .meta {
   margin: 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.75rem;
 }
 </style>

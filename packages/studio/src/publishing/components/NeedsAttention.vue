@@ -46,10 +46,10 @@ const noThemeLine = computed(() => {
   max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
   margin: 1rem clamp(1rem, 3vw, 2rem) 0;
   padding: 0.85rem 1rem;
-  border: 1px solid #fca5a5;
+  border: 1.5px solid var(--alert);
   border-radius: var(--radius-md);
-  background: #fef2f2;
-  color: #7f1d1d;
+  background: var(--alert-soft);
+  color: var(--ink);
   font-size: 0.875rem;
 }
 @media (min-width: 1504px) {
@@ -59,12 +59,16 @@ const noThemeLine = computed(() => {
 }
 .attention-icon {
   margin-top: 0.1rem;
-  color: #dc2626;
+  color: var(--alert);
 }
 h2 {
   margin: 0 0 0.35rem;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  color: var(--alert-ink);
+  font-size: 0.8125rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 ul {
   margin: 0;
@@ -73,7 +77,8 @@ ul {
   gap: 0.2rem;
 }
 .kind {
-  font-weight: 700;
+  color: var(--alert-ink);
+  font-weight: 750;
 }
 code {
   font-family: inherit;

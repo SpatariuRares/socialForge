@@ -140,8 +140,8 @@ const alsoIn = computed(() =>
   flex-direction: column;
   gap: 1rem;
   padding: 1.25rem 1.5rem 1.5rem;
-  border-top: 4px solid var(--fmt);
-  background: var(--color-card);
+  border-top: 6px solid var(--fmt);
+  background: var(--sheet);
   overflow-y: auto;
 }
 .details.carousel {
@@ -159,9 +159,12 @@ header {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  color: color-mix(in srgb, var(--fmt) 80%, black);
-  font-size: 0.875rem;
-  font-weight: 700;
+  color: var(--fmt);
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .close {
   border-color: transparent;
@@ -173,14 +176,15 @@ header {
   aspect-ratio: 4 / 5;
   object-fit: contain;
   border-radius: var(--radius-sm);
-  background: var(--color-muted);
+  background: var(--sheet-sunk);
 }
 h2 {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.2;
-  letter-spacing: -0.015em;
+  font-size: 2rem;
+  font-weight: 850;
+  font-stretch: var(--stretch-display);
+  line-height: 1;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .hook {
@@ -188,17 +192,17 @@ h2 {
   font-size: 0.9375rem;
   font-weight: 600;
   line-height: 1.35;
-  color: color-mix(in srgb, var(--fmt) 70%, black);
+  color: var(--ink);
 }
 .caption {
   margin: -0.5rem 0 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.875rem;
   line-height: 1.45;
 }
 .note {
   margin: 0;
-  color: var(--color-accent-strong);
+  color: var(--warn);
   font-size: 0.875rem;
 }
 .signals {
@@ -214,8 +218,8 @@ h2 {
   gap: 0.4rem;
   padding: 0.5rem 0.65rem;
   border-radius: var(--radius-sm);
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
+  background: var(--warn-soft);
+  color: var(--warn);
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1.35;
@@ -232,7 +236,13 @@ dl {
   font-size: 0.875rem;
 }
 dt {
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding-top: 0.15rem;
 }
 dd {
   margin: 0;
@@ -243,8 +253,8 @@ code {
   font-family: inherit;
   font-size: 0.8125rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 .state {
   display: inline-flex;
@@ -252,7 +262,7 @@ code {
   gap: 0.3rem;
 }
 .published .state {
-  color: var(--color-primary-strong);
+  color: var(--ink);
 }
 .theme-history {
   display: grid;
@@ -261,12 +271,17 @@ code {
 }
 .theme-history h3 {
   margin: 0;
-  font-size: 0.9375rem;
-  font-weight: 700;
+  padding-bottom: 0.3rem;
+  border-bottom: 1.5px solid var(--ink);
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .theme-history h4 {
   margin: 0.25rem 0 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.8125rem;
   font-weight: 600;
 }
@@ -281,13 +296,12 @@ code {
   align-self: flex-start;
   min-height: 2.5rem;
   padding: 0 1rem;
-  border-color: var(--color-accent-strong);
-  background: var(--color-accent-strong);
-  color: #fff;
+  background: var(--signal);
+  color: var(--ink);
   text-decoration: none;
 }
 .permalink:hover {
-  background: #9a3412;
-  border-color: #9a3412;
+  background: var(--ink);
+  color: var(--signal);
 }
 </style>

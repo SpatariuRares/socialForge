@@ -41,17 +41,18 @@ const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
   gap: 0.35rem;
   height: 100%;
   padding: 0.5rem 0.25rem;
-  color: var(--color-primary-strong);
+  color: var(--ink);
 }
 .count {
   font-size: 1rem;
   font-weight: 700;
+  font-stretch: var(--stretch-display);
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
 .count strong {
-  font-size: 1.375rem;
-  font-weight: 800;
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1;
 }
 .marks {
   display: flex;
@@ -61,23 +62,27 @@ const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
   max-width: 3.5rem;
 }
 .mark {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 9px;
+  height: 9px;
+  border-radius: 1px;
   box-shadow: inset 0 0 0 1.5px currentColor;
 }
 .mark.filled {
   background: currentColor;
 }
 .caption {
-  font-size: 0.6875rem;
-  font-weight: 600;
+  font-size: 0.625rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
 }
 .below-quota {
-  color: var(--color-accent-strong);
+  color: var(--warn);
 }
 .past {
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 .compact {
   flex-direction: row;
@@ -86,7 +91,7 @@ const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
   gap: 0.5rem;
 }
 .compact .count strong {
-  font-size: 1rem;
+  font-size: 1.25rem;
 }
 .compact .marks {
   max-width: none;

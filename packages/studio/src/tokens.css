@@ -1,28 +1,7 @@
-/* Design tokens of the Studio design system (Flat Design, teal and orange). */
-
-/* === SEMANTIC === */
-:root {
-  --color-primary: #0D9488;
-  --color-on-primary: #000000;
-  --color-secondary: #14B8A6;
-  --color-on-secondary: #0F172A;
-  --color-accent: #EA580C;
-  --color-on-accent: #000000;
-  --color-background: #F0FDFA;
-  --color-foreground: #134E4A;
-  --color-card: #FFFFFF;
-  --color-card-foreground: #134E4A;
-  --color-muted: #E8F1F4;
-  --color-muted-foreground: #475569;
-  --color-border: #99F6E4;
-  --color-destructive: #DC2626;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #0D9488;
-  --font-heading: "Plus Jakarta Sans", sans-serif;
-  --font-body: "Plus Jakarta Sans", sans-serif;
-}
-
-/* Press desk tokens (the shell; the Publishing screens move to them next). */
+/*
+ * Design tokens of Studio: "Press desk". Newsprint, ink and one highlighter.
+ * See DESIGN.md for the rules behind each value.
+ */
 :root {
   /* Surfaces */
   --paper: #f2efe6; /* the page */
@@ -54,8 +33,6 @@
   /* Release states */
   --state-published: var(--ink);
   --state-queued: #2f3be0;
-  --state-approved: #17744a;
-  --state-planned: var(--ink-faint);
 
   /* Formats */
   --format-reel: #c23c15;

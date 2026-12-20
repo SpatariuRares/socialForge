@@ -53,9 +53,9 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
   display: grid;
   gap: 0.875rem;
   padding: 1rem;
-  border: 1px solid var(--color-line-strong);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-md);
-  background: var(--color-background);
+  background: var(--paper);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -75,19 +75,19 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
 }
 .date-control + .status-control {
   padding-top: 0.875rem;
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--rule);
 }
 .date-control input {
   min-width: 0;
   min-height: 2.5rem;
   padding: 0.375rem 0.5rem;
-  border: 1px solid var(--color-line-strong);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
-  background: var(--color-card);
+  background: var(--sheet);
   color: inherit;
   font: inherit;
 }
 .button { min-height: 2.5rem; }
 .plan-message, .plan-error { margin: 0; font-size: 0.8125rem; }
-.plan-error { color: #991b1b; }
+.plan-error { color: var(--alert-ink); }
 </style>

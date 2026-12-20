@@ -1,26 +1,17 @@
 @import './tokens.css';
 
-/* Derived tokens: the ones the design system leaves to the app. */
 :root {
-  --color-primary-strong: #0f766e; /* teal text and fills under white text, 5.5:1 */
-  --color-accent-strong: #c2410c; /* orange text on white, 5.2:1 */
-  --color-accent-soft: #fff4ec;
-  --color-line: #cde9e4;
-  --color-line-strong: #9fd3ca;
-  --color-outside: #f6faf9;
-  --format-reel: #0d9488;
-  --format-carousel: #7c3aed;
-  --format-image: #2563eb;
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --ease: cubic-bezier(0.2, 0, 0, 1);
-  --duration: 180ms;
-
-  font-family: 'Plus Jakarta Sans Variable', var(--font-body);
-  font-feature-settings: 'cv11', 'ss01';
-  color: var(--color-foreground);
-  background: var(--color-background);
+  font-family: var(--font-ui);
+  font-optical-sizing: auto;
+  font-size: 100%;
+  line-height: 1.4;
+  color: var(--ink);
+  background: var(--paper);
+  caret-color: var(--ink);
+  accent-color: var(--ink);
+  scrollbar-color: var(--rule-strong) transparent;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 *,
@@ -34,8 +25,15 @@ body {
   min-height: 100vh;
 }
 
+::selection {
+  background: var(--signal);
+  color: var(--ink);
+}
+
 button,
 input,
+select,
+textarea,
 summary {
   font: inherit;
   color: inherit;
@@ -47,10 +45,16 @@ a {
   cursor: pointer;
 }
 
+a {
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-ring);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+  box-shadow: 0 0 0 5px var(--signal);
 }
 
 .sr-only {
@@ -65,7 +69,7 @@ a {
   border: 0;
 }
 
-/* A plain, flat button: a teal outline on white. */
+/* The button: ink outline on a sheet. `.primary` is the highlighter action. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -73,26 +77,40 @@ a {
   gap: 0.35rem;
   min-height: 2.25rem;
   min-width: 2.25rem;
-  padding: 0 0.75rem;
-  border: 1px solid var(--color-line-strong);
+  padding: 0 0.8rem;
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-sm);
-  background: var(--color-card);
-  color: var(--color-primary-strong);
+  background: var(--sheet);
+  color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 650;
+  letter-spacing: 0.005em;
   transition:
     background-color var(--duration) var(--ease),
-    border-color var(--duration) var(--ease);
+    color var(--duration) var(--ease),
+    border-color var(--duration) var(--ease),
+    transform 90ms var(--ease);
 }
 .button:hover {
-  background: var(--color-muted);
-  border-color: var(--color-primary);
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.button:active:not(:disabled) {
+  transform: translateY(1px);
 }
 .button:disabled {
   cursor: default;
-  color: var(--color-muted-foreground);
-  background: var(--color-card);
-  border-color: var(--color-line);
+  color: var(--ink-faint);
+  background: transparent;
+  border-color: var(--rule-strong);
+}
+.button.primary {
+  background: var(--signal);
+  color: var(--ink);
+}
+.button.primary:hover {
+  background: var(--ink);
+  color: var(--signal);
 }
 .button.icon-only {
   padding: 0;

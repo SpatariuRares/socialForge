@@ -61,40 +61,40 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 }
 .chip {
   display: grid;
-  gap: 0.2rem;
+  gap: 0.25rem;
   width: 100%;
-  padding: 0.35rem 0.45rem 0.4rem 0.55rem;
-  border: 1px solid color-mix(in srgb, var(--fmt) 22%, white);
-  border-left: 3px solid var(--fmt);
+  padding: 0.35rem 0.45rem 0.4rem;
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--fmt) 8%, white);
+  background: var(--sheet);
   text-align: left;
-  line-height: 1.25;
+  line-height: 1.2;
   transition:
     background-color var(--duration) var(--ease),
-    border-color var(--duration) var(--ease);
+    border-color var(--duration) var(--ease),
+    box-shadow var(--duration) var(--ease);
 }
 .movable .chip { cursor: grab; }
 .movable .chip:active { cursor: grabbing; }
 .chip:hover {
-  background: color-mix(in srgb, var(--fmt) 15%, white);
-  border-color: color-mix(in srgb, var(--fmt) 45%, white);
-  border-left-color: var(--fmt);
+  border-color: var(--ink);
+  box-shadow: 0 3px 10px -6px rgb(21 19 15 / 0.45);
 }
 .selected .chip {
-  background: color-mix(in srgb, var(--fmt) 18%, white);
-  border-color: var(--fmt);
+  border-color: var(--ink);
+  background: var(--signal-soft);
+  box-shadow: 0 0 0 1px var(--ink);
 }
 .planned .chip {
   border-style: dashed;
-  border-left-style: solid;
-  background: var(--color-card);
+  border-color: var(--ink-faint);
 }
-.planned .chip:hover {
-  background: color-mix(in srgb, var(--fmt) 8%, white);
+.planned .chip:hover,
+.selected.planned .chip {
+  border-color: var(--ink);
 }
 .off-plan .chip {
-  border-left-style: dotted;
+  border-style: dotted;
 }
 .name {
   display: -webkit-box;
@@ -103,7 +103,7 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 0.8125rem;
-  font-weight: 600;
+  font-weight: 650;
   overflow-wrap: anywhere;
 }
 .meta {
@@ -112,16 +112,27 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   gap: 0.35rem;
   min-width: 0;
   font-size: 0.6875rem;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
+/* The format: a solid swatch in its colour, the icon cut out of it. */
 .format {
-  display: inline-flex;
-  color: color-mix(in srgb, var(--fmt) 80%, black);
+  display: inline-grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 2px;
+  background: var(--fmt);
+  color: var(--sheet);
+}
+.format :deep(svg) {
+  width: 11px;
+  height: 11px;
 }
 .time {
-  font-weight: 600;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
   font-variant-numeric: tabular-nums;
-  color: var(--color-foreground);
+  color: var(--ink);
 }
 .state {
   display: inline-flex;
@@ -129,22 +140,25 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   gap: 0.2rem;
   margin-left: auto;
   padding: 0.05rem 0.35rem 0.05rem 0.25rem;
-  border-radius: 999px;
-  font-weight: 600;
+  border-radius: 2px;
+  font-size: 0.625rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .published .state {
-  background: var(--color-primary-strong);
-  color: #fff;
+  background: var(--state-published);
+  color: var(--on-ink);
 }
 .queued .state {
-  background: var(--color-card);
-  color: var(--color-foreground);
-  box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  background: var(--state-queued);
+  color: #fff;
 }
 .planned .state {
-  color: var(--color-muted-foreground);
-  box-shadow: inset 0 0 0 1px var(--color-line);
+  color: var(--ink-soft);
+  box-shadow: inset 0 0 0 1px var(--rule-strong);
 }
 @container (max-width: 9.5rem) {
   .state {
@@ -165,17 +179,7 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 }
 .overdue,
 .over-slides,
-.failed {
-  padding: 0 0.3rem;
-  border-radius: 4px;
-  background: #fee2e2;
-  color: #991b1b;
-  font-size: 0.6875rem;
-  font-weight: 700;
-}
-.late .chip {
-  border-left-color: #dc2626;
-}
+.failed,
 .off-plan,
 .draft-soon,
 .postponed,
@@ -183,12 +187,30 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0 0.3rem;
-  border-radius: 4px;
-  background: var(--color-accent-soft);
-  color: var(--color-accent-strong);
-  font-size: 0.6875rem;
-  font-weight: 600;
+  padding: 0.05rem 0.3rem;
+  border-radius: 2px;
+  font-size: 0.625rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   overflow-wrap: anywhere;
+}
+.overdue,
+.over-slides,
+.failed {
+  background: var(--alert);
+  color: #fff;
+}
+.late .chip {
+  border-color: var(--alert);
+  border-style: solid;
+}
+.off-plan,
+.draft-soon,
+.postponed,
+.theme-mark {
+  background: var(--warn-soft);
+  color: var(--warn);
 }
 </style>

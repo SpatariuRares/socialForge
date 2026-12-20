@@ -84,7 +84,7 @@ async function confirm() {
         </li>
       </ul>
       <div class="actions">
-        <button type="button" class="button confirm-cleanup" :disabled="busy" @click="confirm">Clean up {{ items.length }}</button>
+        <button type="button" class="button primary confirm-cleanup" :disabled="busy" @click="confirm">Clean up {{ items.length }}</button>
         <button type="button" class="button" :disabled="busy" @click="items = undefined">Cancel</button>
       </div>
     </template>
@@ -99,11 +99,12 @@ async function confirm() {
 .cleanup-panel {
   display: grid;
   gap: 0.6rem;
-  margin-bottom: 1rem;
+  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
+  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
   padding: 0.85rem 1rem;
-  border: 1px solid var(--color-line);
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-sm);
-  background: var(--color-card);
+  background: var(--sheet);
   font-size: 0.875rem;
 }
 h2 {
@@ -111,11 +112,20 @@ h2 {
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.9375rem;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+@media (min-width: 1504px) {
+  .cleanup-panel {
+    margin-inline: auto;
+  }
 }
 .hint {
   margin: 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 .items,
 .keys,
@@ -133,12 +143,12 @@ h2 {
   display: flex;
   gap: 0.4rem;
   margin: 0.25rem 0 0;
-  color: var(--color-accent-strong);
+  color: var(--warn);
 }
 .problems li {
   display: flex;
   gap: 0.4rem;
-  color: var(--color-destructive);
+  color: var(--alert);
   font-weight: 600;
 }
 .actions {
@@ -150,14 +160,14 @@ h2 {
 }
 .done {
   margin: 0;
-  color: var(--color-primary-strong);
+  color: var(--ink);
   font-weight: 600;
 }
 code {
   font-family: inherit;
   font-size: 0.8125rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 </style>

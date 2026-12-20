@@ -135,7 +135,7 @@ watch(at, check)
         <span class="hint">Free slots</span>
         <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
       </div>
-      <button type="button" class="button confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
+      <button type="button" class="button primary confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
         Schedule{{ at ? ` for ${slotLabel(at)}` : '' }}
       </button>
     </template>
@@ -153,7 +153,7 @@ watch(at, check)
   display: grid;
   gap: 0.6rem;
   padding: 0.85rem;
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
 }
@@ -173,16 +173,16 @@ h3 {
 label {
   display: grid;
   gap: 0.25rem;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-weight: 600;
 }
 input {
   min-height: 2.25rem;
   padding: 0 0.5rem;
-  border: 1px solid var(--color-line-strong);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   font: inherit;
-  color: var(--color-foreground);
+  color: var(--ink);
 }
 .slots {
   display: flex;
@@ -196,7 +196,7 @@ input {
 }
 .hint {
   margin: 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 .confirm,
 .unschedule {
@@ -218,11 +218,11 @@ input {
   line-height: 1.35;
 }
 .problems li {
-  color: var(--color-destructive);
+  color: var(--alert);
   font-weight: 600;
 }
 .warnings li {
-  color: var(--color-accent-strong);
+  color: var(--warn);
 }
 .problems svg,
 .warnings svg {
@@ -231,14 +231,14 @@ input {
 }
 .done {
   margin: 0;
-  color: var(--color-primary-strong);
+  color: var(--ink);
   font-weight: 600;
 }
 code {
   font-family: inherit;
   font-size: 0.8125rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 </style>

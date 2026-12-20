@@ -16,10 +16,10 @@ const maturity = computed(() => candidateMaturity(props.candidate))
   display: inline-block;
   width: fit-content;
   padding: 0 0.35rem;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-muted);
-  color: var(--color-foreground);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
+  color: var(--ink);
   font-size: 0.625rem;
   font-weight: 700;
   line-height: 1.5;
@@ -27,16 +27,16 @@ const maturity = computed(() => candidateMaturity(props.candidate))
   letter-spacing: 0.03em;
 }
 .badge[data-maturity='approved'] {
-  border-color: var(--color-primary);
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--on-ink);
 }
 .badge[data-maturity='brief-ready'] {
-  border-color: var(--color-primary);
-  background: var(--color-card);
+  border-color: var(--ink);
+  background: var(--sheet);
 }
 .badge[data-maturity='draft'] {
   border-style: dashed;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 </style>

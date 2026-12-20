@@ -437,10 +437,11 @@ onBeforeUnmount(() => {
   transform: translateX(-50%);
   padding: 0.6rem 1rem;
   border-radius: var(--radius-md);
-  background: var(--color-foreground);
-  color: white;
+  background: var(--ink);
+  color: var(--on-ink);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 650;
+  box-shadow: 0 10px 30px -12px rgb(21 19 15 / 0.5);
   pointer-events: none;
 }
 @media (min-width: 900px) {
@@ -455,23 +456,28 @@ onBeforeUnmount(() => {
 @media (prefers-reduced-motion: reduce) {
   .calendar .panel { transition: none; }
 }
-.plan-error { margin: 0 0 .75rem; padding: .65rem .8rem; border: 1px solid #fca5a5; border-radius: var(--radius-sm); color: #991b1b; background: #fef2f2; font-size: .875rem; }
+.plan-error { margin: 0 0 .75rem; padding: .65rem .8rem; border: 1.5px solid var(--alert); border-radius: var(--radius-sm); color: var(--alert-ink); background: var(--alert-soft); font-size: .875rem; font-weight: 600; }
 
 /* Toolbar: the month, its navigation, the legend. */
 .toolbar {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.75rem 1.25rem;
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
 }
 h1 {
   margin: 0;
-  min-width: 11ch;
-  font-size: clamp(1.625rem, 2.4vw, 2.125rem);
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  min-width: 9ch;
+  font-size: 4rem;
+  font-weight: 900;
+  font-stretch: var(--stretch-display);
+  line-height: 0.85;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.nav {
+  padding-bottom: 0.15rem;
 }
 .nav {
   display: flex;
@@ -482,11 +488,14 @@ h1 {
   flex-wrap: wrap;
   gap: 0.35rem 0.9rem;
   margin: 0 0 0 auto;
-  padding: 0;
+  padding: 0 0 0.3rem;
   list-style: none;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-muted-foreground);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 .legend li {
   display: inline-flex;
@@ -494,7 +503,7 @@ h1 {
   gap: 0.3rem;
 }
 .legend-format {
-  color: color-mix(in srgb, var(--swatch) 80%, black);
+  color: var(--swatch);
 }
 .legend-format.reel {
   --swatch: var(--format-reel);
@@ -511,19 +520,19 @@ h1 {
 
 /* The month grid, with the weekly reel rail on the right. */
 .grid {
-  border: 1px solid var(--color-line);
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-md);
-  background: var(--color-card);
+  background: var(--sheet);
   overflow: hidden;
 }
 .week {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--rule);
 }
 .week.head {
   border-top: 0;
-  background: var(--color-muted);
+  background: var(--ink);
 }
 .has-rail .week {
   grid-template-columns: minmax(0, 1fr) var(--rail);
@@ -534,14 +543,21 @@ h1 {
 }
 .weekday,
 .rail-head {
-  padding: 0.5rem 0.65rem;
-  font-size: 0.75rem;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.6875rem;
   font-weight: 700;
-  color: var(--color-muted-foreground);
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--on-ink);
 }
 .rail-head {
-  border-left: 1px solid var(--color-line);
+  border-left: 1px solid color-mix(in srgb, var(--on-ink) 25%, transparent);
   text-align: center;
+  color: var(--signal);
+}
+.agenda .weekday {
+  color: var(--ink-soft);
 }
 .day {
   display: flex;
@@ -550,18 +566,18 @@ h1 {
   min-width: 0;
   min-height: 7.5rem;
   padding: 0.45rem 0.45rem 0.55rem;
-  border-left: 1px solid var(--color-line);
+  border-left: 1px solid var(--rule);
 }
 .row .day:first-child {
   border-left: 0;
 }
 .day.outside {
-  background: var(--color-outside);
+  background: var(--sheet-sunk);
 }
-.day.drop-target { outline: 2px solid var(--color-primary-strong); outline-offset: -3px; background: color-mix(in srgb, var(--color-primary-strong) 10%, var(--color-card)); }
+.day.drop-target { outline: 2px solid var(--ink); outline-offset: -3px; background: var(--signal-soft); }
 .day.outside .number {
-  color: #6b7f7c;
-  font-weight: 500;
+  color: var(--ink-faint);
+  font-weight: 600;
 }
 .day.outside .posts {
   opacity: 0.7;
@@ -579,20 +595,25 @@ h1 {
   min-width: 1.75rem;
   height: 1.75rem;
   padding: 0 0.3rem;
-  border-radius: 999px;
-  font-size: 0.875rem;
-  font-weight: 700;
+  border-radius: var(--radius-sm);
+  font-size: 1.25rem;
+  font-weight: 850;
+  font-stretch: var(--stretch-display);
   font-variant-numeric: tabular-nums;
 }
 .today .number {
-  background: var(--color-primary-strong);
-  color: #fff;
+  background: var(--signal);
+  color: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--ink);
 }
+.day.today {
+  box-shadow: inset 0 3px 0 var(--ink);
+}
+/* An empty day is a gap to fill: hatched, like an unset column of a page. */
 .day.empty-day {
-  background: var(--color-accent-soft);
-  outline: 1.5px dashed color-mix(in srgb, var(--color-accent) 60%, white);
-  outline-offset: -5px;
-  padding: 0.6rem 0.7rem;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--warn) 13%, transparent) 7px 8px),
+    var(--sheet);
 }
 .agenda-day.empty-day {
   padding: 0.85rem 0.9rem;
@@ -601,9 +622,14 @@ h1 {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  color: var(--color-accent-strong);
-  font-size: 0.6875rem;
-  font-weight: 700;
+  padding: 0.05rem 0.3rem;
+  background: var(--sheet);
+  color: var(--warn);
+  font-size: 0.625rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .posts {
@@ -614,15 +640,15 @@ h1 {
   gap: 0.3rem;
 }
 .week > :deep(.week-reels) {
-  border-left: 1px solid var(--color-line);
-  background: var(--color-background);
+  border-left: 1.5px solid var(--ink);
+  background: var(--paper);
 }
 .week > :deep(.week-reels.below-quota) {
-  background: var(--color-accent-soft);
+  background: var(--warn-soft);
 }
 .empty {
   margin: 1rem 0 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.875rem;
 }
 
@@ -640,17 +666,20 @@ h1 {
 }
 .agenda-week h2 {
   margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-muted-foreground);
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
 }
 .agenda-week ol {
   list-style: none;
   margin: 0;
   padding: 0;
-  border: 1px solid var(--color-line);
+  border: 1.5px solid var(--ink);
   border-radius: var(--radius-md);
-  background: var(--color-card);
+  background: var(--sheet);
   overflow: hidden;
 }
 .agenda-day {
@@ -660,7 +689,7 @@ h1 {
   min-height: 0;
   padding: 0.75rem;
   border-left: 0;
-  border-top: 1px solid var(--color-line);
+  border-top: 1px solid var(--rule);
 }
 .agenda-day:first-child {
   border-top: 0;
@@ -673,7 +702,7 @@ h1 {
 }
 .agenda-date .weekday {
   padding: 0;
-  font-size: 0.6875rem;
+  font-size: 0.625rem;
 }
 .agenda-content {
   display: grid;
@@ -686,12 +715,12 @@ h1 {
 }
 .quiet {
   margin: 0;
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
   font-size: 0.8125rem;
 }
 .agenda-week > .quiet {
   padding: 0.75rem;
-  border: 1px dashed var(--color-line-strong);
+  border: 1px dashed var(--rule-strong);
   border-radius: var(--radius-md);
 }
 
@@ -707,8 +736,8 @@ h1 {
   right: 0;
   bottom: 0;
   width: min(23rem, 100vw);
-  border-left: 1px solid var(--color-line-strong);
-  box-shadow: -12px 0 32px -16px rgb(19 78 74 / 0.35);
+  border-left: 1.5px solid var(--ink);
+  box-shadow: var(--shadow-panel);
 }
 .panel-enter-active,
 .panel-leave-active {
@@ -728,8 +757,9 @@ h1 {
     width: auto;
     max-height: 75vh;
     border-left: 0;
+    border-top: 1.5px solid var(--ink);
     border-radius: var(--radius-md) var(--radius-md) 0 0;
-    box-shadow: 0 -1px 0 var(--color-line-strong);
+    box-shadow: 0 -18px 40px -24px rgb(21 19 15 / 0.45);
   }
   .panel-enter-from,
   .panel-leave-to {
@@ -737,6 +767,9 @@ h1 {
   }
   .legend {
     margin-left: 0;
+  }
+  h1 {
+    font-size: 2.75rem;
   }
 }
 </style>

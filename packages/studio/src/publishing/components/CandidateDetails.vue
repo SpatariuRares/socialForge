@@ -54,8 +54,8 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
   flex-direction: column;
   gap: 1rem;
   padding: 1.25rem 1.5rem 1.5rem;
-  border-top: 4px dashed var(--color-accent);
-  background: var(--color-card);
+  border-top: 6px solid var(--warn);
+  background: var(--sheet);
   overflow-y: auto;
 }
 header {
@@ -65,18 +65,23 @@ header {
   gap: 0.5rem;
 }
 .kind {
-  color: var(--color-accent-strong);
-  font-size: 0.875rem;
-  font-weight: 700;
+  color: var(--warn);
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 .close {
   border-color: transparent;
 }
 h2 {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 2rem;
+  font-weight: 850;
+  font-stretch: var(--stretch-display);
+  line-height: 1;
+  text-wrap: balance;
   overflow-wrap: anywhere;
 }
 .preview {
@@ -84,11 +89,11 @@ h2 {
   max-height: 22rem;
   object-fit: contain;
   border-radius: var(--radius-sm);
-  background: var(--color-muted);
+  background: var(--sheet-sunk);
 }
 .same-theme {
   margin: 0;
-  color: var(--color-accent-strong);
+  color: var(--warn);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -106,7 +111,7 @@ dl {
   font-size: 0.875rem;
 }
 dt {
-  color: var(--color-muted-foreground);
+  color: var(--ink-soft);
 }
 dd {
   margin: 0;
@@ -117,7 +122,7 @@ code {
   font-family: inherit;
   font-size: 0.8125rem;
   padding: 0.05rem 0.3rem;
-  border-radius: 4px;
-  background: var(--color-muted);
+  border-radius: 2px;
+  background: var(--sheet-sunk);
 }
 </style>
