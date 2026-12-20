@@ -68,6 +68,17 @@ describe('scheduleChecks: problems', () => {
     expect(carousel(eleven)).toEqual(['The slides are 11: at most 10.'])
   })
 
+  it('refuses rendered files named in another case, on every system, and names the lower-case name to use', () => {
+    expect(check({ format: 'carousel', rendered: ['POST-1.JPG', 'Post-2.jpg'] }).problems).toEqual([
+      'A rendered file is missing: no slides (post-1.jpg).',
+      'Rename POST-1.JPG to post-1.jpg, Post-2.jpg to post-2.jpg: Studio reads only lower-case file names.',
+    ])
+    expect(check({ rendered: ['caption.txt', 'Reel.MP4'] }).problems).toEqual([
+      'A rendered file is missing: reel.mp4.',
+      'Rename Reel.MP4 to reel.mp4: Studio reads only lower-case file names.',
+    ])
+  })
+
   it('accepts video slides in a carousel, but blocks a single video slide: one file goes out as an image', () => {
     const carousel = (rendered: string[]) => check({ format: 'carousel', rendered }).problems
     expect(carousel(['post-1.jpg', 'post-2.mp4'])).toEqual([])

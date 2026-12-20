@@ -5,7 +5,7 @@
  * `<renders>/<post folder>/image.jpg`. Only these two names, inside the
  * renders folder, are ever served. Reads only.
  */
-import { stat } from 'node:fs/promises'
+import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import { postFolder, undatedId } from './checks'
 import { POST_ID_PATTERN } from './project'
@@ -33,14 +33,15 @@ export async function findPreview(rendersDir: string | undefined, id: string): P
   const folder = postFolder(cf)
   const names = [...new Set([folder, undatedId(folder) ?? folder])].filter((name) => POST_ID_PATTERN.test(name))
   for (const name of names) {
+    // The folder's own names, compared exactly: a case-insensitive disk would also open `POST-1.JPG`, which scheduling refuses.
+    const entries = await readdir(join(rendersDir, name)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return []
+      throw error
+    })
     for (const file of PREVIEW_FILES) {
+      if (!entries.includes(file)) continue
       const path = join(rendersDir, name, file)
-      try {
-        if ((await stat(path)).isFile()) return path
-      } catch (error) {
-        const code = (error as NodeJS.ErrnoException).code
-        if (code !== 'ENOENT' && code !== 'ENOTDIR') throw error
-      }
+      if (await stat(path).then((info) => info.isFile(), () => false)) return path
     }
   }
   return undefined

@@ -91,6 +91,7 @@ export function postChecks(candidate: ScheduleCandidate, queue: QueuedMoment[]):
   if (candidate.published || same.some((item) => item.published)) problems.push(`Already published as a ${format}.`)
   else if (same.length > 0) problems.push(`Already queued as a ${format}: item ${same.map((item) => item.id).join(', ')}.`)
   problems.push(...fileProblems(format, candidate.rendered))
+  problems.push(...caseProblems(format, candidate.rendered))
   problems.push(...captionProblems(candidate.caption))
   return problems
 }
@@ -114,6 +115,18 @@ function fileProblems(format: Format, names: string[]): string[] {
     ]
   }
   return []
+}
+
+/**
+ * Rendered files named in another case (`POST-1.JPG`). Studio reads only the
+ * lower-case names, on every system: a case-insensitive disk (macOS, Windows)
+ * would open them, a Linux one would not, so they are refused everywhere.
+ */
+function caseProblems(format: Format, names: string[]): string[] {
+  const renames = names
+    .filter((name) => name !== name.toLowerCase() && mediaFiles(format, [name.toLowerCase()]).length > 0)
+    .map((name) => `${name} to ${name.toLowerCase()}`)
+  return renames.length > 0 ? [`Rename ${renames.join(', ')}: Studio reads only lower-case file names.`] : []
 }
 
 /** The characters and hashtags of a caption, trimmed, as Instagram counts them against its limits. */

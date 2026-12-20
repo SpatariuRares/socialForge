@@ -21,6 +21,7 @@ beforeEach(async () => {
     'renders/no-still/reel.mp4': 'video',
     'secret/post-1.jpg': 'outside the renders folder',
     'renders/post-1.jpg': 'not in a post folder',
+    'renders/upper-case/POST-1.JPG': 'upper-case slide',
   })) {
     mkdirSync(join(root, path, '..'), { recursive: true })
     writeFileSync(join(root, path), text)
@@ -58,6 +59,7 @@ describe('GET /api/preview', () => {
     for (const path of [
       'no-still',
       'unknown',
+      'upper-case',
       '..%2Fsecret',
       '%2e%2e%2Fsecret',
       '%2e%2e',
