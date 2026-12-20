@@ -753,7 +753,7 @@ has no endpoint for scheduled media, and stories are not listed.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
-| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) that gives a media its day |
+| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) of the profile. It gives a media its day, today's date of the signals and attention, and the offset of the slots Studio suggests and schedules |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_INSTAGRAM_TOKEN=... npm start
@@ -912,6 +912,87 @@ Candidates need `STUDIO_CONTENT`. A brief that cannot be read (no `+++`
 header, no `id`, an unknown `kind` or `status`) is skipped with a warning in
 the server log that says why.
 
+## Several profiles
+
+One Studio can serve several Instagram profiles (for example `spati` for
+`@spat.i00` and `auxio` for `@auxio.it`, the ids the
+[publisher](../publisher/README.md#several-profiles) uses too). Each profile
+has its own content folders, renders, dated folders, queue (a local folder
+or its own R2 buckets and domain), account, time zone and secrets. Nothing
+crosses profiles: each one gets its own calendar sources, queue store,
+scheduler and planning, and its own routes under `/api/p/<id>/`
+(`/api/p/spati/calendar`, `/api/p/auxio/schedule`, ...). `GET /api/profiles`
+lists them by id and label only. When there are several, a **Profile**
+selector sits at the right of the masthead; switching reloads the calendar
+and the queue of that profile only, and the page remembers the choice.
+
+Without `STUDIO_PROFILES` nothing changes: the environment variables of the
+sections above make one profile, `default`, served at the routes without a
+prefix as before.
+
+### Add a profile
+
+1. Write a profiles file, for example `profiles.json` next to your pages,
+   listing **every** profile, the one you had included. `settings` holds the
+   same `STUDIO_*` variables this README describes, as strings; relative
+   paths resolve against the file's folder. Each profile sees only its own
+   settings, never the environment's `STUDIO_*`:
+
+   ```json
+   {
+     "profiles": [
+       {
+         "id": "spati",
+         "label": "@spat.i00",
+         "settings": {
+           "STUDIO_CONTENT": "spati/content",
+           "STUDIO_RENDERS": "spati/.reelforge-renders",
+           "STUDIO_INSTAGRAM_ACCOUNT": "spat.i00",
+           "STUDIO_TIMEZONE": "Europe/Rome",
+           "STUDIO_SCHEDULE_TIMES": "12:30",
+           "STUDIO_R2_ACCOUNT_ID": "<account id>",
+           "STUDIO_R2_PRIVATE_BUCKET": "social-forge-queue",
+           "STUDIO_R2_PUBLIC_BUCKET": "social-forge-media",
+           "STUDIO_R2_PUBLIC_URL": "https://media.example.com"
+         }
+       },
+       {
+         "id": "auxio",
+         "label": "@auxio.it",
+         "settings": {
+           "STUDIO_CONTENT": "auxio/content",
+           "STUDIO_INSTAGRAM_ACCOUNT": "auxio.it",
+           "STUDIO_TIMEZONE": "Europe/Rome",
+           "STUDIO_QUEUE": "auxio/queue"
+         }
+       }
+     ]
+   }
+   ```
+
+2. Keep the secrets out of the file: set each profile's
+   `STUDIO_R2_ACCESS_KEY_ID`, `STUDIO_R2_SECRET_ACCESS_KEY` and
+   `STUDIO_INSTAGRAM_TOKEN` in the environment with the profile id in
+   capitals at the end (`-` becomes `_`): `STUDIO_R2_ACCESS_KEY_ID_SPATI`,
+   `STUDIO_INSTAGRAM_TOKEN_AUXIO`. A secret written in the file stops
+   Studio and names the variable to use instead.
+3. Start Studio with the file:
+
+   ```sh
+   STUDIO_PROFILES=/path/to/profiles.json \
+     STUDIO_R2_ACCESS_KEY_ID_SPATI=... STUDIO_R2_SECRET_ACCESS_KEY_SPATI=... npm start
+   ```
+
+   The startup log lists what each profile reads. An `id` is lowercase
+   letters, digits, `-` and `_` (up to 32); two profiles cannot share one.
+   A file that cannot be read, a setting that is not `STUDIO_*` or not a
+   string, or a profile whose settings fail (a missing content folder, R2
+   variables only half set) stops Studio at startup with the profile's id
+   in the message.
+4. For publishing on R2, give the new profile its own buckets and add it to
+   the Worker's `PROFILES` with the same id ([publisher, Add a
+   profile](../publisher/README.md#add-a-profile)).
+
 ## The contract
 
 The post structure is owned by ReelForge, in its `contract/` folder. Studio
@@ -947,10 +1028,14 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   and `server/app.ts` tries the routes of each area, then serves the web
   app, at `/` and at every area route (`/publishing`, `/analytics`,
   `/community`, `/research`, `/distribution`, listed in `shared/areas.ts`).
-  `server/http.ts` holds the HTTP helpers the areas share. Only Publishing
+  `server/http.ts` holds the HTTP helpers the areas share.
+  `server/profiles.ts` reads the [profiles](#several-profiles) and
+  `server/publishing/compose.ts` builds Publishing for one profile from its
+  settings; `server/app.ts` serves each profile under `/api/p/<id>/` (and
+  without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
   queue item that holds the post and `scheduling`, present with
