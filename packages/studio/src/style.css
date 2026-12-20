@@ -112,6 +112,13 @@ a {
   background: var(--ink);
   color: var(--signal);
 }
+.button:disabled,
+.button.primary:disabled {
+  cursor: default;
+  color: var(--ink-faint);
+  background: transparent;
+  border-color: var(--rule-strong);
+}
 .button.icon-only {
   padding: 0;
 }

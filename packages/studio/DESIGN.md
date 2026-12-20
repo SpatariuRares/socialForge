@@ -85,7 +85,7 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
   label-type tags in alert or warn.
 - **Side panel**: a sheet over the grid with a 1.5px ink edge and a soft
   shadow, a 6px top bar in the post's format colour (warn for candidates);
-  a bottom sheet below 900px.
+  a bottom sheet below 900px, whose top edge is a 1.5px ink rule.
 - **Coming area** (`src/shell/ComingArea.vue`): the area name huge, one line
   on its purpose, a `Coming next` highlighter tag, and the issues that will
   build it as ruled rows (`#15` in display numerals, title, outbound arrow).
