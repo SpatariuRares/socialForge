@@ -1,6 +1,8 @@
 import { join } from 'node:path'
 import type { CalendarSource } from '../calendar'
+import { PAST_DAY_REFUSAL } from '../../../shared/postStates'
 import { isRealDay } from '../checks'
+import { localToday } from '../signals/days'
 import { moveDelivery } from './move'
 import { changeReadiness } from './readiness'
 import { entry, inspectPlan, stateRoot, type EditTarget, type PlanningConfig } from './targets'
@@ -34,6 +36,7 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRealDay(date)) {
         return refuse('Choose a valid calendar date.', 422)
       }
+      if (date < (config.today ?? localToday)()) return refuse(PAST_DAY_REFUSAL, 422)
     } else if (readiness !== 'draft' && readiness !== 'approved') {
       return refuse('Choose Draft or Approved.', 422)
     }

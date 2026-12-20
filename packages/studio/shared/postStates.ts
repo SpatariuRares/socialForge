@@ -83,6 +83,9 @@ export function shortDay(iso: string): string {
   return `${weekdays[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]} ${day} ${months[month - 1]}`
 }
 
+/** Why a post cannot go on a day before today, on the calendar and in the planning routes. */
+export const PAST_DAY_REFUSAL = 'Choose today or a later day: a post cannot go on a day that has passed.'
+
 /** The deadline of a draft close to its day: `Approve by Mon 21 Dec`. */
 export function approveBy(date: string): string {
   return `Approve by ${shortDay(date)}`

@@ -8,6 +8,8 @@ const props = defineProps<{
   date?: string
   /** The date offered when the post has none yet: the day it was opened from. */
   suggested?: string
+  /** Today: the first day the date can be set to. */
+  today?: string
   current: 'draft' | 'approved'
   /** Nothing is rendered: the post shows as Draft, so the content's own state is named. */
   unrendered?: boolean
@@ -34,9 +36,9 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
 
 <template>
   <section class="plan-controls" aria-label="Editorial planning">
-    <form v-if="editable?.move" class="date-control" @submit.prevent="targetDate && targetDate !== date && save({ date: targetDate })">
+    <form v-if="editable?.move" class="date-control" @submit.prevent="targetDate && targetDate !== date && !(today && targetDate < today) && save({ date: targetDate })">
       <label for="plan-date">{{ date ? 'Move to date' : 'Add to calendar' }}</label>
-      <input id="plan-date" v-model="targetDate" type="date" required :disabled="saving" />
+      <input id="plan-date" v-model="targetDate" type="date" :min="today" required :disabled="saving" />
       <button type="submit" class="button" :disabled="saving || !targetDate || targetDate === date">
         {{ date ? 'Move' : 'Add' }}
       </button>

@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
-import { POST_STATES, POST_STATE_MEANINGS, shortDay } from '../../../shared/postStates'
+import { PAST_DAY_REFUSAL, POST_STATES, POST_STATE_MEANINGS, shortDay } from '../../../shared/postStates'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
@@ -113,6 +113,10 @@ async function dropOnDay(event: DragEvent, date: string) {
   const started = activeDrag.value
   finishDrag()
   if (planSaving.value || !started || !event.dataTransfer) return
+  if (date < props.today) {
+    planError.value = PAST_DAY_REFUSAL
+    return
+  }
   const postId = event.dataTransfer.getData('application/x-studio-post')
   const queuedPost = props.posts.find((p) => p.id === postId && queueMovable(p))
   if (queuedPost) {
@@ -355,7 +359,7 @@ onBeforeUnmount(() => {
             :class="{ today: day.date === today, 'empty-day': emptyDays.has(day.date), 'drop-target': hoverDate === day.date && !!activeDrag }"
             :data-date="day.date"
             @dragenter="activeDrag && (hoverDate = day.date)"
-            @dragover="activeDrag && ($event.preventDefault(), hoverDate = day.date)"
+            @dragover="activeDrag && day.date >= today && ($event.preventDefault(), hoverDate = day.date)"
             @dragleave="hoverDate === day.date && (hoverDate = '')"
             @drop="dropOnDay($event, day.date)"
             :aria-current="day.date === today ? 'date' : undefined"
@@ -416,7 +420,7 @@ onBeforeUnmount(() => {
             :class="{ outside: !day.inMonth, today: day.date === today, 'empty-day': emptyDays.has(day.date), 'drop-target': hoverDate === day.date && !!activeDrag }"
             :data-date="day.date"
             @dragenter="activeDrag && (hoverDate = day.date)"
-            @dragover="activeDrag && ($event.preventDefault(), hoverDate = day.date)"
+            @dragover="activeDrag && day.date >= today && ($event.preventDefault(), hoverDate = day.date)"
             @dragleave="hoverDate === day.date && (hoverDate = '')"
             @drop="dropOnDay($event, day.date)"
             :aria-current="day.date === today ? 'date' : undefined"
@@ -481,7 +485,7 @@ onBeforeUnmount(() => {
         @changed="planChanged"
         @close="close"
       />
-      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" :day="candidateDay" @close="close" @changed="planChanged" />
+      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" :day="candidateDay" :today="today" @close="close" @changed="planChanged" />
       <CandidatePool v-else-if="poolOpen" key="candidate-pool" class="panel" :candidates="candidatePool ?? []" :planning="Boolean(planning)" @close="close" @select="selectCandidate" @dragstart="beginCandidateDrag" @dragend="finishDrag" />
     </Transition>
   </section>

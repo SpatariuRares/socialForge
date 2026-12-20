@@ -64,6 +64,7 @@ export async function composePublishing(
   // The profile's day: scheduling, signals and attention count days in its time zone.
   const timeZone = scheduling.timeZone
   const today = () => todayIn(timeZone)
+  if (planning) planning.today = today
 
   requirePath(project?.contentDir, 'content folder')
   requirePath(queue?.dir, 'queue folder')

@@ -11,6 +11,8 @@ export interface PlanningConfig {
   datedFolders: DatedFolder[]
   draftFolders: DatedFolder[]
   rendersDir?: string
+  /** Today's ISO date in the profile's time zone: no post is planned before it. Defaults to this machine's date. */
+  today?: () => string
 }
 
 export type EditorialState = 'draft' | 'approved'

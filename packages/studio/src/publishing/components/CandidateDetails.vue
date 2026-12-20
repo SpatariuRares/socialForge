@@ -6,7 +6,7 @@ import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
 import PlanControls from './PlanControls.vue'
 
 /** `day`: the day the candidate was opened from, the date it is added on unless changed. */
-defineProps<{ candidate: Candidate; day?: string }>()
+defineProps<{ candidate: Candidate; day?: string; today?: string }>()
 defineEmits<{ close: []; changed: [result?: { id: string; date?: string; readiness: 'draft' | 'approved' }] }>()
 
 const closeButton = ref<HTMLButtonElement>()
@@ -45,7 +45,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <dd><code>{{ candidate.plan }}</code></dd>
       </template>
     </dl>
-    <PlanControls v-if="candidate.editable?.move || candidate.editable?.status" :id="candidate.id" :suggested="day" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :editable="candidate.editable" @changed="$emit('changed', $event)" />
+    <PlanControls v-if="candidate.editable?.move || candidate.editable?.status" :id="candidate.id" :suggested="day" :today="today" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :editable="candidate.editable" @changed="$emit('changed', $event)" />
   </aside>
 </template>
 

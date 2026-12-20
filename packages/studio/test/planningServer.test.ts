@@ -29,6 +29,7 @@ const setup = () => ({
   datedFolders: [{ dir: path('planned'), kind: 'carousel' as const, label: 'carousels/planned' }],
   draftFolders: [{ dir: path('drafts'), kind: 'carousel' as const, label: 'carousels/drafts' }],
   rendersDir: path('renders'),
+  today: () => '2026-12-19',
 })
 const load = async (): Promise<CalendarData> => (await fetch(url + '/api/calendar')).json()
 const save = (data: object, headers = {}) => fetch(url + '/api/plan', {
@@ -66,6 +67,16 @@ afterEach(async () => {
 })
 
 describe('Studio editorial planning', () => {
+  it('refuses a day before today for a post and for a candidate, and moves nothing', async () => {
+    await listen()
+    for (const body of [{ ...current, date: '2026-12-18' }, { candidate: 'orbit', current: 'draft', date: '2026-12-18' }]) {
+      const response = await save(body)
+      expect(response.status).toBe(422)
+      expect(await response.json()).toEqual({ error: 'Choose today or a later day: a post cannot go on a day that has passed.' })
+    }
+    expect((await load()).posts).toMatchObject([{ id: post, date: current.from }])
+  })
+
   it('moves a planned delivery to a new date and keeps its preview after a reload', async () => {
     await listen()
     expect(await load()).toMatchObject({ planning: true, posts: [{ id: post, editable: { move: true, status: true } }] })

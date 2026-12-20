@@ -83,7 +83,7 @@ const alsoIn = computed(() =>
       <p class="next-text">{{ step.text }}</p>
       <PlanControls
         v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
-        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable" :unrendered="post.unrendered"
+        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable" :today="today" :unrendered="post.unrendered"
         @changed="$emit('changed', $event)"
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />

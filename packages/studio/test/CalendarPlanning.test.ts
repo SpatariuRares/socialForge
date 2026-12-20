@@ -15,6 +15,11 @@ describe('planning controls', () => {
     expect(postJson).toHaveBeenCalledWith('/api/plan', { post: 'folder#reel', from: '2026-12-19', current: 'draft', date: '2026-12-20' })
     expect(wrapper.emitted('changed')?.[0]?.[0]).toMatchObject({ id: 'moved/post#reel', date: '2026-12-20' })
   })
+  it('offers no day before today', () => {
+    const wrapper = mount(PlanControls, { props: { id: 'folder#reel', date: '2026-12-20', today: '2026-12-19', current: 'draft', editable: { move: true } } })
+    expect(wrapper.get('input[type=date]').attributes('min')).toBe('2026-12-19')
+  })
+
   it('shows only actions authorized by editable flags', () => {
     const wrapper = mount(PlanControls, { props: { id: 'draft', current: 'draft' } })
     expect(wrapper.find('input').exists()).toBe(false)
@@ -34,6 +39,16 @@ describe('calendar planning interactions', () => {
     await wrapper.get('[data-date="2026-12-21"]').trigger('drop', { dataTransfer: transfer })
     expect(postJson).toHaveBeenCalledWith('/api/plan', { post: 'out/old#reel', from: '2026-12-20', current: 'draft', date: '2026-12-21' })
   })
+  it('refuses a drop on a day before today, without a request', async () => {
+    vi.mocked(postJson).mockClear()
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, posts: [{ id: 'out/old#reel', cf: 'out/old', name: 'Planned post', kind: 'reel', date: '2026-12-20', state: 'planned', readiness: 'draft', editable: { move: true } }] } })
+    const transfer = { setData: vi.fn(), getData: vi.fn((type: string) => type === 'application/x-studio-post' ? 'out/old#reel' : ''), effectAllowed: '', dropEffect: '' }
+    await wrapper.get('.chip').trigger('dragstart', { dataTransfer: transfer })
+    await wrapper.get('[data-date="2026-12-18"]').trigger('drop', { dataTransfer: transfer })
+    expect(postJson).not.toHaveBeenCalled()
+    expect(wrapper.get('[role="alert"]').text()).toContain('Choose today or a later day: a post cannot go on a day that has passed.')
+  })
+
   it('does not send a request for a foreign drag', async () => {
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true } })
     const transfer = { getData: vi.fn(() => 'foreign'), effectAllowed: '', dropEffect: '' }
