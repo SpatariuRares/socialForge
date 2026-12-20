@@ -12,7 +12,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { join, normalize, resolve, sep } from 'node:path'
 import { areaOfPath, isSettingsPath } from '../shared/areas'
 import type { ProfileSummary } from '../shared/calendar'
-import { sendFile, sendJson, sendNotFound, type AreaRoutes } from './http'
+import { localWriteRefusal, sendFile, sendJson, sendNotFound, type AreaRoutes } from './http'
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
@@ -89,6 +89,11 @@ async function handle(
   shared: AreaRoutes[],
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
+  // Reads too answer Studio's own page on this machine only; each writing route checks its own requests.
+  if (url.pathname.startsWith('/api/') && (request.method === 'GET' || request.method === 'HEAD')) {
+    const refused = localWriteRefusal(request, 'Studio')
+    if (refused) return sendJson(response, 403, { error: refused })
+  }
   for (const routes of shared) {
     if (await routes(request, response, url)) return
   }

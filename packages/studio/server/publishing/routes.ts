@@ -1,7 +1,8 @@
 /**
  * The routes of the Publishing area: the calendar, the previews, planning
  * and scheduling. The writing routes answer only this machine (see
- * `handleWrites`).
+ * `handleWrites`); the reads, like every `/api/*` read, are checked the
+ * same way by the server first (`server/app.ts`).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
