@@ -78,7 +78,7 @@ describe('the schedule control of the post details', () => {
     await flushPromises()
 
     expect(requests.at(-1)).toEqual({ path: '/api/schedule', body: { post: approved.id, at: expect.stringMatching(/^2027-03-05T12:30:00/) } })
-    expect(wrapper.get('[role="status"]').text()).toBe('Scheduled for Fri 5 Mar 2027, 12:30.')
+    expect(wrapper.get('[role="status"]').text()).toBe('Queued for Fri 5 Mar 2027, 12:30.')
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 

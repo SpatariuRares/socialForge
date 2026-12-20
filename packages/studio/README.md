@@ -52,8 +52,8 @@ works.
 
 The calendar opens on the current month; the arrows move to the previous or
 next month and "Today" comes back. Post chips are coloured by format (reel,
-carousel, image) with a badge for their state; click one to open its details
-(see [Post details](#post-details)). The details, a candidate and the list
+carousel, image) with a badge for their state (see [Post states](#post-states));
+click one to open its details (see [Post details](#post-details)). The details, a candidate and the list
 of candidates open in one side panel that lies over the grid: the grid keeps
 its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
@@ -281,6 +281,32 @@ comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
 are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and under "Also in" in
 the details; candidates for empty days leave out their folders too.
 
+## Post states
+
+Every post is in one of these states, named the same on its chip, in its
+details, in the key under the month and in Needs attention
+(`shared/postStates.ts`). A date on the calendar is only the editorial
+intent: nothing goes out until **Publish** puts the post in the queue.
+
+| State | Meaning | Next step on the post |
+| --- | --- | --- |
+| Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon) |
+| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), or **Return to draft** |
+| Queued | In the queue: the publisher posts it at its time. | **Move** or **Unschedule** |
+| Published | Out on Instagram, through the queue or recorded. | **Open on Instagram** |
+| Published elsewhere | Out on Instagram, published outside Studio. | **Open on Instagram** |
+| Failed | The publisher could not post it; the next round tries again. | **Move** or **Unschedule** |
+
+A post is Failed when the latest publisher round failed it, Published
+elsewhere when it was found only on Instagram (off-plan) or a source marks
+it `publishedElsewhere`, Published when a source publishes it or its content
+is in `published`, Queued when it is in the queue, Ready when its content is
+in `approved`, and Draft otherwise. The details open on the post's title, its
+state and its next step, with the controls that take it. A Queued chip shows
+its queue time; a Draft or Ready chip shows the first suggested time of
+`STUDIO_SCHEDULE_TIMES`, faint, as its default slot, which the details name
+"(default slot)" and Publish proposes.
+
 ## Readiness of scheduled posts
 
 A post's release state (planned, queued, published) says when it goes out;
@@ -290,9 +316,9 @@ set, each post on the calendar whose folder is the same post as a folder of
 [Date precedence](#date-precedence): `YYYY-MM-DD-<id>` matches `<id>`,
 through `cf` or any `alsoIn` folder) gets that state as `readiness` in
 `GET /api/calendar`: `draft`, `approved` or `published` (published first,
-then approved, when several match). A planned post shows its readiness on
-its chip instead of "planned", and the details show it as "Content". A post
-that matches no content folder has no readiness.
+then approved, when several match). The readiness gives a planned post its
+[state](#post-states): Draft, Ready or Published. A post that matches no
+content folder has no readiness.
 
 ## Needs attention
 
@@ -309,7 +335,8 @@ changes nothing.
   gets `overdue: true` and an "overdue" badge.
 - **Draft soon**: a post not yet published whose readiness is `draft` and
   whose date is today or up to 3 days later. The post gets
-  `draftSoon: true` and a "draft soon" mark.
+  `draftSoon: true`; its chip and Needs attention ask to "Approve by" its
+  day (`Approve by Mon 21 Dec`).
 - **Broken link**: a symbolic link that points to nothing, among the
   entries of each `STUDIO_DATED_FOLDERS` folder and of `STUDIO_RENDERS`, and
   one level down (inside each post folder). The path is named as the
@@ -464,10 +491,10 @@ STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
 
 The header then says "Scheduling on" instead of "Scheduling off". The details
 panel of an approved post (its content is in `approved`), in one of its
-formats, shows a **Schedule** control: a day, a time, and the free slots of
+formats, shows a **Publish** control: a day, a time (the default slot first), and the free slots of
 the next 7 days at the configured times (a slot that is past, taken or that
 would raise a warning is not suggested). Each slot is checked as soon as it
-is chosen; the problems and the warnings show before **Schedule** confirms,
+is chosen; the problems and the warnings show before **Publish** confirms,
 and a problem keeps it disabled. A queued item that has not gone out shows
 **Unschedule** instead, which removes it from the manifest with its files.
 Unschedule refuses an item `published.json` records, and an item
@@ -948,7 +975,7 @@ npm start
   of the same format. Media roots separately control upload access.
 - **Approve** and **Return to draft** move the source content between
   `drafts` and `approved`, preserving the editorial date. Neither approval
-  nor a date change queues or publishes a post. **Schedule** is a separate
+  nor a date change queues or publishes a post. **Publish** is a separate
   action and requires a configured queue.
 
 Use the same queue configuration as the publisher whenever a queue exists.

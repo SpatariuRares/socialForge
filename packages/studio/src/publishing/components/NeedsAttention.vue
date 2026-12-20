@@ -3,12 +3,17 @@ import { computed } from 'vue'
 import { CircleAlert } from 'lucide-vue-next'
 import type { AttentionItem, CalendarPost } from '../../../shared/calendar'
 import { attentionLabels } from '../calendar/labels'
+import { approveBy } from '../../../shared/postStates'
 
 const props = defineProps<{ items: AttentionItem[]; posts: CalendarPost[] }>()
 
 const names = computed(() => new Map(props.posts.map((post) => [post.id, post.name])))
 /** The post's name when it is on the calendar, else the path concerned. */
 const subject = (item: AttentionItem) => (item.post && names.value.get(item.post)) ?? item.path ?? item.post ?? ''
+
+/** A draft close to its day reads as its next step, with its deadline: `Approve by Mon 21 Dec`. */
+const kindLabel = (item: AttentionItem) => (item.kind === 'draft-soon' && item.date ? approveBy(item.date) : attentionLabels[item.kind])
+const message = (item: AttentionItem) => (item.kind === 'draft-soon' ? 'still a draft.' : item.message)
 
 /** The items listed one per line; the posts without a theme are gathered into one line. */
 const listed = computed(() => props.items.filter((item) => item.kind !== 'no-theme'))
@@ -27,7 +32,7 @@ const noThemeLine = computed(() => {
       <h2>Needs attention ({{ items.length }})</h2>
       <ul>
         <li v-for="(item, index) in listed" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
-          <span class="kind">{{ attentionLabels[item.kind] }}</span> <code>{{ subject(item) }}</code>: {{ item.message }}
+          <span class="kind">{{ kindLabel(item) }}</span> <code>{{ subject(item) }}</code>: {{ message(item) }}
         </li>
         <li v-if="noTheme.length > 0" class="no-theme">
           <span class="kind">{{ attentionLabels['no-theme'] }}</span> {{ noThemeLine }}

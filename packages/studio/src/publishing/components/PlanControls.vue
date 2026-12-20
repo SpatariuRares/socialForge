@@ -38,8 +38,8 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
       </button>
     </form>
     <div v-if="editable?.status" class="status-control">
-      <span>{{ current === 'draft' ? 'Draft' : 'Approved' }}</span>
-      <button type="button" class="button" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
+      <span>{{ current === 'draft' ? 'When the content is done' : 'If the content needs changes' }}</span>
+      <button type="button" :class="['button', { primary: current === 'draft' }]" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
         {{ current === 'draft' ? 'Approve' : 'Return to draft' }}
       </button>
     </div>

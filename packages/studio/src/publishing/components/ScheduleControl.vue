@@ -10,6 +10,8 @@ const props = defineProps<{
   post: CalendarPost
   /** ISO date of today, `YYYY-MM-DD`. */
   today: string
+  /** The time proposed for a post not yet queued: the first suggested slot. */
+  defaultTime?: string
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -18,7 +20,7 @@ const queued = computed(() => props.post.queueItem !== undefined && props.post.s
 const schedulable = computed(() => !props.post.queueItem && props.post.state !== 'published' && props.post.readiness === 'approved')
 
 const date = ref(props.post.date >= props.today ? props.post.date : props.today)
-const time = ref(props.post.time ?? '')
+const time = ref(props.post.time ?? props.defaultTime ?? '')
 const slots = ref<string[]>([])
 const problems = ref<string[]>([])
 const warnings = ref<string[]>([])
@@ -79,7 +81,7 @@ async function confirm() {
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
-      done.value = `Scheduled for ${slotLabel(at.value)}.`
+      done.value = `Queued for ${slotLabel(at.value)}.`
       emit('changed')
     }
   } catch {
@@ -135,7 +137,7 @@ watch(at, check)
 
 <template>
   <section v-if="queued || schedulable || done" class="schedule" aria-labelledby="schedule-title">
-    <h3 id="schedule-title"><CalendarClock :size="15" aria-hidden="true" />{{ queued ? 'Queued' : 'Schedule' }}</h3>
+    <h3 id="schedule-title"><CalendarClock :size="15" aria-hidden="true" />{{ queued ? 'Queued' : 'Publish' }}</h3>
     <p v-if="done" class="done" role="status">{{ done }}</p>
     <template v-else-if="queued">
       <p class="hint">In the publishing queue as <code>{{ post.queueItem }}</code>.</p>
@@ -158,7 +160,7 @@ watch(at, check)
         <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
       </div>
       <button type="button" class="button primary confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
-        Schedule{{ at ? ` for ${slotLabel(at)}` : '' }}
+        Publish{{ at ? ` on ${slotLabel(at)}` : '' }}
       </button>
     </template>
     <ul v-if="problems.length > 0" class="problems" aria-label="Problems">

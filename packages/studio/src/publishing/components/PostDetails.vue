@@ -2,9 +2,10 @@
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
 import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../../shared/calendar'
-import { dateSourceLabels, formatDay, formatLabels, readinessLabels, stateLabels } from '../calendar/labels'
+import { dateSourceLabels, formatDay, formatLabels } from '../calendar/labels'
+import { nextStep, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
-import StateIcon from './StateIcon.vue'
+import StateBadge from './StateBadge.vue'
 import ScheduleControl from './ScheduleControl.vue'
 import RecordPublication from './RecordPublication.vue'
 import PlanControls from './PlanControls.vue'
@@ -32,7 +33,15 @@ const previewFailed = ref(false)
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
-const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
+const state = computed(() => postState(props.post))
+const step = computed(() => nextStep(props.post))
+/** The time of a post not yet queued is the default slot, the one Publish proposes. */
+const defaultSlot = computed(() => (state.value === 'draft' || state.value === 'ready' ? props.scheduling?.times[0] : undefined))
+const when = computed(() => {
+  const day = formatDay(props.post.date)
+  if (props.post.time) return `${day}, ${props.post.time}`
+  return defaultSlot.value ? `${day}, ${defaultSlot.value} (default slot)` : day
+})
 const alsoIn = computed(() =>
   (props.post.alsoIn ?? []).map((entry) => `${dateSourceLabels[entry.dateSource]} (${entry.cf})`).join(', '),
 )
@@ -52,6 +61,28 @@ const alsoIn = computed(() =>
         <X :size="18" aria-hidden="true" />
       </button>
     </header>
+    <h2>{{ post.name }}</h2>
+    <p v-if="post.hook" class="hook">{{ post.hook }}</p>
+    <section class="next-step" :class="`is-${state}`" aria-label="Next step">
+      <div class="next-head"><StateBadge :state="state" :size="13" /><span class="next-label">Next step</span></div>
+      <p class="next-text">{{ step.text }}</p>
+      <PlanControls
+        v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
+        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable"
+        @changed="$emit('changed', $event)"
+      />
+      <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" :default-time="defaultSlot" @changed="$emit('changed')" />
+      <p v-else-if="step.actions.includes('publish')" class="next-hint">Scheduling is off: connect the queue to publish from Studio.</p>
+      <RecordPublication
+        v-if="scheduling && post.queueItem && post.state === 'published'"
+        :key="`record-${post.id}`"
+        :post="post"
+        @changed="$emit('changed')"
+      />
+      <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
+        Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
+      </a>
+    </section>
     <PostPreview v-if="media" :media="media" :name="post.name" />
     <template v-else>
       <img
@@ -65,13 +96,10 @@ const alsoIn = computed(() =>
         The whole post could not be loaded: only its first still is shown.
       </p>
     </template>
-    <h2>{{ post.name }}</h2>
-    <p v-if="post.hook" class="hook">{{ post.hook }}</p>
     <CaptionPreview v-if="media" :caption="media.caption" />
     <p v-else-if="post.caption" class="caption">{{ post.caption }}</p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
-    <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
     <p v-if="post.lastRound?.status === 'failed'" class="note failed-note">
       Failed in the publisher round of {{ post.lastRound.at }}: {{ post.lastRound.error }}. The next round tries again.
     </p>
@@ -86,20 +114,11 @@ const alsoIn = computed(() =>
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
       </li>
     </ul>
-    <PlanControls
-      v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
-      :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable"
-      @changed="$emit('changed', $event)"
-    />
     <dl>
       <dt>Format</dt>
       <dd>{{ formatLabels[post.kind] }}</dd>
       <dt>State</dt>
-      <dd><span class="state"><StateIcon :state="post.state" :size="13" />{{ stateLabels[post.state] }}</span></dd>
-      <template v-if="post.readiness">
-        <dt>Content</dt>
-        <dd>{{ readinessLabels[post.readiness] }}</dd>
-      </template>
+      <dd><StateBadge :state="state" :size="12" /></dd>
       <dt>Date</dt>
       <dd>{{ when }}</dd>
       <template v-if="post.dateSource">
@@ -132,16 +151,6 @@ const alsoIn = computed(() =>
         </ul>
       </template>
     </section>
-    <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" @changed="$emit('changed')" />
-    <RecordPublication
-      v-if="scheduling && post.queueItem && post.state === 'published'"
-      :key="`record-${post.id}`"
-      :post="post"
-      @changed="$emit('changed')"
-    />
-    <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
-      Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
-    </a>
   </aside>
 </template>
 
@@ -268,13 +277,62 @@ code {
   border-radius: 2px;
   background: var(--sheet-sunk);
 }
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
+.next-step {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 1rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-md);
+  background: var(--paper);
 }
-.published .state {
-  color: var(--ink);
+.next-step.is-failed {
+  border-color: var(--alert);
+}
+.next-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--rule);
+}
+.next-label {
+  color: var(--ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.next-text {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.next-hint {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+/* The controls sit inside the step: no second frame around them. */
+.next-step :deep(.plan-controls),
+.next-step :deep(.schedule) {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* The badge and the sentence already name the step: the control's own heading stays for screen readers. */
+.next-step :deep(.schedule h3) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+.next-step :deep(.plan-controls + .schedule) {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--rule);
 }
 .theme-history {
   display: grid;
@@ -305,7 +363,7 @@ code {
   overflow-wrap: anywhere;
 }
 .permalink {
-  align-self: flex-start;
+  justify-self: start;
   min-height: 2.5rem;
   padding: 0 1rem;
   background: var(--signal);

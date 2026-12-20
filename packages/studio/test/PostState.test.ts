@@ -25,15 +25,15 @@ afterEach(() => {
 })
 
 describe('post state on the calendar', () => {
-  it('shows the content state of a scheduled post instead of planned, and flags a draft close to its date', () => {
+  it('shows the content state of a scheduled post instead of planned, and asks to approve a draft close to its date', () => {
     const chip = mountMonth([scheduledDraft]).get('[data-date="2026-12-21"] .post')
-    expect(chip.get('.state-label').text()).toBe('draft')
-    expect(chip.get('.draft-soon').text()).toBe('draft soon')
+    expect(chip.get('.state-label').text()).toBe('Draft')
+    expect(chip.get('.draft-soon').text()).toBe('Approve by Mon 21 Dec')
   })
 
   it('shows an overdue badge on a late post', () => {
     const chip = mountMonth([late]).get('[data-date="2026-12-18"] .post')
-    expect(chip.get('.state-label').text()).toBe('approved')
+    expect(chip.get('.state-label').text()).toBe('Ready')
     expect(chip.get('.overdue').text()).toBe('overdue')
   })
 
@@ -52,7 +52,7 @@ describe('post state on the calendar', () => {
     await wrapper.get('[data-date="2026-12-18"] button.chip').trigger('click')
     const panel = wrapper.get('[aria-label="Post details"]')
     const fields = Object.fromEntries(panel.findAll('dt').map((dt, index) => [dt.text(), panel.findAll('dd')[index].text()]))
-    expect(fields).toMatchObject({ State: 'Planned', Content: 'Approved' })
+    expect(fields).toMatchObject({ State: 'Ready' })
     expect(panel.get('.overdue-note').text()).toBe('Overdue: dated before today and not published.')
   })
 })
@@ -74,8 +74,8 @@ describe('publisher rounds on the calendar', () => {
 
   it('shows a failed item with its error on its day and in the details', async () => {
     const wrapper = mountMonth([{ ...queued, lastRound: { status: 'failed', error: '400: unsupported media', at: '2026-12-19T09:00:00.000Z' } }])
-    const mark = wrapper.get('[data-date="2026-12-21"] .post .failed')
-    expect(mark.text()).toBe('failed')
+    const mark = wrapper.get('[data-date="2026-12-21"] .post .state')
+    expect(mark.text()).toBe('Failed')
     expect(mark.attributes('title')).toBe('400: unsupported media')
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
     expect(wrapper.get('[aria-label="Post details"] .failed-note').text()).toBe(
@@ -97,7 +97,7 @@ describe('NeedsAttention', () => {
     ]
     const wrapper = mount(NeedsAttention, { props: { items: rounds, posts: [late, scheduledDraft] } })
     expect(wrapper.findAll('li').map((li) => li.text())).toEqual([
-      'Publish failed late: failed in the round of 2026-12-18T12:00:00.000Z: 400',
+      'Failed late: failed in the round of 2026-12-18T12:00:00.000Z: 400',
       'Postponed foggy: postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours',
     ])
   })
