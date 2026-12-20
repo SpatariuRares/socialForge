@@ -57,3 +57,11 @@ export async function runCron(at: string, bucket: QueueBucket, publishDue?: Publ
   const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
   await worker.scheduled!(controller as ScheduledController, env, ctx)
 }
+
+/** Run one cron round at `at` with the Worker's whole `env` (several bindings, secrets and vars). */
+export async function runWorker(at: string, env: Record<string, unknown>, publishDue?: PublishDue, options: CronOptions = {}) {
+  const worker = createPublisher(publishDue, { fetch: options.fetch ?? offline, sleep: options.sleep ?? (async () => {}) })
+  const controller = { scheduledTime: Date.parse(at), cron: '*/15 * * * *', noRetry() {} }
+  const ctx = { waitUntil() {}, passThroughOnException() {} } as unknown as ExecutionContext
+  await worker.scheduled!(controller as ScheduledController, env as unknown as Env, ctx)
+}

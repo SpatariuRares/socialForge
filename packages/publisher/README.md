@@ -231,13 +231,79 @@ When the token has expired, or you revoked the app, or you want another
 account:
 
 1. generate a new token (step 7 of [Instagram setup](#instagram-setup));
-2. set it as the secret again: `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`;
-3. delete the old `token.json`, so the next round seeds it from the new
-   secret (add `-J eu` if your bucket is in a jurisdiction):
+2. set it as the secret again: `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`
+   (with [several profiles](#several-profiles), the `secret` of that profile);
+3. delete the old `token.json` of that profile's private bucket, so the
+   next round seeds it from the new secret (add `-J eu` if your bucket is in a jurisdiction):
 
    ```sh
    npx wrangler r2 object delete social-forge-queue/token.json --remote
    ```
+
+## Several profiles
+
+One Worker can publish for several Instagram profiles behind the same Meta
+app (for example `spati` and `auxio`, the ids Studio gives them). Each
+profile has its own private bucket (manifest, outcomes, containers, token,
+reports), its own media bucket and domain, its own token secret and its own
+pacing. Every cron round runs one round per profile, in the order of the
+list; a profile that fails (a missing binding, a bucket that does not
+answer, Instagram refusing its token) is logged and the next profile runs
+as usual. Nothing is shared: the publishing limit and the duplicate check
+are per token, so per Instagram account.
+
+Without a `PROFILES` var the Worker serves one profile, as before: the
+`QUEUE` binding, the `INSTAGRAM_ACCESS_TOKEN` secret and the `PUBLISH_*`
+vars. A deployment that never sets `PROFILES` needs no change.
+
+### Add a profile
+
+1. Create the profile's **public bucket** with its own custom domain and its
+   **private bucket** with the report lifecycle rule, as in
+   [One-time setup](#one-time-setup) steps 1 to 3 (for example
+   `auxio-media`, `media.auxio.example`, `auxio-queue`).
+2. Add the private bucket to `r2_buckets` in `wrangler.jsonc` under a new
+   binding name, and list **every** profile in `vars.PROFILES`, the existing
+   one included:
+
+   ```jsonc
+   "r2_buckets": [
+     { "binding": "QUEUE", "bucket_name": "social-forge-queue" },
+     { "binding": "QUEUE_AUXIO", "bucket_name": "auxio-queue" }
+   ],
+   "vars": {
+     "PUBLISH_SPACING_MINUTES": "120",
+     "PUBLISH_QUIET_HOURS": "",
+     "PUBLISH_TIME_ZONE": "UTC",
+     "PROFILES": [
+       { "id": "spati", "queue": "QUEUE", "secret": "INSTAGRAM_ACCESS_TOKEN" },
+       { "id": "auxio", "queue": "QUEUE_AUXIO", "secret": "INSTAGRAM_ACCESS_TOKEN_AUXIO",
+         "quietHours": "23:00-07:00", "timeZone": "Europe/Rome" }
+     ]
+   }
+   ```
+
+   Keeping the first profile on `QUEUE` and `INSTAGRAM_ACCESS_TOKEN` keeps
+   its bucket and its `token.json` as they are: no migration.
+3. Fields of a profile: `id` (its name in the logs), `queue` (the binding
+   name), `secret` (the name of its token secret), and optionally
+   `spacingMinutes`, `quietHours` and `timeZone`, read like the
+   [`PUBLISH_*` vars](#pacing); a field left out takes the Worker's
+   `PUBLISH_*` value. `PROFILES` may also be a string holding the same JSON.
+   An entry without `id`, `queue` or `secret`, or one that reuses another
+   profile's id, binding or secret, is skipped with a log line; a `PROFILES`
+   that is not a list stops every round until it is fixed, rather than guess.
+4. Log the new Instagram account into the same Meta app (steps 5 to 7 of
+   [Instagram setup](#instagram-setup)) and set its secret:
+   `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN_AUXIO`. The first round
+   seeds that profile's `token.json` from it.
+5. Check and deploy: `npm run deploy:check`, then [Deploy](#deploy).
+6. Point the profile in Studio at the new buckets and domain.
+
+Each log line of a round names its profile (`"profile": "auxio"`) and holds
+counts only. One cron invocation now runs every profile in turn, so the
+Workers limits on duration and subrequests per invocation apply to the sum;
+a reel waiting for Instagram takes the longest.
 
 ## Deploy
 

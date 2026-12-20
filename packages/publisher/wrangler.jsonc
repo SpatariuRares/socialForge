@@ -25,6 +25,9 @@
     "PUBLISH_QUIET_HOURS": "",
     "PUBLISH_TIME_ZONE": "UTC"
   },
+  // Several Instagram profiles: add a "PROFILES" list here and one bucket per
+  // profile to r2_buckets (README.md "Add a profile"). Without it the Worker
+  // serves the QUEUE bucket alone, with the INSTAGRAM_ACCESS_TOKEN secret.
   // The INSTAGRAM_ACCESS_TOKEN secret seeds token.json when it is missing:
   // set it with `npx wrangler secret put INSTAGRAM_ACCESS_TOKEN`, never here.
   "observability": { "enabled": true }
