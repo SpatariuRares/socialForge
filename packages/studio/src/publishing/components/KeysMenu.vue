@@ -67,7 +67,7 @@ async function remove() {
       </template>
       <template v-else-if="step === 'replace'">
         <p>The new keys replace the kept ones only if they pass the test on both buckets.</p>
-        <KeysForm cancellable @saved="done" @cancel="step = 'menu'" />
+        <KeysForm cancellable :buckets="status.buckets" @saved="done" @cancel="step = 'menu'" />
       </template>
       <template v-else>
         <p>Remove the keys from the {{ status.store.name }}? Scheduling stops until you connect again.</p>

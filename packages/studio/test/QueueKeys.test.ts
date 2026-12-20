@@ -59,6 +59,20 @@ describe('connecting the queue with R2 keys', () => {
     expect(wrapper.get('.mode').text()).toBe('Read-only')
   })
 
+  it('links to where Cloudflare makes the keys, in a new tab, with the steps for this profile\'s buckets', async () => {
+    server(status({}))
+    const wrapper = await open()
+
+    const dashboard = wrapper.get('a.dashboard-link')
+    expect(dashboard.attributes()).toMatchObject({ href: 'https://dash.cloudflare.com/?to=/:account/r2/overview', target: '_blank', rel: 'noopener noreferrer' })
+    const docs = wrapper.get('a.docs-link')
+    expect(docs.attributes()).toMatchObject({ href: 'https://developers.cloudflare.com/r2/api/tokens/', target: '_blank', rel: 'noopener noreferrer' })
+    const steps = wrapper.get('ol.steps').text()
+    expect(steps).toContain('Object Read & Write')
+    expect(steps).toContain('the buckets social-forge-queue and social-forge-media')
+    expect(steps).toContain('Cloudflare shows the secret only once')
+  })
+
   it('saves keys that pass the test, clears the fields, and turns scheduling on', async () => {
     const { posts } = server(status({}), { save: [200, status({ connected: true, source: 'store' })] })
     const wrapper = await open()

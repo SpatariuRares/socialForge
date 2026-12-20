@@ -18,7 +18,7 @@ const emit = defineEmits<{ changed: [status: CredentialsStatus] }>()
           Enter the R2 access keys once. Studio tests them on the queue bucket <code>{{ status.buckets?.queue }}</code> and the media bucket
           <code>{{ status.buckets?.media }}</code>, then keeps them in the {{ status.store.name }}: the next start connects on its own.
         </p>
-        <KeysForm @saved="emit('changed', $event)" />
+        <KeysForm :buckets="status.buckets" @saved="emit('changed', $event)" />
       </template>
       <template v-else>
         <h2 id="connect-title">Scheduling is off: no credential store</h2>

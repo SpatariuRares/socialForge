@@ -560,6 +560,16 @@ Studio takes a profile's two R2 keys from, in this order:
 3. nowhere: scheduling is off, and Publishing shows **Scheduling is off:
    connect the queue**.
 
+To make the keys (the notice links to both pages, opening in a new tab):
+
+1. Open [R2 in the Cloudflare dashboard](https://dash.cloudflare.com/?to=/:account/r2/overview)
+   and choose **Manage** next to **API Tokens**, then create an API token.
+2. Give it **Object Read & Write**, scoped to the profile's two buckets
+   (`STUDIO_R2_PRIVATE_BUCKET` and `STUDIO_R2_PUBLIC_BUCKET`; the notice
+   shows their names).
+3. Copy the **Access Key ID** and the **Secret Access Key**: Cloudflare
+   shows the secret only once ([Cloudflare's guide](https://developers.cloudflare.com/r2/api/tokens/)).
+
 To enter them, open Studio on this machine, type the access key id and the
 secret access key in that notice and press **Test and save**. Studio lists
 both buckets with them (a list under `_studio_check_`, which reads no
