@@ -48,7 +48,7 @@ export function optionsProblem(options: unknown, kind: 'reel' | 'post', files: n
   if (alt_text !== undefined) {
     if (kind !== 'post') return 'options.alt_text is for posts only'
     if (!Array.isArray(alt_text) || alt_text.length !== files) return 'options.alt_text does not have one entry per file'
-    if (alt_text.some((text) => text !== null && (typeof text !== 'string' || text === '' || text.length > MAX_ALT_TEXT))) {
+    if (alt_text.some((text) => text !== null && (typeof text !== 'string' || text === '' || [...text].length > MAX_ALT_TEXT))) {
       return `options.alt_text has an entry that is not text of 1 to ${MAX_ALT_TEXT} characters or null`
     }
   }

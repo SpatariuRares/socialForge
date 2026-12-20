@@ -24,6 +24,9 @@ export interface PublishingOptions {
 
 export const MAX_COLLABORATORS = 3
 export const MAX_ALT_TEXT = 1000
+/** Length in Unicode code points, as the schema's maxLength and Studio count it. */
+export const characters = (text: string) => [...text].length
+
 const USERNAME = /^[A-Za-z0-9._]{1,30}$/
 const PAGE_ID = /^\d{1,30}$/
 
@@ -45,7 +48,7 @@ export function optionsProblem(options: unknown, kind: Kind, files: number): str
   if (alt_text !== undefined) {
     if (kind !== 'post') return 'options.alt_text is for posts only'
     if (!Array.isArray(alt_text) || alt_text.length !== files) return 'options.alt_text does not have one entry per file'
-    if (alt_text.some((text) => text !== null && (typeof text !== 'string' || text === '' || text.length > MAX_ALT_TEXT)))
+    if (alt_text.some((text) => text !== null && (typeof text !== 'string' || text === '' || characters(text) > MAX_ALT_TEXT)))
       return `options.alt_text has an entry that is not text of 1 to ${MAX_ALT_TEXT} characters or null`
   }
   if (

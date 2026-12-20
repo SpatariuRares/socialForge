@@ -178,3 +178,14 @@ describe('scheduling with publishing options', () => {
     expect((await manifest()).items[0]).toMatchObject({ at: '2027-03-06T18:30:00+01:00', options: { location_id: '110123456789012' } })
   })
 })
+
+describe('the length of an alt text', () => {
+  it('is counted in code points, as the schema counts it: 1,000 emoji fit, 1,001 do not', async () => {
+    const { optionsProblem } = await import('../shared/publishingOptions')
+
+    expect(optionsProblem({ alt_text: ['😀'.repeat(1000), null] }, 'post', 2)).toBeUndefined()
+    expect(optionsProblem({ alt_text: ['😀'.repeat(1001), null] }, 'post', 2)).toBe(
+      'options.alt_text has an entry that is not text of 1 to 1000 characters or null',
+    )
+  })
+})

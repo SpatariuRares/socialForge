@@ -1,5 +1,5 @@
 // Reads manifest.json as contracts/queue/schema/manifest.schema.json describes it.
-import { optionsProblem, type PublishingOptions } from './options'
+import { characters, optionsProblem, type PublishingOptions } from './options'
 
 export type Kind = 'reel' | 'post'
 
@@ -44,7 +44,7 @@ function itemProblem(entry: unknown): string | null {
     return '`at` is not a moment with its offset'
   if (typeof name !== 'string') return 'name is not a string'
   if (cf !== null && typeof cf !== 'string') return 'cf is neither a string nor null'
-  if (typeof caption !== 'string' || caption === '' || caption.length > 2200)
+  if (typeof caption !== 'string' || caption === '' || characters(caption) > 2200)
     return 'caption is empty or longer than 2,200 characters'
   const max = kind === 'reel' ? 1 : 10
   if (!isStringList(files, max)) return `files is not a list of 1 to ${max} URLs`
