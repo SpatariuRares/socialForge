@@ -56,6 +56,7 @@ function mergePosts(all: { post: CalendarPost; source: number }[]): CalendarPost
     if (post.permalink && !merged.permalink) merged.permalink = post.permalink
     if (post.queueItem && !merged.queueItem) merged.queueItem = post.queueItem
     if (post.lastRound && !merged.lastRound) merged.lastRound = post.lastRound
+    if (post.options && !merged.options) merged.options = post.options
   }
   return kept.map(({ post }) => post)
 }

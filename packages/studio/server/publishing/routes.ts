@@ -133,7 +133,7 @@ async function applyWrite(
 
   if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
   if (url.pathname === '/api/schedule') {
-    const outcome = await scheduler.schedule(text('post'), text('at'))
+    const outcome = await scheduler.schedule(text('post'), text('at'), body.options)
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
   }
   if (url.pathname === '/api/schedule/move') {

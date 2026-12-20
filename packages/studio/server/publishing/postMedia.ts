@@ -9,7 +9,8 @@ import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
 import type { CaptionMedia, FormatMedia, MediaFile, MediaSlide, PostMedia } from '../../shared/postMedia'
-import { readJson, realPathInside } from '../fs'
+import { realPathInside } from '../fs'
+import { coverMoment } from './handoff'
 import { readPostFiles, type PostDetailsOptions } from './details'
 import { captionCounts, MAX_CAPTION_CHARACTERS, MAX_HASHTAGS, mediaFiles } from './scheduling/checks'
 import { captionFile, projectRoots, renderedFolder } from './scheduling'
@@ -129,11 +130,4 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
 function captionMedia(caption: string): CaptionMedia {
   const text = caption.trim()
   return { text, ...captionCounts(text), maxCharacters: MAX_CAPTION_CHARACTERS, maxHashtags: MAX_HASHTAGS }
-}
-
-/** `reel.cover_ms` of ReelForge's `handoff.json` in the reel's folder, when it is a moment. */
-async function coverMoment(folder: string): Promise<number | undefined> {
-  const handoff = (await readJson(join(folder, 'handoff.json'))) as { reel?: { cover_ms?: unknown } } | undefined
-  const value = handoff?.reel?.cover_ms
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 }

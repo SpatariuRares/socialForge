@@ -388,7 +388,9 @@ publisher, with a schema and examples for each file.
 
 The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `kind` (`reel` or `post`), `at`, `name`, `cf`, `caption`, `files` and
-`keys`. The calendar uses all but `caption` and `keys`:
+`keys`, and optionally `options`, its publishing options (see
+[Publishing options](#publishing-options)). The calendar uses all but
+`caption` and `keys`:
 
 - The day and time come from `at` only, an ISO 8601 moment with its offset
   (`2026-12-21T12:30:00+01:00`), read in that offset; the calendar shows
@@ -502,6 +504,28 @@ single `post-1.mp4` is a problem: schedule a video as a reel. The caption is `ca
 `caption.txt`. In the store they go under `files/<random>/<post id>-<file>`,
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
+
+### Publishing options
+
+Before scheduling, the post details set the options the publisher sends to
+Meta ([IG User Media](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)),
+saved as `options` of the queue item and shown on the queued post:
+
+- **Alt text** for each image of a carousel and for a single image (up to
+  1,000 characters). A video slide and a reel take none.
+- **Collaborators**: up to 3 Instagram usernames (an `@` is dropped).
+- **Location**: the id of a Facebook Page with location data. Meta finds
+  places only through Pages search, which needs Facebook Login, and the
+  publisher uses Instagram Login: so Studio takes the id, not a name.
+- Reel: the **cover frame** in milliseconds, by default `reel.cover_ms` of
+  ReelForge's `handoff.json`; and **share to feed**, on unless turned off.
+  A cover image (`cover_url`) is in the contract and the publisher sends it,
+  but Studio does not set one yet: ReelForge renders none.
+
+Blank fields are left out; an item with no options is written as before.
+Options that are not valid refuse the schedule with the reason. They stay
+with the item when it moves; changing them is unschedule, change, schedule
+again, as for the caption.
 
 ### Linked ReelForge media
 
@@ -704,7 +728,7 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | --- | --- | --- |
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
 | `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
-| `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule` | `{ "post", "at", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
 | `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
@@ -1245,7 +1269,7 @@ POSIX shell (Git Bash on Windows).
   without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
   queue item that holds the post and `scheduling`, present with

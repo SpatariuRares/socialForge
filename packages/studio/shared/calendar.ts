@@ -2,6 +2,7 @@
  * Calendar data exchanged between the Studio server and the web app
  * (the body of `GET /api/calendar`).
  */
+import type { PublishingOptions } from './publishingOptions'
 
 /** The formats a post can be published in (the ReelForge contract). */
 export const FORMATS = ['reel', 'carousel', 'image'] as const
@@ -80,6 +81,8 @@ export interface CalendarPost {
    * The next round tries again. Absent once the item is published.
    */
   lastRound?: LastRound
+  /** The publishing options of the queue item (alt text, collaborators, location, reel cover, share to feed), when it has any. */
+  options?: PublishingOptions
   /** The published media, when a source links the content to it. */
   published?: { media: string; permalink?: string }
   /** The post's themes, from the ideas file. Absent when it has none. */
