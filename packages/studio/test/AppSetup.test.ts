@@ -110,7 +110,7 @@ describe('the first run', () => {
     await wrapper.get('form.profile-form').trigger('submit')
     await flushPromises()
 
-    expect(posts.find((post) => post.url === '/api/setup/profiles')?.body).toEqual({ handle: 'spat.i00', timeZone: 'Europe/Rome', project: PAGE, folders: found })
+    expect(posts.find((post) => post.url === '/api/setup/profiles')?.body).toEqual({ handle: 'spat.i00', timeZone: 'Europe/Rome', project: PAGE, folders: found, publishTimes: ['12:30', '18:30'] })
   })
 
   it('puts a refused field in focus, marked, with the reason next to it', async () => {
@@ -282,6 +282,31 @@ describe('Settings', () => {
     expect(wrapper.get('#editor-title').text()).toBe('New profile')
     expect(wrapper.find('input[name="handle"]').exists()).toBe(true)
     expect(wrapper.findAll('.profile-form button').map((button) => button.text())).toContain('Cancel')
+  })
+
+  it('starts a new profile with the publish times 12:30 and 18:30, and shows a refused time under its field', async () => {
+    const posts = stubFetch({
+      'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] },
+      'GET /api/setup': state([stored('spat.i00')]),
+      'POST /api/setup/profiles': new Refusal(400, 'Publish times: "9:00" is not a time HH:MM'),
+    })
+    const wrapper = await mountAt('/settings')
+    await wrapper.findAll('button').find((button) => button.text() === 'Add profile')!.trigger('click')
+    const field = wrapper.get('input[name="publishTimes"]')
+    expect((field.element as HTMLInputElement).value).toBe('12:30, 18:30')
+
+    await field.setValue('9:00, 18:30')
+    await wrapper.get('form.profile-form').trigger('submit')
+    await flushPromises()
+    expect(posts.at(-1)?.body).toMatchObject({ publishTimes: ['9:00', '18:30'] })
+    expect(field.attributes('aria-invalid')).toBe('true')
+    expect(field.element.closest('label')!.querySelector('.field-error')!.textContent).toBe('Publish times: "9:00" is not a time HH:MM')
+  })
+
+  it('edits the publish times of a profile, the defaults for one saved before they existed', async () => {
+    stubFetch({ 'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] }, 'GET /api/setup': state([stored('spat.i00', { publishTimes: ['09:00', '21:00'] }), stored('auxio.it')]) })
+    const wrapper = await mountAt('/settings?edit=spat-i00')
+    expect((wrapper.get('input[name="publishTimes"]').element as HTMLInputElement).value).toBe('09:00, 21:00')
   })
 
   it('removes a profile after a confirmation that names its keys', async () => {

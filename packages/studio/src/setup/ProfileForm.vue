@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
-import { FOLDER_ROLES, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
 import KeysForm from '../publishing/components/KeysForm.vue'
 import { postTo } from '../publishing/components/api'
@@ -27,6 +27,7 @@ const editing = props.profile !== undefined
 const form = reactive({
   handle: props.profile?.handle ?? '',
   timeZone: props.profile?.timeZone ?? props.timeZone,
+  publishTimes: (props.profile?.publishTimes ?? DEFAULT_PUBLISH_TIMES).join(', '),
   project: props.profile?.project ?? '',
   folders: { ...(props.profile?.folders ?? {}) } as Partial<Record<FolderRole, string>>,
   accountId: props.profile?.queue?.accountId ?? '',
@@ -46,6 +47,7 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const FIELD_OF: [RegExp, string][] = [
   // A folder's refusal opens with its label ("Posts folder not found", "Posts: ...") or asks to "Choose the Posts folder".
   ...FOLDER_ROLES.map(({ role, label }): [RegExp, string] => [new RegExp(`^(choose the )?${escaped(label)}( folder|:)`, 'i'), role]),
+  [/^publish times/i, 'publishTimes'],
   [/time zone/i, 'timeZone'],
   [/project folder/i, 'project'],
   [/handle|profile for @/i, 'handle'],
@@ -90,7 +92,8 @@ function input(): ProfileInput {
   const queue = queueGiven.value
     ? { accountId: form.accountId.trim(), privateBucket: form.privateBucket.trim(), publicBucket: form.publicBucket.trim(), publicUrl: form.publicUrl.trim() }
     : undefined
-  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }) }
+  const publishTimes = form.publishTimes.split(/[\s,]+/).filter((time) => time !== '')
+  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }), publishTimes }
 }
 
 async function loadKeys(id: string) {
@@ -153,6 +156,12 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
           <small>Days and times of this profile are counted in it.</small>
         </label>
       </div>
+      <label class="field publish-times">
+        <span>Publish times</span>
+        <input v-model="form.publishTimes" name="publishTimes" :aria-invalid="invalid === 'publishTimes' || undefined" type="text" inputmode="numeric" spellcheck="false" placeholder="12:30, 18:30" />
+        <small v-if="invalid === 'publishTimes'" class="field-error" role="alert">{{ error }}</small>
+        <small>The times of day, HH:MM, separated by commas: Publish suggests them as slots, and a planned post shows the first.</small>
+      </label>
     </section>
 
     <section aria-labelledby="project-title">

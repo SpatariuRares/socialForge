@@ -9,7 +9,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, resolve } from 'node:path'
 import { isTimeZone } from '../../shared/timeZone'
-import { FOLDER_ROLES, type FolderRole, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
 import { isFolder } from './detect'
 
 const VERSION = 1
@@ -17,6 +17,7 @@ const HANDLE = /^[A-Za-z0-9._]{1,30}$/
 const ACCOUNT_ID = /^[0-9a-f]{32}$/i
 const BUCKET = /^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/
 const ID_LENGTH = 32
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 const text = (value: unknown) => (typeof value === 'string' ? value.trim() : '')
 const labelOf = (role: FolderRole) => FOLDER_ROLES.find((info) => info.role === role)!.label
@@ -45,6 +46,15 @@ function validateQueue(queue: unknown): ProfileQueue | undefined {
   return given
 }
 
+/** The publish times of the form: sorted, once each, the defaults when none were sent; throws on a time that is not `HH:MM`. */
+function validateTimes(value: unknown): string[] {
+  if (value === undefined || value === null) return [...DEFAULT_PUBLISH_TIMES]
+  const given = (Array.isArray(value) ? value : String(value).split(',')).map(text).filter((time) => time !== '')
+  if (given.length === 0) throw new Error('Publish times: give at least one time HH:MM')
+  for (const time of given) if (!TIME.test(time)) throw new Error(`Publish times: "${time}" is not a time HH:MM`)
+  return [...new Set(given)].sort()
+}
+
 /** A profile the form sent, checked and cleaned; throws with a message naming the field. */
 export async function validateProfile(input: unknown): Promise<ProfileInput> {
   const fields = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
@@ -70,7 +80,8 @@ export async function validateProfile(input: unknown): Promise<ProfileInput> {
   if (!folders.content) throw new Error(`Choose the ${labelOf('content')} folder: Studio reads the posts from it`)
 
   const queue = validateQueue(fields.queue)
-  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }) }
+  const publishTimes = validateTimes(fields.publishTimes)
+  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }), publishTimes }
 }
 
 /** The id of a new profile: its handle as lowercase letters, digits and -, not taken by `taken`. */
@@ -111,6 +122,7 @@ export function settingsOf(profile: ProfileInput): NodeJS.ProcessEnv {
     env.STUDIO_R2_PUBLIC_BUCKET = profile.queue.publicBucket
     env.STUDIO_R2_PUBLIC_URL = profile.queue.publicUrl
   }
+  env.STUDIO_SCHEDULE_TIMES = (profile.publishTimes ?? DEFAULT_PUBLISH_TIMES).join(',')
   return env
 }
 
@@ -130,7 +142,8 @@ export async function readProfileFile(file: string): Promise<StoredProfile[]> {
     throw new Error(`The profiles file ${file} is not valid JSON: fix it or move it away`)
   }
   if (parsed?.version !== VERSION || !Array.isArray(parsed.profiles)) throw new Error(`The profiles file ${file} is not a Studio profiles file (version ${VERSION})`)
-  return parsed.profiles as StoredProfile[]
+  // A profile saved before publish times existed gets the defaults.
+  return (parsed.profiles as StoredProfile[]).map((profile) => ({ ...profile, publishTimes: profile.publishTimes ?? [...DEFAULT_PUBLISH_TIMES] }))
 }
 
 /** Replace the profiles kept in `file`, written whole to a temporary file first so a crash never leaves half a file. */

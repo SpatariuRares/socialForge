@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, join } from 'node:path'
 import { profileId, readProfileFile, settingsOf, validateProfile, writeProfileFile } from '../server/setup/profileFile'
-import type { ProfileInput } from '../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, type ProfileInput } from '../shared/setup'
 
 let scratch: string
 let page: string
@@ -29,7 +29,16 @@ afterEach(async () => {
 describe('a profile set up in Studio', () => {
   it('keeps the handle without @ and the folders given', async () => {
     const profile = await validateProfile(input())
-    expect(profile).toEqual({ ...input(), handle: 'spat.i00' })
+    expect(profile).toEqual({ ...input(), handle: 'spat.i00', publishTimes: ['12:30', '18:30'] })
+  })
+
+  it('keeps its publish times, sorted and once each, 12:30 and 18:30 when none is given', async () => {
+    expect(DEFAULT_PUBLISH_TIMES).toEqual(['12:30', '18:30'])
+    expect((await validateProfile(input())).publishTimes).toEqual(['12:30', '18:30'])
+    expect((await validateProfile(input({ publishTimes: ['19:00', ' 08:15', '19:00'] }))).publishTimes).toEqual(['08:15', '19:00'])
+    await expect(validateProfile(input({ publishTimes: ['9:00'] }))).rejects.toThrow('Publish times: "9:00" is not a time HH:MM')
+    await expect(validateProfile(input({ publishTimes: ['24:00'] }))).rejects.toThrow('Publish times: "24:00" is not a time HH:MM')
+    await expect(validateProfile(input({ publishTimes: [] }))).rejects.toThrow('Publish times: give at least one time HH:MM')
   })
 
   it('refuses what Studio cannot use, naming the field', async () => {
@@ -62,6 +71,7 @@ describe('a profile set up in Studio', () => {
       STUDIO_R2_PRIVATE_BUCKET: QUEUE.privateBucket,
       STUDIO_R2_PUBLIC_BUCKET: QUEUE.publicBucket,
       STUDIO_R2_PUBLIC_URL: QUEUE.publicUrl,
+      STUDIO_SCHEDULE_TIMES: '12:30,18:30',
     })
   })
 
@@ -82,6 +92,15 @@ describe('the profiles file', () => {
 
     expect(await readProfileFile(file)).toEqual([profile])
     expect(JSON.parse(await readFile(file, 'utf8'))).toEqual({ version: 1, profiles: [profile] })
+  })
+
+  it('gives a profile written before publish times existed the default ones', async () => {
+    const file = join(scratch, 'profiles.json')
+    const { publishTimes: _dropped, ...old } = { id: 'spat-i00', ...(await validateProfile(input())) }
+    await writeProfileFile(file, [old])
+    const [read] = await readProfileFile(file)
+    expect(read.publishTimes).toEqual(['12:30', '18:30'])
+    expect(settingsOf(read).STUDIO_SCHEDULE_TIMES).toBe('12:30,18:30')
   })
 
   it('stops on a file it cannot read, instead of starting with no profile', async () => {

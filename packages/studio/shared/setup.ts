@@ -61,7 +61,16 @@ export interface ProfileInput {
   folders: ProfileFolders
   /** Absent until the queue is set up. */
   queue?: ProfileQueue
+  /**
+   * The times of day posts are published at, `HH:MM`, sorted: the slots
+   * Publish suggests and the default time of a planned post. A profile
+   * without them (one saved before they existed) gets `DEFAULT_PUBLISH_TIMES`.
+   */
+  publishTimes?: string[]
 }
+
+/** The publish times of a new profile, and of one saved before they existed. */
+export const DEFAULT_PUBLISH_TIMES = ['12:30', '18:30']
 
 /** A profile as Studio keeps it: its input and the id that names it in URLs and in the credential store. */
 export interface StoredProfile extends ProfileInput {

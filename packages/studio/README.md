@@ -339,9 +339,10 @@ state and its next step, with the controls that take it. A Queued chip shows
 its queue time; a Draft or Ready chip shows the first suggested time of
 `STUDIO_SCHEDULE_TIMES`, faint, as its default slot, which the details name
 "(default slot)" and Publish proposes, with or without a queue (`slotTimes`
-in `GET /api/calendar`). Studio has no built-in times: without
-`STUDIO_SCHEDULE_TIMES` (a profile made in Settings has none) the chip shows
-no time and the details say "no time set".
+in `GET /api/calendar`). A profile made in Settings has its **Publish
+times** (12:30 and 18:30 unless changed); an environment setup takes
+`STUDIO_SCHEDULE_TIMES`. With no time at all the chip shows none and the
+details say "no time set".
 
 - **No queue connected**: a Ready post still shows the day, the time and the
   publishing options; only **Publish** is disabled, with "Publish needs the
@@ -785,7 +786,7 @@ Day and time are those of this machine; the item's `at` carries its offset
 
 | Variable | Default |
 | --- | --- |
-| `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested) |
+| `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested). For an environment setup; a profile made in Settings uses its Publish times |
 | `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
 | `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`) |
 
@@ -1227,7 +1228,8 @@ its profiles in `profiles.json` in the app data folder of your system:
 | Linux | `$XDG_CONFIG_HOME/social-forge-studio`, or `~/.config/social-forge-studio` |
 
 `STUDIO_APP_DATA=<folder>` puts it elsewhere (the tests use a temporary
-folder). The file holds handles, time zones, folders and bucket names; the
+folder). The file holds handles, time zones, publish times (a profile saved
+before they existed reads as 12:30 and 18:30), folders and bucket names; the
 R2 keys never go in it, they stay in the system's credential store (see
 [R2 keys](#r2-keys)).
 
@@ -1235,7 +1237,10 @@ R2 keys never go in it, they stay in the system's credential store (see
 
 1. Run `npm start` (or the launcher) and open http://127.0.0.1:4321.
 2. With no profile yet, Studio opens **Set up Studio**. Type the Instagram
-   handle; the time zone starts as this computer's.
+   handle; the time zone starts as this computer's, and **Publish times**
+   as `12:30, 18:30`: the times of day, `HH:MM` separated by commas, that
+   Publish suggests as slots and that a planned post shows (a time that is
+   not `HH:MM` is refused under the field).
 3. Press **Choose folder**: Studio lists the folders of your home folder.
    Open folders down to the page's ReelForge project (`Project` marks a
    folder with `content/` or `reelforge.toml`) and press **Choose**, or type
