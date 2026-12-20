@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarClock, CircleX, TriangleAlert } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
 import { formatDay } from '../calendar/labels'
+import { localMoment, moveQueuedItem } from '../calendar/queueMove'
 
 const props = defineProps<{
   post: CalendarPost
@@ -25,16 +26,9 @@ const busy = ref(false)
 const done = ref('')
 
 /** The slot as an ISO 8601 moment with this machine's offset on that day. */
-const at = computed(() => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value) || !/^\d{2}:\d{2}$/.test(time.value)) return undefined
-  const [year, month, day] = date.value.split('-').map(Number)
-  const [hours, minutes] = time.value.split(':').map(Number)
-  const offset = -new Date(year, month - 1, day, hours, minutes).getTimezoneOffset()
-  if (offset === 0) return `${date.value}T${time.value}:00Z`
-  const abs = Math.abs(offset)
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${date.value}T${time.value}:00${offset > 0 ? '+' : '-'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`
-})
+const at = computed(() => localMoment(date.value, time.value))
+/** A queued item moves only to a slot other than its own. */
+const moveTarget = computed(() => (at.value && (date.value !== props.post.date || time.value !== props.post.time) ? at.value : undefined))
 
 const slotLabel = (slot: string) => `${formatDay(slot.slice(0, 10))}, ${slot.slice(11, 16)}`
 
@@ -94,6 +88,26 @@ async function confirm() {
   }
 }
 
+/** Unschedule and schedule again as one action; the server runs the checks first and the item stays when they fail. */
+async function move() {
+  const target = moveTarget.value
+  if (!target || !props.post.queueItem) return
+  busy.value = true
+  try {
+    const result = await moveQueuedItem(props.post.queueItem, target)
+    problems.value = result.problems
+    warnings.value = result.warnings
+    if (result.moved) {
+      done.value = `Moved to ${slotLabel(target)}.`
+      emit('changed')
+    }
+  } catch {
+    problems.value = ['Could not move the item.']
+  } finally {
+    busy.value = false
+  }
+}
+
 async function unschedule() {
   busy.value = true
   try {
@@ -124,6 +138,13 @@ watch(at, check)
     <p v-if="done" class="done" role="status">{{ done }}</p>
     <template v-else-if="queued">
       <p class="hint">In the publishing queue as <code>{{ post.queueItem }}</code>.</p>
+      <div class="fields">
+        <label>Day <input v-model="date" type="date" :min="today" /></label>
+        <label>Time <input v-model="time" type="time" /></label>
+      </div>
+      <button type="button" class="button move" :disabled="busy || !moveTarget" @click="move">
+        Move{{ moveTarget ? ` to ${slotLabel(moveTarget)}` : '' }}
+      </button>
       <button type="button" class="button unschedule" :disabled="busy" @click="unschedule">Unschedule</button>
     </template>
     <template v-else>

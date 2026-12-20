@@ -11,6 +11,8 @@ defineProps<{
   /** The themes this post shares with a post too close to it. */
   sameThemes?: string[]
   selected?: boolean
+  /** Whether it can be dragged to another day. */
+  movable?: boolean
 }>()
 defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 
@@ -20,7 +22,7 @@ const coverFailed = ref(false)
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
+    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
   >
     <button
       type="button"

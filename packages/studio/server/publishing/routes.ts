@@ -28,7 +28,7 @@ export interface PublishingOptions {
   media?: MediaReader
   /**
    * Scheduling (see `server/publishing/scheduling/`), served by
-   * `/api/schedule*`, `POST /api/unschedule`, `/api/publication/*` and
+   * `/api/schedule*` (`POST /api/schedule/move` included), `POST /api/unschedule`, `/api/publication/*` and
    * `/api/cleanup*`. Without it those routes are 404.
    */
   scheduler?: Scheduler
@@ -138,6 +138,10 @@ async function applyWrite(
   if (url.pathname === '/api/schedule') {
     const outcome = await scheduler.schedule(text('post'), text('at'))
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/schedule/move') {
+    const outcome = await scheduler.move(text('item'), text('at'))
+    return sendJson(response, outcome.status === 'moved' ? 200 : 422, outcome)
   }
   if (url.pathname === '/api/unschedule') {
     const outcome = await scheduler.unschedule(text('item'))
