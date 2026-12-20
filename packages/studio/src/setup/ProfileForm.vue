@@ -42,7 +42,10 @@ const detecting = ref(false)
 const busy = ref(false)
 const error = ref('')
 /** The input the server's refusal is about, read from its message, so the reason sits next to it. */
+const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const FIELD_OF: [RegExp, string][] = [
+  // A folder's refusal opens with its label ("Posts folder not found", "Posts: ...") or asks to "Choose the Posts folder".
+  ...FOLDER_ROLES.map(({ role, label }): [RegExp, string] => [new RegExp(`^(choose the )?${escaped(label)}( folder|:)`, 'i'), role]),
   [/time zone/i, 'timeZone'],
   [/project folder/i, 'project'],
   [/handle|profile for @/i, 'handle'],
@@ -176,9 +179,12 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
                 <template v-else><CircleAlert :size="14" aria-hidden="true" />Not found <span class="usual">(usually <code>{{ info.usual }}</code>)</span></template>
               </td>
               <td class="folder-actions">
-                <button type="button" class="link" :aria-label="`Choose the ${info.label.toLowerCase()} folder`" @click="picking = info.role">{{ form.folders[info.role] ? 'Change' : 'Choose' }}</button>
+                <button type="button" class="link" :name="info.role" :aria-invalid="invalid === info.role || undefined" :aria-label="`Choose the ${info.label.toLowerCase()} folder`" @click="picking = info.role">{{ form.folders[info.role] ? 'Change' : 'Choose' }}</button>
                 <button v-if="form.folders[info.role]" type="button" class="link" :aria-label="`Do not use a ${info.label.toLowerCase()} folder`" @click="delete form.folders[info.role]">Clear</button>
               </td>
+            </tr>
+            <tr v-if="invalid === info.role" class="error-row">
+              <td colspan="3"><p class="field-error" role="alert">{{ error }}</p></td>
             </tr>
             <tr v-if="picking === info.role" class="picker-row">
               <td colspan="3">

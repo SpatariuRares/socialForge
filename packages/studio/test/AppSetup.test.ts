@@ -132,6 +132,39 @@ describe('the first run', () => {
     expect(zone.element.closest('label')!.textContent).toContain('"Europa/Roma" is not a time zone')
   })
 
+  it('shows a refused folder under its own row, with its Choose button in focus', async () => {
+    const { content: _, ...withoutPosts } = found
+    stubFetch({
+      'GET /api/profiles': { profiles: [] },
+      'GET /api/setup': state([]),
+      'POST /api/setup/folders': (body: { path?: string }) =>
+        body.path === `/Users/me/dev`
+          ? { path: '/Users/me/dev', parent: '/Users/me', home: '/Users/me', folders: [{ name: 'spAttI', path: PAGE, project: true }] }
+          : { path: '/Users/me', home: '/Users/me', folders: [{ name: 'dev', path: '/Users/me/dev', project: false }] },
+      'POST /api/setup/detect': { project: PAGE, folders: withoutPosts },
+      'POST /api/setup/profiles': new Refusal(422, 'Choose the Posts folder: Studio reads the posts from it'),
+    })
+    const wrapper = await mountAt('/')
+
+    await wrapper.get('input[name="handle"]').setValue('spat.i00')
+    await wrapper.findAll('button').find((button) => button.text() === 'Choose folder')!.trigger('click')
+    await flushPromises()
+    await wrapper.findAll('.folder').find((row) => row.text() === 'dev')!.trigger('click')
+    await flushPromises()
+    await wrapper.get('.choose-row').trigger('click')
+    await flushPromises()
+    await wrapper.get('form.profile-form').trigger('submit')
+    await flushPromises()
+
+    const rows = wrapper.findAll('table.folders tr')
+    expect(rows[0].find('th').text()).toBe('Posts')
+    expect(rows[1].text()).toBe('Choose the Posts folder: Studio reads the posts from it')
+    const choose = rows[0].get('button[name="content"]')
+    expect(choose.attributes('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(choose.element)
+    expect(wrapper.find('p.error').exists()).toBe(false)
+  })
+
   it('links each Cloudflare field to the page that shows it, in a new tab', async () => {
     stubFetch({ 'GET /api/profiles': { profiles: [] }, 'GET /api/setup': state([]) })
     const wrapper = await mountAt('/')
