@@ -1,0 +1,376 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { CircleAlert, CircleX, Plus, Search } from 'lucide-vue-next'
+import type { ProfileSummary } from '../../shared/calendar'
+import type { SetupState, StoredProfile } from '../../shared/setup'
+import ProfileForm from './ProfileForm.vue'
+import { removeProfile } from './api'
+
+/**
+ * Settings: every profile of this Studio, to edit, add or remove. Built for
+ * many accounts: a compact ruled list, searched once there are more than a few.
+ */
+const props = defineProps<{
+  setup: SetupState
+  /** The profiles served, with their problems (a folder gone). */
+  profiles: ProfileSummary[]
+}>()
+const emit = defineEmits<{ changed: [state: SetupState]; open: [id: string] }>()
+
+/** The profile open in the form: an id, `new`, or none for the list. */
+const editing = ref<string>()
+const query = ref('')
+const confirming = ref<string>()
+const busy = ref(false)
+const error = ref('')
+
+const SEARCH_FROM = 6
+const problemOf = (id: string) => props.profiles.find((profile) => profile.id === id)?.problem
+const edited = computed(() => props.setup.profiles.find((profile) => profile.id === editing.value))
+const shown = computed(() => {
+  const words = query.value.trim().toLowerCase().replace(/^@/, '')
+  if (!words) return props.setup.profiles
+  return props.setup.profiles.filter((profile) => `${profile.handle} ${profile.project}`.toLowerCase().includes(words))
+})
+
+/** A path as the list shows it: the home folder as `~`, a long one by its last two folders (the name that tells projects apart). */
+function short(path: string): string {
+  const home = path.replace(/^(\/Users\/[^/]+|\/home\/[^/]+|[A-Za-z]:\\Users\\[^\\]+)/, '~')
+  if (home.length <= 40) return home
+  const parts = home.split(/[\\/]/).filter(Boolean)
+  return `…/${parts.slice(-2).join('/')}`
+}
+
+function queueOf(profile: StoredProfile) {
+  return profile.queue ? profile.queue.privateBucket : undefined
+}
+
+async function remove(id: string) {
+  busy.value = true
+  error.value = ''
+  const answer = await removeProfile(id)
+  busy.value = false
+  confirming.value = undefined
+  if (!answer.ok) {
+    error.value = answer.error
+    return
+  }
+  editing.value = undefined
+  emit('changed', answer.data)
+}
+
+function saved(state: SetupState) {
+  emit('changed', state)
+}
+/** The form is finished (saved, keys entered or skipped): back to the list. */
+function done() {
+  editing.value = undefined
+  emit('changed', props.setup)
+}
+</script>
+
+<template>
+  <main class="settings">
+    <header class="head">
+      <h1>Settings</h1>
+      <p class="summary">
+        <template v-if="setup.managed === 'studio'">The Instagram profiles of this Studio, each with its own project, queue and keys.</template>
+        <template v-else>These profiles come from the environment settings (<code>STUDIO_*</code>, <code>STUDIO_PROFILES</code>): change them there and restart Studio.</template>
+      </p>
+    </header>
+
+    <section v-if="!editing" class="profiles" aria-labelledby="profiles-title">
+      <div class="bar">
+        <h2 id="profiles-title">Profiles <span class="count">{{ setup.managed === 'studio' ? setup.profiles.length : profiles.length }}</span></h2>
+        <label v-if="setup.profiles.length > SEARCH_FROM" class="search">
+          <Search :size="16" aria-hidden="true" />
+          <span class="sr-only">Find a profile</span>
+          <input v-model="query" type="search" placeholder="Find a profile" spellcheck="false" autocapitalize="off" />
+        </label>
+        <button v-if="setup.managed === 'studio'" type="button" class="button primary add" @click="editing = 'new'"><Plus :size="16" aria-hidden="true" />Add profile</button>
+      </div>
+      <p v-if="error" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
+
+      <ul v-if="setup.managed === 'studio'" class="list">
+        <li v-for="profile in shown" :key="profile.id" :class="{ broken: problemOf(profile.id) }">
+          <button type="button" class="handle" :title="`Open @${profile.handle}'s calendar`" @click="emit('open', profile.id)">@{{ profile.handle }}</button>
+          <span class="project" :title="profile.project"><code>{{ short(profile.project) }}</code></span>
+          <span class="zone">{{ profile.timeZone }}</span>
+          <span class="tags">
+            <span v-if="problemOf(profile.id)" class="tag alert" :title="problemOf(profile.id)"><CircleAlert :size="12" aria-hidden="true" />Cannot be read</span>
+            <span v-else-if="queueOf(profile)" class="tag">Queue {{ queueOf(profile) }}</span>
+            <span v-else class="tag faint">No queue</span>
+          </span>
+          <span class="row-actions">
+            <template v-if="confirming === profile.id">
+              <span class="confirm-text">Remove @{{ profile.handle }}{{ profile.queue ? ' and its keys' : '' }}?</span>
+              <button type="button" class="button danger confirm-remove" :disabled="busy" @click="remove(profile.id)">Remove</button>
+              <button type="button" class="button" :disabled="busy" @click="confirming = undefined">Keep</button>
+            </template>
+            <template v-else>
+              <button type="button" class="button edit" :aria-label="`Edit @${profile.handle}`" @click="editing = profile.id">Edit</button>
+              <button type="button" class="button remove" :aria-label="`Remove @${profile.handle}`" @click="confirming = profile.id">Remove</button>
+            </template>
+          </span>
+        </li>
+        <li v-if="shown.length === 0" class="none">No profile matches “{{ query }}”.</li>
+      </ul>
+      <ul v-else class="list">
+        <li v-for="profile in profiles" :key="profile.id">
+          <button type="button" class="handle" @click="emit('open', profile.id)">{{ profile.label }}</button>
+          <span class="project"><code>{{ profile.id }}</code></span>
+        </li>
+      </ul>
+    </section>
+
+    <section v-else class="editor" aria-labelledby="editor-title">
+      <button type="button" class="back link" @click="editing = undefined">← All profiles</button>
+      <h2 id="editor-title">{{ edited ? `@${edited.handle}` : 'New profile' }}</h2>
+      <p v-if="edited && problemOf(edited.id)" role="alert" class="error"><CircleAlert :size="14" aria-hidden="true" />{{ problemOf(edited.id) }}</p>
+      <ProfileForm :key="editing" :profile="edited" :time-zone="setup.timeZone" @saved="saved" @done="done" @cancel="editing = undefined" />
+    </section>
+  </main>
+</template>
+
+<style scoped>
+.settings {
+  display: grid;
+  gap: 2rem;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4rem) clamp(1rem, 3vw, 2rem) 4rem;
+}
+h1 {
+  margin: 0;
+  font-size: 4rem;
+  font-weight: 900;
+  font-stretch: var(--stretch-display);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.summary {
+  max-width: 60ch;
+  margin: 0.75rem 0 0;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+code {
+  font-family: inherit;
+  font-weight: 650;
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 3px solid var(--ink);
+}
+h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.editor h2 {
+  padding-bottom: 0.6rem;
+  border-bottom: 3px solid var(--ink);
+  font-size: 2rem;
+  font-weight: 900;
+  font-stretch: var(--stretch-display);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.count {
+  font-size: 1.25rem;
+  font-weight: 900;
+  font-stretch: var(--stretch-display);
+  font-variant-numeric: tabular-nums;
+}
+.search {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 22rem;
+  margin-left: auto;
+  padding: 0 0.6rem;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  border: 0;
+  background: none;
+}
+.search input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.search:focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--signal);
+}
+.add {
+  margin-left: auto;
+}
+.search + .add {
+  margin-left: 0;
+}
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.list li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 1fr) minmax(0, 1.6fr) minmax(7rem, 0.7fr) auto auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3.25rem;
+  padding: 0.4rem 0.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.list li:hover {
+  background: color-mix(in srgb, var(--signal-soft) 45%, transparent);
+}
+.handle {
+  justify-self: start;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: left;
+  text-decoration: underline transparent;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--duration) var(--ease);
+}
+.handle:hover {
+  text-decoration-color: var(--ink);
+}
+.project,
+.zone {
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--ink);
+  border-radius: var(--radius-sm);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.tag.faint {
+  border-color: var(--rule-strong);
+  color: var(--ink-faint);
+}
+.tag.alert {
+  border-color: var(--alert);
+  background: var(--alert-soft);
+  color: var(--alert-ink);
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.confirm-text {
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+.button.danger {
+  border-color: var(--alert);
+  color: var(--alert-ink);
+}
+.button.danger:hover {
+  background: var(--alert);
+  color: #fff;
+}
+.none {
+  color: var(--ink-soft);
+}
+.editor {
+  display: grid;
+  gap: 1rem;
+}
+.link {
+  justify-self: start;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 2px;
+}
+.error {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--alert-ink);
+  font-weight: 650;
+}
+@media (max-width: 899px) {
+  h1 {
+    font-size: 2.75rem;
+  }
+  .search {
+    order: 3;
+    max-width: none;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+  .list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.15rem 0.75rem;
+    padding: 0.6rem 0.25rem;
+  }
+  .handle {
+    grid-column: 1;
+  }
+  .tags {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .project {
+    grid-column: 1 / -1;
+  }
+  .zone {
+    display: none;
+  }
+  .row-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    padding-top: 0.25rem;
+  }
+}
+</style>

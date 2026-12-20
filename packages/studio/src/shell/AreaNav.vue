@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
-import { AREAS, type Area } from '../../shared/areas'
+import { Settings } from 'lucide-vue-next'
+import { AREAS, SETTINGS_PATH, type Area } from '../../shared/areas'
 import type { ProfileSummary } from '../../shared/calendar'
+import ProfilePicker from './ProfilePicker.vue'
 
 const props = defineProps<{
   current: Area
@@ -9,8 +11,10 @@ const props = defineProps<{
   profiles?: ProfileSummary[]
   /** The id of the open profile. */
   profile?: string
+  /** Settings is open, not an area. */
+  settings?: boolean
 }>()
-const emit = defineEmits<{ go: [area: Area]; profile: [id: string] }>()
+const emit = defineEmits<{ go: [area: Area]; profile: [id: string]; settings: [] }>()
 
 /** On a phone the areas scroll sideways: keep the open one in view. */
 const nav = ref<HTMLElement>()
@@ -23,10 +27,16 @@ onMounted(revealOpen)
 watch(() => props.current.id, revealOpen)
 
 /** A plain click opens the area here; a modified click (new tab, new window) is left to the browser. */
+const plain = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 function open(event: MouseEvent, area: Area) {
-  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  if (!plain(event)) return
   event.preventDefault()
   emit('go', area)
+}
+function openSettings(event: MouseEvent) {
+  if (!plain(event)) return
+  event.preventDefault()
+  emit('settings')
 }
 </script>
 
@@ -40,8 +50,8 @@ function open(event: MouseEvent, area: Area) {
         <li v-for="area in AREAS" :key="area.id">
           <a
             :href="area.path"
-            :class="{ open: area.id === current.id, unbuilt: !area.built }"
-            :aria-current="area.id === current.id ? 'page' : undefined"
+            :class="{ open: !settings && area.id === current.id, unbuilt: !area.built }"
+            :aria-current="!settings && area.id === current.id ? 'page' : undefined"
             @click="open($event, area)"
           >
             <span class="label">{{ area.label }}</span>
@@ -50,12 +60,20 @@ function open(event: MouseEvent, area: Area) {
         </li>
       </ul>
     </nav>
-    <label v-if="profiles && profiles.length > 1" class="profile">
-      <span class="profile-label" aria-hidden="true">Profile</span>
-      <select aria-label="Profile" :value="profile" @change="emit('profile', ($event.target as HTMLSelectElement).value)">
-        <option v-for="entry in profiles" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
-      </select>
-    </label>
+    <div class="tools">
+      <ProfilePicker v-if="profiles && profiles.length > 1" :profiles="profiles" :profile="profile" @choose="emit('profile', $event)" />
+      <a
+        class="settings-link"
+        :class="{ open: settings }"
+        :href="SETTINGS_PATH"
+        aria-label="Settings"
+        title="Settings: profiles, folders, queue"
+        :aria-current="settings ? 'page' : undefined"
+        @click="openSettings"
+      >
+        <Settings :size="20" aria-hidden="true" />
+      </a>
+    </div>
   </header>
 </template>
 
@@ -161,37 +179,33 @@ nav a:focus-visible {
   outline-color: var(--signal);
   box-shadow: none;
 }
-/* The open profile: the account the whole desk below belongs to, in highlighter on ink. */
-.profile {
+/* The tools at the right: the open profile, then Settings. */
+.tools {
   display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.75rem;
   margin-left: auto;
 }
-.profile-label {
-  color: var(--on-ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.profile select {
-  min-height: 2.25rem;
-  padding: 0 1.9rem 0 0.7rem;
-  border: 1.5px solid var(--signal);
+.settings-link {
+  display: inline-grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1.5px solid transparent;
   border-radius: var(--radius-sm);
-  background: var(--ink)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffd400' stroke-width='1.5'/%3E%3C/svg%3E")
-    no-repeat right 0.65rem center;
-  color: var(--signal);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
-  appearance: none;
-  cursor: pointer;
+  color: var(--on-ink-soft);
+  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
-.profile select:focus-visible {
+.settings-link:hover {
+  color: var(--on-ink);
+  border-color: var(--on-ink-soft);
+}
+.settings-link.open {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--ink);
+}
+.settings-link:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
   box-shadow: none;
@@ -219,14 +233,12 @@ nav a:focus-visible {
   nav a::after {
     inset: auto 0.7rem 0;
   }
-  .profile {
+  .tools {
     order: -1;
     position: absolute;
     top: 0.55rem;
     right: clamp(1rem, 3vw, 2rem);
-  }
-  .profile-label {
-    display: none;
+    gap: 0.4rem;
   }
 }
 </style>

@@ -37,7 +37,8 @@ or with the launcher of your system, which runs the same command:
 The launcher (`scripts/start.mjs`) builds the web app when `dist/` is
 missing or older than its sources, then starts the Studio server. It needs
 no settings and passes your environment to the server unchanged. Open
-http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`; on
+http://127.0.0.1:4321: the first time, Studio shows its setup (see
+[Set Studio up](#set-studio-up)); after that, the calendar. Stop it with `Ctrl+C`; on
 Windows, a launcher that stops on an error keeps its window open until you
 press a key.
 
@@ -1050,6 +1051,70 @@ STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/renders 
 Candidates need `STUDIO_CONTENT`. A brief that cannot be read (no `+++`
 header, no `id`, an unknown `kind` or `status`) is skipped with a warning in
 the server log that says why.
+
+## Set Studio up
+
+Studio needs no environment variables: it is set up from inside, and keeps
+its profiles in `profiles.json` in the app data folder of your system:
+
+| System | Folder |
+| --- | --- |
+| macOS | `~/Library/Application Support/Social Forge Studio` |
+| Windows | `%APPDATA%\Social Forge Studio` |
+| Linux | `$XDG_CONFIG_HOME/social-forge-studio`, or `~/.config/social-forge-studio` |
+
+`STUDIO_APP_DATA=<folder>` puts it elsewhere (the tests use a temporary
+folder). The file holds handles, time zones, folders and bucket names; the
+R2 keys never go in it, they stay in the system's credential store (see
+[R2 keys](#r2-keys)).
+
+### Create the first profile
+
+1. Run `npm start` (or the launcher) and open http://127.0.0.1:4321.
+2. With no profile yet, Studio opens **Set up Studio**. Type the Instagram
+   handle; the time zone starts as this computer's.
+3. Press **Choose folder**: Studio lists the folders of your home folder.
+   Open folders down to the page's ReelForge project (`Project` marks a
+   folder with `content/` or `reelforge.toml`) and press **Choose**, or type
+   an absolute path and press **Open** (the only way to reach a folder
+   outside your home).
+4. Studio shows what it found where ReelForge puts it: `content`,
+   `.reelforge-renders`, `out/reel` and `out/caroselli` `programmati`
+   (scheduled), `bozze` (drafts, also the folders scheduling may upload
+   from) and `pubblicati` (published). A folder the project lacks shows
+   **Not found**; **Change** picks another folder for any row, **Clear**
+   leaves one out. Posts (`content`) are required.
+5. Optionally fill **Publishing queue**: the Cloudflare account ID (in
+   [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages),
+   under Account Details), the private queue bucket, the public media bucket
+   and its https address (both in [R2](https://dash.cloudflare.com/?to=/:account/r2/overview)).
+   Leave them empty to add the queue later.
+6. Press **Create profile**. With a queue, Studio then asks for the R2 keys
+   (the same form as [R2 keys](#r2-keys)); **Test and
+   save** connects scheduling at once. The calendar opens with editing on.
+
+### Add, edit and remove profiles
+
+The gear at the right of the masthead opens **Settings** (`/settings`): every
+profile in one list, with a search box once there are more than six.
+**Add profile** opens the same form as the first run. **Edit** changes any
+field, the folders and the queue included, and replaces or removes the keys;
+a change is checked (folders exist, buckets and address are well formed)
+before it is saved, and applies with no restart. **Remove** asks first, then
+deletes the profile and its keys from the credential store. Clicking a
+handle opens its calendar. With more than five profiles the masthead's
+**Profile** selector becomes a list you can search by handle.
+
+A profile whose folder moved still opens, empty, with a notice: fix its
+folders in Settings.
+
+### Environment settings
+
+Environment settings override the profiles kept by Studio: with
+`STUDIO_PROFILES` or any other `STUDIO_*` setting (but `STUDIO_APP_DATA`
+and the session keys), Studio reads its profiles from the environment as
+described below, and Settings shows them without editing. Use this for
+tests, CI and the old launchers.
 
 ## Several profiles
 
