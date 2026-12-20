@@ -5,7 +5,8 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
-import { isFormat } from './checks'
+import { isFormat, postFolder } from './checks'
+import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
 import type { Scheduler } from './scheduling'
@@ -81,7 +82,48 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
       else await sendMedia(request, response, path)
       return true
     }
+    if (options.media && request.method === 'GET' && url.pathname === '/api/export') {
+      await sendExport(request, response, options.media, url.searchParams.getAll('cf'), url.searchParams.get('format'))
+      return true
+    }
     return false
+  }
+}
+
+/**
+ * The plan B export of a post, to publish it by hand: a carousel as one
+ * stored ZIP of its slides in order, streamed; a reel or an image as its
+ * file. Named by the post folder. A post with a slide missing or outside the
+ * trusted media roots is refused with 409 and the problem, before any byte.
+ */
+async function sendExport(
+  request: IncomingMessage,
+  response: ServerResponse,
+   media: MediaReader,
+  cfs: string[],
+  format: string | null,
+): Promise<void> {
+  if (!isFormat(format)) return sendJson(response, 400, { error: 'format must be reel, carousel or image' })
+  const result = await media.exportFiles(cfs, format)
+  if ('problem' in result) return sendJson(response, 409, { error: result.problem })
+  const base = postFolder(cfs[0] ?? '').replace(/[^A-Za-z0-9._-]/g, '') || 'post'
+  if (format !== 'carousel') {
+    const [file] = result.files
+    const extension = file.name.slice(file.name.lastIndexOf('.'))
+    response.setHeader('content-disposition', `attachment; filename="${base}${extension}"`)
+    return sendMedia(request, response, file.path)
+  }
+  response.writeHead(200, {
+    'content-type': 'application/zip',
+    'content-disposition': `attachment; filename="${base}.zip"`,
+    'cache-control': 'no-store',
+  })
+  try {
+    await writeStoredZip(response, result.files)
+    response.end()
+  } catch {
+    // The headers are gone: cut the download so it cannot be saved as a whole archive.
+    response.destroy()
   }
 }
 
