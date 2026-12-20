@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
+import { POST_STATES, POST_STATE_MEANINGS } from '../../../shared/postStates'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
-import { daysApart, formatDay, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
+import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
 import CandidateDetails from './CandidateDetails.vue'
 import CandidatePool from './CandidatePool.vue'
@@ -11,7 +12,7 @@ import DayCandidatesList from './DayCandidates.vue'
 import FormatIcon from './FormatIcon.vue'
 import PostChip from './PostChip.vue'
 import PostDetails from './PostDetails.vue'
-import StateIcon from './StateIcon.vue'
+import StateBadge from './StateBadge.vue'
 import WeekQuota from './WeekQuota.vue'
 import { savePlan, type PlanResult } from '../calendar/plan'
 import { localMoment, moveQueuedItem } from '../calendar/queueMove'
@@ -53,7 +54,6 @@ const emit = defineEmits<{
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const formats: Format[] = ['reel', 'carousel', 'image']
-const states: ReleaseState[] = ['published', 'queued', 'planned']
 const planError = ref('')
 const planSaving = ref(false)
 const activeDrag = ref('')
@@ -333,9 +333,6 @@ onBeforeUnmount(() => {
         <li v-for="format in formats" :key="format" :class="['legend-format', format]">
           <FormatIcon :kind="format" :size="13" />{{ formatLabels[format] }}
         </li>
-        <li v-for="state in states" :key="state" :class="['legend-state', state]">
-          <StateIcon :state="state" :size="13" />{{ stateLabels[state] }}
-        </li>
       </ul>
     </div>
 
@@ -368,8 +365,11 @@ onBeforeUnmount(() => {
                 v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
+                :planning="Boolean(planning)"
                 @select="selectCandidate"
                 @show-all="showAllCandidates"
+                @dragstart="beginCandidateDrag"
+                @dragend="finishDrag"
               />
               <ul v-if="postsByDate.has(day.date)" class="posts">
                 <PostChip
@@ -377,6 +377,7 @@ onBeforeUnmount(() => {
                   :key="post.id"
                   :post="post"
                   :same-themes="sameThemeFlags.get(post.id)?.themes"
+                  :slot-time="scheduling?.times[0]"
                   :selected="selected?.id === post.id"
                   :draggable="canDrag(post)"
                   :movable="canDrag(post)"
@@ -423,8 +424,11 @@ onBeforeUnmount(() => {
                 v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
+                :planning="Boolean(planning)"
                 @select="selectCandidate"
                 @show-all="showAllCandidates"
+                @dragstart="beginCandidateDrag"
+                @dragend="finishDrag"
               />
             <ul v-if="postsByDate.has(day.date)" class="posts">
               <PostChip
@@ -432,6 +436,7 @@ onBeforeUnmount(() => {
                 :key="post.id"
                 :post="post"
                 :same-themes="sameThemeFlags.get(post.id)?.themes"
+                :slot-time="scheduling?.times[0]"
                 :selected="selected?.id === post.id"
                 :draggable="canDrag(post)"
                 :movable="canDrag(post)"
@@ -446,6 +451,16 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <p v-if="postsInMonth.length === 0" class="empty">No posts in this month.</p>
+
+    <section class="state-key" aria-labelledby="state-key-title">
+      <h2 id="state-key-title">From draft to published</h2>
+      <ol aria-label="States">
+        <li v-for="state in POST_STATES" :key="state">
+          <StateBadge :state="state" :size="11" />
+          <span class="meaning">{{ POST_STATE_MEANINGS[state] }}</span>
+        </li>
+      </ol>
+    </section>
 
     <Transition name="panel">
       <PostDetails
@@ -558,8 +573,54 @@ h1 {
 .legend-format.image {
   --swatch: var(--format-image);
 }
-.legend-state.published {
-  margin-left: 0.6rem;
+
+/* The state key: the sequence of states, one line each, under the month like a newspaper's key. */
+.state-key {
+  margin-top: 1.5rem;
+  padding-top: 0.6rem;
+  border-top: 3px solid var(--ink);
+}
+.state-key h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 750;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.state-key ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.state-key li {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.45rem 0.75rem 0.45rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.state-key li > :first-child {
+  justify-self: start;
+}
+.state-key .meaning {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+@media (max-width: 1099px) {
+  .state-key ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 599px) {
+  .state-key ol {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* The month grid, with the weekly reel rail on the right. */

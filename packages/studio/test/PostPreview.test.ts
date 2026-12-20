@@ -157,3 +157,23 @@ describe('the details panel', () => {
     wrapper.unmount()
   })
 })
+
+describe('the render version', () => {
+  it('dates the format on show in the profile time zone, so the owner knows it is the latest render', async () => {
+    const { activeProfile } = await import('../src/shell/profile')
+    activeProfile.timeZone = 'Europe/Rome'
+    const dated: PostMedia = {
+      ...both,
+      formats: [{ ...both.formats[0], renderedAt: '2026-12-19T17:42:00.000Z' }, { ...both.formats[1], renderedAt: '2026-12-16T12:00:00.000Z' }],
+    }
+    const wrapper = mountPreview(dated)
+    expect(wrapper.get('.render-version').text()).toBe('Rendered Sat 19 Dec 2026, 18:42')
+    await wrapper.findAll('[role="tab"]')[1].trigger('click')
+    expect(wrapper.get('.render-version').text()).toBe('Rendered Wed 16 Dec 2026, 13:00')
+    activeProfile.timeZone = undefined
+  })
+
+  it('says nothing when the format has no render version', () => {
+    expect(mountPreview().find('.render-version').exists()).toBe(false)
+  })
+})

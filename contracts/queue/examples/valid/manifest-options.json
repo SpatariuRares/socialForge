@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "2027-01-11-corner-bakery-reel",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. 🥖\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "collaborators": [
+          "harbour.bakers",
+          "early.loaves"
+        ],
+        "location_id": "110123456789012",
+        "thumb_offset": 1200,
+        "share_to_feed": false
+      }
+    },
+    {
+      "id": "2027-01-11-corner-bakery-post",
+      "kind": "post",
+      "at": "2027-01-12T18:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. 🥖\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "keys": [
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "options": {
+        "alt_text": [
+          "A baker sliding loaves into a stone oven.",
+          null
+        ],
+        "collaborators": [
+          "harbour.bakers"
+        ],
+        "location_id": "110123456789012"
+      }
+    },
+    {
+      "id": "2027-01-13-river-ferry-post",
+      "kind": "post",
+      "at": "2027-01-14T09:15:00Z",
+      "name": "2027-01-13-river-ferry",
+      "cf": null,
+      "caption": "The last ferry of the day.\n\n#ferry #example",
+      "files": [
+        "https://media.example.org/q/9a8b7c6d5e4f4a3b2c1d0e9f8a7b6c5d/river-ferry-post-1.jpg"
+      ],
+      "keys": [
+        "q/9a8b7c6d5e4f4a3b2c1d0e9f8a7b6c5d/river-ferry-post-1.jpg"
+      ],
+      "options": {
+        "alt_text": [
+          "The last ferry leaving the pier at dusk."
+        ]
+      }
+    }
+  ]
+}

@@ -52,8 +52,8 @@ works.
 
 The calendar opens on the current month; the arrows move to the previous or
 next month and "Today" comes back. Post chips are coloured by format (reel,
-carousel, image) with a badge for their state; click one to open its details
-(see [Post details](#post-details)). The details, a candidate and the list
+carousel, image) with a badge for their state (see [Post states](#post-states));
+click one to open its details (see [Post details](#post-details)). The details, a candidate and the list
 of candidates open in one side panel that lies over the grid: the grid keeps
 its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
@@ -117,6 +117,10 @@ or scheduled:
   Instagram's feed does, with its characters and hashtags against the
   limits scheduling checks (2,200 and 30);
 - a post with both a carousel and a reel shows both, its own format first.
+- under the format on show, its render version: "Rendered Sat 19 Dec 2026,
+  18:42", the modification time of its newest rendered file in the
+  profile's time zone (`renderedAt` of each format in `GET /api/post-media`),
+  so it is clear whether the slides shown are the latest render.
 
 The web app reads the post's media from `GET /api/post-media?cf=<folder>&format=<format>`
 (one `cf` for the post folder and one for each folder of `alsoIn`) and
@@ -309,6 +313,32 @@ comes from: `dateSource` in `GET /api/calendar` (`publication`, `instagram`,
 are listed in `alsoIn` (`[{ "dateSource", "cf" }]`) and under "Also in" in
 the details; candidates for empty days leave out their folders too.
 
+## Post states
+
+Every post is in one of these states, named the same on its chip, in its
+details, in the key under the month and in Needs attention
+(`shared/postStates.ts`). A date on the calendar is only the editorial
+intent: nothing goes out until **Publish** puts the post in the queue.
+
+| State | Meaning | Next step on the post |
+| --- | --- | --- |
+| Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon) |
+| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), or **Return to draft** |
+| Queued | In the queue: the publisher posts it at its time. | **Move** or **Unschedule** |
+| Published | Out on Instagram, through the queue or recorded. | **Open on Instagram** |
+| Published elsewhere | Out on Instagram, published outside Studio. | **Open on Instagram** |
+| Failed | The publisher could not post it; the next round tries again. | **Move** or **Unschedule** |
+
+A post is Failed when the latest publisher round failed it, Published
+elsewhere when it was found only on Instagram (off-plan) or a source marks
+it `publishedElsewhere`, Published when a source publishes it or its content
+is in `published`, Queued when it is in the queue, Ready when its content is
+in `approved`, and Draft otherwise. The details open on the post's title, its
+state and its next step, with the controls that take it. A Queued chip shows
+its queue time; a Draft or Ready chip shows the first suggested time of
+`STUDIO_SCHEDULE_TIMES`, faint, as its default slot, which the details name
+"(default slot)" and Publish proposes.
+
 ## Readiness of scheduled posts
 
 A post's release state (planned, queued, published) says when it goes out;
@@ -318,9 +348,9 @@ set, each post on the calendar whose folder is the same post as a folder of
 [Date precedence](#date-precedence): `YYYY-MM-DD-<id>` matches `<id>`,
 through `cf` or any `alsoIn` folder) gets that state as `readiness` in
 `GET /api/calendar`: `draft`, `approved` or `published` (published first,
-then approved, when several match). A planned post shows its readiness on
-its chip instead of "planned", and the details show it as "Content". A post
-that matches no content folder has no readiness.
+then approved, when several match). The readiness gives a planned post its
+[state](#post-states): Draft, Ready or Published. A post that matches no
+content folder has no readiness.
 
 ## Needs attention
 
@@ -337,7 +367,8 @@ changes nothing.
   gets `overdue: true` and an "overdue" badge.
 - **Draft soon**: a post not yet published whose readiness is `draft` and
   whose date is today or up to 3 days later. The post gets
-  `draftSoon: true` and a "draft soon" mark.
+  `draftSoon: true`; its chip and Needs attention ask to "Approve by" its
+  day (`Approve by Mon 21 Dec`).
 - **Broken link**: a symbolic link that points to nothing, among the
   entries of each `STUDIO_DATED_FOLDERS` folder and of `STUDIO_RENDERS`, and
   one level down (inside each post folder). The path is named as the
@@ -417,7 +448,9 @@ publisher, with a schema and examples for each file.
 
 The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `kind` (`reel` or `post`), `at`, `name`, `cf`, `caption`, `files` and
-`keys`. The calendar uses all but `caption` and `keys`:
+`keys`, and optionally `options`, its publishing options (see
+[Publishing options](#publishing-options)). The calendar uses all but
+`caption` and `keys`:
 
 - The day and time come from `at` only, an ISO 8601 moment with its offset
   (`2026-12-21T12:30:00+01:00`), read in that offset; the calendar shows
@@ -494,10 +527,10 @@ STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
 
 The header then says "Scheduling on" instead of "Scheduling off". The details
 panel of an approved post (its content is in `approved`), in one of its
-formats, shows a **Schedule** control: a day, a time, and the free slots of
+formats, shows a **Publish** control: a day, a time (the default slot first), and the free slots of
 the next 7 days at the configured times (a slot that is past, taken or that
 would raise a warning is not suggested). Each slot is checked as soon as it
-is chosen; the problems and the warnings show before **Schedule** confirms,
+is chosen; the problems and the warnings show before **Publish** confirms,
 and a problem keeps it disabled. A queued item that has not gone out shows
 **Unschedule** instead, which removes it from the manifest with its files.
 Unschedule refuses an item `published.json` records, and an item
@@ -532,6 +565,28 @@ single `post-1.mp4` is a problem: schedule a video as a reel. The caption is `ca
 `caption.txt`. In the store they go under `files/<random>/<post id>-<file>`,
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
+
+### Publishing options
+
+Before scheduling, the post details set the options the publisher sends to
+Meta ([IG User Media](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)),
+saved as `options` of the queue item and shown on the queued post:
+
+- **Alt text** for each image of a carousel and for a single image (up to
+  1,000 characters). A video slide and a reel take none.
+- **Collaborators**: up to 3 Instagram usernames (an `@` is dropped).
+- **Location**: the id of a Facebook Page with location data. Meta finds
+  places only through Pages search, which needs Facebook Login, and the
+  publisher uses Instagram Login: so Studio takes the id, not a name.
+- Reel: the **cover frame** in milliseconds, by default `reel.cover_ms` of
+  ReelForge's `handoff.json`; and **share to feed**, on unless turned off.
+  A cover image (`cover_url`) is in the contract and the publisher sends it,
+  but Studio does not set one yet: ReelForge renders none.
+
+Blank fields are left out; an item with no options is written as before.
+Options that are not valid refuse the schedule with the reason. They stay
+with the item when it moves; changing them is unschedule, change, schedule
+again, as for the caption.
 
 ### Linked ReelForge media
 
@@ -734,7 +789,7 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | --- | --- | --- |
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
 | `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
-| `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule` | `{ "post", "at", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
 | `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
@@ -996,8 +1051,8 @@ Each media is matched to a known post, strongest first:
    caption opens with the first line of the post's caption (`caption` of
    copy.json, else caption.txt; case, punctuation and emoji do not count).
    Two media for one post, or two posts for one media, match nothing: the
-   media stays off-plan. A post published elsewhere shows as published, with
-   its permalink, is no longer "draft soon" or overdue, and can be
+   media stays off-plan. A post published elsewhere shows in the
+   [state](#post-states) Published elsewhere, with its permalink, is no longer "draft soon" or overdue, and can be
    [recorded](#record-a-post-published-outside-studio).
 
 A matched post gets `published` (`media`, `permalink`). A media that matches no known
@@ -1031,13 +1086,16 @@ npm start
 - Drag an editable post to a day, or open it, choose **Move to date** and
   press **Move**. This changes the dated delivery directory, its matching
   render link and paths in the delivery and handoff files.
-- Open **Candidates** to drag an undated delivery onto the calendar or use
-  **Add to calendar** and **Add**. This requires a render link to a delivery
+- Drag a candidate from an empty day's **Candidates** shortlist (the cards
+  carry a grip and the hint "Drag one onto a day to plan it") or from
+  **Candidates** onto a day, or open it and use **Add to calendar** and
+  **Add**. On a touch screen, where dragging is not possible, the hint is
+  hidden. This requires a render link to a delivery
   under a separate `STUDIO_DRAFT_FOLDERS` directory and one planned destination
   of the same format. Media roots separately control upload access.
 - **Approve** and **Return to draft** move the source content between
   `drafts` and `approved`, preserving the editorial date. Neither approval
-  nor a date change queues or publishes a post. **Schedule** is a separate
+  nor a date change queues or publishes a post. **Publish** is a separate
   action and requires a configured queue.
 
 Use the same queue configuration as the publisher whenever a queue exists.
@@ -1334,7 +1392,7 @@ POSIX shell (Git Bash on Windows).
   without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
   queue item that holds the post and `scheduling`, present with

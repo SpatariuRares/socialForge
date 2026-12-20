@@ -32,6 +32,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <X :size="18" aria-hidden="true" />
       </button>
     </header>
+    <p v-if="planning && candidates.some((candidate) => candidate.editable?.move)" class="drag-hint">Drag a candidate onto a day to plan it.</p>
     <label class="filter">
       Format
       <select v-model="format">
@@ -64,6 +65,11 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
 <style scoped>
 li[draggable="true"] button { cursor: grab; }
 li[draggable="true"] button:active { cursor: grabbing; }
+.drag-hint {
+  margin: -0.25rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
 .pool {
   display: flex;
   flex-direction: column;
@@ -151,5 +157,11 @@ li button:hover {
   margin: 0;
   color: var(--ink-soft);
   font-size: 0.75rem;
+}
+/* Touch screens cannot drag: Add to calendar in the candidate's details does it. */
+@media (pointer: coarse) {
+  .drag-hint {
+    display: none;
+  }
 }
 </style>

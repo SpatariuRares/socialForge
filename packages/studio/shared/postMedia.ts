@@ -19,7 +19,12 @@ export interface MediaSlide {
   problem?: string
 }
 
-export type FormatMedia =
+/**
+ * Every format carries `renderedAt`, the render version: the modification
+ * time (ISO 8601, UTC) of its newest rendered file, so the owner can tell
+ * whether the slides shown are the latest render. Undefined without files.
+ */
+export type FormatMedia = (
   | { format: 'carousel'; slides: MediaSlide[]; problem?: string }
   | {
       format: 'reel'
@@ -29,6 +34,7 @@ export type FormatMedia =
       problem?: string
     }
   | { format: 'image'; image?: MediaFile; problem?: string }
+) & { renderedAt?: string }
 
 export interface CaptionMedia {
   text: string

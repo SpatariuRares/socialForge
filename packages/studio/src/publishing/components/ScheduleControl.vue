@@ -2,6 +2,9 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarClock, CircleX, TriangleAlert } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
+import type { PostMedia } from '../../../shared/postMedia'
+import type { PublishingOptions } from '../../../shared/publishingOptions'
+import PublishingOptionsEditor from './PublishingOptionsEditor.vue'
 import { formatDay } from '../calendar/labels'
 import { api } from '../../shell/profile'
 import { localMoment, moveQueuedItem } from '../calendar/queueMove'
@@ -10,6 +13,10 @@ const props = defineProps<{
   post: CalendarPost
   /** ISO date of today, `YYYY-MM-DD`. */
   today: string
+  /** The time proposed for a post not yet queued: the first suggested slot. */
+  defaultTime?: string
+  /** The post's media, for the slides the publishing options name. */
+  media?: PostMedia
 }>()
 const emit = defineEmits<{ changed: [] }>()
 
@@ -18,13 +25,15 @@ const queued = computed(() => props.post.queueItem !== undefined && props.post.s
 const schedulable = computed(() => !props.post.queueItem && props.post.state !== 'published' && props.post.readiness === 'approved')
 
 const date = ref(props.post.date >= props.today ? props.post.date : props.today)
-const time = ref(props.post.time ?? '')
+const time = ref(props.post.time ?? props.defaultTime ?? '')
 const slots = ref<string[]>([])
 const problems = ref<string[]>([])
 const warnings = ref<string[]>([])
 const checked = ref(false)
 const busy = ref(false)
 const done = ref('')
+/** The publishing options the owner set; undefined when none. */
+const options = ref<PublishingOptions>()
 
 /** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
 const at = computed(() => localMoment(date.value, time.value))
@@ -75,11 +84,11 @@ async function confirm() {
   if (at.value === undefined) return
   busy.value = true
   try {
-    const { ok, data } = await send('/api/schedule', { post: props.post.id, at: at.value })
+    const { ok, data } = await send('/api/schedule', { post: props.post.id, at: at.value, ...(options.value && { options: options.value }) })
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
-      done.value = `Scheduled for ${slotLabel(at.value)}.`
+      done.value = `Queued for ${slotLabel(at.value)}.`
       emit('changed')
     }
   } catch {
@@ -135,7 +144,7 @@ watch(at, check)
 
 <template>
   <section v-if="queued || schedulable || done" class="schedule" aria-labelledby="schedule-title">
-    <h3 id="schedule-title"><CalendarClock :size="15" aria-hidden="true" />{{ queued ? 'Queued' : 'Schedule' }}</h3>
+    <h3 id="schedule-title"><CalendarClock :size="15" aria-hidden="true" />{{ queued ? 'Queued' : 'Publish' }}</h3>
     <p v-if="done" class="done" role="status">{{ done }}</p>
     <template v-else-if="queued">
       <p class="hint">In the publishing queue as <code>{{ post.queueItem }}</code>.</p>
@@ -157,8 +166,9 @@ watch(at, check)
         <span class="hint">Free slots</span>
         <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
       </div>
+      <PublishingOptionsEditor v-model="options" :format="post.kind" :media="media" />
       <button type="button" class="button primary confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
-        Schedule{{ at ? ` for ${slotLabel(at)}` : '' }}
+        Publish{{ at ? ` on ${slotLabel(at)}` : '' }}
       </button>
     </template>
     <ul v-if="problems.length > 0" class="problems" aria-label="Problems">

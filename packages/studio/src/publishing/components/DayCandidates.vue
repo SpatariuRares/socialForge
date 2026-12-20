@@ -1,27 +1,46 @@
 <script setup lang="ts">
-import { ChevronRight } from 'lucide-vue-next'
+import { ChevronRight, GripVertical } from 'lucide-vue-next'
 import type { Candidate } from '../../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta, sameThemeNote } from '../calendar/labels'
 
-defineProps<{
+const props = defineProps<{
   /** The shortlist of this day. */
   candidates: Candidate[]
   /** How many candidates there are in all; "Show all" opens them. */
   total?: number
+  /** Whether a candidate can be dragged onto a day (local plan edits are on). */
+  planning?: boolean
 }>()
-defineEmits<{
+const emit = defineEmits<{
   select: [candidate: Candidate, element: HTMLElement]
   showAll: [element: HTMLElement]
+  dragstart: [id: string]
+  dragend: []
 }>()
+
+const draggable = (candidate: Candidate) => Boolean(props.planning) && candidate.editable?.move === true
+
+function startDrag(event: DragEvent, candidate: Candidate) {
+  if (!draggable(candidate) || !event.dataTransfer) return
+  event.dataTransfer.setData('application/x-studio-candidate', candidate.id)
+  event.dataTransfer.effectAllowed = 'move'
+  emit('dragstart', candidate.id)
+}
 </script>
 
 <template>
   <details v-if="candidates.length > 0" class="candidates">
     <summary><ChevronRight class="chevron" :size="12" :stroke-width="2.5" aria-hidden="true" />Candidates</summary>
+    <p v-if="candidates.some(draggable)" class="drag-hint">Drag one onto a day to plan it</p>
     <ul>
-      <li v-for="candidate in candidates" :key="candidate.id">
+      <li
+        v-for="candidate in candidates" :key="candidate.id"
+        :draggable="draggable(candidate) ? 'true' : 'false'"
+        @dragstart="startDrag($event, candidate)" @dragend="emit('dragend')"
+      >
         <button type="button" :title="candidate.hook" @click="$emit('select', candidate, $event.currentTarget as HTMLElement)">
+          <GripVertical v-if="draggable(candidate)" class="grip" :size="12" aria-hidden="true" />
           <CandidateBadge :candidate="candidate" />
           <span class="name">{{ candidate.name }}</span>
           <span class="meta">{{ candidateMeta(candidate) }}</span>
@@ -87,6 +106,27 @@ li button {
 li button:hover {
   border-style: solid;
 }
+li[draggable="true"] button {
+  position: relative;
+  padding-right: 1.1rem;
+  cursor: grab;
+}
+li[draggable="true"] button:active {
+  cursor: grabbing;
+}
+/* The grip: the card can be picked up and set on a day. */
+.grip {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.2rem;
+  color: var(--warn);
+}
+.drag-hint {
+  margin: 0.25rem 0 0;
+  color: var(--warn);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
 .name {
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -126,5 +166,11 @@ li button:hover {
 }
 .show-all:hover {
   background: var(--warn-soft);
+}
+/* Touch screens cannot drag: Add to calendar in the candidate's details does it. */
+@media (pointer: coarse) {
+  .drag-hint {
+    display: none;
+  }
 }
 </style>

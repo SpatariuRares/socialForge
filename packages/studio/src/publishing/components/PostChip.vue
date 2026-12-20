@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { TriangleAlert } from 'lucide-vue-next'
 import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../../shared/calendar'
-import { chipState, POSTPONE_REASON_LABELS } from '../calendar/labels'
+import { POSTPONE_REASON_LABELS } from '../calendar/labels'
+import { approveBy, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
-import StateIcon from './StateIcon.vue'
+import StateBadge from './StateBadge.vue'
 
-defineProps<{
+const props = defineProps<{
   post: CalendarPost
+  /** The time a planned post would take by default: the first suggested slot of scheduling. */
+  slotTime?: string
   /** The themes this post shares with a post too close to it. */
   sameThemes?: string[]
   selected?: boolean
@@ -18,11 +21,14 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 
 /** A cover that fails to load is left out rather than shown broken. */
 const coverFailed = ref(false)
+const state = computed(() => postState(props.post))
+/** The queue time of a queued or published post; else, for a post not yet queued, the default slot. */
+const time = computed(() => props.post.time ?? (state.value === 'draft' || state.value === 'ready' ? props.slotTime : undefined))
 </script>
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
+    :class="['post', post.kind, `is-${state}`, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
   >
     <button
       type="button"
@@ -43,17 +49,16 @@ const coverFailed = ref(false)
       <span class="name">{{ post.name }}</span>
       <span class="meta">
         <span class="format"><FormatIcon :kind="post.kind" :size="13" /><span class="sr-only">{{ post.kind }}</span></span>
-        <span v-if="post.time" class="time">{{ post.time }}</span>
-        <span class="state"><StateIcon :state="post.state" /><span class="state-label">{{ chipState(post) }}</span></span>
+        <span v-if="time" :class="['time', { 'default-slot': !post.time }]" :title="post.time ? undefined : 'Default slot: Publish sets the time'">{{ time }}</span>
+        <StateBadge class="badge" :state="state" :title="post.lastRound?.status === 'failed' ? post.lastRound.error : undefined" />
       </span>
-      <span v-if="post.lastRound || post.offPlan || post.overdue || post.draftSoon || post.overSlideLimit || sameThemes?.length" class="marks">
-        <span v-if="post.lastRound?.status === 'failed'" class="failed" :title="post.lastRound.error">failed</span>
+      <span v-if="post.lastRound?.status === 'postponed' || post.offPlan || post.overdue || post.draftSoon || post.overSlideLimit || sameThemes?.length" class="marks">
         <span v-if="post.lastRound?.status === 'postponed'" class="postponed" :title="`Postponed by the publisher: ${POSTPONE_REASON_TEXTS[post.lastRound.reason]}`"
           >postponed: {{ POSTPONE_REASON_LABELS[post.lastRound.reason] }}</span
         >
         <span v-if="post.overdue" class="overdue" title="Dated before today and not published">overdue</span>
         <span v-if="post.overSlideLimit" class="over-slides" :title="`${post.slides} slides: the Instagram API publishes at most 10, Studio cannot publish it automatically`">over 10 slides: publish by hand</span>
-        <span v-if="post.draftSoon" class="draft-soon" title="Scheduled soon and still a draft">draft soon</span>
+        <span v-if="post.draftSoon" class="draft-soon" title="Planned soon and still a draft">{{ approveBy(post.date) }}</span>
         <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
         <span v-for="theme in sameThemes" :key="theme" class="theme-mark" :title="`Same theme as a nearby post: ${theme}`">
           <TriangleAlert :size="11" :stroke-width="2.5" aria-hidden="true" />{{ theme }}
@@ -100,12 +105,12 @@ const coverFailed = ref(false)
   background: var(--signal-soft);
   box-shadow: 0 0 0 1px var(--ink);
 }
-.planned .chip {
+.is-draft .chip {
   border-style: dashed;
   border-color: var(--ink-faint);
 }
-.planned .chip:hover,
-.selected.planned .chip {
+.is-draft .chip:hover,
+.selected.is-draft .chip {
   border-color: var(--ink);
 }
 .off-plan .chip {
@@ -175,37 +180,22 @@ const coverFailed = ref(false)
   font-variant-numeric: tabular-nums;
   color: var(--ink);
 }
-.state {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.2rem;
+.badge {
   margin-left: auto;
-  padding: 0.05rem 0.35rem 0.05rem 0.25rem;
-  border-radius: 2px;
-  font-size: 0.625rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
 }
-.published .state {
-  background: var(--state-published);
-  color: var(--on-ink);
+.is-failed .chip {
+  border-color: var(--alert);
 }
-.queued .state {
-  background: var(--state-queued);
-  color: #fff;
-}
-.planned .state {
-  color: var(--ink-soft);
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
+/* A planned post's default slot: the time it would take, not one it holds. */
+.time.default-slot {
+  color: var(--ink-faint);
+  font-weight: 600;
 }
 @container (max-width: 9.5rem) {
-  .state {
+  .meta .badge {
     padding: 0.1rem;
   }
-  .state-label {
+  .badge :deep(.state-label) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -220,7 +210,6 @@ const coverFailed = ref(false)
 }
 .overdue,
 .over-slides,
-.failed,
 .off-plan,
 .draft-soon,
 .postponed,
@@ -238,8 +227,7 @@ const coverFailed = ref(false)
   overflow-wrap: anywhere;
 }
 .overdue,
-.over-slides,
-.failed {
+.over-slides {
   background: var(--alert);
   color: #fff;
 }

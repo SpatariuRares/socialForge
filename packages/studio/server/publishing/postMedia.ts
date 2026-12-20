@@ -9,7 +9,8 @@ import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
 import type { CaptionMedia, FormatMedia, MediaFile, MediaSlide, PostMedia } from '../../shared/postMedia'
-import { readJson, realPathInside } from '../fs'
+import { realPathInside } from '../fs'
+import { coverMoment } from './handoff'
 import { readPostFiles, type PostDetailsOptions } from './details'
 import { captionCounts, MAX_CAPTION_CHARACTERS, MAX_HASHTAGS, mediaFiles } from './scheduling/checks'
 import { captionFile, projectRoots, renderedFolder } from './scheduling'
@@ -90,8 +91,21 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
     return problem ? { problem } : { media: mediaFile(cfs, name) }
   }
 
+  /** The render version of a format: the newest modification time of its rendered files. */
+  async function renderedAt(folder: string | undefined, files: string[]): Promise<string | undefined> {
+    if (!folder) return undefined
+    const times = await Promise.all(files.map((name) => stat(join(folder, name)).then((info) => info.mtimeMs, () => undefined)))
+    const known = times.filter((time): time is number => time !== undefined)
+    return known.length > 0 ? new Date(Math.max(...known)).toISOString() : undefined
+  }
+
   async function formatMedia(cfs: string[], folders: string[], format: Format): Promise<FormatMedia> {
     const { folder, files } = await formatFiles(folders, format)
+    const version = await renderedAt(folder, files)
+    return { ...(await formatContent(cfs, folder, files, format)), ...(version && { renderedAt: version }) }
+  }
+
+  async function formatContent(cfs: string[], folder: string | undefined, files: string[], format: Format): Promise<FormatMedia> {
     if (format === 'carousel') {
       if (!folder || files.length === 0) return { format, slides: [], problem: 'No slides: post-1.jpg is missing.' }
       const byNumber = new Map<number, string>()
@@ -161,11 +175,4 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
 function captionMedia(caption: string): CaptionMedia {
   const text = caption.trim()
   return { text, ...captionCounts(text), maxCharacters: MAX_CAPTION_CHARACTERS, maxHashtags: MAX_HASHTAGS }
-}
-
-/** `reel.cover_ms` of ReelForge's `handoff.json` in the reel's folder, when it is a moment. */
-async function coverMoment(folder: string): Promise<number | undefined> {
-  const handoff = (await readJson(join(folder, 'handoff.json'))) as { reel?: { cover_ms?: unknown } } | undefined
-  const value = handoff?.reel?.cover_ms
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 }

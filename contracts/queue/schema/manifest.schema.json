@@ -46,14 +46,47 @@
           "maxItems": 10,
           "items": { "type": "string", "minLength": 1 },
           "description": "The public bucket keys of files, same order, under one random segment (<random>/<file>). Used to remove the files when unscheduling or cleaning up."
-        }
+        },
+        "options": { "$ref": "#/$defs/options" }
       },
       "allOf": [
         {
           "if": { "properties": { "kind": { "const": "reel" } } },
-          "then": { "properties": { "files": { "maxItems": 1 }, "keys": { "maxItems": 1 } } }
+          "then": {
+            "properties": { "files": { "maxItems": 1 }, "keys": { "maxItems": 1 }, "options": { "properties": { "alt_text": false } } }
+          }
+        },
+        {
+          "if": { "properties": { "kind": { "const": "post" } } },
+          "then": { "properties": { "options": { "properties": { "thumb_offset": false, "cover_url": false, "share_to_feed": false } } } }
         }
       ]
+    },
+    "options": {
+      "type": "object",
+      "description": "Optional publishing options, sent on the containers Meta takes them on (https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media). Absent on items queued before them, and a reader that does not know them ignores them, so they do not change the version. An item with invalid options is invalid.",
+      "properties": {
+        "alt_text": {
+          "type": "array",
+          "items": { "oneOf": [{ "type": "string", "minLength": 1, "maxLength": 1000 }, { "type": "null" }] },
+          "description": "Posts only: one entry per file, same order, null for none. Sent on a single image or an image slide, never on a video slide."
+        },
+        "collaborators": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9._]{1,30}$" },
+          "description": "Instagram usernames, without @, invited as collaborators. Sent on the image container, the carousel parent or the reel."
+        },
+        "location_id": {
+          "type": "string",
+          "pattern": "^\\d{1,30}$",
+          "description": "The id of a Facebook Page with location data. Sent on the image container, the carousel parent or the reel."
+        },
+        "thumb_offset": { "type": "integer", "minimum": 0, "description": "Reels only: the cover frame, in milliseconds from the start." },
+        "cover_url": { "type": "string", "format": "uri", "description": "Reels only: a public cover image; Meta uses it instead of thumb_offset." },
+        "share_to_feed": { "type": "boolean", "description": "Reels only: whether the reel also appears in the feed; true when absent." }
+      }
     }
   }
 }

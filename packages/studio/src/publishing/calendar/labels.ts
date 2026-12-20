@@ -1,4 +1,5 @@
-import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, PostponeReason, Readiness, ReleaseState, SameThemeConflict } from '../../../shared/calendar'
+import type { AttentionKind, Candidate, CandidateMaturity, DateSource, Format, PostponeReason, SameThemeConflict } from '../../../shared/calendar'
+import { POST_STATE_NAMES } from '../../../shared/postStates'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {
@@ -14,32 +15,15 @@ export const formatLabels: Record<Format, string> = {
   image: 'Image',
 }
 
-export const stateLabels: Record<ReleaseState, string> = {
-  published: 'Published',
-  queued: 'Queued',
-  planned: 'Planned',
-}
-
-export const readinessLabels: Record<Readiness, string> = {
-  draft: 'Draft',
-  approved: 'Approved',
-  published: 'Published',
-}
-
 export const attentionLabels: Record<AttentionKind, string> = {
-  'publish-failed': 'Publish failed',
+  'publish-failed': POST_STATE_NAMES.failed,
   'publish-postponed': 'Postponed',
   overdue: 'Overdue',
-  'draft-soon': 'Draft soon',
+  'draft-soon': 'Approve by',
   'broken-link': 'Broken link',
   'published-twin': 'Published twin',
   'no-theme': 'No theme',
   'over-10-slides': 'Over 10 slides',
-}
-
-/** The state a chip shows: the content state of a planned post when known, else its release state. */
-export function chipState(post: Pick<CalendarPost, 'state' | 'readiness'>): string {
-  return post.state === 'planned' && post.readiness ? post.readiness : post.state
 }
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -50,6 +34,15 @@ export function formatDay(iso: string): string {
   const [year, month, day] = iso.split('-').map(Number)
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay()
   return `${weekdayNames[weekday]} ${day} ${monthNames[month - 1]} ${year}`
+}
+
+/** A moment (ISO 8601) as `Sat 19 Dec 2026, 18:42` in `zone`, else in this machine's time zone. */
+export function formatMoment(iso: string, zone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(new Date(iso))
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? ''
+  return `${formatDay(`${part('year')}-${part('month')}-${part('day')}`)}, ${part('hour')}:${part('minute')}`
 }
 
 /** The title of a month, e.g. `December 2026`. */

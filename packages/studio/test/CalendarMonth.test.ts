@@ -39,7 +39,7 @@ describe('CalendarMonth', () => {
     const items = wrapper.get('[data-date="2026-12-20"]').findAll('li')
     expect(items.map((item) => item.get('.name').text())).toEqual(['Example image', 'Two on a day'])
     expect(items.map((item) => item.get('.format').text())).toEqual(['image', 'reel'])
-    expect(items.map((item) => item.get('.state').text())).toEqual(['published', 'published'])
+    expect(items.map((item) => item.get('.state').text())).toEqual(['Published', 'Published'])
     expect(wrapper.get('[data-date="2026-12-19"]').findAll('li')).toHaveLength(0)
     expect(wrapper.text()).not.toContain('Next month')
     expect(wrapper.text()).not.toContain('No posts in this month.')

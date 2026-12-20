@@ -1,9 +1,16 @@
 <script setup lang="ts">
-import { CircleCheck, CircleDashed, Clock } from 'lucide-vue-next'
-import type { ReleaseState } from '../../../shared/calendar'
+import { CircleCheck, CircleDashed, CircleDot, CircleX, Clock, ExternalLink } from 'lucide-vue-next'
+import type { PostState } from '../../../shared/postStates'
 
-defineProps<{ state: ReleaseState; size?: number }>()
-const icons = { published: CircleCheck, queued: Clock, planned: CircleDashed }
+defineProps<{ state: PostState; size?: number }>()
+const icons = {
+  draft: CircleDashed,
+  ready: CircleDot,
+  queued: Clock,
+  published: CircleCheck,
+  'published-elsewhere': ExternalLink,
+  failed: CircleX,
+}
 </script>
 
 <template>

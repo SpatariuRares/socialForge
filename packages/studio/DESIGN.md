@@ -32,7 +32,7 @@ state or alert fill).
 | `--warn`, `--warn-soft` | `#a8430a`, `#f9e6d3` | Gaps to fill: empty days, quota short, problems, candidates. |
 | `--alert`, `--alert-ink`, `--alert-soft` | `#c0221a`, `#8a160f`, `#f8dfdb` | Failed, overdue, load errors, needs attention. |
 | `--state-queued` | `#2f3be0` | Queued: solid ultramarine badge. |
-| `--state-published` | `--ink` | Published: solid ink badge. Planned (draft or approved) has no colour of its own: a dashed `--ink-faint` outline. |
+| `--state-published` | `--ink` | Published: solid ink badge; Published elsewhere: the same ink as a 1.5px outline on `--sheet-sunk`. Draft and Ready have no colour of their own: Draft a `--rule-strong` outline (its chip dashed `--ink-faint`), Ready a 1.5px ink outline. Failed: solid `--alert`. |
 | `--format-reel` / `-carousel` / `-image` | `#c23c15` / `#6a3dd0` / `#0d7480` | The format swatch of a chip, the legend, the top bar of a details panel. |
 | `--shadow-panel` | soft ink shadow | The side panel's lift off the grid. |
 | `--radius-sm`, `--radius-md` | `3px`, `4px` | Nearly square: paper is cut, not rounded. |
@@ -78,11 +78,20 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
   day. An empty day is hatched in warn (a page column not yet set) with a
   `No post` label. Below 900px the month becomes the agenda with the same
   rules.
-- **Chips**: a sheet with a 1px outline (dashed while planned, red while
-  late), the name, a solid format swatch with the icon cut out, the time
-  and the state badge (ink for published, ultramarine for queued, outline
-  for planned). Marks (failed, overdue, draft soon, same theme) are small
-  label-type tags in alert or warn.
+- **Chips**: a sheet with a 1px outline (dashed while a draft, red while
+  late or failed), the name, a solid format swatch with the icon cut out,
+  the time (the default slot in `--ink-faint` on a post not yet queued) and
+  the state badge (`StateBadge.vue`, the one badge of the chips, the
+  details and the key). Marks (overdue, "Approve by" a day, postponed,
+  same theme) are small label-type tags in alert or warn.
+- **State key**: under the month, a 3px ink rule, a label-type head and the
+  six states in order, each badge beside its one-line meaning on hairline
+  rows, three columns (two below 1100px, one on a phone).
+- **Next step** (details): right under the title, a 1.5px ink frame on paper
+  (alert when failed) with the state badge, a "Next step" label, one
+  sentence in text weight 600 and the controls that take the step; the
+  step's own action is the panel's one highlighter button (Approve or
+  Publish).
 - **Side panel**: a sheet over the grid with a 1.5px ink edge and a soft
   shadow, a 6px top bar in the post's format colour (warn for candidates);
   a bottom sheet below 900px, whose top edge is a 1.5px ink rule.
@@ -91,7 +100,7 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
   light table. Slides at 4:5 snap sideways, with an ink `n/N` counter in
   display numerals, round sheet arrows that turn highlighter on hover, and
   dots (ink for the current slide, alert for a slide with a problem). The
-  reel plays at 9:16 with a label-type cover note. A post with two formats
+  reel plays at 9:16 with a label-type cover note; the render version ("Rendered ...") sits under the stage in the same label type. A post with two formats
   gets an ink-framed tab row, the open format inverted to ink. A missing
   or unreadable file is a dashed alert box in the slide's place, never a
   blank. The caption sits under a label head over a 1.5px ink rule, folded
@@ -108,7 +117,7 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
 `.button`: ink outline 1.5px on a sheet, label weight 650; hover inverts to
 ink with paper text; active nudges 1px down; disabled drops to a
 `--rule-strong` outline and faint text. `.button.primary` is the
-highlighter action (Schedule confirm, Record, Clean up, Open on Instagram);
+highlighter action (Approve, Publish, Record, Clean up, Open on Instagram);
 hover inverts to ink with highlighter text. One primary action per panel.
 
 Focus: a 2px ink outline with a 5px highlighter halo; on ink surfaces a
