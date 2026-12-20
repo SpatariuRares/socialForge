@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
-import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, publicUrlProblem, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
 import KeysForm from '../publishing/components/KeysForm.vue'
 import { postTo } from '../publishing/components/api'
@@ -57,7 +57,10 @@ const FIELD_OF: [RegExp, string][] = [
   [/private bucket|queue bucket/i, 'privateBucket'],
   [/public bucket|media bucket/i, 'publicBucket'],
 ]
-const invalid = computed(() => FIELD_OF.find(([pattern]) => pattern.test(error.value))?.[1])
+const refusedField = computed(() => FIELD_OF.find(([pattern]) => pattern.test(error.value))?.[1])
+/** A public media address Instagram cannot download from, named as soon as the form shows it. */
+const urlProblem = computed(() => publicUrlProblem(form.publicUrl.trim()))
+const invalid = computed(() => refusedField.value ?? (urlProblem.value ? 'publicUrl' : undefined))
 /** The profile saved, with its keys still to enter: the form's last step. */
 const savedId = ref<string | undefined>(props.profile?.id)
 const keys = ref<CredentialsStatus>()
@@ -115,7 +118,7 @@ async function submit() {
   if (!answer.ok) {
     error.value = answer.error
     await nextTick()
-    if (invalid.value) document.querySelector<HTMLInputElement>(`.profile-form [name="${invalid.value}"]`)?.focus()
+    if (refusedField.value) document.querySelector<HTMLInputElement>(`.profile-form [name="${refusedField.value}"]`)?.focus()
     return
   }
   const id = answer.data.saved
@@ -236,7 +239,7 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
         <label class="field wide">
           <span>Public media address</span>
           <input v-model="form.publicUrl" name="publicUrl" :aria-invalid="invalid === 'publicUrl' || undefined" type="url" spellcheck="false" autocapitalize="off" placeholder="https://media.example.com" />
-          <small v-if="invalid === 'publicUrl'" class="field-error" role="alert">{{ error }}</small>
+          <small v-if="invalid === 'publicUrl'" class="field-error" role="alert">{{ refusedField === 'publicUrl' ? error : urlProblem }}</small>
           <small>
             Both buckets are listed in <a :href="CLOUDFLARE.buckets" target="_blank" rel="noopener noreferrer">R2<ExternalLink :size="12" aria-hidden="true" /></a>; the media bucket's
             address is in its <strong>Settings</strong>, under <strong>Custom Domains</strong> or <strong>Public access</strong>.
@@ -253,7 +256,7 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       </div>
     </section>
 
-    <p v-if="error && !invalid" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
+    <p v-if="error && !refusedField" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
     <div class="actions">
       <button type="submit" class="button" :class="{ primary: form.project && !picking }" :disabled="busy">{{ busy ? 'Checking the folders…' : editing ? 'Save changes' : 'Create profile' }}</button>
       <button v-if="!first" type="button" class="button" :disabled="busy" @click="emit('cancel')">Cancel</button>

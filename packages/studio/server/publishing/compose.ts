@@ -120,7 +120,8 @@ export async function composePublishing(
     queueStore && project ? createScheduler({ store: queueStore.store, loadCalendar: placed, files: details, config: scheduling }) : undefined
   if (scheduler) {
     const calendar = loadCalendar
-    loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times } })
+    const problem = queueStore?.store.mediaProblem
+    loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times, ...(problem && { problem }) } })
   }
   if (scheduling.times.length > 0) {
     const calendar = loadCalendar

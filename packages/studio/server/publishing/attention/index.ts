@@ -45,6 +45,14 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
 
     const byDate = [...posts].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     const attention: AttentionItem[] = [
+      ...byDate
+        .filter((post) => post.unreachableMedia)
+        .map((post) => ({
+          kind: 'unreachable-media' as const,
+          post: post.id,
+          date: post.date,
+          message: 'queued with an address Instagram cannot download: fix the public media address in Settings, then unschedule it and publish it again',
+        })),
       ...(['failed', 'postponed'] as const).flatMap((status) =>
         byDate.flatMap((post) =>
           post.lastRound?.status === status

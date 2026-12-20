@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { Check, CircleAlert, CircleX, Plus, Search } from 'lucide-vue-next'
 import type { ProfileSummary } from '../../shared/calendar'
-import type { SetupState, StoredProfile } from '../../shared/setup'
+import { publicUrlProblem, type SetupState, type StoredProfile } from '../../shared/setup'
 import ProfileForm from './ProfileForm.vue'
 import { removeProfile } from './api'
 
@@ -104,6 +104,7 @@ function done() {
           <span class="zone">{{ profile.timeZone }}</span>
           <span class="tags">
             <span v-if="problemOf(profile.id)" class="tag alert" :title="problemOf(profile.id)"><CircleAlert :size="12" aria-hidden="true" />Cannot be read</span>
+            <span v-else-if="profile.queue && publicUrlProblem(profile.queue.publicUrl)" class="tag alert" :title="publicUrlProblem(profile.queue.publicUrl)"><CircleAlert :size="12" aria-hidden="true" />Media address unusable</span>
             <span v-else-if="queueOf(profile)" class="tag">Queue {{ queueOf(profile) }}</span>
             <span v-else class="tag faint">No queue</span>
           </span>

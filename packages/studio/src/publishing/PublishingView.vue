@@ -73,6 +73,8 @@ function dismissProblems() {
   }
 }
 const loadError = ref(false)
+/** False until the calendar answers once: until then nothing is shown as empty. */
+const loaded = ref(false)
 
 /** Load the calendar: at start, and again after a post is scheduled or unscheduled. */
 async function loadCalendar() {
@@ -94,6 +96,7 @@ async function loadCalendar() {
     activeProfile.timeZone = typeof data.timeZone === 'string' ? data.timeZone : undefined
     today.value = todayIn(activeProfile.timeZone)
     loadError.value = false
+    loaded.value = true
   } catch {
     loadError.value = true
   }
@@ -125,7 +128,8 @@ onMounted(() => {
 
 <template>
   <main class="publishing">
-    <header class="desk">
+    <p v-if="!loaded && !loadError" role="status" class="loading">Loading the calendar…</p>
+    <header v-if="loaded" class="desk">
       <span class="area-title">Publishing</span>
       <div class="desk-tags">
         <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
@@ -139,7 +143,7 @@ onMounted(() => {
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
     <QueueCleanup v-if="scheduling && publishedInQueue" @changed="loadCalendar" />
-    <PublishAll v-if="scheduling && today" :posts="posts" :today="today" @changed="loadCalendar" />
+    <PublishAll v-if="scheduling && today" :posts="posts" :today="today" :problem="scheduling.problem" @changed="loadCalendar" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
       <TriangleAlert class="problems-icon" :size="18" aria-hidden="true" />
       <div class="problems-body">
@@ -158,6 +162,7 @@ onMounted(() => {
       </button>
     </section>
     <CalendarMonth
+      v-if="loaded"
       :year="year"
       :month="month"
       :today="today"
@@ -178,6 +183,10 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.loading {
+  margin: 0 0 1rem;
+  color: var(--ink-soft);
+}
 .publishing {
   max-width: 1800px;
   margin: 0 auto;

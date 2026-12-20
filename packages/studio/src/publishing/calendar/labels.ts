@@ -25,6 +25,7 @@ export const attentionLabels: Record<AttentionKind, string> = {
   'no-theme': 'No theme',
   'over-10-slides': 'Over 10 slides',
   'not-rendered': 'Not rendered',
+  'unreachable-media': 'Will fail',
 }
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

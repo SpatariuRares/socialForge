@@ -13,7 +13,8 @@ import { postJson, stringList } from './api'
  * slot of its own day. The list and the slots are shown first; nothing is
  * queued before Queue. Each post goes through the same checks as Publish.
  */
-const props = defineProps<{ posts: CalendarPost[]; today: string }>()
+/** `problem`: why nothing can be queued now; the button waits for it. */
+const props = defineProps<{ posts: CalendarPost[]; today: string; problem?: string }>()
 const emit = defineEmits<{ changed: [] }>()
 
 interface Planned {
@@ -108,7 +109,8 @@ async function confirm() {
         <button type="button" class="button cancel-all" :disabled="busy" @click="plan = undefined">Cancel</button>
       </div>
     </template>
-    <button v-else-if="ready.length > 0" type="button" class="button publish-all" :disabled="busy" @click="preview">
+    <p v-if="problem && !plan" class="blocked">{{ problem }}</p>
+    <button v-if="!plan && ready.length > 0" type="button" class="button publish-all" :disabled="busy || Boolean(problem)" @click="preview">
       Publish all ready posts ({{ ready.length }})…
     </button>
   </section>
@@ -149,4 +151,5 @@ h2 {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 }
+.blocked { margin: 0; color: var(--alert-ink); }
 </style>

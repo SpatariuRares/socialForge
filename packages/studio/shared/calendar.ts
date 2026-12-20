@@ -100,6 +100,8 @@ export interface CalendarPost {
   slides?: number
   /** A planned post with no rendered file of its format (no slides, no reel.mp4, no image.jpg): it cannot be Ready nor published. */
   unrendered?: true
+  /** A queued item whose files are at an address Instagram cannot download from (R2's S3 API): it will fail until queued again. */
+  unreachableMedia?: true
   /** A carousel with more than 10 slides: the Instagram API publishes at most 10, so it is published by hand (plan B export). */
   overSlideLimit?: true
   /** The URL of the post's preview image (`/api/preview?id=<id>`), when the renders folder holds one. */
@@ -190,7 +192,11 @@ export interface CalendarData {
   /** Present when a profile has a project: a post published outside Studio can be recorded in it (`POST /api/publication/post/*`). */
   recording?: true
   /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/publishing/scheduling/`): the suggested times of day. */
-  scheduling?: { times: string[] }
+  scheduling?: {
+    times: string[]
+    /** Why nothing can be queued now (the public media address is unusable): Publish waits for it. */
+    problem?: string
+  }
   /**
    * The configured times of day (`STUDIO_SCHEDULE_TIMES`), sent with or
    * without a queue: the first is the default slot of a post not yet queued.
@@ -220,6 +226,7 @@ export interface ProfileSummary {
  * - `published-twin`: a post of a published dated folder whose content post is still approved;
  * - `no-theme`: a post from today to the end of the horizon that the ideas source gives no theme;
  * - `over-10-slides`: a carousel of the horizon with more than 10 slides, which must be published by hand;
+ * - `unreachable-media`: a queued item whose files Instagram cannot download, to unschedule and publish again;
  * - `not-rendered`: a planned post of the horizon with no rendered file, to render in ReelForge;
  * - `publish-failed`: a queued item the latest recent publisher round failed to publish;
  * - `publish-postponed`: a queued item the latest recent publisher round postponed.
@@ -234,6 +241,7 @@ export type AttentionKind =
   | 'no-theme'
   | 'over-10-slides'
   | 'not-rendered'
+  | 'unreachable-media'
 
 /** One thing that needs the owner's attention. Studio only reports it. */
 export interface AttentionItem {

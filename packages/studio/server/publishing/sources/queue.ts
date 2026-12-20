@@ -1,3 +1,4 @@
+import { publicUrlProblem } from '../../../shared/setup'
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
@@ -190,6 +191,7 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
       ...(item.options && { options: item.options }),
     }
     const outcome = outcomes.get(item.id)
+    if (!outcome && item.files.some((file) => publicUrlProblem(file))) post.unreachableMedia = true
     if (outcome) {
       post.state = 'published'
       post.published = outcome
