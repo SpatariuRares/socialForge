@@ -1,11 +1,15 @@
 import { postJson, stringList } from '../components/api'
+import { offsetIn } from '../../../shared/timeZone'
+import { activeProfile } from '../../shell/profile'
 
-/** A day and a time as an ISO 8601 moment with this machine's offset on that day, undefined when either is not valid. */
+/**
+ * A day and a time as an ISO 8601 moment with the offset of the open
+ * profile's time zone on that day (this machine's without one), undefined
+ * when either is not valid.
+ */
 export function localMoment(date: string, time: string): string | undefined {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return undefined
-  const [year, month, day] = date.split('-').map(Number)
-  const [hours, minutes] = time.split(':').map(Number)
-  const offset = -new Date(year, month - 1, day, hours, minutes).getTimezoneOffset()
+  const offset = offsetIn(activeProfile.timeZone, date, time)
   if (offset === 0) return `${date}T${time}:00Z`
   const abs = Math.abs(offset)
   const pad = (value: number) => String(value).padStart(2, '0')

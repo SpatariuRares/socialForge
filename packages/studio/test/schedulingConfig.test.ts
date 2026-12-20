@@ -29,4 +29,9 @@ describe('schedulingConfigFromEnv', () => {
     expect(() => schedulingConfigFromEnv({ STUDIO_MEDIA_ROOTS: `/delivery${delimiter}` })).toThrow('STUDIO_MEDIA_ROOTS: entries must not be empty')
     expect(() => schedulingConfigFromEnv({ STUDIO_MEDIA_ROOTS: `relative${delimiter}/absolute` })).toThrow('STUDIO_MEDIA_ROOTS: every entry must be an absolute path')
   })
+
+  it('reads the time zone slots are written in, and refuses one that is not an IANA time zone', () => {
+    expect(schedulingConfigFromEnv({ STUDIO_TIMEZONE: ' Europe/Rome ' })).toMatchObject({ timeZone: 'Europe/Rome' })
+    expect(() => schedulingConfigFromEnv({ STUDIO_TIMEZONE: 'Rome' })).toThrow('STUDIO_TIMEZONE: "Rome" is not an IANA time zone')
+  })
 })

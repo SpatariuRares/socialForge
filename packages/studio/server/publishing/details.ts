@@ -20,6 +20,8 @@ export interface PostDetailsOptions {
   rendersDir?: string
   /** The scheduled folders named by date, by the label their `cf` starts with. */
   datedFolders?: { label: string; dir: string }[]
+  /** The profile's API the preview URLs point to, `/api` by default. */
+  apiBase?: string
 }
 
 /**
@@ -75,7 +77,7 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
     name: text(copy?.title) ?? text(copy?.name) ?? post.name,
     ...(hook && { hook }),
     ...(caption && { caption }),
-    ...(preview && { preview: previewUrl(post.id) }),
+    ...(preview && { preview: previewUrl(post.id, options.apiBase) }),
     ...(slides !== undefined && { slides }),
   }
 }

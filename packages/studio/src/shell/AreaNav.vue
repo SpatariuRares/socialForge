@@ -1,9 +1,16 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref, watch } from 'vue'
 import { AREAS, type Area } from '../../shared/areas'
+import type { ProfileSummary } from '../../shared/calendar'
 
-const props = defineProps<{ current: Area }>()
-const emit = defineEmits<{ go: [area: Area] }>()
+const props = defineProps<{
+  current: Area
+  /** The profiles of this Studio: a selector appears when there are several. */
+  profiles?: ProfileSummary[]
+  /** The id of the open profile. */
+  profile?: string
+}>()
+const emit = defineEmits<{ go: [area: Area]; profile: [id: string] }>()
 
 /** On a phone the areas scroll sideways: keep the open one in view. */
 const nav = ref<HTMLElement>()
@@ -43,6 +50,12 @@ function open(event: MouseEvent, area: Area) {
         </li>
       </ul>
     </nav>
+    <label v-if="profiles && profiles.length > 1" class="profile">
+      <span class="profile-label" aria-hidden="true">Profile</span>
+      <select aria-label="Profile" :value="profile" @change="emit('profile', ($event.target as HTMLSelectElement).value)">
+        <option v-for="entry in profiles" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
+      </select>
+    </label>
   </header>
 </template>
 
@@ -148,6 +161,41 @@ nav a:focus-visible {
   outline-color: var(--signal);
   box-shadow: none;
 }
+/* The open profile: the account the whole desk below belongs to, in highlighter on ink. */
+.profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+.profile-label {
+  color: var(--on-ink-soft);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  font-stretch: var(--stretch-label);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.profile select {
+  min-height: 2.25rem;
+  padding: 0 1.9rem 0 0.7rem;
+  border: 1.5px solid var(--signal);
+  border-radius: var(--radius-sm);
+  background: var(--ink)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffd400' stroke-width='1.5'/%3E%3C/svg%3E")
+    no-repeat right 0.65rem center;
+  color: var(--signal);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  appearance: none;
+  cursor: pointer;
+}
+.profile select:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  box-shadow: none;
+}
 
 @media (max-width: 899px) {
   .masthead {
@@ -170,6 +218,15 @@ nav a:focus-visible {
   }
   nav a::after {
     inset: auto 0.7rem 0;
+  }
+  .profile {
+    order: -1;
+    position: absolute;
+    top: 0.55rem;
+    right: clamp(1rem, 3vw, 2rem);
+  }
+  .profile-label {
+    display: none;
   }
 }
 </style>

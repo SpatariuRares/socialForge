@@ -1,4 +1,5 @@
 import { delimiter, isAbsolute } from 'node:path'
+import { isTimeZone } from '../../../shared/timeZone'
 import { wholeNumberFromEnv } from '../../env'
 
 /** The rules of scheduling, from `STUDIO_*` environment variables. No time of day is built in. */
@@ -13,6 +14,8 @@ export interface SchedulingConfig {
   account?: string
   /** Explicit additional trusted roots for scheduling media only. */
   mediaRoots?: string[]
+  /** The profile's IANA time zone: slots are written with its offset. This machine's without it. */
+  timeZone?: string
 }
 
 export const DEFAULT_SPACING_MINUTES = 120
@@ -24,7 +27,8 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
  * - `STUDIO_SCHEDULE_SPACING_MINUTES`: the spacing, default 120;
  * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default;
  * - `STUDIO_INSTAGRAM_ACCOUNT`: the account recorded in publication.json, `@` optional;
- * - `STUDIO_MEDIA_ROOTS`: additional absolute scheduling media roots, separated by the OS path delimiter.
+ * - `STUDIO_MEDIA_ROOTS`: additional absolute scheduling media roots, separated by the OS path delimiter;
+ * - `STUDIO_TIMEZONE`: the IANA time zone of the profile, this machine's by default.
  *
  * Throws on a value it cannot read.
  */
@@ -55,6 +59,11 @@ export function schedulingConfigFromEnv(env: NodeJS.ProcessEnv): SchedulingConfi
   if (account) {
     if (!/^[A-Za-z0-9._]{1,30}$/.test(account)) throw new Error(`STUDIO_INSTAGRAM_ACCOUNT: "${account}" is not an Instagram account`)
     config.account = account
+  }
+  const timeZone = env.STUDIO_TIMEZONE?.trim()
+  if (timeZone) {
+    if (!isTimeZone(timeZone)) throw new Error(`STUDIO_TIMEZONE: "${timeZone}" is not an IANA time zone`)
+    config.timeZone = timeZone
   }
   return config
 }

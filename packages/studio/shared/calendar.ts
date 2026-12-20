@@ -179,6 +179,17 @@ export interface CalendarData {
   attention?: AttentionItem[]
   /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/publishing/scheduling/`): the suggested times of day. */
   scheduling?: { times: string[] }
+  /**
+   * The profile's IANA time zone (`STUDIO_TIMEZONE`), when it has one: today
+   * and the offset of a slot are counted in it. This machine's without it.
+   */
+  timeZone?: string
+}
+
+/** A profile of this Studio, as `GET /api/profiles` lists it: no path, no bucket, no secret. */
+export interface ProfileSummary {
+  id: string
+  label: string
 }
 
 /**

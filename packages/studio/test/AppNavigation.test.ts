@@ -13,7 +13,7 @@ const post = (cf: string, name: string, date: string) => ({ id: `${cf}#reel`, cf
 async function mountOn(posts: unknown[] = []) {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 11, 19, 10, 0))
-  const fetchMock = vi.fn(async () => new Response(JSON.stringify({ posts })))
+  const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify({ posts })))
   vi.stubGlobal('fetch', fetchMock)
   const wrapper = mount(App)
   await flushPromises()
@@ -29,7 +29,7 @@ describe('App month navigation', () => {
     expect(wrapper.get('h1').text()).toBe('January 2027')
     expect(wrapper.get('[data-date="2027-01-05"] li .name').text()).toBe('January post')
     expect(wrapper.find('[aria-current="date"]').exists()).toBe(false)
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/calendar')).toHaveLength(1)
   })
 
   it('moves to the previous month', async () => {

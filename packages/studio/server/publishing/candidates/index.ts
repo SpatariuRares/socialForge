@@ -18,6 +18,8 @@ export interface CandidatesOptions extends ProjectConfig {
    * where its Post briefs and Batch plans live. Optional.
    */
   rendersDir?: string
+  /** The profile's API the preview URLs point to, `/api` by default. */
+  apiBase?: string
   /**
    * The ideas source (`STUDIO_IDEAS`). A note of an ideas folder that links
    * several posts makes them versions of one idea. Optional.
@@ -126,7 +128,7 @@ async function listCandidates(options: CandidatesOptions): Promise<{ candidates:
   const candidates = ranked.map(({ candidate }) => candidate)
   if (options.rendersDir) {
     for (const candidate of candidates) {
-      if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id)
+      if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id, options.apiBase)
     }
   }
   return { candidates, problems: folders.problems }

@@ -69,7 +69,7 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
   const mediaFile = (cfs: string[], name: string): MediaFile => {
     const query = new URLSearchParams(cfs.map((cf) => ['cf', cf]))
     query.set('file', name)
-    return { file: name, url: `/api/media?${query}`, kind: name.endsWith('.mp4') ? 'video' : 'image' }
+    return { file: name, url: `${options.files.apiBase ?? '/api'}/media?${query}`, kind: name.endsWith('.mp4') ? 'video' : 'image' }
   }
 
   async function single(cfs: string[], folder: string | undefined, name: string): Promise<{ media?: MediaFile; problem?: string }> {

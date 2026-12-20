@@ -17,6 +17,7 @@ import { readPostFiles, type PostDetailsOptions } from '../details'
 import { ContainersUnreadableError, parseItem } from '../sources/queue'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
+import { offsetIn } from '../../../shared/timeZone'
 import {
   mediaFiles,
   queueFormat,
@@ -249,7 +250,8 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     async slots(postId, from, days) {
       const prepared = await prepare(postId, `${from}T00:00:00Z`)
       if (!('candidate' in prepared)) return []
-      return suggestSlots(prepared.candidate, prepared.queue, config, now(), { from, days })
+      const offset = (date: string, time: string) => offsetIn(config.timeZone, date, time)
+      return suggestSlots(prepared.candidate, prepared.queue, config, now(), { from, days, offset })
     },
     // One write at a time, checks included, so each one is checked on the manifest it writes.
     // The store's expected revision stays the guard against another process.

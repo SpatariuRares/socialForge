@@ -12,9 +12,12 @@ import { POST_ID_PATTERN } from './project'
 
 const PREVIEW_FILES = ['post-1.jpg', 'image.jpg'] as const
 
-/** The URL the web app loads the preview of a post or a candidate from, by its id. */
-export function previewUrl(id: string): string {
-  return `/api/preview?id=${encodeURIComponent(id)}`
+/**
+ * The URL the web app loads the preview of a post or a candidate from, by its
+ * id. `apiBase` is the profile's API (`/api/p/<profile>`), `/api` by default.
+ */
+export function previewUrl(id: string, apiBase = '/api'): string {
+  return `${apiBase}/preview?id=${encodeURIComponent(id)}`
 }
 
 /**

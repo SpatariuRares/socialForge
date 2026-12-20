@@ -271,6 +271,21 @@ describe('GET /api/schedule/slots', () => {
     const all = days.flatMap((day) => [`2027-03-${day}T12:30:00Z`, `2027-03-${day}T18:30:00Z`])
     expect(await response.json()).toEqual({ slots: all.filter((slot) => slot !== '2027-03-03T12:30:00Z') })
   })
+
+  it("writes the slots with the offset of the profile's time zone, not this machine's", async () => {
+    process.env.TZ = 'UTC'
+    const project = { contentDir }
+    const scheduler = createScheduler({
+      store: localQueueStore(queueDir),
+      loadCalendar: withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project),
+      files: { contentDir, rendersDir },
+      config: { times: ['12:30'], spacingMinutes: 120, mediaRoots, timeZone: 'Europe/Rome' },
+      now: () => now,
+    })
+
+    // Rome moves to summer time on 2027-03-28.
+    expect(await scheduler.slots(carousel, '2027-03-27', 2)).toEqual(['2027-03-27T12:30:00+01:00', '2027-03-28T12:30:00+02:00'])
+  })
 })
 
 describe('POST /api/unschedule', () => {

@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import type { CalendarPost } from '../../../shared/calendar'
 import { postMediaUrl, type PostMedia } from '../../../shared/postMedia'
+import { api } from '../../shell/profile'
 
 /**
  * The whole media of the post the details panel shows, loaded again when
@@ -22,7 +23,7 @@ export function usePostMedia(post: () => CalendarPost) {
     loading.value = cfs.length > 0
     if (cfs.length === 0) return
     try {
-      const response = await fetch(postMediaUrl([...new Set(cfs)], current.kind))
+      const response = await fetch(api(postMediaUrl([...new Set(cfs)], current.kind)))
       const data = response.ok ? ((await response.json()) as PostMedia) : undefined
       if (token !== request) return
       if (!data || !Array.isArray(data.formats)) failed.value = true
