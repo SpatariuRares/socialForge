@@ -64,6 +64,16 @@ describe('a post published outside Studio', () => {
     expect(wrapper.get('[aria-label="Changes"]').text()).toContain(changes[0])
   })
 
+  it("shows the time a post went out on Instagram in the record's summary", async () => {
+    stubFetch({ '/api/publication/post/preview': { status: 'planned', publication: { ...publication, date: '2026-12-20' }, changes } })
+    const wrapper = mountDetails({ ...elsewhere, time: '19:05' })
+
+    await wrapper.get('button.record').trigger('click')
+    await flushPromises()
+
+    expect(wrapper.get('.record-summary').text()).toBe('Published on Sun 20 Dec 2026, 19:05 on @example.page · link')
+  })
+
   it('marks a planned post as published with the pasted permalink, previewed before recording', async () => {
     const requests = stubFetch({
       '/api/publication/post/preview': { status: 'planned', publication, changes, verified: false },
@@ -76,7 +86,7 @@ describe('a post published outside Studio', () => {
     await wrapper.get('form.mark').trigger('submit')
     await flushPromises()
 
-    expect(wrapper.get('.record-summary').text()).toBe('Published on Mon 21 Dec 2026 on @example.page · link')
+    expect(wrapper.get('.record-summary').text()).toBe('Published on Mon 21 Dec 2026, 19:05 on @example.page · link')
     expect(wrapper.get('.record-summary a').attributes('href')).toBe(publication.url)
     expect(wrapper.get('.unverified').text()).toContain('could not check')
     expect(wrapper.get('details.record-json summary').text()).toBe('Details')

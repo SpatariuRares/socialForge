@@ -25,7 +25,16 @@ const wentOut = ref(nowIn(activeProfile.timeZone))
 /** The record the preview shows, and whether Instagram confirmed the link is a post of the account. */
 const record = ref<{ url?: string; date?: string; account?: string }>({})
 const verified = ref<boolean>()
-const summaryDay = computed(() => (record.value.date ? formatDay(record.value.date) : ''))
+/**
+ * The day of the record, with the time it went out when known: the one the
+ * owner set when marked by hand, else the post's own (publication.json keeps the day only).
+ */
+const summaryDay = computed(() => {
+  const date = record.value.date
+  if (!date) return ''
+  const time = props.manual ? (wentOut.value.startsWith(date) ? wentOut.value.slice(11, 16) : undefined) : props.post.date === date ? props.post.time : undefined
+  return time ? `${formatDay(date)}, ${time}` : formatDay(date)
+})
 
 /** A queue item is recorded by its item; any other post by its id, with the pasted permalink when marked by hand. */
 const route = (step: 'preview' | 'record') =>
