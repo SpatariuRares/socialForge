@@ -116,6 +116,8 @@ export function fakeS3(): FakeS3 {
       if (ifNoneMatch === '*' && current) return xmlError(412, 'PreconditionFailed')
       const kept: Record<string, string> = {}
       for (const name of ['content-type', 'cache-control']) if (headers[name] !== undefined) kept[name] = headers[name]
+      for (const [name, value] of Object.entries(headers)) if (name.startsWith('x-amz-meta-')) kept[name] = value
+      kept['content-length'] = String(body.length)
       const etag = store(bucketKey, body, kept)
       return new Response(null, { status: 200, headers: { etag } })
     }

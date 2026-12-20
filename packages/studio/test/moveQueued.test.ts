@@ -282,4 +282,44 @@ describe('moving a queued item on R2', () => {
     expect(s3.keys('media').sort()).toEqual([...outcome.item.keys].sort())
     expect(s3.text(`media/${outcome.item.keys[0]}`)).toBe('slide one, fixed')
   })
+  // An object uploaded in parts has an ETag `<hash>-<parts>`, which is not the MD5 of its bytes.
+  const asMultipart = (key: string, meta?: Record<string, string>) => {
+    const object = s3.object(`media/${key}`)!
+    object.etag = `"${'0'.repeat(32)}-2"`
+    object.headers = { ...object.headers, ...meta }
+    for (const name of Object.keys(object.headers)) if (meta === undefined && name.startsWith('x-amz-meta-')) delete object.headers[name]
+  }
+
+  it('uploads the files again when a stored file has a multipart ETag and no hash of Studio says it is the same', async () => {
+    const item = await queued()
+    asMultipart(item.keys[0])
+
+    const outcome = await scheduler.move(item.id, later)
+
+    if (outcome.status !== 'moved') throw new Error('not moved')
+    expect(outcome.item.keys).not.toEqual(item.keys)
+    expect(s3.text(`media/${outcome.item.keys[0]}`)).toBe('slide one')
+  })
+
+  it("keeps a file with a multipart ETag when its size and the hash Studio stored with it match", async () => {
+    const item = await queued()
+    asMultipart(item.keys[0], {})
+    s3.requests.length = 0
+
+    const outcome = await scheduler.move(item.id, later)
+
+    expect(outcome).toMatchObject({ status: 'moved', item: { keys: item.keys } })
+    expect(s3.requests.filter((request) => request.method === 'PUT').map((request) => request.key)).toEqual(['manifest.json'])
+  })
+
+  it('uploads again when the stored hash matches but the size does not', async () => {
+    const item = await queued()
+    asMultipart(item.keys[0], { 'content-length': '999' })
+
+    const outcome = await scheduler.move(item.id, later)
+
+    expect(outcome).toMatchObject({ status: 'moved' })
+    expect((outcome as { item: { keys: string[] } }).item.keys).not.toEqual(item.keys)
+  })
 })
+

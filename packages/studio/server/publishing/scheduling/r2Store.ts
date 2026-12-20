@@ -36,6 +36,12 @@ import {
   type Revision,
 } from './store'
 
+/** The metadata header with the MD5 of an uploaded file's bytes. */
+const STORED_MD5 = 'x-amz-meta-md5'
+/** The ETag of an object uploaded in parts: a hash and the number of parts, not an MD5. */
+const MULTIPART_ETAG = /-\d+$/
+const md5Of = (bytes: Buffer) => createHash('md5').update(bytes).digest('hex')
+
 export interface R2Config {
   accountId: string
   accessKeyId: string
@@ -110,10 +116,12 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
   }
 
   async function upload(key: string, file: QueueFile, contentType: string): Promise<void> {
+    const bytes = await readFile(file.path)
     const response = await request('public', key, {
       method: 'PUT',
-      headers: { 'Content-Type': contentType, 'Cache-Control': IMMUTABLE_CACHE, 'If-None-Match': '*' },
-      body: new Uint8Array(await readFile(file.path)),
+      // The MD5 kept with the object says it is unchanged even when its ETag is not one (`storedAs`).
+      headers: { 'Content-Type': contentType, 'Cache-Control': IMMUTABLE_CACHE, 'If-None-Match': '*', [STORED_MD5]: md5Of(bytes) },
+      body: new Uint8Array(bytes),
     })
     if (!response.ok) throw await failure(response, 'PUT', 'public', key)
     await response.body?.cancel()
@@ -157,15 +165,20 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
 
   /**
    * Whether a stored file holds these bytes. A single PUT (how this store
-   * uploads) gives an object whose ETag is the MD5 of its bytes.
+   * uploads) gives an object whose ETag is the MD5 of its bytes. An object
+   * uploaded in parts has an ETag `<hash>-<parts>`, no MD5: it counts as
+   * changed, unless its size and the MD5 this store kept with it match.
    */
   async function storedAs(key: string, path: string): Promise<boolean> {
     const response = await request('public', key, { method: 'HEAD' })
     await response.body?.cancel()
     if (response.status === 404) return false
     if (!response.ok) throw await failure(response, 'HEAD', 'public', key)
-    const md5 = createHash('md5').update(await readFile(path)).digest('hex')
-    return response.headers.get('etag')?.replace(/"/g, '') === md5
+    const bytes = await readFile(path)
+    const md5 = md5Of(bytes)
+    const etag = response.headers.get('etag')?.replace(/"/g, '') ?? ''
+    if (!MULTIPART_ETAG.test(etag)) return etag === md5
+    return response.headers.get(STORED_MD5) === md5 && response.headers.get('content-length') === String(bytes.length)
   }
 
   const access = { read, write, removeFiles, upload: (files: QueueFile[]) => uploadAll(files) }
