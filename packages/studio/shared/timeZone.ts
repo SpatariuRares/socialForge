@@ -44,6 +44,14 @@ export function todayIn(zone: string | undefined, now: Date = new Date()): strin
   return new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
 }
 
+/** The wall time now in `zone`, `YYYY-MM-DDTHH:MM`, as a `datetime-local` input holds it. */
+export function nowIn(zone: string | undefined, now: Date = new Date()): string {
+  if (!zone) return `${todayIn(undefined, now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+  const parts = new Intl.DateTimeFormat('en-CA', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now)
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? '00'
+  return `${todayIn(zone, now)}T${part('hour')}:${part('minute')}`
+}
+
 /** Whether `zone` is a time zone this runtime knows. */
 export function isTimeZone(zone: string): boolean {
   try {

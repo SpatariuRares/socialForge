@@ -739,8 +739,8 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
-| `POST /api/publication/post/preview` | `{ "post", "permalink"? }` | the same as `/api/publication/preview`, for a post published outside Studio; writes nothing (with a project, scheduling or not) |
-| `POST /api/publication/post/record` | `{ "post", "permalink"? }` | the same as `/api/publication/record`, for a post published outside Studio |
+| `POST /api/publication/post/preview` | `{ "post", "permalink"?, "at"? }` | the same as `/api/publication/preview`, plus `verified`, for a post published outside Studio; writes nothing (with a project, scheduling or not) |
+| `POST /api/publication/post/record` | `{ "post", "permalink"?, "at"? }` | the same as `/api/publication/record`, plus `verified`, for a post published outside Studio |
 | `POST /api/cleanup/preview` | `{}` | `{ "items": [{ "id", "name", "keys", "warnings" }] }`, writes nothing |
 | `POST /api/cleanup` | `{ "items": [id, ...] }` | 200 `{ "status": "cleaned", "items" }`, or 422 with `problems` |
 
@@ -810,11 +810,31 @@ way, with or without scheduling, as soon as the profile has a project:
   published…**: paste its Instagram link (`instagram.com/...` without
   `https://www.` and a `?igsh=` tail are fine).
 
-Both show the changes first and write them on **Record**, exactly as above:
-`publication.json` with the canonical permalink, the post's day on the
-calendar and its format, then the move to `published`. A queued post is
-recorded from its queue item instead. `GET /api/calendar` returns
-`recording: true` when this is on.
+**Mark as published…** also asks when the post went out, a date and time
+that starts at now in the profile's time zone (`at`, `YYYY-MM-DDTHH:MM`): its
+day is the `date` recorded, and a day after today is refused. A post
+published elsewhere keeps the day of its Instagram media.
+
+Both show the changes first, as one line ("Published on <day> on @handle ·
+link", the JSON under **Details**), and write them on **Record**, as above:
+`publication.json` with the canonical permalink, that day and the post's
+format, then the move to `published`, from `drafts` too (a post published by
+hand may never have been approved). A post with a dated delivery in a
+scheduled folder (`programmati/2026-12-23-<id>`) also has it moved to the
+published folder of its format (`pubblicati`, see `STUDIO_DATED_FOLDERS`),
+renamed to the publication day (`pubblicati/2026-12-21-<id>`), with its render
+link and the paths of its delivery files, the way **Move to date** moves it;
+so the post is no longer planned on its old day. Without a published folder
+of that format the delivery stays where it is. When the target folder
+exists, nothing changes. If recording the post fails after the delivery
+moved, the delivery moves back.
+
+With an Instagram token (the queue's `token.json` or `STUDIO_INSTAGRAM_TOKEN`)
+a pasted permalink must be one of the account's media (read afresh when the
+cached ones miss it), else it is refused; without one, or when Instagram
+cannot be read, the preview says the link could not be verified
+(`verified: false`). A queued post is recorded from its queue item instead.
+`GET /api/calendar` returns `recording: true` when this is on.
 
 ### Clean up the queue
 

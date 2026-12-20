@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { CircleX, FileCheck } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
+import { nowIn } from '../../../shared/timeZone'
+import { activeProfile } from '../../shell/profile'
+import { formatDay } from '../calendar/labels'
 import { postJson, stringList } from './api'
 
 const props = defineProps<{
@@ -17,12 +20,18 @@ const problems = ref<string[]>([])
 const busy = ref(false)
 const done = ref('')
 const pasted = ref('')
+/** When the post went out, in the profile's time zone: now unless the owner changes it. */
+const wentOut = ref(nowIn(activeProfile.timeZone))
+/** The record the preview shows, and whether Instagram confirmed the link is a post of the account. */
+const record = ref<{ url?: string; date?: string; account?: string }>({})
+const verified = ref<boolean>()
+const summaryDay = computed(() => (record.value.date ? formatDay(record.value.date) : ''))
 
 /** A queue item is recorded by its item; any other post by its id, with the pasted permalink when marked by hand. */
 const route = (step: 'preview' | 'record') =>
   props.post.queueItem
     ? { path: `/api/publication/${step}`, body: { item: props.post.queueItem } }
-    : { path: `/api/publication/post/${step}`, body: { post: props.post.id, ...(props.manual && { permalink: pasted.value.trim() }) } }
+    : { path: `/api/publication/post/${step}`, body: { post: props.post.id, ...(props.manual && { permalink: pasted.value.trim(), at: wentOut.value }) } }
 
 /** Ask what recording would change: nothing is written yet. */
 async function preview() {
@@ -35,6 +44,8 @@ async function preview() {
     if (!ok) return
     changes.value = stringList(data.changes)
     publication.value = JSON.stringify(data.publication, null, 2)
+    record.value = (data.publication ?? {}) as typeof record.value
+    verified.value = typeof data.verified === 'boolean' ? data.verified : undefined
     if (changes.value.length === 0) done.value = 'Already recorded: nothing to change.'
   } catch {
     problems.value = ['Could not preview the record.']
@@ -67,11 +78,18 @@ async function confirm() {
     <h3 id="record-title"><FileCheck :size="15" aria-hidden="true" />Record in the project</h3>
     <p v-if="done" class="record-done">{{ done }}</p>
     <template v-else-if="changes">
-      <p class="hint">These files change in the content folder:</p>
+      <p class="record-summary">
+        Published on {{ summaryDay }} on @{{ record.account }} · <a :href="record.url" target="_blank" rel="noopener noreferrer">link</a>
+      </p>
+      <p v-if="verified === false" class="hint unverified">Studio could not check on Instagram that this link is a post of @{{ record.account }}.</p>
+      <p class="hint">These folders change:</p>
       <ul class="changes" aria-label="Changes">
         <li v-for="change in changes" :key="change"><code>{{ change }}</code></li>
       </ul>
-      <pre class="publication">{{ publication }}</pre>
+      <details class="record-json">
+        <summary>Details</summary>
+        <pre class="publication">{{ publication }}</pre>
+      </details>
       <div class="actions">
         <button type="button" class="button primary confirm-record" :disabled="busy" @click="confirm">Record</button>
         <button type="button" class="button" :disabled="busy" @click="changes = undefined">Cancel</button>
@@ -89,6 +107,8 @@ async function confirm() {
         autocomplete="off"
         required
       />
+      <label for="mark-went-out">Published on</label>
+      <input id="mark-went-out" v-model="wentOut" type="datetime-local" class="went-out" required />
       <button type="submit" class="button record-button mark-published" :disabled="busy || pasted.trim() === ''">Mark as published…</button>
     </form>
     <template v-else>
@@ -163,7 +183,16 @@ h3 {
 .mark label {
   font-weight: 600;
 }
-.permalink-input {
+.record-summary {
+  margin: 0;
+  font-weight: 600;
+}
+.record-json summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+}
+.permalink-input,
+.went-out {
   font: inherit;
   padding: 0.4rem 0.5rem;
   border: 1px solid var(--rule);

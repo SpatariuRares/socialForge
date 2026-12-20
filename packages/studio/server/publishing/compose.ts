@@ -11,7 +11,7 @@ import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
-import { withInstagram, type Fetch } from './sources/instagram'
+import { instagramMedia, withInstagram, type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
 import { r2QueueSource, readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
@@ -89,7 +89,8 @@ export async function composePublishing(
   // With a connected queue, the token is the one the publisher keeps in the private bucket, read only.
   const token = r2 ? bucketToken(r2, r2Options, instagram?.token) : instagram?.token
   const captionOf = (post: CalendarPost) => readCaption(post, details)
-  let placed = token ? withInstagram(known, { token, timeZone, captionOf, ...instagramOptions }) : known
+  const instagramReader = token ? instagramMedia({ token, ...instagramOptions }) : undefined
+  let placed = instagramReader ? withInstagram(known, { media: instagramReader, timeZone, captionOf }) : known
   // Readiness and attention see every source, Instagram included, and run before the signals.
   if (project) placed = withReadiness(placed, project)
   const attention = attentionConfigFromEnv(env, cwd, datedFolders)
@@ -119,7 +120,7 @@ export async function composePublishing(
   }
 
   // A post published outside Studio is recorded in the project, with or without a queue.
-  const recorder = project ? createPostRecorder({ loadCalendar: placed, files: details, account: scheduling.account }) : undefined
+  const recorder = project ? createPostRecorder({ loadCalendar: placed, files: details, datedFolders, account: scheduling.account, timeZone, media: instagramReader }) : undefined
   if (recorder) {
     const calendar = loadCalendar
     loadCalendar = async () => ({ ...(await calendar()), recording: true })

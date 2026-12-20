@@ -304,7 +304,7 @@ describe('the record is refused, and nothing changes,', () => {
     await writeQueue([queued(itemId, { cf: 'programmati/2027-03-05-harbour-lights' })], {
       [itemId]: { media: '1', permalink },
     })
-    expect(await refused(itemId)).toEqual(['Post harbour-lights is only in drafts and cannot be recorded through an external alias.'])
+    expect(await refused(itemId)).toEqual(['Post harbour-lights is still a draft: approve it before recording a publication from the queue.'])
   })
 
   it('does not infer an alias from a bare name or strip a nested date prefix', async () => {

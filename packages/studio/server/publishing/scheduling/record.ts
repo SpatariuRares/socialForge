@@ -36,6 +36,8 @@ export interface RecordInput {
   account: string | undefined
   format: Format
   itemId: string
+  /** A post published by hand may still be a draft: it moves from drafts to published too. */
+  fromDrafts?: boolean
 }
 
 export interface RecordPlan {
@@ -86,7 +88,9 @@ export async function planRecord(input: RecordInput): Promise<PlanResult> {
   const found = aliases.length ? aliases : exact
   if (found.length === 0) return refuse(`Post ${name} is in no state of the content folder.`)
   if (found.length > 1) return refuse(`Post ${name} is in more than one state (${found.map(folderOf).join(', ')}): keep a single folder.`)
-  if (aliases.length && found[0] === 'drafts') return refuse(`Post ${name} is only in drafts and cannot be recorded through an external alias.`)
+  if (aliases.length && found[0] === 'drafts' && !input.fromDrafts) {
+    return refuse(`Post ${name} is still a draft: approve it before recording a publication from the queue.`)
+  }
 
   const from = `${folderOf(found[0])}/${name}`
   const to = `${folderOf('published')}/${name}`

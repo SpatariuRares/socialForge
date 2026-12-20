@@ -188,7 +188,7 @@ async function applyWrite(
     return sendJson(response, status, result)
   }
   if (recorder && POST_RECORD_ROUTES.includes(url.pathname)) {
-    const request = { post: typeof body.post === 'string' ? body.post : '', ...(typeof body.permalink === 'string' && { permalink: body.permalink }) }
+    const request = { post: typeof body.post === 'string' ? body.post : '', ...(typeof body.permalink === 'string' && { permalink: body.permalink }), ...(typeof body.at === 'string' && { at: body.at }) }
     const outcome = url.pathname.endsWith('/preview') ? await recorder.preview(request) : await recorder.record(request)
     return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
   }

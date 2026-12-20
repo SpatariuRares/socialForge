@@ -75,7 +75,12 @@ describe('record a post published elsewhere', () => {
 
     expect(preview).toEqual({
       status: 200,
-      body: { status: 'planned', publication, changes: [`Write ${cf}/publication.json`, `Move ${cf} to published/2026-12-20-freehand-bitter-lesson`] },
+      body: {
+        status: 'planned',
+        publication,
+        changes: [`Write ${cf}/publication.json`, `Move ${cf} to published/2026-12-20-freehand-bitter-lesson`],
+        verified: true,
+      },
     })
     await expect(readFile(join(contentDir, cf, 'copy.json'), 'utf8')).resolves.toContain('freehand')
 
@@ -90,11 +95,12 @@ describe('record a post published elsewhere', () => {
     const recorded = await post('/api/publication/post/record', {
       post: `${manualCf}#reel`,
       permalink: 'https://www.instagram.com/reel/HARBOUR/?igsh=abc',
+      at: '2026-12-19T10:00',
     })
 
     expect(recorded.status).toBe(200)
     const written = await readFile(join(contentDir, 'published/2026-12-21-harbour-lights/publication.json'), 'utf8')
-    expect(JSON.parse(written)).toEqual({ url: 'https://www.instagram.com/reel/HARBOUR/', date: '2026-12-21', account: 'example.page', formats: ['reel'] })
+    expect(JSON.parse(written)).toEqual({ url: 'https://www.instagram.com/reel/HARBOUR/', date: '2026-12-19', account: 'example.page', formats: ['reel'] })
   })
 
   it('refuses a post with no permalink detected or pasted, and a permalink that is not Instagram', async () => {

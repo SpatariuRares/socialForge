@@ -211,13 +211,20 @@ function dayIn(timeZone: string | undefined): (timestamp: string) => string {
 /** Where the token comes from: undefined when there is none yet, with the problem to show. */
 export type TokenSource = () => Promise<{ token: string } | { token?: undefined; problem: { path: string; message: string } }>
 
-export interface WithInstagramOptions extends PlaceOptions {
+/** Why the media could not be read, as a problem of the Instagram source shows it: never the token. */
+export interface MediaProblem {
+  path: string
+  message: string
+}
+
+/** The account's media, from the cache unless `fresh`; a problem when they cannot be read. */
+export type MediaRead = (fresh?: boolean) => Promise<InstagramMedia[] | MediaProblem>
+
+export interface MediaReadOptions {
   /** The token, or where to read it each time the media are fetched (token.json of the private bucket). */
   token: string | TokenSource
   fetch?: Fetch
   apiBase?: string
-  /** The caption of a post, from its files, to find the posts published elsewhere. */
-  captionOf?: (post: CalendarPost) => Promise<string | undefined>
   /** How long the media read stay fresh, in milliseconds. Defaults to five minutes. */
   cacheMs?: number
   /** Defaults to the clock. */
@@ -228,18 +235,17 @@ export const MEDIA_CACHE_MS = 5 * 60_000
 const SOURCE = 'instagram'
 
 /**
- * The calendar hook: a calendar source with the account's media added. The
- * media are kept `cacheMs`, for this source only (one profile). When the
- * token or the API fails, the calendar is served without them, with a
- * problem of the Instagram source. No problem, warning or answer holds the token.
+ * The media of one profile's account, kept `cacheMs` once read (a failure is
+ * tried again on the next read). Shared by the calendar and the record of a
+ * post published by hand, which checks a pasted permalink against them.
  */
-export function withInstagram(source: CalendarSource, options: WithInstagramOptions): CalendarSource {
+export function instagramMedia(options: MediaReadOptions): MediaRead {
   const tokenOf: TokenSource = typeof options.token === 'string' ? async () => ({ token: options.token as string }) : options.token
   const now = options.now ?? Date.now
   const cacheMs = options.cacheMs ?? MEDIA_CACHE_MS
   let cached: { at: number; media: InstagramMedia[] } | undefined
 
-  async function read(): Promise<InstagramMedia[] | { path: string; message: string }> {
+  async function read(): Promise<InstagramMedia[] | MediaProblem> {
     let token: string | undefined
     try {
       const found = await tokenOf()
@@ -252,13 +258,28 @@ export function withInstagram(source: CalendarSource, options: WithInstagramOpti
     }
   }
 
-  /** The media, kept `cacheMs` once read; a failure is tried again on the next load. */
-  async function media(): Promise<InstagramMedia[] | { path: string; message: string }> {
-    if (cached && now() - cached.at < cacheMs) return cached.media
+  return async (fresh = false) => {
+    if (!fresh && cached && now() - cached.at < cacheMs) return cached.media
     const result = await read()
     if (Array.isArray(result)) cached = { at: now(), media: result }
     return result
   }
+}
+
+export interface WithInstagramOptions extends PlaceOptions {
+  /** The account's media (`instagramMedia`). */
+  media: MediaRead
+  /** The caption of a post, from its files, to find the posts published elsewhere. */
+  captionOf?: (post: CalendarPost) => Promise<string | undefined>
+}
+
+/**
+ * The calendar hook: a calendar source with the account's media added. When
+ * the token or the API fails, the calendar is served without them, with a
+ * problem of the Instagram source. No problem, warning or answer holds the token.
+ */
+export function withInstagram(source: CalendarSource, options: WithInstagramOptions | (MediaReadOptions & Omit<WithInstagramOptions, 'media'>)): CalendarSource {
+  const media = 'media' in options ? options.media : instagramMedia(options)
 
   return async () => {
     const calendar = await source()
