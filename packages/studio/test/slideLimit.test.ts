@@ -35,7 +35,7 @@ describe('withSlideLimit', () => {
         kind: 'over-10-slides',
         post: 'scheduled/2026-12-21-eleven#carousel',
         date: '2026-12-21',
-        message: '11 slides: Meta Business Suite cannot schedule it, publish by hand',
+        message: '11 slides: the Instagram API publishes at most 10, so Studio cannot publish it automatically. Export it from its details and publish by hand',
       },
     ])
   })

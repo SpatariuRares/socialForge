@@ -86,10 +86,13 @@ Instagram" link. Studio reads them from the post's files:
   `copy.json` (an engine field, not part of the contract, and a lower bound:
   a model can add a cover and a closing slide). A carousel not yet published
   with more than 10 slides shows "over 10 slides: publish by hand" on its day
-  and in its details: Meta Business Suite cannot schedule it. A carousel that
+  and in its details, already while it is planned: the Instagram API
+  publishes at most 10 items in a carousel
+  (https://developers.facebook.com/docs/instagram-platform/content-publishing/),
+  so Studio cannot publish it automatically and offers the
+  [plan B export](#plan-b-export). A carousel that
   any source already publishes (a record, a published folder, Instagram, a
-  content post in `published`) shows nothing. Studio never reads Business
-  Suite;
+  content post in `published`) shows nothing;
 - `copy.json` is looked for in the post's own folder, then in the content
   folder's state folders under the same post folder name, or its `<id>`
   without the date (a scheduled `2026-12-21-seed-round` finds
@@ -130,6 +133,31 @@ renders and dated folders and `STUDIO_MEDIA_ROOTS`, see
 `Range` requests, so a video seeks. With [several profiles](#several-profiles)
 both routes live under the profile's prefix (`/api/p/<id>/post-media`,
 `/api/p/<id>/media`) and serve only that profile's folders.
+
+### Plan B export
+
+When Studio cannot publish a post automatically, its details offer **Publish
+by hand**: a carousel over 10 slides, and a queued item whose last round
+[failed](#postponed-and-failed-items), next to its error.
+
+- **Download** a carousel as one ZIP named by the post folder
+  (`2026-12-21-skill-github-dicembre.zip`) holding exactly its slides in
+  order, numbered `01.jpg`, `02.mp4`, ... `12.jpg`; a reel or an image as its
+  file, named the same way (`2026-12-23-harbour.mp4`).
+- **Copy caption** puts the whole caption, as the preview shows it, on the
+  clipboard with one click.
+- After publishing by hand, mark the post as published with its link.
+
+The download is `GET /api/export?cf=<folder>&format=<format>` (the same
+`cf` as `/api/post-media`, under the profile's prefix with several
+profiles). It reads only through the media reader `/api/media` uses: the
+rendered names (`post-<n>.jpg`, `post-<n>.mp4`, `reel.mp4`, `image.jpg`)
+whose real path is inside the trusted media roots. A post with a slide
+missing from the numbering or outside those roots is refused with 409 and
+the problem (`{ "error": "post-5 is missing." }`), and the panel names it
+instead of offering the download. The ZIP is stored, not compressed (JPEG and
+MP4 are already compressed), and streamed file by file, never held whole in
+memory; Studio writes it itself, with no dependency.
 
 Every folder in the API and on the page is relative to the folder it comes
 from (`drafts/seed-round`, `scheduled/2026-12-21-seed-round`): Studio keeps
@@ -354,7 +382,8 @@ changes nothing.
   listed when the ideas source cannot be read.
 - **Over 10 slides**: a carousel not yet published, from today to the end of
   the horizon, with more than 10 slides (see [Post details](#post-details)):
-  it must be published by hand.
+  Studio cannot publish it automatically; export it from its details and
+  publish it by hand (see [Plan B export](#plan-b-export)).
 
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
@@ -419,7 +448,9 @@ publisher, with a schema and examples for each file.
 
 The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
 `kind` (`reel` or `post`), `at`, `name`, `cf`, `caption`, `files` and
-`keys`. The calendar uses all but `caption` and `keys`:
+`keys`, and optionally `options`, its publishing options (see
+[Publishing options](#publishing-options)). The calendar uses all but
+`caption` and `keys`:
 
 - The day and time come from `at` only, an ISO 8601 moment with its offset
   (`2026-12-21T12:30:00+01:00`), read in that offset; the calendar shows
@@ -460,7 +491,8 @@ most recent), `reports/<at>.json`. For each queued item that is not in
 - published, or found already published: nothing to show.
 
 The item stays `queued` on its day, the details say what the round did and
-that the next round tries again, and **Needs attention** lists the failed
+that the next round tries again (a failed item also offers the
+[plan B export](#plan-b-export) next to its error), and **Needs attention** lists the failed
 items, then the postponed ones. A reel whose container Meta reports
 `PUBLISHED` while the reel is not on the profile fails every round with the
 reason `container-kept` (Studio reads that reason, never the text of the
@@ -533,6 +565,28 @@ single `post-1.mp4` is a problem: schedule a video as a reel. The caption is `ca
 `caption.txt`. In the store they go under `files/<random>/<post id>-<file>`,
 the item's `keys`; its `files` are their `file://` URLs. The item id is
 `<day of the slot>-<post id>-<format>`.
+
+### Publishing options
+
+Before scheduling, the post details set the options the publisher sends to
+Meta ([IG User Media](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)),
+saved as `options` of the queue item and shown on the queued post:
+
+- **Alt text** for each image of a carousel and for a single image (up to
+  1,000 characters). A video slide and a reel take none.
+- **Collaborators**: up to 3 Instagram usernames (an `@` is dropped).
+- **Location**: the id of a Facebook Page with location data. Meta finds
+  places only through Pages search, which needs Facebook Login, and the
+  publisher uses Instagram Login: so Studio takes the id, not a name.
+- Reel: the **cover frame** in milliseconds, by default `reel.cover_ms` of
+  ReelForge's `handoff.json`; and **share to feed**, on unless turned off.
+  A cover image (`cover_url`) is in the contract and the publisher sends it,
+  but Studio does not set one yet: ReelForge renders none.
+
+Blank fields are left out; an item with no options is written as before.
+Options that are not valid refuse the schedule with the reason. They stay
+with the item when it moves; changing them is unschedule, change, schedule
+again, as for the caption.
 
 ### Linked ReelForge media
 
@@ -735,11 +789,13 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | --- | --- | --- |
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
 | `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
-| `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule` | `{ "post", "at", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
 | `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
+| `POST /api/publication/post/preview` | `{ "post", "permalink"? }` | the same as `/api/publication/preview`, for a post published outside Studio; writes nothing (with a project, scheduling or not) |
+| `POST /api/publication/post/record` | `{ "post", "permalink"? }` | the same as `/api/publication/record`, for a post published outside Studio |
 | `POST /api/cleanup/preview` | `{}` | `{ "items": [{ "id", "name", "keys", "warnings" }] }`, writes nothing |
 | `POST /api/cleanup` | `{ "items": [id, ...] }` | 200 `{ "status": "cleaned", "items" }`, or 422 with `problems` |
 
@@ -796,6 +852,24 @@ that record: a second format of it is recorded by hand.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_ACCOUNT` | none: the account `publication.json` records, without it nothing is recorded |
+
+### Record a post published outside Studio
+
+A post published by hand (in Meta Business Suite, say) is recorded the same
+way, with or without scheduling, as soon as the profile has a project:
+
+- a post **published elsewhere** (see [Instagram published
+  media](#instagram-published-media)) shows **Record publication…**, with
+  the permalink Instagram gave it;
+- any other post of the project that nothing published yet shows **Mark as
+  published…**: paste its Instagram link (`instagram.com/...` without
+  `https://www.` and a `?igsh=` tail are fine).
+
+Both show the changes first and write them on **Record**, exactly as above:
+`publication.json` with the canonical permalink, the post's day on the
+calendar and its format, then the move to `published`. A queued post is
+recorded from its queue item instead. `GET /api/calendar` returns
+`recording: true` when this is on.
 
 ### Clean up the queue
 
@@ -919,6 +993,16 @@ account, from the user media endpoint of the Instagram API with Instagram
 Login (`GET https://graph.instagram.com/v27.0/me/media`, every page). The API
 has no endpoint for scheduled media, and stories are not listed.
 
+When the profile's queue is connected (R2), the token is the one the
+publisher keeps in the private bucket, `token.json`: Studio only reads it,
+never refreshes or writes it, and never shows it in an answer, a problem or
+the log. Without `token.json` it falls back to `STUDIO_INSTAGRAM_TOKEN`, else
+the calendar shows a problem of the `instagram` source. Without a connected
+queue, `STUDIO_INSTAGRAM_TOKEN` works as before. The media are kept for five
+minutes per profile; a failure (no token, the API down) never stops the
+calendar: it is served without Instagram, with a problem of the `instagram`
+source.
+
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
@@ -942,13 +1026,22 @@ Each media is matched to a known post, strongest first:
    `publication.json` and one `url`. The earliest media of the day wins.
    Planned posts are never matched by day alone.
 
+4. otherwise, a dated post that nothing published, recorded or queued is
+   **published elsewhere** when one media has its day and format and its
+   caption opens with the first line of the post's caption (`caption` of
+   copy.json, else caption.txt; case, punctuation and emoji do not count).
+   Two media for one post, or two posts for one media, match nothing: the
+   media stays off-plan. A post published elsewhere shows in the
+   [state](#post-states) Published elsewhere, with its permalink, is no longer "draft soon" or overdue, and can be
+   [recorded](#record-a-post-published-outside-studio).
+
 A matched post gets `published` (`media`, `permalink`). A media that matches no known
 post is **off-plan**: it occupies its day with its format, shows an
 "off-plan" mark and has `cf` `instagram/<media id>`; it has no themes unless
 the ideas file links `[[<media id>]]`. The format comes from `media_product_type` (`REELS` is a
 reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
 reel); stories and ads are left out. If the API fails, the calendar is served
-without Instagram and the server log says why (never the token).
+without Instagram, with a problem of the `instagram` source (never the token).
 
 ## Edit the calendar
 
@@ -1279,7 +1372,7 @@ POSIX shell (Git Bash on Windows).
   without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
-  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
+  `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
   queue item that holds the post and `scheduling`, present with
@@ -1299,6 +1392,8 @@ POSIX shell (Git Bash on Windows).
   `server/publishing/attention/` adds the readiness of each post (`readiness.ts`) and
   the `attention` list (overdue posts, scheduled drafts, broken links,
   published twins); `slides.ts` flags the carousels over 10 slides. The
+  plan B export is `exportFiles` of `server/publishing/postMedia.ts`, streamed
+  as a stored ZIP by `server/zip.ts`. The
   posts without a theme are added by `server/publishing/signals/sameTheme.ts`.
   `server/publishing/calendar.ts` merges the sources with the date precedence,
   `server/publishing/project.ts` reads the project folder, `server/publishing/publication.ts`
@@ -1306,7 +1401,9 @@ POSIX shell (Git Bash on Windows).
   the environment, `server/publishing/sources/datedFolders.ts` reads the scheduled
   folders named by date, `server/publishing/sources/queue.ts` reads the publishing
   queue, `server/publishing/sources/instagram.ts` reads and matches the Instagram
-  media. `server/publishing/scheduling/` schedules and unschedules: `checks.ts` holds
+  media (`instagramToken.ts` reads the publisher's `token.json`),
+  `server/publishing/recordPost.ts` records a post published outside Studio.
+  `server/publishing/scheduling/` schedules and unschedules: `checks.ts` holds
   the checks (pure, shared by every store), `store.ts` the queue store
   interface with its conditional writes and what both stores share
   (`removeItems`, the key pattern, `findItem`), `localStore.ts` the

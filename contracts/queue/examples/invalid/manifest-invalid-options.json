@@ -1,0 +1,212 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "options-not-an-object",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": [
+        "collaborators"
+      ]
+    },
+    {
+      "id": "too-many-collaborators",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "collaborators": [
+          "a.one",
+          "b.two",
+          "c.three",
+          "d.four"
+        ]
+      }
+    },
+    {
+      "id": "collaborator-not-a-username",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "collaborators": [
+          "@harbour bakers"
+        ]
+      }
+    },
+    {
+      "id": "location-not-an-id",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "location_id": "Corner Bakery, Milan"
+      }
+    },
+    {
+      "id": "alt-text-on-a-reel",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "alt_text": [
+          "A reel has no alt text."
+        ]
+      }
+    },
+    {
+      "id": "alt-text-not-one-per-file",
+      "kind": "post",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "keys": [
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "options": {
+        "alt_text": [
+          "Only one."
+        ]
+      }
+    },
+    {
+      "id": "alt-text-too-long",
+      "kind": "post",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "keys": [
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "options": {
+        "alt_text": [
+          "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+          null
+        ]
+      }
+    },
+    {
+      "id": "share-to-feed-on-a-post",
+      "kind": "post",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "https://media.example.org/q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "keys": [
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-1.jpg",
+        "q/0c7d1e2f3a4b4c5d9e8f7a6b5c4d3e2f/corner-bakery-post-2.jpg"
+      ],
+      "options": {
+        "share_to_feed": true
+      }
+    },
+    {
+      "id": "thumb-offset-negative",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "thumb_offset": -1
+      }
+    },
+    {
+      "id": "cover-url-not-a-url",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "cover_url": "cover.jpg"
+      }
+    },
+    {
+      "id": "valid-reel",
+      "kind": "reel",
+      "at": "2027-01-12T12:30:00+01:00",
+      "name": "2027-01-11-corner-bakery",
+      "cf": "corner-bakery",
+      "caption": "Bread before sunrise. \ud83e\udd56\n\nA corner bakery that opens at four.\n\n#bakery #example",
+      "files": [
+        "https://media.example.org/q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "keys": [
+        "q/5b1e9c0d2a7f4e3c8d6b0a1f2e3d4c5b/corner-bakery-reel.mp4"
+      ],
+      "options": {
+        "share_to_feed": true
+      }
+    }
+  ]
+}

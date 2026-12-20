@@ -3,7 +3,7 @@ import type { CalendarSource } from '../calendar'
 import { localToday } from '../signals/days'
 import { isPublished } from './published'
 
-/** The most slides Meta Business Suite schedules in one carousel. */
+/** The most items the Instagram API publishes in one carousel. */
 export const SCHEDULABLE_SLIDES = 10
 
 export interface SlideLimitOptions {
@@ -15,12 +15,12 @@ export interface SlideLimitOptions {
 
 /**
  * Wrap a calendar source so each carousel not yet published, by any source,
- * with more than 10 slides carries `overSlideLimit`: Meta Business Suite
- * cannot schedule it, so it must be published by hand. Those from today to
+ * with more than 10 slides carries `overSlideLimit`: the Instagram API
+ * publishes at most 10 items, so it must be published by hand. Those from today to
  * the end of the horizon (`signals.horizonEnd`, else today) are added to
  * `attention`.
- * Expects posts that carry their slide count (`withPostDetails`). Studio
- * never reads Business Suite: the count comes from the post's own files.
+ * Expects posts that carry their slide count (`withPostDetails`): the count
+ * comes from the post's own files.
  */
 export function withSlideLimit(source: CalendarSource, options: SlideLimitOptions = {}): CalendarSource {
   const today = options.today ?? (() => localToday())
@@ -41,7 +41,7 @@ export function withSlideLimit(source: CalendarSource, options: SlideLimitOption
         kind: 'over-10-slides',
         post: post.id,
         date: post.date,
-        message: `${post.slides} slides: Meta Business Suite cannot schedule it, publish by hand`,
+        message: `${post.slides} slides: the Instagram API publishes at most 10, so Studio cannot publish it automatically. Export it from its details and publish by hand`,
       }))
     return { ...data, posts, ...((data.attention || items.length > 0) && { attention: [...(data.attention ?? []), ...items] }) }
   }

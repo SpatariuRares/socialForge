@@ -46,7 +46,7 @@ describe('fetchPublishedMedia', () => {
     expect(api.asked).toHaveLength(2)
     const first = api.asked[0]
     expect(first.host).toBe('graph.instagram.com')
-    expect(first.searchParams.get('fields')).toBe('id,timestamp,media_type,media_product_type,permalink')
+    expect(first.searchParams.get('fields')).toBe('id,timestamp,media_type,media_product_type,permalink,caption')
     expect(first.searchParams.get('access_token')).toBe('secret')
   })
 
@@ -190,13 +190,17 @@ describe('withInstagram', () => {
     ])
   })
 
-  it('keeps the calendar when the API fails, with a warning', async () => {
+  it('keeps the calendar when the API fails, with a problem of the Instagram source and a warning', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const api = simulatedApi({ '/v27.0/me/media': { error: { message: 'down' } } }, 500)
     try {
       const calendar = await withInstagram(project, { token: 'secret', fetch: api.fetch })()
 
-      expect(calendar).toEqual(await project())
+      const base = await project()
+      expect(calendar).toEqual({
+        ...base,
+        problems: [...(base.problems ?? []), { source: 'instagram', path: 'Instagram API', message: 'Instagram API, HTTP 500: down' }],
+      })
       expect(warn).toHaveBeenCalledWith(expect.stringContaining('Instagram API, HTTP 500: down'))
     } finally {
       warn.mockRestore()

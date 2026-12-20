@@ -16,7 +16,7 @@ import { parsePermalink } from '../permalink'
  */
 
 export const INSTAGRAM_API = 'https://graph.instagram.com/v27.0'
-const FIELDS = 'id,timestamp,media_type,media_product_type,permalink'
+const FIELDS = 'id,timestamp,media_type,media_product_type,permalink,caption'
 
 /** One published media, with the fields Studio asks for. */
 export interface InstagramMedia {
@@ -28,6 +28,8 @@ export interface InstagramMedia {
   /** `FEED`, `REELS`, `STORY` or `AD`. */
   media_product_type?: string
   permalink?: string
+  /** The caption as published, absent when it has none. */
+  caption?: string
 }
 
 /** The part of `fetch` this source uses; tests pass a simulated API. */
@@ -80,6 +82,8 @@ async function getPage(fetch: Fetch, url: string): Promise<MediaPage> {
 export interface PlaceOptions {
   /** The IANA time zone that gives a media its day. Defaults to the system's. */
   timeZone?: string
+  /** The caption of each post, by its id, for the posts published elsewhere (see below). */
+  captions?: Map<string, string>
 }
 
 /**
@@ -129,13 +133,29 @@ export function placeInstagramMedia(
     if (post) claim(post, c.item)
     return !post
   })
-  const offPlan: CalendarPost[] = []
-  for (const c of unmatched) {
+  const byDay = unmatched.filter((c) => {
     const post = posts.find((p) => free(p) && p.permalink !== undefined && p.date === c.date && p.kind === c.kind)
-    if (post) {
-      claim(post, c.item)
-      continue
-    }
+    if (post) claim(post, c.item)
+    return !post
+  })
+  // Published elsewhere: one dated post and one media of its day and format, with the same caption, each the only candidate of the other.
+  const captions = options.captions ?? new Map<string, string>()
+  const pairs = byDay.flatMap((c) =>
+    posts
+      .filter((p) => free(p) && p.permalink === undefined && p.state !== 'queued' && !p.offPlan && p.date === c.date && p.kind === c.kind)
+      .filter((p) => sameCaption(captions.get(p.id), c.item.caption))
+      .map((post) => ({ post, c })),
+  )
+  const once = <T>(value: T, list: T[]) => list.filter((entry) => entry === value).length === 1
+  for (const { post, c } of pairs) {
+    if (!once(post, pairs.map((pair) => pair.post)) || !once(c, pairs.map((pair) => pair.c))) continue
+    claim(post, c.item)
+    post.state = 'published'
+    post.publishedElsewhere = true
+  }
+  const offPlan: CalendarPost[] = []
+  for (const c of byDay) {
+    if (pairs.some((pair) => pair.c === c && pair.post.publishedElsewhere)) continue
     const cf = `instagram/${c.item.id}`
     offPlan.push({
       id: `${cf}#${c.kind}`,
@@ -151,6 +171,18 @@ export function placeInstagramMedia(
   }
   offPlan.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
   return [...posts, ...offPlan]
+}
+
+/** The first line of a caption, in lowercase words only: punctuation, emoji and spacing do not count. */
+function captionLine(caption: string | undefined): string {
+  const line = (caption ?? '').split(/\r?\n/).map((part) => part.trim()).find((part) => part !== '') ?? ''
+  return line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+}
+
+/** Whether a media's caption opens with the first line of a post's caption, whole words. */
+function sameCaption(post: string | undefined, media: string | undefined): boolean {
+  const [own, published] = [captionLine(post), captionLine(media)]
+  return own !== '' && (published === own || published.startsWith(`${own} `))
 }
 
 /** The calendar format of a media; undefined for stories, ads and unknown kinds. */
@@ -176,21 +208,74 @@ function dayIn(timeZone: string | undefined): (timestamp: string) => string {
   return (timestamp) => format.format(new Date(toIso(timestamp)))
 }
 
+/** Where the token comes from: undefined when there is none yet, with the problem to show. */
+export type TokenSource = () => Promise<{ token: string } | { token?: undefined; problem: { path: string; message: string } }>
+
+export interface WithInstagramOptions extends PlaceOptions {
+  /** The token, or where to read it each time the media are fetched (token.json of the private bucket). */
+  token: string | TokenSource
+  fetch?: Fetch
+  apiBase?: string
+  /** The caption of a post, from its files, to find the posts published elsewhere. */
+  captionOf?: (post: CalendarPost) => Promise<string | undefined>
+  /** How long the media read stay fresh, in milliseconds. Defaults to five minutes. */
+  cacheMs?: number
+  /** Defaults to the clock. */
+  now?: () => number
+}
+
+export const MEDIA_CACHE_MS = 5 * 60_000
+const SOURCE = 'instagram'
+
 /**
- * The calendar hook: a calendar source with the account's media added.
- * When the API fails the calendar is served without them, with a warning.
+ * The calendar hook: a calendar source with the account's media added. The
+ * media are kept `cacheMs`, for this source only (one profile). When the
+ * token or the API fails, the calendar is served without them, with a
+ * problem of the Instagram source. No problem, warning or answer holds the token.
  */
-export function withInstagram(source: CalendarSource, options: InstagramOptions & PlaceOptions): CalendarSource {
+export function withInstagram(source: CalendarSource, options: WithInstagramOptions): CalendarSource {
+  const tokenOf: TokenSource = typeof options.token === 'string' ? async () => ({ token: options.token as string }) : options.token
+  const now = options.now ?? Date.now
+  const cacheMs = options.cacheMs ?? MEDIA_CACHE_MS
+  let cached: { at: number; media: InstagramMedia[] } | undefined
+
+  async function read(): Promise<InstagramMedia[] | { path: string; message: string }> {
+    let token: string | undefined
+    try {
+      const found = await tokenOf()
+      if (found.token === undefined) return found.problem
+      token = found.token
+      return await fetchPublishedMedia({ token, fetch: options.fetch, apiBase: options.apiBase })
+    } catch (error) {
+      const message = String((error as Error).message ?? error)
+      return { path: token === undefined ? 'Instagram token' : 'Instagram API', message: token ? message.split(token).join('[token]') : message }
+    }
+  }
+
+  /** The media, kept `cacheMs` once read; a failure is tried again on the next load. */
+  async function media(): Promise<InstagramMedia[] | { path: string; message: string }> {
+    if (cached && now() - cached.at < cacheMs) return cached.media
+    const result = await read()
+    if (Array.isArray(result)) cached = { at: now(), media: result }
+    return result
+  }
+
   return async () => {
     const calendar = await source()
-    let media: InstagramMedia[]
-    try {
-      media = await fetchPublishedMedia(options)
-    } catch (error) {
-      console.warn(`Studio: Instagram media skipped: ${(error as Error).message}`)
-      return calendar
+    const found = await media()
+    if (!Array.isArray(found)) {
+      console.warn(`Studio: Instagram media skipped: ${found.message}`)
+      return { ...calendar, problems: [...(calendar.problems ?? []), { source: SOURCE, ...found }] }
     }
-    const posts = placeInstagramMedia(calendar.posts, media, options)
+    const captions = new Map<string, string>()
+    if (options.captionOf) {
+      const eligible = calendar.posts.filter((post) => post.state !== 'queued' && post.permalink === undefined && post.published === undefined)
+      for (const post of eligible) {
+        const caption = await options.captionOf(post).catch(() => undefined)
+        if (caption !== undefined) captions.set(post.id, caption)
+      }
+    }
+    const posts = placeInstagramMedia(calendar.posts, found, { timeZone: options.timeZone, captions })
     posts.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
     return { ...calendar, posts }
   }

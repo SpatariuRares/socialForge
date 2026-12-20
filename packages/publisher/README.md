@@ -62,6 +62,8 @@ calls. For each due item, in order of `at`:
    reason `processing` and no parent is created; the next round starts again
    with fresh containers. Then the parent (`media_type=CAROUSEL`, `children`,
    `caption`) and `media_publish`.
+   The item's publishing options (see [Publishing options](#publishing-options))
+   go on these containers.
 5. **Outcome.** `{media, permalink}` goes to `published.json` right after the
    item, before the next one starts (a legacy file is rewritten in version 1,
    keeping its outcomes). If it cannot be written, the round stops there with
@@ -88,13 +90,29 @@ within the spacing; only `media_publish` waits. Studio warns about the same
 rules when you schedule (`STUDIO_SCHEDULE_SPACING_MINUTES`,
 `STUDIO_QUIET_HOURS`); keep both sets in step.
 
+### Publishing options
+
+An item's optional `options` (contract: `contracts/queue/`), sent where the
+[IG User Media reference](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)
+takes them (`src/options.ts`):
+
+| Option | Sent on |
+| --- | --- |
+| `alt_text` | the single image container; each image child of a carousel (never a video slide) |
+| `collaborators` (JSON list of usernames), `location_id` | the image container, the carousel parent, the reel container |
+| `thumb_offset`, `cover_url` | the reel container (Meta prefers `cover_url`) |
+| `share_to_feed` | the reel container; `true` when the item has none, as before |
+
+An item without options publishes as before. An item with invalid options is
+skipped with a warning, as any invalid item.
+
 ### Reels, across rounds
 
 Meta processes a video for minutes, longer than a round, so a reel takes
 several rounds. Steps 1 and 5 above apply; the rest is:
 
 - **No container yet**: create one (`media_type=REELS`, `video_url`,
-  `caption`, `share_to_feed=true`) and write it to `containers.json`
+  `caption`, `share_to_feed`, and the reel's options) and write it to `containers.json`
   (`{container, created}`) at once, before anything else; the item is
   postponed with `processing`. If `containers.json` cannot be written, the
   reel fails for the round and that container is never used.

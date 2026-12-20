@@ -35,6 +35,8 @@ const props = withDefaults(
     candidatePool?: Candidate[]
     /** Present when the server can schedule posts: the details panel then shows the schedule control. */
     scheduling?: { times: string[] }
+    /** Present when a post published outside Studio can be recorded in the project. */
+    recording?: true
     planning?: true
   }>(),
   { posts: () => [], sameTheme: () => [] },
@@ -468,6 +470,7 @@ onBeforeUnmount(() => {
         :post="selected"
         :signals="sameThemeFlags.get(selected.id)?.sentences"
         :scheduling="scheduling"
+        :recording="recording"
         :today="today"
         @changed="planChanged"
         @close="close"

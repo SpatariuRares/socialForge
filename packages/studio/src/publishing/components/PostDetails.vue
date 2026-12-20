@@ -7,10 +7,12 @@ import { nextStep, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
 import StateBadge from './StateBadge.vue'
 import ScheduleControl from './ScheduleControl.vue'
+import PublishingOptionsSummary from './PublishingOptionsSummary.vue'
 import RecordPublication from './RecordPublication.vue'
 import PlanControls from './PlanControls.vue'
 import PostPreview from './PostPreview.vue'
 import CaptionPreview from './CaptionPreview.vue'
+import ExportByHand from './ExportByHand.vue'
 import { usePostMedia } from '../calendar/usePostMedia'
 
 const props = defineProps<{
@@ -19,6 +21,8 @@ const props = defineProps<{
   signals?: string[]
   /** Present when the server can schedule posts. */
   scheduling?: { times: string[] }
+  /** Present when a post published outside Studio can be recorded in the project. */
+  recording?: true
   /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
   today?: string
 }>()
@@ -32,6 +36,11 @@ const previewFailed = ref(false)
 /** The whole post: every slide, the reel and the caption. Until it loads, or if it cannot, the first still stands in. */
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
+const failed = computed(() => props.post.lastRound?.status === 'failed')
+/** A project post nothing published yet: the owner can mark it as published by hand, with its permalink. */
+const markable = computed(
+  () => !props.post.queueItem && !props.post.offPlan && props.post.state !== 'published' && props.post.readiness !== undefined && props.post.readiness !== 'published',
+)
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
 const step = computed(() => nextStep(props.post))
@@ -71,12 +80,20 @@ const alsoIn = computed(() =>
         :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable"
         @changed="$emit('changed', $event)"
       />
-      <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" :default-time="defaultSlot" @changed="$emit('changed')" />
+      <PublishingOptionsSummary v-if="post.options" :options="post.options" />
+      <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" :default-time="defaultSlot" :media="media" @changed="$emit('changed')" />
       <p v-else-if="step.actions.includes('publish')" class="next-hint">Scheduling is off: connect the queue to publish from Studio.</p>
       <RecordPublication
         v-if="scheduling && post.queueItem && post.state === 'published'"
         :key="`record-${post.id}`"
         :post="post"
+        @changed="$emit('changed')"
+      />
+      <RecordPublication
+        v-else-if="recording && (post.publishedElsewhere || markable)"
+        :key="`record-post-${post.id}`"
+        :post="post"
+        :manual="!post.publishedElsewhere"
         @changed="$emit('changed')"
       />
       <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
@@ -98,17 +115,22 @@ const alsoIn = computed(() =>
     </template>
     <CaptionPreview v-if="media" :caption="media.caption" />
     <p v-else-if="post.caption" class="caption">{{ post.caption }}</p>
+    <p v-if="post.publishedElsewhere" class="note elsewhere-note">
+      Published elsewhere: Instagram has a media of this day with this caption, not recorded in the project yet.
+    </p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
     <p v-if="post.lastRound?.status === 'failed'" class="note failed-note">
       Failed in the publisher round of {{ post.lastRound.at }}: {{ post.lastRound.error }}. The next round tries again.
     </p>
+    <ExportByHand v-if="failed && media" :post="post" :media="media" />
     <p v-if="post.lastRound?.status === 'postponed'" class="note postponed-note">
       Postponed by the publisher round of {{ post.lastRound.at }}: {{ POSTPONE_REASON_TEXTS[post.lastRound.reason] }}. The next round tries again.
     </p>
     <p v-if="post.overSlideLimit" class="note over-slides-note">
-      Over 10 slides ({{ post.slides }}): Meta Business Suite cannot schedule it, publish by hand.
+      Over 10 slides ({{ post.slides }}): the Instagram API publishes at most 10, so Studio cannot publish it automatically. Publish it by hand with the export below.
     </p>
+    <ExportByHand v-if="post.overSlideLimit && !failed && media" :post="post" :media="media" />
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}

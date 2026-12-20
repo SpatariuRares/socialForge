@@ -9,7 +9,8 @@ import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../shared/calendar'
 import type { CaptionMedia, FormatMedia, MediaFile, MediaSlide, PostMedia } from '../../shared/postMedia'
-import { readJson, realPathInside } from '../fs'
+import { realPathInside } from '../fs'
+import { coverMoment } from './handoff'
 import { readPostFiles, type PostDetailsOptions } from './details'
 import { captionCounts, MAX_CAPTION_CHARACTERS, MAX_HASHTAGS, mediaFiles } from './scheduling/checks'
 import { captionFile, projectRoots, renderedFolder } from './scheduling'
@@ -26,6 +27,18 @@ export interface MediaReader {
   read(cfs: string[], format: Format): Promise<PostMedia>
   /** The path of one rendered file of the post, or undefined when it is not a trusted media file. */
   file(cfs: string[], name: string): Promise<string | undefined>
+  /**
+   * The files to publish the post by hand, for the plan B export: every
+   * slide of a carousel in order, numbered `01.jpg`, `02.mp4`, ..., or the
+   * reel or image as one file; or the first problem that stops the export.
+   */
+  exportFiles(cfs: string[], format: Format): Promise<{ files: ExportFile[] } | { problem: string }>
+}
+
+/** One file of an export: its name in the download and the trusted path it is read from. */
+export interface ExportFile {
+  name: string
+  path: string
 }
 
 const SLIDE = /^post-(\d+)\.(jpg|mp4)$/
@@ -136,17 +149,30 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
       const path = join(folder, name)
       return (await problemOf(path, name)) === undefined ? path : undefined
     },
+
+    async exportFiles(cfs, format) {
+      const { formats } = await this.read(cfs, format)
+      const own = formats[0]
+      // Only a complete post is exported: a slide missing or untrusted stops it, named.
+      const problem = own.format === 'carousel' ? (own.problem ?? own.slides.find((slide) => slide.problem)?.problem) : own.problem
+      if (problem) return { problem }
+      const single = own.format === 'reel' ? own.video : own.format === 'image' ? own.image : undefined
+      const names = own.format === 'carousel' ? own.slides.flatMap((slide) => slide.media?.file ?? []) : single ? [single.file] : []
+      const width = Math.max(2, String(names.length).length)
+      const files: ExportFile[] = []
+      for (const [index, name] of names.entries()) {
+        // The same containment check `/api/media` serves through, right before the file is read.
+        const path = await this.file(cfs, name)
+        if (!path) return { problem: `${name} cannot be read.` }
+        const extension = name.slice(name.lastIndexOf('.'))
+        files.push({ name: own.format === 'carousel' ? `${String(index + 1).padStart(width, '0')}${extension}` : name, path })
+      }
+      return files.length > 0 ? { files } : { problem: 'Nothing to export.' }
+    },
   }
 }
 
 function captionMedia(caption: string): CaptionMedia {
   const text = caption.trim()
   return { text, ...captionCounts(text), maxCharacters: MAX_CAPTION_CHARACTERS, maxHashtags: MAX_HASHTAGS }
-}
-
-/** `reel.cover_ms` of ReelForge's `handoff.json` in the reel's folder, when it is a moment. */
-async function coverMoment(folder: string): Promise<number | undefined> {
-  const handoff = (await readJson(join(folder, 'handoff.json'))) as { reel?: { cover_ms?: unknown } } | undefined
-  const value = handoff?.reel?.cover_ms
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
 }

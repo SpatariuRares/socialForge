@@ -62,6 +62,9 @@ function openSettings(event: MouseEvent) {
     </nav>
     <div class="tools">
       <ProfilePicker v-if="profiles && profiles.length > 1" :profiles="profiles" :profile="profile" @choose="emit('profile', $event)" />
+      <span v-else-if="profiles && profiles.length === 1" class="only-profile" title="The profile you are working on">
+        {{ profiles[0].label }}
+      </span>
       <a
         class="settings-link"
         :class="{ open: settings }"
@@ -185,6 +188,12 @@ nav a:focus-visible {
   align-items: center;
   gap: 0.75rem;
   margin-left: auto;
+}
+/* One profile: its handle, in the selector's highlighter, with nothing to pick. */
+.only-profile {
+  color: var(--signal);
+  font-size: 0.9375rem;
+  font-weight: 700;
 }
 .settings-link {
   display: inline-grid;

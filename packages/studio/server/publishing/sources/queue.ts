@@ -16,6 +16,7 @@ import { queueFormat } from '../scheduling/checks'
 import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
 import type { QueueItemRecord } from '../scheduling/store'
+import { optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
 
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
@@ -186,6 +187,7 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
       state: 'queued',
       dateSource: 'queue',
       queueItem: item.id,
+      ...(item.options && { options: item.options }),
     }
     const outcome = outcomes.get(item.id)
     if (outcome) {
@@ -292,11 +294,12 @@ const AT_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|
  * has two kinds: `reel`, and `post`, which goes out as a carousel with 2 to
  * 10 files and as a single image with one. `caption` and `keys` do not make
  * an item invalid for Studio: a missing caption reads as `''`, and only the
- * string entries of `keys` are kept.
+ * string entries of `keys` are kept. Invalid `options` make it invalid, as for
+ * the publisher: it would skip it.
  */
 export function parseItem(entry: unknown): ParsedQueueItem | string {
   if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return 'not an object'
-  const { id, kind, at, name, cf, files, caption, keys } = entry as Record<string, unknown>
+  const { id, kind, at, name, cf, files, caption, keys, options } = entry as Record<string, unknown>
   if (typeof id !== 'string' || id === '') return 'id is missing'
   if (kind !== 'reel' && kind !== 'post') return `kind ${JSON.stringify(kind)} is not reel or post`
   if (typeof name !== 'string') return 'name is not a string'
@@ -306,6 +309,8 @@ export function parseItem(entry: unknown): ParsedQueueItem | string {
   }
   const moment = typeof at === 'string' ? AT_PATTERN.exec(at) : null
   if (!moment || Number.isNaN(Date.parse(at as string))) return `at ${JSON.stringify(at)} is not an ISO 8601 moment with an offset`
+  const problem = optionsProblem(options, kind, files.length)
+  if (problem) return problem
   return {
     id,
     kind,
@@ -315,6 +320,7 @@ export function parseItem(entry: unknown): ParsedQueueItem | string {
     caption: typeof caption === 'string' ? caption : '',
     files,
     keys: Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : [],
+    ...(options !== undefined && { options: options as PublishingOptions }),
     date: moment[1],
     time: moment[2],
   }

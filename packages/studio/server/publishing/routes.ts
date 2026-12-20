@@ -5,11 +5,13 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
-import { isFormat } from './checks'
+import { isFormat, postFolder } from './checks'
+import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
 import type { Scheduler } from './scheduling'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
+import type { PostRecorder } from './recordPost'
 
 export interface PublishingOptions {
   /** Where calendar data comes from. Defaults to an empty calendar. */
@@ -34,7 +36,16 @@ export interface PublishingOptions {
   scheduler?: Scheduler
   /** Optional, independently enabled local editorial changes. */
   planning?: PlanningConfig
+  /**
+   * Record a post published outside Studio (`server/publishing/recordPost.ts`),
+   * served by `POST /api/publication/post/preview` and `/record`, with or
+   * without scheduling. Without it those routes are 404.
+   */
+  recorder?: PostRecorder
 }
+
+/** The routes of the post recorder, served by `handleWrites` behind its checks. */
+const POST_RECORD_ROUTES = ['/api/publication/post/preview', '/api/publication/post/record']
 
 /** The routes that can write, served by `handleWrites` behind its checks. */
 const WRITE_ROUTES = ['/api/schedule', '/api/unschedule', '/api/publication/', '/api/cleanup']
@@ -50,10 +61,15 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
   const loadCalendar = planner?.load ?? baseCalendar
   const findPreview = options.findPreview ?? (async () => undefined)
   const scheduler = options.scheduler
+  const recorder = options.recorder
 
   return async (request, response, url) => {
-    if ((scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) || (planner && url.pathname === '/api/plan')) {
-      await handleWrites(request, response, url, scheduler, planner)
+    if (
+      (scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) ||
+      (planner && url.pathname === '/api/plan') ||
+      (recorder && POST_RECORD_ROUTES.includes(url.pathname))
+    ) {
+      await handleWrites(request, response, url, scheduler, planner, recorder)
       return true
     }
     if (url.pathname === '/api/calendar' && request.method === 'GET') {
@@ -81,7 +97,48 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
       else await sendMedia(request, response, path)
       return true
     }
+    if (options.media && request.method === 'GET' && url.pathname === '/api/export') {
+      await sendExport(request, response, options.media, url.searchParams.getAll('cf'), url.searchParams.get('format'))
+      return true
+    }
     return false
+  }
+}
+
+/**
+ * The plan B export of a post, to publish it by hand: a carousel as one
+ * stored ZIP of its slides in order, streamed; a reel or an image as its
+ * file. Named by the post folder. A post with a slide missing or outside the
+ * trusted media roots is refused with 409 and the problem, before any byte.
+ */
+async function sendExport(
+  request: IncomingMessage,
+  response: ServerResponse,
+   media: MediaReader,
+  cfs: string[],
+  format: string | null,
+): Promise<void> {
+  if (!isFormat(format)) return sendJson(response, 400, { error: 'format must be reel, carousel or image' })
+  const result = await media.exportFiles(cfs, format)
+  if ('problem' in result) return sendJson(response, 409, { error: result.problem })
+  const base = postFolder(cfs[0] ?? '').replace(/[^A-Za-z0-9._-]/g, '') || 'post'
+  if (format !== 'carousel') {
+    const [file] = result.files
+    const extension = file.name.slice(file.name.lastIndexOf('.'))
+    response.setHeader('content-disposition', `attachment; filename="${base}${extension}"`)
+    return sendMedia(request, response, file.path)
+  }
+  response.writeHead(200, {
+    'content-type': 'application/zip',
+    'content-disposition': `attachment; filename="${base}.zip"`,
+    'cache-control': 'no-store',
+  })
+  try {
+    await writeStoredZip(response, result.files)
+    response.end()
+  } catch {
+    // The headers are gone: cut the download so it cannot be saved as a whole archive.
+    response.destroy()
   }
 }
 
@@ -97,6 +154,7 @@ async function handleWrites(
   url: URL,
   scheduler?: Scheduler,
   planner?: Planner,
+  recorder?: PostRecorder,
 ): Promise<void> {
   const refused = localWriteRefusal(request, 'Scheduling')
   if (refused) return sendJson(response, 403, { error: refused })
@@ -113,7 +171,7 @@ async function handleWrites(
   }
   const body = await readJsonBody(request, MAX_BODY)
   if (body === undefined) return sendJson(response, 400, { error: 'The body is not a JSON object' })
-  const dispatch = () => applyWrite(response, url, body, scheduler, planner)
+  const dispatch = () => applyWrite(response, url, body, scheduler, planner, recorder)
   return planner ? planner.run(dispatch) : dispatch()
 }
 
@@ -123,17 +181,23 @@ async function applyWrite(
   body: Record<string, unknown>,
   scheduler?: Scheduler,
   planner?: Planner,
+  recorder?: PostRecorder,
 ): Promise<void> {
   if (planner && url.pathname === '/api/plan') {
     const { status, body: result } = await planner.save(body)
     return sendJson(response, status, result)
+  }
+  if (recorder && POST_RECORD_ROUTES.includes(url.pathname)) {
+    const request = { post: typeof body.post === 'string' ? body.post : '', ...(typeof body.permalink === 'string' && { permalink: body.permalink }) }
+    const outcome = url.pathname.endsWith('/preview') ? await recorder.preview(request) : await recorder.record(request)
+    return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
   }
   if (!scheduler) return sendJson(response, 404, { error: 'Not found' })
   const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
 
   if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
   if (url.pathname === '/api/schedule') {
-    const outcome = await scheduler.schedule(text('post'), text('at'))
+    const outcome = await scheduler.schedule(text('post'), text('at'), body.options)
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
   }
   if (url.pathname === '/api/schedule/move') {

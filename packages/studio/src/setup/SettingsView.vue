@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { CircleAlert, CircleX, Plus, Search } from 'lucide-vue-next'
+import { Check, CircleAlert, CircleX, Plus, Search } from 'lucide-vue-next'
 import type { ProfileSummary } from '../../shared/calendar'
 import type { SetupState, StoredProfile } from '../../shared/setup'
 import ProfileForm from './ProfileForm.vue'
@@ -23,6 +23,7 @@ const query = ref('')
 const confirming = ref<string>()
 const busy = ref(false)
 const error = ref('')
+const notice = ref('')
 
 const SEARCH_FROM = 6
 const problemOf = (id: string) => props.profiles.find((profile) => profile.id === id)?.problem
@@ -48,6 +49,8 @@ function queueOf(profile: StoredProfile) {
 async function remove(id: string) {
   busy.value = true
   error.value = ''
+  const handle = props.setup.profiles.find((entry) => entry.id === id)?.handle
+  notice.value = ''
   const answer = await removeProfile(id)
   busy.value = false
   confirming.value = undefined
@@ -56,6 +59,7 @@ async function remove(id: string) {
     return
   }
   editing.value = undefined
+  if (handle) notice.value = `@${handle} removed`
   emit('changed', answer.data)
 }
 
@@ -89,6 +93,7 @@ function done() {
         </label>
         <button v-if="setup.managed === 'studio'" type="button" class="button primary add" @click="editing = 'new'"><Plus :size="16" aria-hidden="true" />Add profile</button>
       </div>
+      <p v-if="notice" role="status" class="notice"><Check :size="14" aria-hidden="true" />{{ notice }}</p>
       <p v-if="error" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
 
       <ul v-if="setup.managed === 'studio'" class="list">
@@ -329,13 +334,17 @@ h2 {
   text-decoration-thickness: 1.5px;
   text-underline-offset: 2px;
 }
-.error {
+.error,
+.notice {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   margin: 0;
   color: var(--alert-ink);
   font-weight: 650;
+}
+.notice {
+  color: var(--ink);
 }
 @media (max-width: 899px) {
   h1 {

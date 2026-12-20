@@ -173,6 +173,9 @@ describe('several profiles', () => {
     const twice = await post('/api/setup/profiles', await form('@auxio.it', other))
     expect(twice).toEqual({ status: 409, body: { error: 'There is already a profile for @auxio.it' } })
 
+    const sameFolder = await post('/api/setup/profiles', await form('qa.test', page))
+    expect(sameFolder).toEqual({ status: 409, body: { error: `@spat.i00 already uses the project folder ${page}` } })
+
     const edited = await post('/api/setup/profiles/auxio-it', { ...(await form('auxio.studio', other)), timeZone: 'America/New_York' })
     expect(edited.status).toBe(200)
     expect(edited.body.profiles[1]).toMatchObject({ id: 'auxio-it', handle: 'auxio.studio', timeZone: 'America/New_York' })

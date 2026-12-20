@@ -18,6 +18,8 @@ import { ContainersUnreadableError, parseItem } from '../sources/queue'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
 import { offsetIn } from '../../../shared/timeZone'
+import { cleanOptions, optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
+import { coverMoment } from '../handoff'
 import {
   mediaFiles,
   queueFormat,
@@ -65,8 +67,12 @@ export interface Scheduler {
   check(postId: string, at: string): Promise<CheckResult>
   /** The free slots for a post over `days` days from `from` (`YYYY-MM-DD`). */
   slots(postId: string, from: string, days: number): Promise<string[]>
-  /** Check, then queue the post at the slot when nothing blocks it. */
-  schedule(postId: string, at: string): Promise<ScheduleOutcome>
+  /**
+   * Check, then queue the post at the slot when nothing blocks it, with its
+   * publishing options (`options` of the queue contract) as the owner set
+   * them; a reel with no cover gets the frame of ReelForge's `handoff.json`.
+   */
+  schedule(postId: string, at: string, options?: unknown): Promise<ScheduleOutcome>
   /**
    * Give a queued item that has not gone out a new moment, as one action:
    * the scheduling checks for the new slot (the item itself left out of the
@@ -158,7 +164,22 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     return validate(prepared)
   }
 
-  async function tryToSchedule(postId: string, at: string): Promise<ScheduleOutcome> {
+  /** The options to queue with the post's `files`, cleaned up, with their defaults; or why they are not valid. */
+  async function itemOptions(input: unknown, post: CalendarPost, folder: string, files: QueueFile[]): Promise<PublishingOptions | undefined | { problem: string }> {
+    const kind = post.kind === 'reel' ? 'reel' : 'post'
+    // A video slide of a carousel takes no alt text; a reel's is refused, never dropped.
+    const options = cleanOptions(input ?? {}, kind === 'post' ? files.map((file) => file.name.endsWith('.mp4')) : [])
+    const problem = optionsProblem(options, kind, files.length)
+    if (problem) return { problem: `The publishing options are not valid: ${problem}.` }
+    const valid = { ...(options as PublishingOptions) }
+    if (kind === 'reel' && valid.thumb_offset === undefined && valid.cover_url === undefined) {
+      const cover = await coverMoment(folder)
+      if (cover !== undefined) valid.thumb_offset = Math.round(cover)
+    }
+    return Object.keys(valid).length > 0 ? valid : undefined
+  }
+
+  async function tryToSchedule(postId: string, at: string, input?: unknown): Promise<ScheduleOutcome> {
     if (!AT.test(at) || Number.isNaN(Date.parse(at))) {
       return { status: 'refused', problems: ['The slot is not an ISO 8601 moment with its offset.'], warnings: [] }
     }
@@ -169,6 +190,8 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const { post, folder } = prepared
     const name = postName(post.cf)
     const files = queueFiles(post, folder, prepared.candidate.rendered)
+    const options = await itemOptions(input, post, folder, files)
+    if (options && 'problem' in options) return { status: 'refused', problems: [options.problem], warnings: result.warnings }
     const { item } = await store.addItem(
       {
         id: `${at.slice(0, 10)}-${name}-${post.kind}`,
@@ -177,6 +200,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
         name: post.name,
         cf: post.cf,
         caption: prepared.candidate.caption ?? '',
+        ...(options && { options }),
       },
       files,
       prepared.snapshot.revision,
@@ -255,7 +279,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     },
     // One write at a time, checks included, so each one is checked on the manifest it writes.
     // The store's expected revision stays the guard against another process.
-    schedule: (postId, at) => serially(() => onFreshData(() => tryToSchedule(postId, at))),
+    schedule: (postId, at, options) => serially(() => onFreshData(() => tryToSchedule(postId, at, options))),
     move: (itemId, at) => serially(() => onFreshData(() => tryToMove(itemId, at))),
     unschedule: (itemId) => serially(() => onFreshData(() => tryToUnschedule(itemId))),
     previewRecord: afterPublication.previewRecord,

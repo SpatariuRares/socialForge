@@ -57,7 +57,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
           >postponed: {{ POSTPONE_REASON_LABELS[post.lastRound.reason] }}</span
         >
         <span v-if="post.overdue" class="overdue" title="Dated before today and not published">overdue</span>
-        <span v-if="post.overSlideLimit" class="over-slides" :title="`${post.slides} slides: Meta Business Suite cannot schedule it`">over 10 slides: publish by hand</span>
+        <span v-if="post.overSlideLimit" class="over-slides" :title="`${post.slides} slides: the Instagram API publishes at most 10, Studio cannot publish it automatically`">over 10 slides: publish by hand</span>
         <span v-if="post.draftSoon" class="draft-soon" title="Planned soon and still a draft">{{ approveBy(post.date) }}</span>
         <span v-if="post.offPlan" class="off-plan" title="Found only on Instagram: no known post matches it">off-plan</span>
         <span v-for="theme in sameThemes" :key="theme" class="theme-mark" :title="`Same theme as a nearby post: ${theme}`">

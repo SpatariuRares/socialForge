@@ -40,7 +40,15 @@ a change an existing reader would misread does.
   image with one), `at` (an ISO 8601 moment with its offset, the only source
   of the item's day and time), `name`, `cf` (the post folder, or `null`),
   `caption`, `files` (public URLs in publishing order) and `keys` (their
-  bucket keys, `<random>/<file>`, to remove them later).
+  bucket keys, `<random>/<file>`, to remove them later). An item may also
+  carry `options`, its publishing options (example `manifest-options.json`):
+  `alt_text` (posts: one entry per file, `null` for none, never sent for a
+  video slide), `collaborators` (1 to 3 usernames), `location_id` (the id of
+  a Facebook Page with location data), and for reels `thumb_offset` (the
+  cover frame in ms), `cover_url` (a cover image, which Meta prefers to the
+  frame) and `share_to_feed` (`true` when absent). Items queued before them
+  have none and publish as before; a publisher that does not know them
+  ignores them. Invalid options make the item invalid.
 - **`published.json`**: `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`,
   written right after each publish. Readers also accept the legacy form,
   the same map without a version (`{ "<item id>": { "media", "permalink"? } }`,
@@ -76,6 +84,7 @@ invented.
 | `manifest-no-version.json` | no version |
 | `manifest-items-not-a-list.json` | `items` is not a list |
 | `manifest-invalid-items.json` | items with no offset in `at`, a date that is not one, an unknown kind, no files, a name that is not a string, an empty id, an entry that is not an object; Studio skips each with a warning and keeps the one valid item |
+| `manifest-invalid-options.json` | options that are not an object, 4 collaborators, a collaborator that is not a username, a location that is not an id, alt text on a reel, alt text not one per file, alt text over 1,000 characters, share to feed on a post, a negative cover frame, a cover that is not a URL; both readers skip each with a warning and keep the one valid item |
 | `published-unknown-version.json` | version 2 |
 | `published-no-media.json` | an outcome without `media` |
 | `containers-unknown-version.json` | version 2 |

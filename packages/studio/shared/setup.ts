@@ -26,7 +26,7 @@ export interface FolderRoleInfo {
 /** Every folder role, in the order the setup screen lists them, with where ReelForge puts it. */
 export const FOLDER_ROLES: readonly FolderRoleInfo[] = [
   { role: 'content', label: 'Posts', usual: 'content' },
-  { role: 'renders', label: 'Post briefs and batch plans', usual: '.reelforge-renders' },
+  { role: 'renders', label: 'ReelForge renders, briefs and batch plans', usual: '.reelforge-renders' },
   { role: 'reelScheduled', label: 'Scheduled reels', usual: 'out/reel/programmati' },
   { role: 'carouselScheduled', label: 'Scheduled carousels', usual: 'out/caroselli/programmati' },
   { role: 'reelDrafts', label: 'Draft reels', usual: 'out/reel/bozze' },
