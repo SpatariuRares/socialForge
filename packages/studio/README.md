@@ -521,16 +521,18 @@ the R2 variables unset. When configured, R2 takes precedence over that queue.
 ### Schedule on R2
 
 To queue posts for the [publisher](../publisher/README.md), point Studio at
-the two R2 buckets of its one-time setup. When the six required variables
+the two R2 buckets of its one-time setup. When the four bucket settings
 below are set, scheduling writes to R2 instead of the `STUDIO_QUEUE` folder;
 when none is set, the local folder is used. Setting only some of them stops
-Studio at startup, naming the missing ones.
+Studio at startup, naming the missing ones. The two access keys are best
+entered once in Studio, which keeps them in the system's credential store
+([R2 keys](#r2-keys)); the variables still work, for one session.
 
 | Variable | Value |
 | --- | --- |
 | `STUDIO_R2_ACCOUNT_ID` | your Cloudflare account id |
-| `STUDIO_R2_ACCESS_KEY_ID` | the access key id of an R2 API token with Object Read & Write on both buckets |
-| `STUDIO_R2_SECRET_ACCESS_KEY` | its secret access key |
+| `STUDIO_R2_ACCESS_KEY_ID` | optional, see [R2 keys](#r2-keys): the access key id of an R2 API token with Object Read & Write on both buckets |
+| `STUDIO_R2_SECRET_ACCESS_KEY` | optional, with the one above: its secret access key |
 | `STUDIO_R2_PUBLIC_BUCKET` | the public bucket, for the media files |
 | `STUDIO_R2_PRIVATE_BUCKET` | the private bucket, for `manifest.json` and `published.json` |
 | `STUDIO_R2_PUBLIC_URL` | the `https://` custom domain of the public bucket (`https://media.example.org`) |
@@ -544,9 +546,63 @@ STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
   STUDIO_R2_PUBLIC_URL=https://media.example.org STUDIO_SCHEDULE_TIMES=12:30,18:30 npm start
 ```
 
-Keep the credentials in your shell environment, or in a file you source
-that lives outside the repository. Studio sends them to R2 only as request signatures and never
-prints them, in its logs or in its errors.
+Studio sends the keys to R2 only as request signatures and never prints
+them, in its logs, its errors or its answers.
+
+#### R2 keys
+
+Studio takes a profile's two R2 keys from, in this order:
+
+1. `STUDIO_R2_ACCESS_KEY_ID` and `STUDIO_R2_SECRET_ACCESS_KEY` in the
+   environment (suffixed with the profile id with [several
+   profiles](#several-profiles)), for this session only;
+2. the system's credential store, where keys entered in Studio are kept;
+3. nowhere: scheduling is off, and Publishing shows **Scheduling is off:
+   connect the queue**.
+
+To enter them, open Studio on this machine, type the access key id and the
+secret access key in that notice and press **Test and save**. Studio lists
+both buckets with them (a list under `_studio_check_`, which reads no
+object). If R2 refuses either bucket, nothing is saved and the notice says
+which bucket answered what. If both answer, Studio keeps the keys and
+connects scheduling at once: no restart, and every later start reconnects
+with no prompt. The fields are emptied after each try, and no answer of
+Studio ever holds a key.
+
+Where the keys are kept, one entry per profile (service
+`social-forge-studio`, account `<profile>:r2`):
+
+| System | Store | To see or delete the entry by hand |
+| --- | --- | --- |
+| macOS | Keychain (login keychain) | Keychain Access, search `social-forge-studio` |
+| Windows | Credential Manager | Control Panel, Credential Manager, Windows Credentials |
+| Linux | Secret Service (GNOME Keyring, KWallet), through libsecret's D-Bus API | Seahorse (Passwords and Keys), search `social-forge-studio` |
+
+Once connected, the desk strip shows **Keys in the Keychain** (or the store
+of your system). Open it to **Replace keys** (the new ones must pass the
+same test, else the kept ones stay) or **Remove keys**, which forgets them
+and turns scheduling off until you connect again. Keys from the environment
+show as **Keys from the environment**, for this session only: unset the
+variables and restart to keep keys in the store instead.
+
+On Linux Studio uses Secret Service only, never the kernel keyring, which
+lives in memory and forgets the keys at reboot. On a box with no Secret
+Service (a headless server, a container, an SSH session without a D-Bus
+session bus), Studio says **Scheduling is off: no credential store** with
+the reason, and the startup log says it too. Give the keys in the
+environment there, for each session:
+
+```sh
+STUDIO_R2_ACCESS_KEY_ID=... STUDIO_R2_SECRET_ACCESS_KEY=... npm start
+```
+
+Key entry (`POST /api/credentials` with `{ "accessKeyId", "secretAccessKey" }`,
+`POST /api/credentials/remove` with `{}`) answers only Studio's own page on
+this machine, with the same checks as [the scheduling
+API](#the-scheduling-api). `GET /api/credentials` says where the keys come
+from (`source`: `env`, `store` or `none`), whether scheduling is
+`connected`, the store's `name` (and `reason` when it cannot be used) and
+the bucket names; never a key.
 
 Scheduling uploads each file to the public bucket under a new random segment,
 `<random>/<post id>-<file>` (the item's `keys`), with
@@ -1013,9 +1069,10 @@ prefix as before.
    }
    ```
 
-2. Keep the secrets out of the file: set each profile's
-   `STUDIO_R2_ACCESS_KEY_ID`, `STUDIO_R2_SECRET_ACCESS_KEY` and
-   `STUDIO_INSTAGRAM_TOKEN` in the environment with the profile id in
+2. Keep the secrets out of the file. Enter each profile's R2 keys in
+   Studio with that profile selected ([R2 keys](#r2-keys)): each profile
+   has its own entry in the credential store. Or set them, and
+   `STUDIO_INSTAGRAM_TOKEN`, in the environment with the profile id in
    capitals at the end (`-` becomes `_`): `STUDIO_R2_ACCESS_KEY_ID_SPATI`,
    `STUDIO_INSTAGRAM_TOKEN_AUXIO`. A secret written in the file stops
    Studio and names the variable to use instead.
