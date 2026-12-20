@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { openKeyring } from './credentials/keyring'
 import { startStudio } from './studio'
+import { closeOnSignals } from './stop'
 
 const host = process.env.HOST ?? '127.0.0.1'
 const port = Number(process.env.PORT ?? 4321)
@@ -17,10 +18,8 @@ try {
 }
 const { server } = studio
 
-// Drain local edits before Studio stops.
-const close = () => server.close()
-process.once('SIGINT', close)
-process.once('SIGTERM', close)
+// Drain local edits before Studio stops, however many Ctrl+C arrive.
+closeOnSignals(process, server)
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)

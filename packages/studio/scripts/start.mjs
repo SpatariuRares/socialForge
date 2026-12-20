@@ -35,11 +35,25 @@ export function supportedNode(version) {
   return major >= 24 || (major === 22 && minor >= 12)
 }
 
+/**
+ * Pass a stop signal on to `child`, once per signal. A Ctrl+C typed in a
+ * terminal already reaches the child (same process group): passing it on
+ * would be a second one.
+ */
+export function signalForwarder(child, { terminal }) {
+  const sent = new Set()
+  return (signal) => {
+    if (sent.has(signal) || (signal === 'SIGINT' && terminal)) return
+    sent.add(signal)
+    child.kill(signal)
+  }
+}
+
 /** Run `node <args>` in the package folder, Ctrl+C passed on; resolves with its exit code. */
 function node(args, packageDir) {
   return new Promise((done) => {
     const child = spawn(process.execPath, args, { cwd: packageDir, env: { ...process.env, INIT_CWD: process.env.INIT_CWD ?? process.cwd() }, stdio: 'inherit' })
-    const forward = (signal) => child.kill(signal)
+    const forward = signalForwarder(child, { terminal: Boolean(process.stdin.isTTY) })
     process.on('SIGINT', forward)
     process.on('SIGTERM', forward)
     child.on('exit', (code, signal) => {
