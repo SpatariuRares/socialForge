@@ -9,19 +9,22 @@
  * not two processes writing in the same instant.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { copyFile, mkdir, readdir, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isMissing, readText } from '../../fs'
 import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
 import {
+  keyFileName,
   MAX_ROUNDS_READ,
+  moveItem,
   newItemKeys,
   QUEUE_KEY,
   QueueConflictError,
   removeItems,
   type ManifestSnapshot,
   type NewQueueItem,
+  type QueueFile,
   type QueueItemRecord,
   type QueueStore,
   type Revision,
@@ -66,28 +69,44 @@ export function localQueueStore(dir: string): QueueStore {
     for (const segment of segments) await rm(join(filesDir, segment), { recursive: true, force: true })
   }
 
-  const access = { read, write, removeFiles }
+  /** Copy the files under one new random key segment; removes the copies when one fails. */
+  async function upload(files: QueueFile[]): Promise<{ files: string[]; keys: string[] }> {
+    const keys = newItemKeys(files)
+    try {
+      await mkdir(join(filesDir, keys[0].split('/')[0]), { recursive: true })
+      for (const [index, file] of files.entries()) await copyFile(file.path, join(filesDir, keys[index]))
+    } catch (error) {
+      await removeFiles(keys)
+      throw error
+    }
+    return { files: keys.map((key) => pathToFileURL(join(filesDir, key)).href), keys }
+  }
+
+  const access = { read, write, removeFiles, upload }
 
   return {
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
+    moveItem: (id, at, files, expected) => moveItem(access, id, at, files, expected),
 
+    async sameFiles(keys, files) {
+      if (keys.length !== files.length || keys.some((key, index) => !QUEUE_KEY.test(key) || keyFileName(key) !== files[index].name)) return false
+      for (const [index, file] of files.entries()) {
+        const [stored, local] = await Promise.all([readFile(join(filesDir, keys[index])).catch(() => undefined), readFile(file.path)])
+        if (!stored || !stored.equals(local)) return false
+      }
+      return true
+    },
 
     async addItem(item: NewQueueItem, files, expected) {
-      const keys = newItemKeys(files)
+      const uploaded = await upload(files)
       try {
-        await mkdir(join(filesDir, keys[0].split('/')[0]), { recursive: true })
-        for (const [index, file] of files.entries()) await copyFile(file.path, join(filesDir, keys[index]))
-        const record: QueueItemRecord = {
-          ...item,
-          files: keys.map((key) => pathToFileURL(join(filesDir, key)).href),
-          keys,
-        }
+        const record: QueueItemRecord = { ...item, ...uploaded }
         const { items } = await read()
         const revision = await write([...items, record], expected)
         return { item: record, revision }
       } catch (error) {
-        await removeFiles(keys)
+        await removeFiles(uploaded.keys)
         throw error
       }
     },

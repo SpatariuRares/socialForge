@@ -14,12 +14,29 @@ import type { CalendarPost, Format } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
 import { readPostFiles, type PostDetailsOptions } from '../details'
-import { ContainersUnreadableError } from '../sources/queue'
+import { ContainersUnreadableError, parseItem } from '../sources/queue'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
-import { mediaFiles, queueFormat, scheduleChecks, suggestSlots, type CheckResult, type QueuedMoment, type ScheduleCandidate } from './checks'
+import {
+  mediaFiles,
+  queueFormat,
+  scheduleChecks,
+  slotChecks,
+  suggestSlots,
+  type CheckResult,
+  type QueuedMoment,
+  type ScheduleCandidate,
+} from './checks'
 import type { SchedulingConfig } from './config'
-import { QueueConflictError, QueueItemNotFoundError, type ManifestSnapshot, type QueueItemRecord, type QueueStore } from './store'
+import {
+  findItem,
+  QueueConflictError,
+  QueueItemNotFoundError,
+  type ManifestSnapshot,
+  type QueueFile,
+  type QueueItemRecord,
+  type QueueStore,
+} from './store'
 
 export interface SchedulerOptions {
   store: QueueStore
@@ -36,6 +53,8 @@ export type ScheduleOutcome =
   | ({ status: 'scheduled'; item: QueueItemRecord } & CheckResult)
   | ({ status: 'refused' } & CheckResult)
 
+export type MoveOutcome = ({ status: 'moved'; item: QueueItemRecord } & CheckResult) | ({ status: 'refused' } & CheckResult)
+
 export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItemRecord } | { status: 'refused'; problems: string[] }
 
 export type { CleanupEntry, CleanupOutcome, RecordOutcome } from './afterPublication'
@@ -47,6 +66,13 @@ export interface Scheduler {
   slots(postId: string, from: string, days: number): Promise<string[]>
   /** Check, then queue the post at the slot when nothing blocks it. */
   schedule(postId: string, at: string): Promise<ScheduleOutcome>
+  /**
+   * Give a queued item that has not gone out a new moment, as one action:
+   * the scheduling checks for the new slot (the item itself left out of the
+   * queue), then one conditional manifest write. Its uploaded files are kept
+   * when the rendered files have not changed.
+   */
+  move(itemId: string, at: string): Promise<MoveOutcome>
   /** Remove a queued item that has not gone out. */
   unschedule(itemId: string): Promise<UnscheduleOutcome>
   /** What recording a published item in its post folder would change, without writing anything. */
@@ -86,10 +112,15 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const post = findPost((await options.loadCalendar()).posts, postId)
     if (!post) return { problems: [`No post ${postId} on the calendar.`], warnings: [] }
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    return { post, ...(await candidateOf(post, at)), queue: queuedMoments(snapshot, outcomes), snapshot }
+  }
+
+  /** The post as the checks see it at a slot, from its files; `caption` replaces the one of its files. */
+  async function candidateOf(post: CalendarPost, at: string, caption?: string): Promise<{ candidate: ScheduleCandidate; folder?: string }> {
     const { copy, folders } = await readPostFiles(post, options.files)
     const folder = await renderedFolder(folders, post.kind)
     const rendered = folder ? ((await listNames(folder, { files: true })) ?? []) : []
-    const caption = typeof copy?.caption === 'string' && copy.caption.trim() !== '' ? copy.caption : await captionFile(folders)
+    caption ??= typeof copy?.caption === 'string' && copy.caption.trim() !== '' ? copy.caption : await captionFile(folders)
     const candidate: ScheduleCandidate = {
       cf: post.cf,
       format: post.kind,
@@ -99,7 +130,13 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
       caption: caption?.trim(),
       rendered,
     }
-    return { post, candidate, queue: queuedMoments(snapshot, outcomes), snapshot, folder }
+    return { candidate, folder }
+  }
+
+  /** The files a post publishes, under the names they are queued with. */
+  function queueFiles(post: CalendarPost, folder: string, rendered: string[]): QueueFile[] {
+    const name = postName(post.cf)
+    return mediaFiles(post.kind, rendered).map((file) => ({ path: join(folder, file), name: `${name}-${file}` }))
   }
 
   async function validate(prepared: Prepared): Promise<CheckResult> {
@@ -130,8 +167,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (result.problems.length > 0 || !prepared.folder) return { status: 'refused', ...result }
     const { post, folder } = prepared
     const name = postName(post.cf)
-    const media = mediaFiles(post.kind, prepared.candidate.rendered)
-    const files = media.map((file) => ({ path: join(folder, file), name: `${name}-${file}` }))
+    const files = queueFiles(post, folder, prepared.candidate.rendered)
     const { item } = await store.addItem(
       {
         id: `${at.slice(0, 10)}-${name}-${post.kind}`,
@@ -147,26 +183,58 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     return { status: 'scheduled', item, ...result }
   }
 
-  async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {
-    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
-    if (outcomes.has(itemId)) return { status: 'refused', problems: [`Item ${itemId} is already published: it stays in the queue.`] }
-    // A reel the publisher is processing: removing its files could break, or race, its publication.
+  /** Why an item cannot change: published, or a reel the publisher is processing. Undefined when it can. */
+  async function lockedProblem(itemId: string, outcomes: ReadonlyMap<string, unknown>, stays: string): Promise<string | undefined> {
+    if (outcomes.has(itemId)) return `Item ${itemId} is already published: ${stays}.`
+    // A reel the publisher is processing: changing or removing it could break, or race, its publication.
     let processing: Set<string>
     try {
       processing = await store.readContainers()
     } catch (error) {
       if (!(error instanceof ContainersUnreadableError)) throw error
-      return {
-        status: 'refused',
-        problems: [`${error.message}, so Studio cannot tell whether the publisher is processing item ${itemId}: it stays in the queue.`],
-      }
+      return `${error.message}, so Studio cannot tell whether the publisher is processing item ${itemId}: ${stays}.`
     }
-    if (processing.has(itemId)) {
-      return {
-        status: 'refused',
-        problems: [`Item ${itemId} is being processed by the publisher (containers.json lists its container): it stays in the queue.`],
-      }
+    if (processing.has(itemId)) return `Item ${itemId} is being processed by the publisher (containers.json lists its container): ${stays}.`
+    return undefined
+  }
+
+  async function tryToMove(itemId: string, at: string): Promise<MoveOutcome> {
+    const refused = (problems: string[], warnings: string[] = []): MoveOutcome => ({ status: 'refused', problems, warnings })
+    if (!AT.test(at) || Number.isNaN(Date.parse(at))) return refused(['The slot is not an ISO 8601 moment with its offset.'])
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    const entry = findItem(snapshot, itemId)
+    if (entry === undefined) return refused([`No queued item ${itemId}.`])
+    const item = parseItem(entry)
+    if (typeof item === 'string') return refused([`Item ${itemId} cannot be read (${item}): it stays where it is.`])
+    const locked = await lockedProblem(itemId, outcomes, 'it stays where it is')
+    if (locked) return refused([locked])
+    // The item itself is neither "slot taken" nor "too close" nor "already queued" for its new slot.
+    const queue = queuedMoments({ items: snapshot.items.filter((other) => other !== entry), revision: snapshot.revision }, outcomes)
+    const format = queueFormat(item.kind, item.files.length)
+    const post = item.cf ? findPost((await options.loadCalendar()).posts, `${item.cf}#${format}`) : undefined
+    let files: QueueFile[] | undefined
+    let result: CheckResult
+    if (post) {
+      // The caption stays the queued one: editing it after queueing is unschedule, edit, schedule again.
+      const { candidate, folder } = await candidateOf(post, at, item.caption)
+      result = await validate({ post, candidate, queue, snapshot, folder })
+      if (result.problems.length > 0) return refused(result.problems, result.warnings)
+      if (!folder) return refused(['The post has no rendered files.'], result.warnings)
+      const local = queueFiles(post, folder, candidate.rendered)
+      files = (await store.sameFiles(item.keys, local)) ? undefined : local
+    } else {
+      // A post this computer's project does not hold: only the slot can be checked, the files stay as uploaded.
+      result = slotChecks({ cf: item.cf ?? '', format, published: false, at, rendered: [] }, queue, config, now())
+      if (result.problems.length > 0) return refused(result.problems, result.warnings)
     }
+    const moved = await store.moveItem(itemId, at, files, snapshot.revision)
+    return { status: 'moved', item: moved.item, ...result }
+  }
+
+  async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {
+    const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
+    const locked = await lockedProblem(itemId, outcomes, 'it stays in the queue')
+    if (locked) return { status: 'refused', problems: [locked] }
     try {
       const { item } = await store.removeItem(itemId, snapshot.revision)
       return { status: 'unscheduled', item }
@@ -186,6 +254,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     // One write at a time, checks included, so each one is checked on the manifest it writes.
     // The store's expected revision stays the guard against another process.
     schedule: (postId, at) => serially(() => onFreshData(() => tryToSchedule(postId, at))),
+    move: (itemId, at) => serially(() => onFreshData(() => tryToMove(itemId, at))),
     unschedule: (itemId) => serially(() => onFreshData(() => tryToUnschedule(itemId))),
     previewRecord: afterPublication.previewRecord,
     // Recording writes project files only: the queue is read, never written.

@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto'
  * A simulated S3 API, as R2 answers it, for the objects of several buckets:
  * path-style URLs `/<bucket>/<key>`, PutObject with `If-Match` and
  * `If-None-Match: *` (412 PreconditionFailed when they fail), GetObject with
- * its ETag (404 NoSuchKey), DeleteObject (204, also for a missing key),
+ * its ETag (404 NoSuchKey), HeadObject (the same without a body), DeleteObject (204, also for a missing key),
  * ListObjectsV2 (`?list-type=2` with `prefix`, `start-after`, `max-keys`,
  * default 1000, and `continuation-token`; a failure is set on `<bucket>/`).
  * A request without an AWS Signature V4 `Authorization` header gets 403.
@@ -93,6 +93,10 @@ export function fakeS3(): FakeS3 {
       const object = objects.get(bucketKey)
       if (!object) return xmlError(404, 'NoSuchKey')
       return new Response(new Uint8Array(object.body), { status: 200, headers: { etag: object.etag, ...object.headers } })
+    }
+    if (request.method === 'HEAD') {
+      const object = objects.get(bucketKey)
+      return new Response(null, { status: object ? 200 : 404, headers: object ? { etag: object.etag, ...object.headers } : {} })
     }
     if (request.method === 'DELETE') {
       objects.delete(bucketKey)
