@@ -3,6 +3,8 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarClock, CircleX, TriangleAlert } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
 import { formatDay } from '../calendar/labels'
+import { offsetIn } from '../../../shared/timeZone'
+import { activeProfile, api } from '../../shell/profile'
 
 const props = defineProps<{
   post: CalendarPost
@@ -24,12 +26,10 @@ const checked = ref(false)
 const busy = ref(false)
 const done = ref('')
 
-/** The slot as an ISO 8601 moment with this machine's offset on that day. */
+/** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
 const at = computed(() => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date.value) || !/^\d{2}:\d{2}$/.test(time.value)) return undefined
-  const [year, month, day] = date.value.split('-').map(Number)
-  const [hours, minutes] = time.value.split(':').map(Number)
-  const offset = -new Date(year, month - 1, day, hours, minutes).getTimezoneOffset()
+  const offset = offsetIn(activeProfile.timeZone, date.value, time.value)
   if (offset === 0) return `${date.value}T${time.value}:00Z`
   const abs = Math.abs(offset)
   const pad = (value: number) => String(value).padStart(2, '0')
@@ -39,7 +39,7 @@ const at = computed(() => {
 const slotLabel = (slot: string) => `${formatDay(slot.slice(0, 10))}, ${slot.slice(11, 16)}`
 
 async function send(path: string, body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
-  const response = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const response = await fetch(api(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
   return { ok: response.ok, data: await response.json().catch(() => ({})) }
 }
 
@@ -48,7 +48,7 @@ const list = (value: unknown) => (Array.isArray(value) ? value.filter((entry): e
 async function loadSlots() {
   if (!schedulable.value || !/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return
   try {
-    const response = await fetch(`/api/schedule/slots?post=${encodeURIComponent(props.post.id)}&from=${date.value}`)
+    const response = await fetch(api(`/api/schedule/slots?post=${encodeURIComponent(props.post.id)}&from=${date.value}`))
     slots.value = response.ok ? list((await response.json()).slots) : []
   } catch {
     slots.value = []

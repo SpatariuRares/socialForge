@@ -6,11 +6,13 @@ import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
 import QueueCleanup from './components/QueueCleanup.vue'
+import { todayIn } from '../../shared/timeZone'
+import { activeProfile, api } from '../shell/profile'
 
-const now = new Date()
-const currentYear = now.getFullYear()
-const currentMonth = now.getMonth() + 1
-const today = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+/** Today in the profile's time zone once the calendar says it, this machine's until then. */
+const today = ref(todayIn(undefined))
+const currentYear = Number(today.value.slice(0, 4))
+const currentMonth = Number(today.value.slice(5, 7))
 
 const year = ref(currentYear)
 const month = ref(currentMonth)
@@ -69,7 +71,7 @@ const loadError = ref(false)
 /** Load the calendar: at start, and again after a post is scheduled or unscheduled. */
 async function loadCalendar() {
   try {
-    const response = await fetch('/api/calendar')
+    const response = await fetch(api('/api/calendar'))
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
     const data = await response.json()
     posts.value = data.posts
@@ -81,6 +83,8 @@ async function loadCalendar() {
     attention.value = data.attention ?? []
     scheduling.value = data.scheduling
     planning.value = data.planning
+    activeProfile.timeZone = typeof data.timeZone === 'string' ? data.timeZone : undefined
+    today.value = todayIn(activeProfile.timeZone)
     loadError.value = false
   } catch {
     loadError.value = true
