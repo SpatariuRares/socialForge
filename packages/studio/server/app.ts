@@ -10,7 +10,7 @@
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { join, normalize, resolve, sep } from 'node:path'
-import { areaOfPath } from '../shared/areas'
+import { areaOfPath, isSettingsPath } from '../shared/areas'
 import type { ProfileSummary } from '../shared/calendar'
 import { sendFile, sendJson, sendNotFound, type AreaRoutes } from './http'
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
@@ -24,11 +24,20 @@ export interface StudioProfile extends ProfileSummary {
   credentials?: R2Connection
 }
 
+/** Profiles that change while Studio runs: added, edited and removed in Settings (`server/setup/`). */
+export interface ProfileSource {
+  list(): StudioProfile[]
+  /** Called after the list changed. */
+  onChange(listener: () => void): void
+}
+
 export interface StudioServerOptions extends PublishingOptions {
   /** Folder holding the built web app (the Vite output). */
   staticDir: string
   /** The profiles served. Without them, one `default` profile from the Publishing options above. */
-  profiles?: StudioProfile[]
+  profiles?: StudioProfile[] | ProfileSource
+  /** Routes that belong to no profile (the setup of the profiles), tried before the profiles' own. */
+  routes?: AreaRoutes[]
 }
 
 interface ServedProfile {
@@ -40,18 +49,28 @@ const PROFILE_PATH = /^\/api\/p\/([^/]+)(\/.*)$/
 
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
-  const profiles = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options }]
-  const served = new Map<string, ServedProfile>(profiles.map((profile) => [profile.id, serve(profile)]))
+  const given = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options }]
+  const source: ProfileSource = Array.isArray(given) ? { list: () => given, onChange: () => undefined } : given
+  // A profile is served once: an edit gives a new profile object, served anew; the others keep theirs.
+  const cache = new WeakMap<StudioProfile, ServedProfile>()
+  const servedOf = (profile: StudioProfile) => cache.get(profile) ?? cache.set(profile, serve(profile)).get(profile)!
+  let served = new Map<string, ServedProfile>()
+  const refresh = () => {
+    served = new Map(source.list().map((profile) => [profile.id, servedOf(profile)]))
+  }
+  refresh()
+  source.onChange(refresh)
+  const shared = options.routes ?? []
 
   return createServer((request, response) => {
-    handle(request, response, root, served).catch(() => {
+    handle(request, response, root, served, shared).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
   })
 }
 
-function serve({ id, label, publishing, credentials }: StudioProfile): ServedProfile {
+function serve({ id, label, problem, publishing, credentials }: StudioProfile): ServedProfile {
   let routes = publishingRoutes(publishing)
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
@@ -59,11 +78,20 @@ function serve({ id, label, publishing, credentials }: StudioProfile): ServedPro
   })
   const areas: AreaRoutes[] = [(request, response, url) => routes(request, response, url)]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
-  return { summary: { id, label }, areas }
+  return { summary: { id, label, ...(problem && { problem }) }, areas }
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse, root: string, profiles: Map<string, ServedProfile>): Promise<void> {
+async function handle(
+  request: IncomingMessage,
+  response: ServerResponse,
+  root: string,
+  profiles: Map<string, ServedProfile>,
+  shared: AreaRoutes[],
+): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
+  for (const routes of shared) {
+    if (await routes(request, response, url)) return
+  }
 
   if (url.pathname === '/api/profiles' && request.method === 'GET') {
     sendJson(response, 200, { profiles: [...profiles.values()].map((profile) => profile.summary) })
@@ -94,8 +122,8 @@ async function serveStatic(response: ServerResponse, root: string, pathname: str
   } catch {
     return sendNotFound(response)
   }
-  // Every area route is a page of the web app, which picks the area's screen.
-  if (areaOfPath(relativePath)) relativePath = '/index.html'
+  // Every area route, and Settings, is a page of the web app, which picks the screen.
+  if (areaOfPath(relativePath) || isSettingsPath(relativePath)) relativePath = '/index.html'
   else if (relativePath.endsWith('/')) relativePath += 'index.html'
   // Browsers ask for /favicon.ico on their own: answer with the SVG icon.
   if (relativePath === '/favicon.ico') relativePath = '/favicon.svg'

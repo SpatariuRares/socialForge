@@ -190,6 +190,8 @@ export interface CalendarData {
 export interface ProfileSummary {
   id: string
   label: string
+  /** Why the profile's settings cannot be used now (a folder gone): fix them in Settings. */
+  problem?: string
 }
 
 /**

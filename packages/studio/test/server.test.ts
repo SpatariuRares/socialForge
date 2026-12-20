@@ -53,8 +53,15 @@ describe('Studio server', () => {
     },
   )
 
-  it('answers 404 for a page that is not an area', async () => {
+  it('serves the web app page at the settings route', async () => {
     const response = await fetch(`${baseUrl}/settings`)
+
+    expect(response.status).toBe(200)
+    expect(await response.text()).toContain('<title>Studio</title>')
+  })
+
+  it('answers 404 for a page that is not an area', async () => {
+    const response = await fetch(`${baseUrl}/reports`)
 
     expect(response.status).toBe(404)
   })

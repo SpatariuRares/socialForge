@@ -36,6 +36,17 @@ const SECRETS = ['STUDIO_R2_ACCESS_KEY_ID', 'STUDIO_R2_SECRET_ACCESS_KEY', 'STUD
 /** The name of a profile's secret in the environment: `STUDIO_INSTAGRAM_TOKEN_AUXIO_IT` for `auxio-it`. */
 export const secretName = (name: string, id: string) => `${name}_${id.toUpperCase().replace(/-/g, '_')}`
 
+/** Settings that give one session's secrets, or say where Studio keeps its files: none of them sets a profile up. */
+const SESSION_ONLY = /^STUDIO_(APP_DATA|R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY|INSTAGRAM_TOKEN)(_[A-Z0-9_]+)?$/
+
+/**
+ * Whether the environment sets the profiles up (`STUDIO_PROFILES` or any
+ * other `STUDIO_*` setting), overriding the profiles kept by Studio. Without
+ * them Studio starts with the profiles set up inside it, none on a first run.
+ */
+export const envManaged = (env: NodeJS.ProcessEnv): boolean =>
+  Object.keys(env).some((name) => name.startsWith('STUDIO_') && env[name] !== undefined && !SESSION_ONLY.test(name))
+
 /** The profiles of `env`. Throws on a profiles file it cannot use. */
 export function profilesFromEnv(env: NodeJS.ProcessEnv, cwd: string): ProfileConfig[] {
   const file = env.STUDIO_PROFILES?.trim()

@@ -93,3 +93,9 @@ export function areaOfPath(pathname: string): Area | undefined {
   const trimmed = pathname.endsWith('/') ? pathname.slice(0, -1) : pathname
   return AREAS.find((area) => area.path === trimmed)
 }
+
+/** The settings page: the profiles of this Studio. A page of the web app, not an area. */
+export const SETTINGS_PATH = '/settings'
+
+/** Whether a page path is the settings page. */
+export const isSettingsPath = (pathname: string): boolean => pathname === SETTINGS_PATH || pathname === `${SETTINGS_PATH}/`
