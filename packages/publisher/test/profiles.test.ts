@@ -7,6 +7,7 @@ import manifest from '../../../contracts/queue/examples/valid/manifest.json'
 import { simulatedInstagram } from './instagram'
 import { memoryBucket, NO_SPACING, runWorker, TEST_SECRET } from './support'
 import type { QueueBucket } from '../src/bucket'
+import { profilesFromEnv } from '../src/profiles'
 
 const [, CAROUSEL_ITEM, IMAGE_ITEM] = manifest.items
 const NOW = '2027-01-14T10:00:00Z'
@@ -229,5 +230,26 @@ describe('a PROFILES var the Worker cannot read', () => {
     expect(auxio.objects.has('published.json')).toBe(true)
     const lines = logs.map((line) => JSON.parse(line))
     expect(lines.filter((line) => line.error === true).map((line) => line.profile)).toEqual(['nobucket', 'twin'])
+  })
+})
+
+describe('the spacing of a profile', () => {
+  const read = (spacingMinutes: unknown) =>
+    profilesFromEnv({ PUBLISH_SPACING_MINUTES: '60', PROFILES: [{ id: 'spati', queue: 'QUEUE', secret: 'INSTAGRAM_ACCESS_TOKEN', spacingMinutes }] })
+
+  it('is read from a JSON number, as wrangler.jsonc writes it', () => {
+    expect(read(90)).toEqual({ ok: true, profiles: [expect.objectContaining({ pacing: expect.objectContaining({ PUBLISH_SPACING_MINUTES: '90' }) })], problems: [] })
+  })
+
+  it('is still read from a string', () => {
+    expect(read('90')).toMatchObject({ ok: true, profiles: [{ pacing: { PUBLISH_SPACING_MINUTES: '90' } }], problems: [] })
+  })
+
+  it.each([[true], [Number.NaN], [{ minutes: 90 }]])('reports %j, which is not a number, and keeps the Worker spacing', (value) => {
+    expect(read(value)).toMatchObject({
+      ok: true,
+      profiles: [{ pacing: { PUBLISH_SPACING_MINUTES: '60' } }],
+      problems: [{ profile: 'spati', message: '`spacingMinutes` is not a number of minutes: the Worker\'s PUBLISH_SPACING_MINUTES is used' }],
+    })
   })
 })

@@ -307,7 +307,8 @@ vars. A deployment that never sets `PROFILES` needs no change.
    name), `secret` (the name of its token secret), and optionally
    `spacingMinutes`, `quietHours` and `timeZone`, read like the
    [`PUBLISH_*` vars](#pacing); a field left out takes the Worker's
-   `PUBLISH_*` value. `PROFILES` may also be a string holding the same JSON.
+   `PUBLISH_*` value. `spacingMinutes` may be a JSON number (`90`) or a
+   string (`"90"`); anything else is logged and the Worker's value used. `PROFILES` may also be a string holding the same JSON.
    An entry without `id`, `queue` or `secret`, or one that reuses another
    profile's id, binding or secret, is skipped with a log line; a `PROFILES`
    that is not a list stops every round until it is fixed, rather than guess.

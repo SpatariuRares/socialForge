@@ -32,6 +32,16 @@ const NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined)
 
+/**
+ * A profile's spacing as pacing reads it: a finite JSON number or a string;
+ * undefined when absent or blank, null when it is neither (reported).
+ */
+function spacingOf(value: unknown): string | undefined | null {
+  if (value === undefined || (typeof value === 'string' && value.trim() === '')) return undefined
+  if (typeof value === 'number') return Number.isFinite(value) ? String(value) : null
+  return typeof value === 'string' ? value.trim() : null
+}
+
 /** The profiles of `env`. Wrangler gives PROFILES as JSON; a string holding JSON is read too. */
 export function profilesFromEnv(env: PacingVars & { PROFILES?: unknown }): ProfilesRead {
   const defaults: PacingVars = {
@@ -74,12 +84,15 @@ export function profilesFromEnv(env: PacingVars & { PROFILES?: unknown }): Profi
       ids.add(id)
       queues.add(queue)
       secrets.add(secret)
+      const spacing = spacingOf(fields.spacingMinutes)
+      if (spacing === null)
+        problems.push({ profile: id, message: "`spacingMinutes` is not a number of minutes: the Worker's PUBLISH_SPACING_MINUTES is used" })
       profiles.push({
         id,
         queue,
         secret,
         pacing: {
-          PUBLISH_SPACING_MINUTES: text(fields.spacingMinutes) ?? defaults.PUBLISH_SPACING_MINUTES,
+          PUBLISH_SPACING_MINUTES: spacing ?? defaults.PUBLISH_SPACING_MINUTES,
           PUBLISH_QUIET_HOURS: typeof fields.quietHours === 'string' ? fields.quietHours : defaults.PUBLISH_QUIET_HOURS,
           PUBLISH_TIME_ZONE: text(fields.timeZone) ?? defaults.PUBLISH_TIME_ZONE,
         },
