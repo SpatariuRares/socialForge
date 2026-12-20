@@ -41,6 +41,13 @@ describe('a profile set up in Studio', () => {
     await expect(validateProfile(input({ publishTimes: [] }))).rejects.toThrow('Publish times: give at least one time HH:MM')
   })
 
+  it("refuses R2's S3 API address as the public media address", async () => {
+    const api = { ...QUEUE, publicUrl: `https://${'a'.repeat(32)}.r2.cloudflarestorage.com` }
+    await expect(validateProfile(input({ queue: api }))).rejects.toThrow("The public media address is R2's S3 API address (r2.cloudflarestorage.com), which needs keys: Instagram cannot download from it. Use the media bucket's public address: its custom domain or its r2.dev address, under Settings, Public access of the bucket in R2.")
+    await expect(validateProfile(input({ queue: { ...api, publicUrl: 'https://social-forge-media.' + 'a'.repeat(32) + '.eu.r2.cloudflarestorage.com/' } }))).rejects.toThrow('S3 API address')
+    expect((await validateProfile(input({ queue: { ...QUEUE, publicUrl: 'https://pub-0123.r2.dev' } }))).queue?.publicUrl).toBe('https://pub-0123.r2.dev')
+  })
+
   it('refuses what Studio cannot use, naming the field', async () => {
     await expect(validateProfile(input({ handle: 'not a handle' }))).rejects.toThrow('Instagram handle')
     await expect(validateProfile(input({ timeZone: 'Mars/Olympus' }))).rejects.toThrow('time zone')

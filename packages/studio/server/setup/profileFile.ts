@@ -9,7 +9,7 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, resolve } from 'node:path'
 import { isTimeZone } from '../../shared/timeZone'
-import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
+import { publicUrlProblem, DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
 import { isFolder } from './detect'
 
 const VERSION = 1
@@ -43,6 +43,8 @@ function validateQueue(queue: unknown): ProfileQueue | undefined {
     url = undefined
   }
   if (url?.protocol !== 'https:') throw new Error('The public media address must start with https://')
+  const problem = publicUrlProblem(given.publicUrl)
+  if (problem) throw new Error(problem)
   return given
 }
 

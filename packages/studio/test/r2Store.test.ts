@@ -49,6 +49,13 @@ const reelFiles = () => [{ path: join(sourceDir, 'reel.mp4'), name: 'harbour-lig
 const manifest = () => JSON.parse(s3.text('queue/manifest.json') ?? 'null')
 const puts = (bucketKey: string) => s3.requests.filter((request) => request.method === 'PUT' && `${request.bucket}/${request.key}` === bucketKey)
 
+describe('the public media address', () => {
+  it("names R2's S3 API address as a problem, and nothing for a public one", () => {
+    expect(store({ publicUrl: 'https://testaccount.r2.cloudflarestorage.com' }).mediaProblem).toBe("The public media address is R2's S3 API address (r2.cloudflarestorage.com), which needs keys: Instagram cannot download from it. Use the media bucket's public address: its custom domain or its r2.dev address, under Settings, Public access of the bucket in R2.")
+    expect(store().mediaProblem).toBeUndefined()
+  })
+})
+
 describe('r2QueueStore', () => {
   it('reads a missing manifest as an empty queue with no revision', async () => {
     expect(await store().readManifest()).toEqual({ items: [], revision: null })

@@ -52,9 +52,10 @@ const FIELD_OF: [RegExp, string][] = [
   [/project folder/i, 'project'],
   [/handle|profile for @/i, 'handle'],
   [/account id/i, 'accountId'],
-  [/private bucket/i, 'privateBucket'],
-  [/public bucket/i, 'publicBucket'],
-  [/public (url|address)/i, 'publicUrl'],
+  // The public address first: its messages also name the media bucket.
+  [/public (media )?(url|address)/i, 'publicUrl'],
+  [/private bucket|queue bucket/i, 'privateBucket'],
+  [/public bucket|media bucket/i, 'publicBucket'],
 ]
 const invalid = computed(() => FIELD_OF.find(([pattern]) => pattern.test(error.value))?.[1])
 /** The profile saved, with its keys still to enter: the form's last step. */

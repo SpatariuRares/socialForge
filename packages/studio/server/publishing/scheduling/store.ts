@@ -50,6 +50,8 @@ export interface ManifestSnapshot {
 export interface QueueStore {
   /** The manifest and its revision. Throws on a manifest it cannot read or of an unknown version. */
   readManifest(): Promise<ManifestSnapshot>
+  /** Why the media this store uploads cannot reach Instagram, undefined when they can: nothing is queued while it is set. */
+  readonly mediaProblem?: string
   /** The outcomes `published.json` records, by item id. */
   readOutcomes(): Promise<Map<string, Outcome>>
   /**

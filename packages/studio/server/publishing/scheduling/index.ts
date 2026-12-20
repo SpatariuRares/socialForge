@@ -149,7 +149,8 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   async function validate(prepared: Prepared): Promise<CheckResult> {
-    const result = scheduleChecks(prepared.candidate, prepared.queue, config, now())
+    const checked = scheduleChecks(prepared.candidate, prepared.queue, config, now())
+    const result = store.mediaProblem ? { ...checked, problems: [store.mediaProblem, ...checked.problems] } : checked
     if (result.problems.length > 0 || !prepared.folder) return result
     const media = mediaFiles(prepared.post.kind, prepared.candidate.rendered)
     const outside = await outsideProject(prepared.folder, media, projectRoots(options.files, config.mediaRoots))

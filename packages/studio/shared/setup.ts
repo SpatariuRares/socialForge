@@ -70,6 +70,23 @@ export interface ProfileInput {
 }
 
 /** The publish times of a new profile, and of one saved before they existed. */
+/**
+ * Why a public media address cannot be used, undefined when it can: R2's S3
+ * API address answers only signed requests, so Instagram cannot download
+ * the media from it.
+ */
+export function publicUrlProblem(url: string): string | undefined {
+  let host: string
+  try {
+    host = new URL(url).hostname.toLowerCase()
+  } catch {
+    return undefined
+  }
+  return host === 'r2.cloudflarestorage.com' || host.endsWith('.r2.cloudflarestorage.com')
+    ? "The public media address is R2's S3 API address (r2.cloudflarestorage.com), which needs keys: Instagram cannot download from it. Use the media bucket's public address: its custom domain or its r2.dev address, under Settings, Public access of the bucket in R2."
+    : undefined
+}
+
 export const DEFAULT_PUBLISH_TIMES = ['12:30', '18:30']
 
 /** A profile as Studio keeps it: its input and the id that names it in URLs and in the credential store. */

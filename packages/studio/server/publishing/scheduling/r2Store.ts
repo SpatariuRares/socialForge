@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
+import { publicUrlProblem } from '../../../shared/setup'
 import { r2Client } from './r2Client'
 import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
@@ -188,7 +189,9 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     return object ? outcomesFromText(object.text, `${config.privateBucket}/published.json`) : new Map<string, Outcome>()
   }
 
+  const mediaProblem = publicUrlProblem(publicUrl)
   return {
+    ...(mediaProblem && { mediaProblem }),
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
     moveItem: (id, at, files, expected) => moveItem(access, id, at, files, expected),
