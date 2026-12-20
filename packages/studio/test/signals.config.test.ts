@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { signalsConfigFromEnv } from '../server/signals/config'
+import { signalsConfigFromEnv } from '../server/publishing/signals/config'
 
 describe('signalsConfigFromEnv', () => {
   it('defaults to 1 post per day and a quota of 2 reels per week', () => {

@@ -72,7 +72,7 @@ export interface CalendarPost {
   permalink?: string
   /** True for a media found only on Instagram, matching no known post. */
   offPlan?: true
-  /** The id of the publishing queue item that holds this content, when it is queued (see `server/sources/queue.ts`). */
+  /** The id of the publishing queue item that holds this content, when it is queued (see `server/publishing/sources/queue.ts`). */
   queueItem?: string
   /**
    * What the latest recent publisher round did with this queued item when it
@@ -98,7 +98,7 @@ export interface CalendarPost {
   readiness?: Readiness
   /** Dated before today and not published by any source. */
   overdue?: true
-  /** Still a draft, and dated today or within the next days (see `server/attention/`). */
+  /** Still a draft, and dated today or within the next days (see `server/publishing/attention/`). */
   draftSoon?: true
   /**
    * For each theme of the post that other posts share, those posts, by date,
@@ -169,15 +169,15 @@ export interface CalendarData {
   planning?: true
   posts: CalendarPost[]
   problems?: CalendarProblem[]
-  /** Present when the server computes signals (see `server/signals/`). */
+  /** Present when the server computes signals (see `server/publishing/signals/`). */
   signals?: CalendarSignals
-  /** A shortlist of the undated posts that could fill each empty day (see `server/candidates/`). */
+  /** A shortlist of the undated posts that could fill each empty day (see `server/publishing/candidates/`). */
   candidates?: DayCandidates[]
   /** Every candidate, ranked: the list the shortlists are drawn from. */
   candidatePool?: Candidate[]
-  /** What needs the owner's attention (see `server/attention/`). */
+  /** What needs the owner's attention (see `server/publishing/attention/`). */
   attention?: AttentionItem[]
-  /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/scheduling/`): the suggested times of day. */
+  /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/publishing/scheduling/`): the suggested times of day. */
   scheduling?: { times: string[] }
 }
 

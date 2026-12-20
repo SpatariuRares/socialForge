@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { readProjectCalendar } from '../server/project'
+import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir } from './contract'
 
 let server: Server
@@ -40,6 +40,23 @@ describe('Studio server', () => {
     expect(response.status).toBe(200)
     expect(response.headers.get('content-type')).toMatch(/text\/html/)
     expect(await response.text()).toContain('<title>Studio</title>')
+  })
+
+  it.each(['/publishing', '/analytics', '/community', '/research', '/distribution'])(
+    'serves the web app page at the area route %s',
+    async (path) => {
+      const response = await fetch(`${baseUrl}${path}`)
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toMatch(/text\/html/)
+      expect(await response.text()).toContain('<title>Studio</title>')
+    },
+  )
+
+  it('answers 404 for a page that is not an area', async () => {
+    const response = await fetch(`${baseUrl}/settings`)
+
+    expect(response.status).toBe(404)
   })
 
   it('answers 404 for an unknown API route', async () => {

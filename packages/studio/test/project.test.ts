@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { cp, mkdir, mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readProjectCalendar } from '../server/project'
+import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir, readContract } from './contract'
 
 let scratch: string

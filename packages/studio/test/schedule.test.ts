@@ -7,12 +7,12 @@ import { join, relative } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/calendar'
-import { withReadiness } from '../server/attention'
-import { readProjectCalendar } from '../server/project'
-import { readQueueCalendar } from '../server/sources/queue'
-import { createScheduler } from '../server/scheduling'
-import { localQueueStore } from '../server/scheduling/localStore'
+import { mergeCalendars } from '../server/publishing/calendar'
+import { withReadiness } from '../server/publishing/attention'
+import { readProjectCalendar } from '../server/publishing/project'
+import { readQueueCalendar } from '../server/publishing/sources/queue'
+import { createScheduler } from '../server/publishing/scheduling'
+import { localQueueStore } from '../server/publishing/scheduling/localStore'
 
 let root: string
 let contentDir: string

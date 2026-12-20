@@ -2,11 +2,11 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, stat
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { mergeCalendars } from '../server/calendar'
-import { withCandidates } from '../server/candidates'
-import { readProjectCalendar } from '../server/project'
-import { withSignals } from '../server/signals'
-import { withSameThemeSignal } from '../server/signals/sameTheme'
+import { mergeCalendars } from '../server/publishing/calendar'
+import { withCandidates } from '../server/publishing/candidates'
+import { readProjectCalendar } from '../server/publishing/project'
+import { withSignals } from '../server/publishing/signals'
+import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
 import { exampleContentDir } from './contract'
 
 const exampleCalendar = (today: string, contentDir = exampleContentDir) =>

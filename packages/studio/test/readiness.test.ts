@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
-import { withReadiness } from '../server/attention/readiness'
+import { withReadiness } from '../server/publishing/attention/readiness'
 
 let scratch: string
 beforeEach(async () => {

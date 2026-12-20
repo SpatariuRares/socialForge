@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parsePublication } from '../server/publication'
+import { parsePublication } from '../server/publishing/publication'
 import { readContract } from './contract'
 
 interface Cases {

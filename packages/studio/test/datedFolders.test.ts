@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readDatedFolders } from '../server/sources/datedFolders'
+import { readDatedFolders } from '../server/publishing/sources/datedFolders'
 
 let scratch: string
 

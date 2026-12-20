@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
-import { withAttention, withReadiness } from '../server/attention'
+import { withAttention, withReadiness } from '../server/publishing/attention'
 import { exampleContentDir } from './contract'
 
 describe('a post published by hand', () => {

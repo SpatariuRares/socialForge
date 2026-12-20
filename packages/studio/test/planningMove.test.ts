@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { moveDelivery } from '../server/planning/move'
+import { moveDelivery } from '../server/publishing/planning/move'
 
 let root = ''
 const setup = async () => {

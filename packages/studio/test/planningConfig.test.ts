@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { planningConfigFromEnv } from '../server/planning/config'
+import { planningConfigFromEnv } from '../server/publishing/planning/config'
 
 const env = {
   STUDIO_CONTENT: 'content', STUDIO_RENDERS: '.reelforge-renders',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mediaFiles, scheduleChecks, suggestSlots, type QueuedMoment, type ScheduleCandidate } from '../server/scheduling/checks'
-import type { SchedulingConfig } from '../server/scheduling/config'
+import { mediaFiles, scheduleChecks, suggestSlots, type QueuedMoment, type ScheduleCandidate } from '../server/publishing/scheduling/checks'
+import type { SchedulingConfig } from '../server/publishing/scheduling/config'
 
 const now = new Date('2027-03-01T10:00:00Z')
 const config: SchedulingConfig = { times: [], spacingMinutes: 120 }

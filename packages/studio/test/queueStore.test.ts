@@ -3,9 +3,9 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { localQueueStore } from '../server/scheduling/localStore'
-import { QueueConflictError, type NewQueueItem } from '../server/scheduling/store'
-import { readQueueCalendar } from '../server/sources/queue'
+import { localQueueStore } from '../server/publishing/scheduling/localStore'
+import { QueueConflictError, type NewQueueItem } from '../server/publishing/scheduling/store'
+import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { useQueueExample } from './queueContract'
 
 let queueDir: string

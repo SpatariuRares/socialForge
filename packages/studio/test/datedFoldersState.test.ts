@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { datedFoldersFromEnv } from '../server/config'
-import { readDatedFolders } from '../server/sources/datedFolders'
+import { datedFoldersFromEnv } from '../server/publishing/config'
+import { readDatedFolders } from '../server/publishing/sources/datedFolders'
 
 describe('STUDIO_DATED_FOLDERS with a state', () => {
   it('reads <format>:<state>=<folder>, and keeps the planned default for <format>=<folder>', () => {

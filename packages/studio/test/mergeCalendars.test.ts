@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mergeCalendars } from '../server/calendar'
+import { mergeCalendars } from '../server/publishing/calendar'
 import type { CalendarPost } from '../shared/calendar'
 
 function post(id: string, date: string, time?: string): CalendarPost {

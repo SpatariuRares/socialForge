@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/calendar'
-import { readProjectCalendar } from '../server/project'
-import { readDatedFolders } from '../server/sources/datedFolders'
+import { mergeCalendars } from '../server/publishing/calendar'
+import { readProjectCalendar } from '../server/publishing/project'
+import { readDatedFolders } from '../server/publishing/sources/datedFolders'
 import { exampleContentDir } from './contract'
 
 let scratch: string

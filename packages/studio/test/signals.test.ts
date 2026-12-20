@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
-import { withSignals } from '../server/signals'
-import { readProjectCalendar } from '../server/project'
+import { withSignals } from '../server/publishing/signals'
+import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir } from './contract'
 
 const post = (date: string, kind: CalendarPost['kind']): CalendarPost => ({

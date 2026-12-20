@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candidatesConfigFromEnv } from '../server/candidates'
+import { candidatesConfigFromEnv } from '../server/publishing/candidates'
 
 describe('candidatesConfigFromEnv', () => {
   it('reads the ReelForge renders folder relative to the working directory', () => {

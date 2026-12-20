@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from '../server/config'
+import { instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from '../server/publishing/config'
 
 describe('projectConfigFromEnv', () => {
   it('has no project when STUDIO_CONTENT is not set', () => {

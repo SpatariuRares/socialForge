@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import { withReadiness } from '../server/attention'
-import { readProjectCalendar } from '../server/project'
-import { parsePublication } from '../server/publication'
-import { createScheduler, type Scheduler } from '../server/scheduling'
-import { localQueueStore } from '../server/scheduling/localStore'
+import { withReadiness } from '../server/publishing/attention'
+import { readProjectCalendar } from '../server/publishing/project'
+import { parsePublication } from '../server/publishing/publication'
+import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
+import { localQueueStore } from '../server/publishing/scheduling/localStore'
 
 let root: string
 let contentDir: string

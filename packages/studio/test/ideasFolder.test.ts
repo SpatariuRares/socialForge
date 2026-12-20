@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readIdeas } from '../server/ideasFolder'
+import { readIdeas } from '../server/publishing/ideasFolder'
 
 let dir: string
 

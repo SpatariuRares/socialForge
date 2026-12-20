@@ -5,10 +5,10 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStudioServer } from '../server/app'
-import { withReadiness } from '../server/attention'
-import { readProjectCalendar } from '../server/project'
-import { createScheduler } from '../server/scheduling'
-import { localQueueStore } from '../server/scheduling/localStore'
+import { withReadiness } from '../server/publishing/attention'
+import { readProjectCalendar } from '../server/publishing/project'
+import { createScheduler } from '../server/publishing/scheduling'
+import { localQueueStore } from '../server/publishing/scheduling/localStore'
 
 let root: string
 let contentDir: string

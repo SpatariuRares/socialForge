@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { r2ConfigFromEnv } from '../server/scheduling/r2Store'
-import { queueStoreFromConfig } from '../server/scheduling/chooseStore'
+import { r2ConfigFromEnv } from '../server/publishing/scheduling/r2Store'
+import { queueStoreFromConfig } from '../server/publishing/scheduling/chooseStore'
 import { fakeS3 } from './fakeS3'
 
 const SECRET = 'test-secret-access-key-0123456789abcdef'

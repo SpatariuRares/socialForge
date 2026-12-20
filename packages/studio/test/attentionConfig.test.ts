@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { attentionConfigFromEnv } from '../server/attention/config'
+import { attentionConfigFromEnv } from '../server/publishing/attention/config'
 
 describe('attentionConfigFromEnv', () => {
   it('checks links in the dated folders and the renders folder, and names the published folders', () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emptyDays } from '../server/signals/emptyDays'
+import { emptyDays } from '../server/publishing/signals/emptyDays'
 
 const post = (date: string, kind: 'reel' | 'carousel' | 'image' = 'image') => ({ date, kind })
 

@@ -1,0 +1,48 @@
+import type { AttentionItem } from '../../../shared/calendar'
+import type { CalendarSource } from '../calendar'
+import { localToday } from '../signals/days'
+import { isPublished } from './published'
+
+/** The most slides Meta Business Suite schedules in one carousel. */
+export const SCHEDULABLE_SLIDES = 10
+
+export interface SlideLimitOptions {
+  /** Today's ISO date, read on every load. Defaults to this machine's date. */
+  today?: () => string
+  /** The labels of the dated folders declared `published` (see `STUDIO_DATED_FOLDERS`). */
+  publishedFolders?: string[]
+}
+
+/**
+ * Wrap a calendar source so each carousel not yet published, by any source,
+ * with more than 10 slides carries `overSlideLimit`: Meta Business Suite
+ * cannot schedule it, so it must be published by hand. Those from today to
+ * the end of the horizon (`signals.horizonEnd`, else today) are added to
+ * `attention`.
+ * Expects posts that carry their slide count (`withPostDetails`). Studio
+ * never reads Business Suite: the count comes from the post's own files.
+ */
+export function withSlideLimit(source: CalendarSource, options: SlideLimitOptions = {}): CalendarSource {
+  const today = options.today ?? (() => localToday())
+  return async () => {
+    const data = await source()
+    const day = today()
+    const end = data.signals?.horizonEnd ?? day
+    const labels = options.publishedFolders ?? []
+    const posts = data.posts.map((post) =>
+      post.kind === 'carousel' && (post.slides ?? 0) > SCHEDULABLE_SLIDES && !isPublished(post, labels)
+        ? { ...post, overSlideLimit: true as const }
+        : post,
+    )
+    const items: AttentionItem[] = posts
+      .filter((post) => post.overSlideLimit && post.date >= day && post.date <= end)
+      .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+      .map((post) => ({
+        kind: 'over-10-slides',
+        post: post.id,
+        date: post.date,
+        message: `${post.slides} slides: Meta Business Suite cannot schedule it, publish by hand`,
+      }))
+    return { ...data, posts, ...((data.attention || items.length > 0) && { attention: [...(data.attention ?? []), ...items] }) }
+  }
+}

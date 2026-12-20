@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseIdeas } from '../server/ideas'
+import { parseIdeas } from '../server/publishing/ideas'
 
 describe('parseIdeas', () => {
   it('gives each linked post the theme of the heading it sits under', () => {

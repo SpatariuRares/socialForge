@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest'
-import { readProjectCalendar } from '../server/project'
+import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir } from './contract'
 import type { CalendarPost } from '../shared/calendar'
-import { fetchPublishedMedia, placeInstagramMedia, withInstagram, type InstagramMedia } from '../server/sources/instagram'
+import { fetchPublishedMedia, placeInstagramMedia, withInstagram, type InstagramMedia } from '../server/publishing/sources/instagram'
 
 /** A simulated Graph API: answers each URL from `pages`, records the URLs it was asked. */
 function simulatedApi(pages: Record<string, unknown>, status = 200) {

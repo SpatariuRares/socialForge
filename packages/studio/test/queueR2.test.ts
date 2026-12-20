@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { r2QueueSource } from '../server/sources/queue'
-import type { R2Config } from '../server/scheduling/r2Store'
+import { r2QueueSource } from '../server/publishing/sources/queue'
+import type { R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import { queueContractDir } from './queueContract'
 

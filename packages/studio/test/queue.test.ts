@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { readQueueCalendar } from '../server/sources/queue'
+import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { useQueueExample } from './queueContract'
 
 let queueDir: string

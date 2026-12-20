@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
-import { withPostDetails, type PostDetailsOptions } from '../server/details'
+import { withPostDetails, type PostDetailsOptions } from '../server/publishing/details'
 
 let scratch: string
 

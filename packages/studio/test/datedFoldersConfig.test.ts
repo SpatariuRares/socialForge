@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { resolve } from 'node:path'
-import { datedFoldersFromEnv } from '../server/config'
+import { datedFoldersFromEnv } from '../server/publishing/config'
 
 describe('datedFoldersFromEnv', () => {
   it('has no dated folders when STUDIO_DATED_FOLDERS is not set', () => {

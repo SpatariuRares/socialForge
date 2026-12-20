@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseFrontmatter } from '../server/ideasFrontmatter'
+import { parseFrontmatter } from '../server/publishing/ideasFrontmatter'
 
 describe('parseFrontmatter', () => {
   it('reads plain, quoted and flow-list values of the YAML block at the top of a note', () => {

@@ -1,0 +1,142 @@
+/**
+ * The routes of the Publishing area: the calendar, the previews, planning
+ * and scheduling. The writing routes answer only this machine (see
+ * `handleWrites`).
+ */
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { hostOf, isLoopback, loopbackHosts, readJsonBody, sendFile, sendJson, sendNotFound, type AreaRoutes } from '../http'
+import { emptyCalendar, type CalendarSource } from './calendar'
+import type { Scheduler } from './scheduling'
+import { createPlanner, type Planner, type PlanningConfig } from './planning'
+
+export interface PublishingOptions {
+  /** Where calendar data comes from. Defaults to an empty calendar. */
+  loadCalendar?: CalendarSource
+  /**
+   * The preview image file of a post or a candidate, by its id, for
+   * `GET /api/preview?id=` (see `server/publishing/preview.ts`). Without it
+   * every preview is 404.
+   */
+  findPreview?: (id: string) => Promise<string | undefined>
+  /**
+   * Scheduling (see `server/publishing/scheduling/`), served by
+   * `/api/schedule*`, `POST /api/unschedule`, `/api/publication/*` and
+   * `/api/cleanup*`. Without it those routes are 404.
+   */
+  scheduler?: Scheduler
+  /** Optional, independently enabled local editorial changes. */
+  planning?: PlanningConfig
+}
+
+/** The routes that can write, served by `handleWrites` behind its checks. */
+const WRITE_ROUTES = ['/api/schedule', '/api/unschedule', '/api/publication/', '/api/cleanup']
+
+/** Days of free slots `GET /api/schedule/slots` suggests. */
+const SLOT_DAYS = 7
+/** The largest request body the scheduling routes read. */
+const MAX_BODY = 16 * 1024
+
+export function publishingRoutes(options: PublishingOptions): AreaRoutes {
+  const baseCalendar = options.loadCalendar ?? emptyCalendar
+  const planner = options.planning && createPlanner(options.planning, baseCalendar)
+  const loadCalendar = planner?.load ?? baseCalendar
+  const findPreview = options.findPreview ?? (async () => undefined)
+  const scheduler = options.scheduler
+
+  return async (request, response, url) => {
+    if ((scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) || (planner && url.pathname === '/api/plan')) {
+      await handleWrites(request, response, url, scheduler, planner)
+      return true
+    }
+    if (url.pathname === '/api/calendar' && request.method === 'GET') {
+      sendJson(response, 200, await loadCalendar())
+      return true
+    }
+    if (url.pathname === '/api/preview' && request.method === 'GET') {
+      // The request names an id only, never a path.
+      const path = await findPreview(url.searchParams.get('id') ?? '')
+      if (path === undefined) sendNotFound(response)
+      else await sendFile(response, path)
+      return true
+    }
+    return false
+  }
+}
+
+/**
+ * The scheduling routes. They answer only a request from this machine
+ * (a loopback address) that sends JSON, addressed to a loopback host name
+ * and from no other web page than Studio's own: a page elsewhere, even one
+ * whose name was rebound to 127.0.0.1, cannot make the browser schedule a post.
+ */
+async function handleWrites(
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+  scheduler?: Scheduler,
+  planner?: Planner,
+): Promise<void> {
+  if (!isLoopback(request.socket.remoteAddress)) return sendJson(response, 403, { error: 'Scheduling answers this machine only' })
+  const hosts = loopbackHosts(request.socket.localPort)
+  if (!hosts.has(request.headers.host ?? '')) return sendJson(response, 403, { error: 'Scheduling answers a loopback host name only' })
+  const origin = request.headers.origin
+  if (origin !== undefined && !hosts.has(hostOf(origin) ?? '')) return sendJson(response, 403, { error: 'Cross-origin request' })
+
+  if (scheduler && url.pathname === '/api/schedule/slots' && request.method === 'GET') {
+    const post = url.searchParams.get('post') ?? ''
+    const from = url.searchParams.get('from') ?? ''
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return sendJson(response, 400, { error: 'from must be YYYY-MM-DD' })
+    return sendJson(response, 200, { slots: await scheduler.slots(post, from, SLOT_DAYS) })
+  }
+  if (request.method !== 'POST') return sendJson(response, 404, { error: 'Not found' })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) {
+    return sendJson(response, 415, { error: 'Send application/json' })
+  }
+  const body = await readJsonBody(request, MAX_BODY)
+  if (body === undefined) return sendJson(response, 400, { error: 'The body is not a JSON object' })
+  const dispatch = () => applyWrite(response, url, body, scheduler, planner)
+  return planner ? planner.run(dispatch) : dispatch()
+}
+
+async function applyWrite(
+  response: ServerResponse,
+  url: URL,
+  body: Record<string, unknown>,
+  scheduler?: Scheduler,
+  planner?: Planner,
+): Promise<void> {
+  if (planner && url.pathname === '/api/plan') {
+    const { status, body: result } = await planner.save(body)
+    return sendJson(response, status, result)
+  }
+  if (!scheduler) return sendJson(response, 404, { error: 'Not found' })
+  const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
+
+  if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
+  if (url.pathname === '/api/schedule') {
+    const outcome = await scheduler.schedule(text('post'), text('at'))
+    return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/unschedule') {
+    const outcome = await scheduler.unschedule(text('item'))
+    return sendJson(response, outcome.status === 'unscheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/publication/preview') {
+    const outcome = await scheduler.previewRecord(text('item'))
+    return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
+  }
+  if (url.pathname === '/api/publication/record') {
+    const outcome = await scheduler.record(text('item'))
+    return sendJson(response, outcome.status === 'refused' ? 422 : 200, outcome)
+  }
+  if (url.pathname === '/api/cleanup/preview') return sendJson(response, 200, await scheduler.previewCleanup())
+  if (url.pathname === '/api/cleanup') {
+    const items = body.items
+    if (!Array.isArray(items) || !items.every((item) => typeof item === 'string')) {
+      return sendJson(response, 400, { error: 'items must be a list of item ids' })
+    }
+    const outcome = await scheduler.cleanup(items)
+    return sendJson(response, outcome.status === 'cleaned' ? 200 : 422, outcome)
+  }
+  return sendJson(response, 404, { error: 'Not found' })
+}

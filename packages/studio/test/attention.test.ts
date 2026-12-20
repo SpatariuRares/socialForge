@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
-import { withAttention } from '../server/attention'
+import { withAttention } from '../server/publishing/attention'
 
 const post = (cf: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
   id: `${cf}#carousel`, cf, name: cf, kind: 'carousel', date, state: 'planned', dateSource: 'folder', ...extra,

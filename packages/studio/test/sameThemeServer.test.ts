@@ -5,9 +5,9 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { CalendarData, CalendarPost } from '../shared/calendar'
 import { createStudioServer } from '../server/app'
-import type { CalendarSource } from '../server/calendar'
-import { withSignals } from '../server/signals'
-import { withSameThemeSignal } from '../server/signals/sameTheme'
+import type { CalendarSource } from '../server/publishing/calendar'
+import { withSignals } from '../server/publishing/signals'
+import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
 
 let dir: string
 

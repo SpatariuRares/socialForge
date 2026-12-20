@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStudioServer } from '../server/app'
-import { findPreview } from '../server/preview'
+import { findPreview } from '../server/publishing/preview'
 
 let root: string
 let server: Server

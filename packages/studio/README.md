@@ -934,36 +934,42 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 ## How it works
 
-- `server/` is a small Node HTTP server. It serves the built web app and
+- `server/` is a small Node HTTP server, organised by area like the web
+  app: each area owns its sources, rules and routes under `server/<area>/`,
+  and `server/app.ts` tries the routes of each area, then serves the web
+  app, at `/` and at every area route (`/publishing`, `/analytics`,
+  `/community`, `/research`, `/distribution`, listed in `shared/areas.ts`).
+  `server/http.ts` holds the HTTP helpers the areas share. Only Publishing
+  has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
   `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
   `[{ "theme", "posts": [id, id], "days" }]`, `queueItem` is the id of the
   queue item that holds the post and `scheduling`, present with
   [scheduling](#schedule-a-post) on, is `{ "times" }`.
-  `server/signals/` computes the signals on the posts of any calendar source;
-  `server/signals/sameTheme.ts` adds the themes, their history and the
-  same-theme pairs; `server/ideasFolder.ts` reads the ideas source, a file
-  through `server/ideas.ts` (the ideas file parser) or a folder of notes
-  through `server/ideasFrontmatter.ts` (the frontmatter parser).
-  `server/candidates/` lists a shortlist of undated posts under each empty
+  `server/publishing/signals/` computes the signals on the posts of any calendar source;
+  `server/publishing/signals/sameTheme.ts` adds the themes, their history and the
+  same-theme pairs; `server/publishing/ideasFolder.ts` reads the ideas source, a file
+  through `server/publishing/ideas.ts` (the ideas file parser) or a folder of notes
+  through `server/publishing/ideasFrontmatter.ts` (the frontmatter parser).
+  `server/publishing/candidates/` lists a shortlist of undated posts under each empty
   day in `candidates`, `[{ "date", "candidates" }]`, and the whole ranked
   list in `candidatePool`; a candidate carries its `themes`, and in a day's
   shortlist `sameTheme`, `[{ "theme", "post", "name", "date" }]`, the posts
-  near that day that share one. `server/preview.ts` finds the preview image of a
+  near that day that share one. `server/publishing/preview.ts` finds the preview image of a
   post or a candidate, served by `GET /api/preview?id=<id>`;
-  `server/details.ts` adds the title, hook, caption and preview of each post.
-  `server/attention/` adds the readiness of each post (`readiness.ts`) and
+  `server/publishing/details.ts` adds the title, hook, caption and preview of each post.
+  `server/publishing/attention/` adds the readiness of each post (`readiness.ts`) and
   the `attention` list (overdue posts, scheduled drafts, broken links,
   published twins); `slides.ts` flags the carousels over 10 slides. The
-  posts without a theme are added by `server/signals/sameTheme.ts`.
-  `server/calendar.ts` merges the sources with the date precedence,
-  `server/project.ts` reads the project folder, `server/publication.ts`
-  checks `publication.json` against the contract, `server/config.ts` reads
-  the environment, `server/sources/datedFolders.ts` reads the scheduled
-  folders named by date, `server/sources/queue.ts` reads the publishing
-  queue, `server/sources/instagram.ts` reads and matches the Instagram
-  media. `server/scheduling/` schedules and unschedules: `checks.ts` holds
+  posts without a theme are added by `server/publishing/signals/sameTheme.ts`.
+  `server/publishing/calendar.ts` merges the sources with the date precedence,
+  `server/publishing/project.ts` reads the project folder, `server/publishing/publication.ts`
+  checks `publication.json` against the contract, `server/publishing/config.ts` reads
+  the environment, `server/publishing/sources/datedFolders.ts` reads the scheduled
+  folders named by date, `server/publishing/sources/queue.ts` reads the publishing
+  queue, `server/publishing/sources/instagram.ts` reads and matches the Instagram
+  media. `server/publishing/scheduling/` schedules and unschedules: `checks.ts` holds
   the checks (pure, shared by every store), `store.ts` the queue store
   interface with its conditional writes and what both stores share
   (`removeItems`, the key pattern, `findItem`), `localStore.ts` the

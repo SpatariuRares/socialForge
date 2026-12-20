@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { schedulingConfigFromEnv } from '../server/scheduling/config'
+import { schedulingConfigFromEnv } from '../server/publishing/scheduling/config'
 import { delimiter } from 'node:path'
 
 describe('schedulingConfigFromEnv', () => {
