@@ -43,6 +43,23 @@ describe('App shell', () => {
     wrapper.unmount()
   })
 
+  it('closes the mobile area menu after navigating and lets Escape return to its trigger', async () => {
+    const { wrapper } = await mountAt('/')
+    const toggle = wrapper.get('button[aria-controls="area-links"]')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    const analytics = wrapper.get('nav a[href="/analytics"]')
+    await analytics.trigger('keydown', { key: 'Escape' })
+    expect(document.activeElement).toBe(toggle.element)
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    await analytics.trigger('click', { button: 0 })
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('h1').text()).toBe('Analytics')
+    wrapper.unmount()
+  })
+
   it('opens Publishing at its own route', async () => {
     const { wrapper } = await mountAt('/publishing')
 

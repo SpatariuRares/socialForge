@@ -42,7 +42,7 @@ http://127.0.0.1:4321: the first time, Studio shows its setup (see
 Windows, a launcher that stops on an error keeps its window open until you
 press a key.
 
-Studio is organised by area. The masthead lists every area: **Publishing**
+Studio is organised by area. The sidebar lists every area. On smaller screens, open the navigation menu beside the profile. The areas are **Publishing**
 (`/publishing`, also at `/`), and **Analytics** (`/analytics`), **Community**
 (`/community`), **Research** (`/research`) and **Distribution**
 (`/distribution`), marked `Next`: they are not built yet, so each shows what

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref, watch } from 'vue'
-import { Settings } from 'lucide-vue-next'
+import { ref, watch } from 'vue'
+import { CalendarDays, ChartNoAxesCombined, Menu, MessagesSquare, Search, Send, Settings, X } from 'lucide-vue-next'
 import { AREAS, SETTINGS_PATH, type Area } from '../../shared/areas'
 import type { ProfileSummary } from '../../shared/calendar'
 import ProfilePicker from './ProfilePicker.vue'
@@ -16,65 +16,95 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ go: [area: Area]; profile: [id: string]; settings: [] }>()
 
-/** On a phone the areas scroll sideways: keep the open one in view. */
-const nav = ref<HTMLElement>()
-async function revealOpen() {
-  await nextTick()
-  const open = nav.value?.querySelector<HTMLElement>('a[aria-current="page"]')
-  open?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
+const icons = {
+  publishing: CalendarDays,
+  analytics: ChartNoAxesCombined,
+  community: MessagesSquare,
+  research: Search,
+  distribution: Send,
 }
-onMounted(revealOpen)
-watch(() => props.current.id, revealOpen)
+const expanded = ref(false)
+const toggle = ref<HTMLButtonElement>()
+
+function dismiss() {
+  if (!expanded.value) return
+  expanded.value = false
+  toggle.value?.focus()
+}
+
+watch(() => [props.current.id, props.settings], dismiss)
 
 /** A plain click opens the area here; a modified click (new tab, new window) is left to the browser. */
 const plain = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
 function open(event: MouseEvent, area: Area) {
   if (!plain(event)) return
   event.preventDefault()
+  dismiss()
   emit('go', area)
 }
 function openSettings(event: MouseEvent) {
   if (!plain(event)) return
   event.preventDefault()
+  dismiss()
   emit('settings')
 }
 </script>
 
 <template>
-  <header class="masthead">
-    <a class="wordmark" href="/" aria-label="Studio, Publishing" @click="open($event, AREAS[0])">
-      <span class="mark" aria-hidden="true" />Studio
-    </a>
-    <nav ref="nav" aria-label="Areas">
-      <ul>
-        <li v-for="area in AREAS" :key="area.id">
-          <a
-            :href="area.path"
-            :class="{ open: !settings && area.id === current.id, unbuilt: !area.built }"
-            :aria-current="!settings && area.id === current.id ? 'page' : undefined"
-            @click="open($event, area)"
-          >
-            <span class="label">{{ area.label }}</span>
-            <template v-if="!area.built">{{ " " }}<span class="next">Next</span></template>
-          </a>
-        </li>
-      </ul>
-    </nav>
-    <div class="tools">
-      <ProfilePicker v-if="profiles && profiles.length > 1" :profiles="profiles" :profile="profile" @choose="emit('profile', $event)" />
-      <span v-else-if="profiles && profiles.length === 1" class="only-profile" title="The profile you are working on">
-        {{ profiles[0].label }}
-      </span>
+  <header class="masthead" @keydown.esc="dismiss">
+    <div class="brand-row">
+      <a class="wordmark" href="/" aria-label="Social Forge Studio, Publishing" @click="open($event, AREAS[0])">
+        <img src="/favicon.svg" alt="" width="31" height="31" />
+        Social Forge
+      </a>
+      <button
+        ref="toggle"
+        type="button"
+        class="button icon-only toggle"
+        :aria-label="expanded ? 'Close navigation' : 'Open navigation'"
+        aria-controls="area-links"
+        :aria-expanded="expanded"
+        @click="expanded = !expanded"
+      >
+        <component :is="expanded ? X : Menu" :size="20" aria-hidden="true" />
+      </button>
+    </div>
+
+    <div v-if="profiles?.length" class="account">
+      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4.25" />
+        <circle cx="17.5" cy="6.5" r="1.15" fill="currentColor" stroke="none" />
+      </svg>
+      <ProfilePicker v-if="profiles.length > 1" :profiles="profiles" :profile="profile" @choose="emit('profile', $event)" />
+      <span v-else class="only-profile" :title="profiles[0].label">{{ profiles[0].label }}</span>
+    </div>
+
+    <div id="area-links" :class="{ expanded }">
+      <nav aria-label="Areas">
+        <span class="section-title">Workspace</span>
+        <ul>
+          <li v-for="area in AREAS" :key="area.id">
+            <a
+              :href="area.path"
+              :aria-current="!settings && area.id === current.id ? 'page' : undefined"
+              @click="open($event, area)"
+            >
+              <component :is="icons[area.id]" :size="18" aria-hidden="true" />
+              <span>{{ area.label }}</span>
+              <template v-if="!area.built">{{ " " }}<span class="next">Next</span></template>
+            </a>
+          </li>
+        </ul>
+      </nav>
       <a
         class="settings-link"
-        :class="{ open: settings }"
         :href="SETTINGS_PATH"
         aria-label="Settings"
-        title="Settings: profiles, folders, queue"
         :aria-current="settings ? 'page' : undefined"
         @click="openSettings"
       >
-        <Settings :size="20" aria-hidden="true" />
+        <Settings :size="18" aria-hidden="true" />Settings
       </a>
     </div>
   </header>
@@ -82,172 +112,144 @@ function openSettings(event: MouseEvent) {
 
 <style scoped>
 .masthead {
-  position: sticky;
+  position: fixed;
+  inset: 0 auto 0 0;
   z-index: 5;
-  top: 0;
   display: flex;
-  align-items: stretch;
-  gap: 0 2rem;
-  min-height: 3.5rem;
-  padding: 0 clamp(1rem, 3vw, 2rem);
-  background: var(--ink);
-  color: var(--on-ink);
+  flex-direction: column;
+  width: var(--sidebar);
+  overflow-y: auto;
+  padding: 1.5rem 1rem 0;
+  border-right: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.masthead::after {
+  content: '';
+  margin: auto -1rem 0;
+  flex: none;
+  height: clamp(7rem, 26vh, 12rem);
+  background: url('/horizon.jpg') center bottom / 125% auto no-repeat;
+  mask-image: linear-gradient(transparent, black 30%);
+}
+.brand-row, .wordmark, .account, #area-links a {
+  display: flex;
+  align-items: center;
 }
 .wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  color: var(--on-ink);
-  font-size: 1.625rem;
-  font-weight: 900;
-  font-stretch: var(--stretch-display);
-  letter-spacing: 0.01em;
-  line-height: 1;
+  gap: 0.6rem;
+  padding-inline: 0.48rem;
+  color: var(--ink);
+  font-size: 1.35rem;
+  font-weight: 780;
+  letter-spacing: -0.055em;
   text-decoration: none;
+  white-space: nowrap;
+}
+.toggle {
+  display: none;
+}
+.account {
+  gap: 0.5rem;
+  margin-top: 1.65rem;
+  min-height: 2.85rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+.account > svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.only-profile {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#area-links {
+  padding-block: 2.25rem 1rem;
+}
+.section-title {
+  display: block;
+  margin: 0 0 0.75rem 0.75rem;
+  color: var(--ink-faint);
+  font-size: 0.6875rem;
+  font-weight: 650;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-}
-.mark {
-  width: 0.85rem;
-  height: 0.85rem;
-  background: var(--signal);
-  /* A highlighter swatch: square, set slightly off the baseline. */
-  transform: translateY(-0.05rem) rotate(-6deg);
-}
-nav {
-  display: flex;
-  min-width: 0;
 }
 ul {
-  display: flex;
-  align-items: stretch;
-  gap: 0.25rem;
-  margin: 0;
-  padding: 0;
   list-style: none;
+  display: grid;
+  gap: 0.3rem;
+  margin: 0 0 1rem;
+  padding: 0 0 1rem;
+  border-bottom: 1px solid var(--rule);
 }
-li {
-  display: flex;
-}
-nav a {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0 0.85rem;
-  color: var(--on-ink-soft);
-  font-size: 0.9375rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
+#area-links a {
+  gap: 0.7rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.7rem;
+  border-radius: 9px;
   text-decoration: none;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: color var(--duration) var(--ease);
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  font-weight: 540;
+  transition: background-color var(--duration) var(--ease);
 }
-nav a::after {
-  /* The highlighter bar under the open area. */
-  content: '';
-  position: absolute;
-  inset: auto 0.85rem 0;
-  height: 0.3rem;
-  background: var(--signal);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 260ms var(--ease);
+#area-links a:hover {
+  background: var(--sheet-sunk);
 }
-nav a:hover {
-  color: var(--on-ink);
-}
-nav a.open {
-  color: var(--on-ink);
-}
-nav a.open::after {
-  transform: scaleX(1);
+#area-links a[aria-current] {
+  background: var(--signal-soft);
+  color: var(--brand-strong);
+  font-weight: 650;
 }
 .next {
-  padding: 0.1rem 0.35rem;
-  border: 1px solid color-mix(in srgb, var(--on-ink-soft) 55%, transparent);
-  border-radius: var(--radius-sm);
-  color: var(--on-ink-soft);
-  font-size: 0.625rem;
-  font-weight: 650;
-  letter-spacing: 0.08em;
-}
-nav a:focus-visible {
-  outline-color: var(--signal);
-  outline-offset: -4px;
-  box-shadow: none;
-}
-.wordmark:focus-visible {
-  outline-color: var(--signal);
-  box-shadow: none;
-}
-/* The tools at the right: the open profile, then Settings. */
-.tools {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.75rem;
   margin-left: auto;
+  padding: 0.1rem 0.38rem;
+  border-radius: 5px;
+  background: var(--sheet-sunk);
+  font-size: 0.6875rem;
+  color: var(--ink-faint);
+  font-weight: 550;
 }
-/* One profile: its handle, in the selector's highlighter, with nothing to pick. */
-.only-profile {
-  color: var(--signal);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-.settings-link {
-  display: inline-grid;
-  place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
-  border: 1.5px solid transparent;
-  border-radius: var(--radius-sm);
-  color: var(--on-ink-soft);
-  transition: color var(--duration) var(--ease), border-color var(--duration) var(--ease);
-}
-.settings-link:hover {
-  color: var(--on-ink);
-  border-color: var(--on-ink-soft);
-}
-.settings-link.open {
-  border-color: var(--signal);
-  background: var(--signal);
-  color: var(--ink);
-}
-.settings-link:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-  box-shadow: none;
-}
-
-@media (max-width: 899px) {
+@media (max-width: 1149px) {
   .masthead {
-    flex-direction: column;
+    position: relative;
+    inset: auto;
+    width: auto;
+    padding: 0.65rem var(--gutter);
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    overflow: visible;
+  }
+  .masthead::after, #area-links:not(.expanded), .section-title {
+    display: none;
+  }
+  .brand-row { justify-content: space-between; }
+  .toggle { display: inline-flex; min-width: 2.75rem; min-height: 2.75rem; }
+  .wordmark { font-size: 1.15rem; padding: 0; }
+  .wordmark img { width: 26px; height: 26px; }
+  .account {
+    position: absolute;
+    top: 0.65rem;
+    right: calc(var(--gutter) + 3.4rem);
+    max-width: calc(100% - 15rem);
+    min-height: 2.75rem;
+    margin-top: 0;
+    border: 0;
+    box-shadow: none;
     padding: 0;
   }
-  .wordmark {
-    padding: 0.7rem clamp(1rem, 3vw, 2rem) 0.2rem;
-    font-size: 1.375rem;
-  }
-  nav {
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 calc(clamp(1rem, 3vw, 2rem) - 0.7rem);
-  }
-  nav a {
-    min-height: 2.75rem;
-    padding: 0 0.7rem;
-    font-size: 0.8125rem;
-  }
-  nav a::after {
-    inset: auto 0.7rem 0;
-  }
-  .tools {
-    order: -1;
-    position: absolute;
-    top: 0.55rem;
-    right: clamp(1rem, 3vw, 2rem);
-    gap: 0.4rem;
-  }
+  #area-links { padding: 0.65rem 0 0; }
+  ul { padding-bottom: 0.4rem; margin-bottom: 0.4rem; }
+}
+@media (max-width: 440px) {
+  .account > svg { display: none; }
+  .account { max-width: calc(100% - 14rem); font-size: 0.8125rem; }
 }
 </style>

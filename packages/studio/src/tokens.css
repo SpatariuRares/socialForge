@@ -1,53 +1,42 @@
-/*
- * Design tokens of Studio: "Press desk". Newsprint, ink and one highlighter.
- * See DESIGN.md for the rules behind each value.
- */
+/* Shared by the Studio shell, setup, calendar, and publishing tools. */
 :root {
-  /* Surfaces */
-  --paper: #f2efe6; /* the page */
-  --sheet: #fcfbf7; /* what sits on the page: days, panels, controls */
-  --sheet-sunk: #e8e4d8; /* days outside the month, table heads */
+  --paper: #fafbfe;
+  --sheet: #fff;
+  --sheet-sunk: #f3f5fa;
+  --ink: #1c2033;
+  --ink-soft: #50576d;
+  --ink-faint: #666d80;
+  --on-ink: #fff;
+  --on-ink-soft: #d3d5e5;
+  --rule: #e2e5ed;
+  --rule-strong: #cbd0de;
 
-  /* Ink */
-  --ink: #15130f; /* text, heavy rules, the masthead */
-  --ink-soft: #4a453c; /* secondary text */
-  --ink-faint: #6b655a; /* tertiary text, placeholders */
-  --on-ink: #f2efe6; /* text on ink */
-  --on-ink-soft: #b9b2a3; /* secondary text on ink */
+  --brand: #5146de;
+  --brand-strong: #4036bb;
+  --signal: #e9e7ff;
+  --signal-soft: #f2f1ff;
+  --warn: #934705;
+  --warn-soft: #fff4e5;
+  --alert: #bb303e;
+  --alert-ink: #942136;
+  --alert-soft: #fff0f2;
+  --state-published: #087451;
+  --published-soft: #e0f6eb;
+  --state-queued: #2659bd;
+  --queued-soft: #e6efff;
+  --format-reel: #b13164;
+  --format-carousel: #6552c7;
+  --format-image: #147481;
 
-  /* Rules */
-  --rule: #d6d0c1;
-  --rule-strong: #a39b89;
-
-  /* The highlighter: today, the open area, the main action. Always under ink text. */
-  --signal: #ffd400;
-  --signal-soft: #fff1a6;
-
-  /* Warnings (gaps to fill, quotas short) and alerts (failed, overdue, errors) */
-  --warn: #a8430a;
-  --warn-soft: #f9e6d3;
-  --alert: #c0221a;
-  --alert-ink: #8a160f;
-  --alert-soft: #f8dfdb;
-
-  /* Release states */
-  --state-published: var(--ink);
-  --state-queued: #2f3be0;
-
-  /* Formats */
-  --format-reel: #c23c15;
-  --format-carousel: #6a3dd0;
-  --format-image: #0d7480;
-
-  /* Type */
   --font-ui: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
-  --stretch-display: 68%; /* condensed: titles, numbers, the masthead */
-  --stretch-label: 85%; /* semi-condensed: caps labels */
-
-  /* Shape and motion */
-  --radius-sm: 3px;
-  --radius-md: 4px;
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration: 180ms;
-  --shadow-panel: -18px 0 40px -24px rgb(21 19 15 / 0.45);
+  --stretch-display: 100%;
+  --stretch-label: 100%;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --duration: 160ms;
+  --shadow-panel: -8px 0 36px rgb(23 26 65 / 12%);
+  --shadow-sm: 0 1px 3px rgb(32 36 61 / 5%);
+  --gutter: clamp(1rem, 2.2vw, 2.25rem);
+  --sidebar: 14rem;
 }

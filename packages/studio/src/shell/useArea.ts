@@ -28,7 +28,7 @@ export function useArea() {
   onMounted(() => window.addEventListener('popstate', follow))
   onBeforeUnmount(() => window.removeEventListener('popstate', follow))
   watchEffect(() => {
-    document.title = `${settings.value ? 'Settings' : area.value.label} · Studio`
+    document.title = `${settings.value ? 'Settings' : area.value.label} · Social Forge Studio`
   })
 
   return { area, settings, go, goSettings }

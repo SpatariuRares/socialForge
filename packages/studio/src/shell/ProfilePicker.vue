@@ -4,7 +4,7 @@ import { Check, ChevronDown, Search } from 'lucide-vue-next'
 import type { ProfileSummary } from '../../shared/calendar'
 
 /**
- * The open profile, in highlighter on ink. With a few profiles it is a plain
+ * The open profile. With a few profiles it is a plain
  * select; with many, a list to search by handle, so ten accounts are as quick
  * to switch as two.
  */
@@ -56,15 +56,14 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
 
 <template>
   <label v-if="profiles.length <= MANY" class="profile">
-    <span class="profile-label" aria-hidden="true">Profile</span>
     <select aria-label="Profile" :value="profile" @change="emit('choose', ($event.target as HTMLSelectElement).value)">
       <option v-for="entry in profiles" :key="entry.id" :value="entry.id">{{ entry.label }}</option>
     </select>
+    <ChevronDown class="indicator" :size="14" aria-hidden="true" />
   </label>
   <div v-else ref="root" class="profile many">
-    <span class="profile-label" aria-hidden="true">Profile</span>
     <button type="button" class="current" aria-haspopup="listbox" :aria-expanded="open" aria-label="Profile" @click="toggle">
-      {{ current?.label ?? 'Choose' }}<ChevronDown :size="14" aria-hidden="true" />
+      <span>{{ current?.label ?? 'Choose' }}</span><ChevronDown :size="14" aria-hidden="true" />
     </button>
     <div v-if="open" class="menu">
       <label class="find">
@@ -93,69 +92,57 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
 <style scoped>
 .profile {
   position: relative;
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 0.6rem;
+  flex: 1;
+  min-width: 0;
 }
-.profile-label {
-  color: var(--on-ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.profile select,
-.current {
-  min-height: 2.25rem;
-  border: 1.5px solid var(--signal);
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: var(--signal);
-  font: inherit;
-  font-size: 0.9375rem;
-  font-weight: 700;
+select, .current {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
   cursor: pointer;
 }
-.profile select {
-  padding: 0 1.9rem 0 0.7rem;
-  background: var(--ink)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23ffd400' stroke-width='1.5'/%3E%3C/svg%3E")
-    no-repeat right 0.65rem center;
+select, .current span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+select {
+  padding-right: 1.15rem;
   appearance: none;
 }
-.current {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  max-width: 14rem;
-  padding: 0 0.6rem 0 0.7rem;
-  white-space: nowrap;
+.indicator {
+  position: absolute;
+  right: 0;
+  pointer-events: none;
 }
-.profile select:focus-visible,
-.current:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
-  box-shadow: none;
+.current {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem;
 }
 .menu {
   position: absolute;
   z-index: 10;
   top: calc(100% + 0.4rem);
-  right: 0;
-  width: min(18rem, calc(100vw - 2rem));
-  border: 1.5px solid var(--ink);
+  right: -0.7rem;
+  width: calc(var(--sidebar) - 2rem);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--sheet);
   color: var(--ink);
-  box-shadow: var(--shadow-panel);
+  box-shadow: 0 8px 24px rgb(23 26 65 / 12%);
 }
 .find {
   display: flex;
   align-items: center;
   gap: 0.4rem;
   padding: 0 0.6rem;
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
 }
 .find input {
   flex: 1;
@@ -169,7 +156,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', outside))
   box-shadow: none;
 }
 ul {
-  max-height: 20rem;
+  max-height: min(45vh, 20rem);
   margin: 0;
   padding: 0.25rem 0;
   overflow-y: auto;
@@ -180,7 +167,9 @@ li {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+  min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
+  overflow-wrap: anywhere;
   font-weight: 600;
   cursor: pointer;
 }
@@ -194,9 +183,13 @@ li[aria-selected='true'] {
   color: var(--ink-soft);
   cursor: default;
 }
-@media (max-width: 899px) {
-  .profile-label {
-    display: none;
+.find:focus-within {
+  box-shadow: inset 0 -2px var(--brand);
+}
+@media (max-width: 1149px) {
+  .menu {
+    right: 0;
+    width: min(18rem, calc(100vw - 5.5rem));
   }
 }
 </style>

@@ -8,7 +8,7 @@
   color: var(--ink);
   background: var(--paper);
   caret-color: var(--ink);
-  accent-color: var(--ink);
+  accent-color: var(--brand);
   scrollbar-color: var(--rule-strong) transparent;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -51,10 +51,10 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--brand);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
-  box-shadow: 0 0 0 5px var(--signal);
+  box-shadow: 0 0 0 2px var(--sheet);
 }
 
 .sr-only {
@@ -69,7 +69,32 @@ a {
   border: 0;
 }
 
-/* The button: ink outline on a sheet. `.primary` is the highlighter action. */
+@media (min-width: 1150px) {
+  #app {
+    padding-inline-start: var(--sidebar);
+  }
+}
+
+button, a, summary, select {
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:where(input, select, textarea) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:where(button, input, select, textarea, summary, a):focus-visible {
+  scroll-margin-block: 4rem;
+}
+
+svg.lucide {
+  flex-shrink: 0;
+}
 .button {
   display: inline-flex;
   align-items: center;
@@ -78,13 +103,13 @@ a {
   min-height: 2.25rem;
   min-width: 2.25rem;
   padding: 0 0.8rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font-size: 0.875rem;
-  font-weight: 650;
-  letter-spacing: 0.005em;
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
   transition:
     background-color var(--duration) var(--ease),
     color var(--duration) var(--ease),
@@ -92,8 +117,8 @@ a {
     transform 90ms var(--ease);
 }
 .button:hover {
-  background: var(--ink);
-  color: var(--on-ink);
+  background: var(--sheet-sunk);
+  border-color: var(--ink-faint);
 }
 .button:active:not(:disabled) {
   transform: translateY(1px);
@@ -101,26 +126,38 @@ a {
 .button:disabled {
   cursor: default;
   color: var(--ink-faint);
-  background: transparent;
-  border-color: var(--rule-strong);
+  background: var(--sheet-sunk);
+  border-color: var(--rule);
+  box-shadow: none;
 }
 .button.primary {
-  background: var(--signal);
-  color: var(--ink);
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-ink);
 }
 .button.primary:hover {
-  background: var(--ink);
-  color: var(--signal);
+  background: var(--brand-strong);
+  border-color: var(--brand-strong);
 }
 .button:disabled,
 .button.primary:disabled {
   cursor: default;
   color: var(--ink-faint);
-  background: transparent;
-  border-color: var(--rule-strong);
+  background: var(--sheet-sunk);
+  border-color: var(--rule);
+  box-shadow: none;
 }
 .button.icon-only {
   padding: 0;
+}
+
+@media (pointer: coarse) {
+  .button, input:not([type='checkbox'], [type='radio']), select, summary {
+    min-height: 2.75rem;
+  }
+  .button.icon-only {
+    min-width: 2.75rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
