@@ -973,8 +973,11 @@ npm start
 - Drag an editable post to a day, or open it, choose **Move to date** and
   press **Move**. This changes the dated delivery directory, its matching
   render link and paths in the delivery and handoff files.
-- Open **Candidates** to drag an undated delivery onto the calendar or use
-  **Add to calendar** and **Add**. This requires a render link to a delivery
+- Drag a candidate from an empty day's **Candidates** shortlist (the cards
+  carry a grip and the hint "Drag one onto a day to plan it") or from
+  **Candidates** onto a day, or open it and use **Add to calendar** and
+  **Add**. On a touch screen, where dragging is not possible, the hint is
+  hidden. This requires a render link to a delivery
   under a separate `STUDIO_DRAFT_FOLDERS` directory and one planned destination
   of the same format. Media roots separately control upload access.
 - **Approve** and **Return to draft** move the source content between

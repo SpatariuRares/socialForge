@@ -55,6 +55,39 @@ describe('candidate plan interactions', () => {
   })
 })
 
+describe('dragging a candidate from its empty day', () => {
+  const candidate = { id: 'candidate', name: 'Candidate', origin: 'folder', state: 'drafts', editable: { move: true } } as const
+  const signals = { postsPerDay: 1, emptyDays: [{ date: '2026-12-20', count: 0 }], reelQuota: 2, weeklyReels: [] }
+  const mountDay = (planning?: true) => mount(CalendarMonth, {
+    props: { year: 2026, month: 12, today: '2026-12-19', planning, candidatePool: [candidate], candidates: [{ date: '2026-12-20', candidates: [candidate] }], signals },
+  })
+
+  it('drags a candidate of the shortlist straight onto a day, and says it can', async () => {
+    vi.mocked(postJson).mockClear().mockResolvedValueOnce({ ok: true, data: { id: 'candidate#reel', date: '2026-12-20', readiness: 'draft' } })
+    const wrapper = mountDay(true)
+    const card = wrapper.get('[data-date="2026-12-20"] .candidates li')
+    expect(card.attributes('draggable')).toBe('true')
+    expect(wrapper.get('[data-date="2026-12-20"] .candidates .drag-hint').text()).toBe('Drag one onto a day to plan it')
+    const transfer = { setData: vi.fn(), getData: vi.fn((type: string) => type === 'application/x-studio-candidate' ? 'candidate' : ''), effectAllowed: '', dropEffect: '' }
+    await card.trigger('dragstart', { dataTransfer: transfer })
+    expect(transfer.setData).toHaveBeenCalledWith('application/x-studio-candidate', 'candidate')
+    await wrapper.get('[data-date="2026-12-20"]').trigger('drop', { dataTransfer: transfer })
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { candidate: 'candidate', current: 'draft', date: '2026-12-20' })
+  })
+
+  it('says so in the list of all candidates', async () => {
+    const wrapper = mountDay(true)
+    await wrapper.get('button.show-all').trigger('click')
+    expect(wrapper.get('[aria-label="All candidates"] .drag-hint').text()).toBe('Drag a candidate onto a day to plan it.')
+  })
+
+  it('keeps the shortlist still without planning', () => {
+    const wrapper = mountDay()
+    expect(wrapper.get('[data-date="2026-12-20"] .candidates li').attributes('draggable')).toBe('false')
+    expect(wrapper.find('.drag-hint').exists()).toBe(false)
+  })
+})
+
 describe('editor selection after saving', () => {
   it('uses the newly returned folder on the next change, including across months', async () => {
     const post = {

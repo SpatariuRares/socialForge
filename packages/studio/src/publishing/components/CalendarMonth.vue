@@ -363,8 +363,11 @@ onBeforeUnmount(() => {
                 v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
+                :planning="Boolean(planning)"
                 @select="selectCandidate"
                 @show-all="showAllCandidates"
+                @dragstart="beginCandidateDrag"
+                @dragend="finishDrag"
               />
               <ul v-if="postsByDate.has(day.date)" class="posts">
                 <PostChip
@@ -419,8 +422,11 @@ onBeforeUnmount(() => {
                 v-if="emptyDays.has(day.date) && candidatesByDate.has(day.date)"
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
+                :planning="Boolean(planning)"
                 @select="selectCandidate"
                 @show-all="showAllCandidates"
+                @dragstart="beginCandidateDrag"
+                @dragend="finishDrag"
               />
             <ul v-if="postsByDate.has(day.date)" class="posts">
               <PostChip
