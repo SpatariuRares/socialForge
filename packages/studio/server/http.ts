@@ -1,6 +1,8 @@
 /** HTTP helpers every area of the server shares. */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { readFile } from 'node:fs/promises'
+import { createReadStream } from 'node:fs'
+import { readFile, stat } from 'node:fs/promises'
+import { pipeline } from 'node:stream/promises'
 import { extname } from 'node:path'
 
 const contentTypes: Record<string, string> = {
@@ -11,6 +13,7 @@ const contentTypes: Record<string, string> = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.mp4': 'video/mp4',
   '.ico': 'image/x-icon',
   '.json': 'application/json; charset=utf-8',
 }
@@ -30,6 +33,50 @@ export async function sendFile(response: ServerResponse, filePath: string): Prom
   } catch {
     sendNotFound(response)
   }
+}
+
+/**
+ * Send a media file, answering a `Range: bytes=` request with 206 and the
+ * bytes asked for (a video seeks with them), 416 when none of them exist.
+ * The file is streamed, never read whole.
+ */
+export async function sendMedia(request: IncomingMessage, response: ServerResponse, filePath: string): Promise<void> {
+  let size: number
+  try {
+    size = (await stat(filePath)).size
+  } catch {
+    return sendNotFound(response)
+  }
+  const type = contentTypes[extname(filePath).toLowerCase()] ?? 'application/octet-stream'
+  const headers = { 'content-type': type, 'accept-ranges': 'bytes', 'cache-control': 'no-cache' }
+  const range = byteRange(request.headers.range, size)
+  if (range === 'unsatisfiable') {
+    response.writeHead(416, { ...headers, 'content-range': `bytes */${size}` })
+    return void response.end()
+  }
+  const [start, end] = range ?? [0, size - 1]
+  response.writeHead(range ? 206 : 200, {
+    ...headers,
+    'content-length': String(Math.max(0, end - start + 1)),
+    ...(range && { 'content-range': `bytes ${start}-${end}/${size}` }),
+  })
+  if (request.method === 'HEAD' || size === 0) return void response.end()
+  await pipeline(createReadStream(filePath, { start, end }), response)
+}
+
+/** The first range of a `bytes=` Range header within `size` bytes; undefined to send the whole file. */
+function byteRange(header: string | undefined, size: number): [number, number] | 'unsatisfiable' | undefined {
+  const match = /^bytes=(\d*)-(\d*)(?:,.*)?$/.exec(header?.trim() ?? '')
+  if (!match || (match[1] === '' && match[2] === '')) return undefined
+  if (match[1] === '') {
+    const suffix = Number(match[2])
+    if (suffix === 0 || size === 0) return 'unsatisfiable'
+    return [Math.max(0, size - suffix), size - 1]
+  }
+  const start = Number(match[1])
+  const end = match[2] === '' ? size - 1 : Math.min(Number(match[2]), size - 1)
+  if (start >= size || end < start) return 'unsatisfiable'
+  return [start, end]
 }
 
 export function sendJson(response: ServerResponse, status: number, body: unknown): void {

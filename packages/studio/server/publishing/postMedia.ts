@@ -1,0 +1,139 @@
+/**
+ * The whole media of a post for its preview: every carousel slide, the reel
+ * with its cover moment, the image and the full caption with its counts. A
+ * request names the post folders and a rendered file name, never a path;
+ * a file is served only when its real path, symbolic links followed, is
+ * inside the trusted media roots scheduling uses. Reads only.
+ */
+import { readdir, stat } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { Format } from '../../shared/calendar'
+import type { CaptionMedia, FormatMedia, MediaFile, MediaSlide, PostMedia } from '../../shared/postMedia'
+import { readJson, realPathInside } from '../fs'
+import { readPostFiles, type PostDetailsOptions } from './details'
+import { captionCounts, MAX_CAPTION_CHARACTERS, MAX_HASHTAGS, mediaFiles } from './scheduling/checks'
+import { captionFile, projectRoots, renderedFolder } from './scheduling'
+
+export interface MediaReaderOptions {
+  /** Where the post files are, as the details panel finds them. */
+  files: PostDetailsOptions
+  /** The extra trusted media roots of scheduling (`STUDIO_MEDIA_ROOTS`). */
+  mediaRoots?: string[]
+}
+
+export interface MediaReader {
+  /** The media of the post with these folders (`cf`, then those of `alsoIn`), its own format first. */
+  read(cfs: string[], format: Format): Promise<PostMedia>
+  /** The path of one rendered file of the post, or undefined when it is not a trusted media file. */
+  file(cfs: string[], name: string): Promise<string | undefined>
+}
+
+const SLIDE = /^post-(\d+)\.(jpg|mp4)$/
+const OTHER_FORMATS: Format[] = ['carousel', 'reel', 'image']
+
+/** The format whose files are named so: a slide, `reel.mp4` or `image.jpg`. */
+function formatOfFile(name: string): Format | undefined {
+  if (SLIDE.test(name)) return 'carousel'
+  if (name === 'reel.mp4') return 'reel'
+  if (name === 'image.jpg') return 'image'
+  return undefined
+}
+
+export function createMediaReader(options: MediaReaderOptions): MediaReader {
+  const roots = projectRoots(options.files, options.mediaRoots)
+
+  const postFiles = (cfs: string[]) => {
+    const [cf = '', ...others] = cfs
+    return readPostFiles({ cf, alsoIn: others.map((other) => ({ cf: other, dateSource: 'folder' as const })) }, options.files)
+  }
+
+  /** The folder and rendered media files of a format: the first folder that holds any. */
+  async function formatFiles(folders: string[], format: Format): Promise<{ folder?: string; files: string[] }> {
+    const folder = await renderedFolder(folders, format)
+    // Every entry, links included: a link that leaves the media roots is shown as a problem, not hidden.
+    const names = folder ? await readdir(folder).catch(() => []) : []
+    return { folder, files: mediaFiles(format, names) }
+  }
+
+  /** Why a rendered file cannot be shown, or undefined when it can. */
+  async function problemOf(path: string, name: string): Promise<string | undefined> {
+    try {
+      if (!(await stat(path)).isFile()) return `${name} is not a file.`
+    } catch {
+      return `${name} cannot be read.`
+    }
+    if (!(await realPathInside(path, roots))) return `${name} is outside the trusted media folders.`
+    return undefined
+  }
+
+  const mediaFile = (cfs: string[], name: string): MediaFile => {
+    const query = new URLSearchParams(cfs.map((cf) => ['cf', cf]))
+    query.set('file', name)
+    return { file: name, url: `/api/media?${query}`, kind: name.endsWith('.mp4') ? 'video' : 'image' }
+  }
+
+  async function single(cfs: string[], folder: string | undefined, name: string): Promise<{ media?: MediaFile; problem?: string }> {
+    if (!folder) return { problem: `${name} is missing.` }
+    const problem = await problemOf(join(folder, name), name)
+    return problem ? { problem } : { media: mediaFile(cfs, name) }
+  }
+
+  async function formatMedia(cfs: string[], folders: string[], format: Format): Promise<FormatMedia> {
+    const { folder, files } = await formatFiles(folders, format)
+    if (format === 'carousel') {
+      if (!folder || files.length === 0) return { format, slides: [], problem: 'No slides: post-1.jpg is missing.' }
+      const byNumber = new Map<number, string>()
+      for (const name of files) {
+        const number = Number(SLIDE.exec(name)?.[1])
+        if (!byNumber.has(number)) byNumber.set(number, name)
+      }
+      const last = Math.max(...byNumber.keys())
+      const slides: MediaSlide[] = []
+      for (let number = 1; number <= last; number++) {
+        const name = byNumber.get(number)
+        slides.push({ number, ...(name ? await single(cfs, folder, name) : { problem: `post-${number} is missing.` }) })
+      }
+      return { format, slides }
+    }
+    const name = format === 'reel' ? 'reel.mp4' : 'image.jpg'
+    const { media, problem } = await single(cfs, files.length > 0 ? folder : undefined, name)
+    if (format === 'image') return { format, ...(media && { image: media }), ...(problem && { problem }) }
+    const coverMs = folder && media ? await coverMoment(folder) : undefined
+    return { format, ...(media && { video: media }), ...(coverMs !== undefined && { coverMs }), ...(problem && { problem }) }
+  }
+
+  return {
+    async read(cfs, format) {
+      const { copy, folders } = await postFiles(cfs)
+      const formats = [await formatMedia(cfs, folders, format)]
+      for (const other of OTHER_FORMATS) {
+        if (other === format || (await formatFiles(folders, other)).files.length === 0) continue
+        formats.push(await formatMedia(cfs, folders, other))
+      }
+      const text = typeof copy?.caption === 'string' && copy.caption.trim() !== '' ? copy.caption : await captionFile(folders)
+      return { formats, ...(text !== undefined && { caption: captionMedia(text) }) }
+    },
+
+    async file(cfs, name) {
+      const format = formatOfFile(name)
+      if (!format) return undefined
+      const { folders } = await postFiles(cfs)
+      const { folder, files } = await formatFiles(folders, format)
+      if (!folder || !files.includes(name)) return undefined
+      const path = join(folder, name)
+      return (await problemOf(path, name)) === undefined ? path : undefined
+    },
+  }
+}
+
+function captionMedia(caption: string): CaptionMedia {
+  const text = caption.trim()
+  return { text, ...captionCounts(text), maxCharacters: MAX_CAPTION_CHARACTERS, maxHashtags: MAX_HASHTAGS }
+}
+
+/** `reel.cover_ms` of ReelForge's `handoff.json` in the reel's folder, when it is a moment. */
+async function coverMoment(folder: string): Promise<number | undefined> {
+  const handoff = (await readJson(join(folder, 'handoff.json'))) as { reel?: { cover_ms?: unknown } } | undefined
+  const value = handoff?.reel?.cover_ms
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined
+}

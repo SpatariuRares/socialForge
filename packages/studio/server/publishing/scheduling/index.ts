@@ -221,7 +221,7 @@ function findPost(posts: CalendarPost[], id: string): CalendarPost | undefined {
 }
 
 /** The folders a rendered file may really live in: project content, renders, scheduled folders and explicit extra media roots. */
-function projectRoots(files: PostDetailsOptions, mediaRoots: string[] = []): string[] {
+export function projectRoots(files: PostDetailsOptions, mediaRoots: string[] = []): string[] {
   return [files.contentDir, files.rendersDir, ...(files.datedFolders ?? []).map((folder) => folder.dir), ...mediaRoots].filter(
     (dir): dir is string => dir !== undefined,
   )
@@ -245,7 +245,7 @@ function queuedMoments(snapshot: ManifestSnapshot, outcomes: ReadonlyMap<string,
 }
 
 /** The first folder that holds a rendered file of the format, else the first that exists. */
-async function renderedFolder(folders: string[], format: Format): Promise<string | undefined> {
+export async function renderedFolder(folders: string[], format: Format): Promise<string | undefined> {
   let first: string | undefined
   for (const folder of folders) {
     const names = await listNames(folder, { files: true })
@@ -256,7 +256,8 @@ async function renderedFolder(folders: string[], format: Format): Promise<string
   return first
 }
 
-async function captionFile(folders: string[]): Promise<string | undefined> {
+/** The first caption.txt of the folders that is not blank. */
+export async function captionFile(folders: string[]): Promise<string | undefined> {
   for (const folder of folders) {
     const text = await readText(join(folder, 'caption.txt'))
     if (text !== undefined && text.trim() !== '') return text

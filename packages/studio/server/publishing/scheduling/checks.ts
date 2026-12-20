@@ -116,13 +116,18 @@ function fileProblems(format: Format, names: string[]): string[] {
   return []
 }
 
+/** The characters and hashtags of a caption, trimmed, as Instagram counts them against its limits. */
+export function captionCounts(caption: string): { characters: number; hashtags: number } {
+  const text = caption.trim()
+  return { characters: [...text].length, hashtags: text.match(HASHTAG)?.length ?? 0 }
+}
+
 function captionProblems(caption: string | undefined): string[] {
   const text = caption?.trim() ?? ''
   if (text === '') return ['The caption is empty.']
   const problems: string[] = []
-  const characters = [...text].length
+  const { characters, hashtags } = captionCounts(text)
   if (characters > MAX_CAPTION_CHARACTERS) problems.push(`The caption has ${characters} characters: at most ${MAX_CAPTION_CHARACTERS}.`)
-  const hashtags = text.match(HASHTAG)?.length ?? 0
   if (hashtags > MAX_HASHTAGS) problems.push(`The caption has ${hashtags} hashtags: at most ${MAX_HASHTAGS}.`)
   return problems
 }

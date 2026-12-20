@@ -4,7 +4,9 @@
  * `handleWrites`).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { hostOf, isLoopback, loopbackHosts, readJsonBody, sendFile, sendJson, sendNotFound, type AreaRoutes } from '../http'
+import { hostOf, isLoopback, loopbackHosts, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
+import { isFormat } from './checks'
+import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
 import type { Scheduler } from './scheduling'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
@@ -18,6 +20,12 @@ export interface PublishingOptions {
    * every preview is 404.
    */
   findPreview?: (id: string) => Promise<string | undefined>
+  /**
+   * The whole media of a post, for `GET /api/post-media?cf=&format=` and
+   * `GET /api/media?cf=&file=` (see `server/publishing/postMedia.ts`).
+   * Without it both are 404.
+   */
+  media?: MediaReader
   /**
    * Scheduling (see `server/publishing/scheduling/`), served by
    * `/api/schedule*`, `POST /api/unschedule`, `/api/publication/*` and
@@ -57,6 +65,20 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
       const path = await findPreview(url.searchParams.get('id') ?? '')
       if (path === undefined) sendNotFound(response)
       else await sendFile(response, path)
+      return true
+    }
+    if (options.media && request.method === 'GET' && (url.pathname === '/api/post-media' || url.pathname === '/api/media')) {
+      // The request names post folders and a file name only, never a path.
+      const cfs = url.searchParams.getAll('cf')
+      if (url.pathname === '/api/post-media') {
+        const format = url.searchParams.get('format')
+        if (!isFormat(format)) sendJson(response, 400, { error: 'format must be reel, carousel or image' })
+        else sendJson(response, 200, await options.media.read(cfs, format))
+        return true
+      }
+      const path = await options.media.file(cfs, url.searchParams.get('file') ?? '')
+      if (path === undefined) sendNotFound(response)
+      else await sendMedia(request, response, path)
       return true
     }
     return false

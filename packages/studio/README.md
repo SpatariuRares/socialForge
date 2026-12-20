@@ -83,7 +83,32 @@ Instagram" link. Studio reads them from the post's files:
   slide), else `<renders>/<id>/image.jpg`, with `STUDIO_RENDERS` set. The
   web app loads it from `GET /api/preview?id=<post id>`, the route the
   [candidates](#candidates-for-empty-days) use too: the request names a
-  post id only, never a path.
+  post id only, never a path. The calendar chip shows it as the post's
+  cover on its day.
+
+The details panel also previews **the whole post** before it is approved
+or scheduled:
+
+- a carousel shows every slide, `post-1` to `post-N` in order, at
+  Instagram's 4:5, with the slide number and count; swipe, the arrows or the
+  arrow keys move between slides. A slide missing from the numbering, or one
+  Studio cannot read, is shown as a problem in its place;
+- a reel plays inline. Its cover is the frame at `reel.cover_ms` of
+  ReelForge's `handoff.json` in the reel's folder, else the first frame;
+- the caption is shown whole, folded after its first 125 characters as
+  Instagram's feed does, with its characters and hashtags against the
+  limits scheduling checks (2,200 and 30);
+- a post with both a carousel and a reel shows both, its own format first.
+
+The web app reads the post's media from `GET /api/post-media?cf=<folder>&format=<format>`
+(one `cf` for the post folder and one for each folder of `alsoIn`) and
+loads each file from `GET /api/media?cf=<folder>&file=<name>`. The request
+names folders and a rendered file name only (`post-<n>.jpg`, `post-<n>.mp4`,
+`reel.mp4`, `image.jpg`), never a path; a file is served only when its real
+path, links followed, is inside the folders scheduling trusts (the content,
+renders and dated folders and `STUDIO_MEDIA_ROOTS`, see
+[Linked ReelForge media](#linked-reelforge-media)). `/api/media` answers
+`Range` requests, so a video seeks.
 
 Every folder in the API and on the page is relative to the folder it comes
 from (`drafts/seed-round`, `scheduled/2026-12-21-seed-round`): Studio keeps

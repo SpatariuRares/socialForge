@@ -13,6 +13,7 @@ import { withSameThemeSignal } from './publishing/signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './publishing/candidates'
 import { withPostDetails } from './publishing/details'
 import { findPreview } from './publishing/preview'
+import { createMediaReader } from './publishing/postMedia'
 import { withAttention, withReadiness, withSlideLimit } from './publishing/attention'
 import { attentionConfigFromEnv } from './publishing/attention/config'
 import { createScheduler } from './publishing/scheduling'
@@ -98,7 +99,16 @@ if (scheduler) {
   loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times } })
 }
 
-const server = createStudioServer({ staticDir, loadCalendar, scheduler, planning, findPreview: (id: string) => findPreview(candidates.rendersDir, id) })
+// The preview serves slides and the reel from the folders scheduling trusts, and nowhere else.
+const media = createMediaReader({ files: details, mediaRoots: scheduling.mediaRoots })
+const server = createStudioServer({
+  staticDir,
+  loadCalendar,
+  scheduler,
+  planning,
+  media,
+  findPreview: (id: string) => findPreview(candidates.rendersDir, id),
+})
 
 // Drain local edits before the desktop launcher reconnects the publishing queue.
 if (planning) {
