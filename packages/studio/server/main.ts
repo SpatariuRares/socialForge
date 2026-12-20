@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createStudioServer } from './app'
+import { planningConfigFromEnv } from './planning/config'
 import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
@@ -47,6 +48,7 @@ const cwd = process.env.INIT_CWD ?? process.cwd()
 const project = projectConfigFromEnv(process.env, cwd)
 const datedFolders = orStop(() => datedFoldersFromEnv(process.env, cwd))
 const queue = queueConfigFromEnv(process.env, cwd)
+const planning = orStop(() => planningConfigFromEnv(process.env, cwd))
 const signals = orStop(() => signalsConfigFromEnv(process.env))
 const sameTheme = orStop(() => sameThemeConfigFromEnv(process.env, cwd))
 const scheduling = orStop(() => schedulingConfigFromEnv(process.env))
@@ -82,7 +84,7 @@ const attention = attentionConfigFromEnv(process.env, cwd, datedFolders)
 placed = withAttention(placed, attention)
 let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), signals), { publishedFolders: attention.publishedFolders })
 if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, sameTheme)
-if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates, ideas: sameTheme?.ideasFile, sameTheme })
+if (project) loadCalendar = withCandidates(loadCalendar, { ...project, ...candidates, includePool: Boolean(planning), ideas: sameTheme?.ideasFile, sameTheme })
 
 // Scheduling needs a queue store, where items go (R2 when configured, else the local queue
 // folder), and the project, which says what is approved.
@@ -96,12 +98,20 @@ if (scheduler) {
   loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times } })
 }
 
-const server = createStudioServer({ staticDir, loadCalendar, scheduler, findPreview: (id: string) => findPreview(candidates.rendersDir, id) })
+const server = createStudioServer({ staticDir, loadCalendar, scheduler, planning, findPreview: (id: string) => findPreview(candidates.rendersDir, id) })
+
+// Drain local edits before the desktop launcher reconnects the publishing queue.
+if (planning) {
+  const close = () => server.close()
+  process.once('SIGINT', close)
+  process.once('SIGTERM', close)
+}
 
 server.listen(port, host, () => {
   console.log(`Studio is running at http://${host}:${port}`)
   console.log(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
   for (const folder of datedFolders) console.log(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
+  if (planning) console.log('Local editorial changes enabled')
   if (r2) console.log(`Reading the publishing queue from the R2 bucket ${r2.privateBucket}`)
   else if (queue) console.log(`Reading the publishing queue from ${queue.dir}`)
   if (scheduler) console.log(`Scheduling into ${queueStore?.where}`)

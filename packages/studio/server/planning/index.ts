@@ -1,0 +1,82 @@
+import { join } from 'node:path'
+import type { CalendarSource } from '../calendar'
+import { isRealDay } from '../checks'
+import { moveDelivery } from './move'
+import { changeReadiness } from './readiness'
+import { entry, inspectPlan, stateRoot, type EditTarget, type PlanningConfig } from './targets'
+
+export type { PlanningConfig } from './targets'
+
+const refuse = (error: string, status = 409) => ({ status, body: { error } })
+const stale = () => refuse('The post or its status changed. Refresh the calendar and try again.')
+
+/** Every mutation is re-resolved against the current calendar, including its queue. */
+export function createPlanner(config: PlanningConfig, source: CalendarSource) {
+  const snapshot = async () => inspectPlan(await source(), config)
+  // Include local scheduler writes in the same lane. Approval and enqueueing must
+  // not race, and calendar readers should never see half of a folder move.
+  let previous: Promise<unknown> = Promise.resolve()
+  const run = <T>(action: () => Promise<T>) => {
+    const result = previous.then(action, action)
+    previous = result.catch(() => {})
+    return result
+  }
+
+  async function save(body: Record<string, unknown>) {
+    const { post, candidate, current, from, date, readiness } = body
+    const dated = typeof post === 'string'
+    const keys = [dated ? 'post' : 'candidate', 'current', date === undefined ? 'readiness' : 'date']
+    if (dated) keys.push('from')
+    if (Object.keys(body).some((key) => !keys.includes(key)) ||
+        (dated ? typeof from !== 'string' : typeof candidate !== 'string') ||
+        (current !== 'draft' && current !== 'approved')) return refuse('Invalid plan edit.', 400)
+    if (date !== undefined) {
+      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRealDay(date)) {
+        return refuse('Choose a valid calendar date.', 422)
+      }
+    } else if (readiness !== 'draft' && readiness !== 'approved') {
+      return refuse('Choose Draft or Approved.', 422)
+    }
+
+    try {
+      const plan = await snapshot()
+      const target = dated ? plan.posts.get(post) : plan.pool.get(String(candidate))
+      if (!target || target.date !== from || target.state !== current) return stale()
+      if (!(await stillLocal(target, config))) return stale()
+      const { contentId, state, delivery } = target
+      if (typeof date === 'string') {
+        const destination = delivery?.target
+        if (!delivery || !destination) return refuse('This post has no movable delivery.')
+        const targetName = date + '-' + contentId
+        await moveDelivery({
+          sourceRoot: delivery.folder.dir, sourceName: delivery.name,
+          targetRoot: destination.dir, targetName,
+          contentId, rendersDir: config.rendersDir,
+        })
+        const id = destination.label + '/' + targetName + '#' + destination.kind
+        return { status: 200, body: { id, date, readiness: state } }
+      }
+      if (readiness !== 'draft' && readiness !== 'approved') return refuse('Choose Draft or Approved.', 422)
+      await changeReadiness(config, target, readiness)
+      return { status: 200, body: { id: post ?? candidate, date: from, readiness } }
+    } catch {
+      return refuse('Edit not saved. Check the post folders and reload before retrying.')
+    }
+  }
+
+  return { load: () => run(async () => (await snapshot()).calendar), save, run }
+}
+
+export type Planner = ReturnType<typeof createPlanner>
+
+async function stillLocal(target: EditTarget, config: PlanningConfig) {
+  const id = target.contentId
+  const root = stateRoot(config.project, target.state === 'approved' ? 'approved' : 'drafts')
+  const folder = join(root, id)
+  if (!(await entry(config.project.contentDir))?.isDirectory() || !(await entry(root))?.isDirectory() ||
+      !(await entry(folder))?.isDirectory() || !(await entry(join(folder, 'copy.json')))?.isFile()) return false
+  if (await entry(join(folder, 'publication.json'))) return false
+  const other = stateRoot(config.project, target.state === 'approved' ? 'drafts' : 'approved')
+  if (await entry(join(other, id)) || await entry(join(stateRoot(config.project, 'published'), id))) return false
+  return true
+}

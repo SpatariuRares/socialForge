@@ -773,12 +773,55 @@ reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
 reel); stories and ads are left out. If the API fails, the calendar is served
 without Instagram and the server log says why (never the token).
 
+## Edit the calendar
+
+Set `STUDIO_EDIT_PLAN=1` to allow local date and approval changes. Keep one
+Studio on loopback for the project. Without this flag the editorial controls
+and the plan endpoint are absent. This example serves both formats at
+http://127.0.0.1:4322 on macOS or Linux.
+
+```sh
+page=/absolute/path/to/my-page
+export HOST=127.0.0.1 PORT=4322 STUDIO_EDIT_PLAN=1
+export STUDIO_CONTENT="$page/content"
+export STUDIO_RENDERS="$page/.reelforge-renders"
+export STUDIO_DATED_FOLDERS="reel=$page/out/reel/programmati,carousel=$page/out/caroselli/programmati"
+export STUDIO_DRAFT_FOLDERS="reel=$page/out/reel/bozze,carousel=$page/out/caroselli/bozze"
+export STUDIO_MEDIA_ROOTS="$page/out/reel/bozze:$page/out/caroselli/bozze"
+npm start
+```
+
+- Drag an editable post to a day, or open it, choose **Move to date** and
+  press **Move**. This changes the dated delivery directory, its matching
+  render link and paths in the delivery and handoff files.
+- Open **Candidates** to drag an undated delivery onto the calendar or use
+  **Add to calendar** and **Add**. This requires a render link to a delivery
+  under a separate `STUDIO_DRAFT_FOLDERS` directory and one planned destination
+  of the same format. Media roots separately control upload access.
+- **Approve** and **Return to draft** move the source content between
+  `drafts` and `approved`, preserving the editorial date. Neither approval
+  nor a date change queues or publishes a post. **Schedule** is a separate
+  action and requires a configured queue.
+
+Use the same queue configuration as the publisher whenever a queue exists.
+Studio can only check the sources it has been given. Queued, published,
+ambiguous and stale items are protected. A queue or dated-folder read
+problem blocks edits. Reload after an external change or conflict.
+
+When enabled, `GET /api/calendar` returns `planning: true` and optional
+`editable.move` and `editable.status` flags per item. Send a local JSON
+`POST /api/plan` with `post` and its original date `from`, or `candidate`,
+using the ID in the calendar. Include `current` (draft or approved) and
+exactly one change, `date` (YYYY-MM-DD) or `readiness` (draft or approved).
+Success returns the new ID, date if present and readiness. A conflict
+returns HTTP 409 with `error`. Refresh the calendar to get the new paths.
+
 ## Candidates for empty days
 
 Under each empty day, the calendar suggests a short list of posts without a
-date that could fill it (click "Candidates" to open it). Studio only reads:
-it never moves, renames or writes a file, in the content folder or anywhere
-else.
+date that could fill it (click "Candidates" to open it). Browsing suggestions
+reads files only. [Calendar editing](#edit-the-calendar) enables explicit
+changes and keeps the pool available even when all days are filled.
 
 - All the candidates are ranked once (see below). The ranked list is dealt
   to the empty days in date order, three per day, starting again from the

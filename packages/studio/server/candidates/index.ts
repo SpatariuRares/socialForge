@@ -11,6 +11,8 @@ import { readBriefs, readPlans } from './reelforge'
 export { candidatesConfigFromEnv, type CandidatesConfig } from './config'
 
 export interface CandidatesOptions extends ProjectConfig {
+  /** Keep the editable pool accessible even when every day has a post. */
+  includePool?: boolean
   /**
    * The ReelForge renders folder (`[folders] renders` of reelforge.toml),
    * where its Post briefs and Batch plans live. Optional.
@@ -50,7 +52,7 @@ export function withCandidates(source: CalendarSource, options: CandidatesOption
     const emptyDays = data.signals?.emptyDays ?? []
     const listed = await listCandidates(options)
     const problems = listed.problems.length > 0 ? { problems: [...(data.problems ?? []), ...listed.problems] } : {}
-    if (emptyDays.length === 0) return { ...data, ...problems, candidates: [] }
+    if (emptyDays.length === 0 && !options.includePool) return { ...data, ...problems, candidates: [] }
 
     const unplaced = withoutScheduled(listed.candidates, data.posts, await readIdeaVersions(options.ideas))
     const pool = await withThemes(unplaced, options)

@@ -23,6 +23,12 @@ export type ReleaseState = 'published' | 'planned' | 'queued'
  */
 export type Readiness = 'draft' | 'approved' | 'published'
 
+/** Local plan actions that the current state and configured folders allow. */
+export interface PlanControls {
+  move?: true
+  status?: true
+}
+
 /**
  * The source that gave a content its date, in precedence order: when a post
  * appears in several sources, the first available date wins.
@@ -39,6 +45,7 @@ export type DateSource = (typeof DATE_SOURCES)[number]
  * content per format.
  */
 export interface CalendarPost {
+  editable?: PlanControls
   /** Unique on the calendar: `<cf>#<kind>`. */
   id: string
   /**
@@ -158,6 +165,8 @@ export interface CalendarProblem {
 }
 
 export interface CalendarData {
+  /** Local plan edits are enabled independently of queue scheduling. */
+  planning?: true
   posts: CalendarPost[]
   problems?: CalendarProblem[]
   /** Present when the server computes signals (see `server/signals/`). */
@@ -245,10 +254,10 @@ export interface CalendarSignals {
 export type CandidateOrigin = 'brief' | 'plan' | 'folder'
 
 /**
- * A post without a date that could fill an empty day. Studio only lists it:
- * it never moves, renames or writes anything.
+ * An undated post. Only candidates with editable controls accept local changes.
  */
 export interface Candidate {
+  editable?: PlanControls
   /** The post id (its folder name, or the id of its brief or plan entry). */
   id: string
   name: string

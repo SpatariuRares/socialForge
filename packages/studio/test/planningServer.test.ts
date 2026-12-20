@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { mkdir, mkdtemp, readFile, readlink, rename, rm, symlink, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AddressInfo } from 'node:net'
+import type { Server } from 'node:http'
+import { createStudioServer } from '../server/app'
+import { mergeCalendars, type CalendarSource } from '../server/calendar'
+import { readProjectCalendar } from '../server/project'
+import { readDatedFolders } from '../server/sources/datedFolders'
+import { withReadiness } from '../server/attention/readiness'
+import { withSignals } from '../server/signals'
+import { withCandidates } from '../server/candidates'
+import type { CalendarData } from '../shared/calendar'
+
+let scratch: string
+let server: Server
+let url: string
+let calendar: CalendarSource
+const post = 'carousels/planned/2026-12-20-orbit#carousel'
+const current = { post, from: '2026-12-20', current: 'draft' }
+const day = '2026-12-23'
+const path = (...parts: string[]) => join(scratch, ...parts)
+const content = (state: string, id = 'orbit') => path('content', state, id)
+const scheduled = (date: string) => path('planned', date + '-orbit')
+const setup = () => ({
+  project: { contentDir: path('content') },
+  datedFolders: [{ dir: path('planned'), kind: 'carousel' as const, label: 'carousels/planned' }],
+  draftFolders: [{ dir: path('drafts'), kind: 'carousel' as const, label: 'carousels/drafts' }],
+  rendersDir: path('renders'),
+})
+const load = async (): Promise<CalendarData> => (await fetch(url + '/api/calendar')).json()
+const save = (data: object, headers = {}) => fetch(url + '/api/plan', {
+  method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data),
+})
+
+async function listen(edit = true) {
+  const planning = setup()
+  server = createStudioServer({ staticDir: path('public'), loadCalendar: () => calendar(), planning: edit ? planning : undefined })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+}
+
+beforeEach(async () => {
+  scratch = await mkdtemp(join(tmpdir(), 'studio-plan-'))
+  const { project, datedFolders, rendersDir } = setup()
+  for (const dir of [content('drafts'), path('content/approved'), path('content/published'), scheduled(current.from), path('drafts'), rendersDir]) {
+    await mkdir(dir, { recursive: true })
+  }
+  await writeFile(join(content('drafts'), 'copy.json'), '{"formats":["carousel"],"hook":"Orbit"}')
+  await writeFile(join(scheduled(current.from), 'delivery.json'), '{"state":"drafts","custom":3}')
+  await symlink('../planned/2026-12-20-orbit', path('renders/orbit'))
+  const projectCalendar = withReadiness(mergeCalendars([
+    () => readProjectCalendar(project), () => readDatedFolders(datedFolders),
+  ]), project)
+  calendar = withCandidates(withSignals(projectCalendar, {
+    today: () => '2026-12-19', postsPerDay: 1, reelQuota: 2, horizonDays: 12,
+  }), { ...project, rendersDir })
+})
+
+afterEach(async () => {
+  if (server?.listening) await new Promise<void>((resolve) => server.close(() => resolve()))
+  await rm(scratch, { recursive: true, force: true })
+})
+
+describe('Studio editorial planning', () => {
+  it('moves a planned delivery to a new date and keeps its preview after a reload', async () => {
+    await listen()
+    expect(await load()).toMatchObject({ planning: true, posts: [{ id: post, editable: { move: true, status: true } }] })
+    const response = await save({ ...current, date: day })
+    expect(response.status).toBe(200)
+    const id = 'carousels/planned/2026-12-23-orbit#carousel'
+    expect(await response.json()).toEqual({ id, date: day, readiness: 'draft' })
+    expect((await load()).posts).toMatchObject([{ id, date: day, readiness: 'draft', state: 'planned' }])
+    expect(await readlink(path('renders/orbit'))).toEqual('../planned/2026-12-23-orbit')
+  })
+
+  it('approves and returns a scheduled post to drafts, while preserving its delivery and date', async () => {
+    await listen()
+    for (const [before, after] of [['draft', 'approved'], ['approved', 'draft']]) {
+      const response = await save({ ...current, current: before, readiness: after })
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual({ id: post, date: current.from, readiness: after })
+      expect((await load()).posts).toMatchObject([{ id: post, date: current.from, state: 'planned', readiness: after }])
+      const state = after === 'approved' ? 'approved' : 'drafts'
+      expect(await readFile(join(content(state), 'copy.json'), 'utf8')).toContain('Orbit')
+      expect(JSON.parse(await readFile(join(scheduled(current.from), 'delivery.json'), 'utf8'))).toEqual({ state, custom: 3 })
+      expect(await readlink(path('renders/orbit'))).toBe('../planned/2026-12-20-orbit')
+    }
+  })
+
+  it('places an approved pool candidate without queueing it or retaining a second candidate', async () => {
+    await mkdir(content('drafts', 'cloud'))
+    await writeFile(join(content('drafts', 'cloud'), 'copy.json'), '{"formats":["carousel"]}')
+    await mkdir(path('drafts/senza-data-cloud'))
+    await symlink('../drafts/senza-data-cloud', path('renders/cloud'))
+    await listen()
+    const before = await load()
+    expect(before.candidatePool).toMatchObject([{ id: 'cloud', state: 'drafts', editable: { status: true, move: true } }])
+    const promote = await save({ candidate: 'cloud', current: 'draft', readiness: 'approved' })
+    expect(promote.status).toBe(200)
+    expect(await promote.json()).toEqual({ id: 'cloud', readiness: 'approved' })
+    expect((await load()).candidatePool).toMatchObject([{ id: 'cloud', state: 'approved' }])
+    const move = await save({ candidate: 'cloud', current: 'approved', date: day })
+    expect(move.status).toBe(200)
+    const after = await load()
+    expect(after.candidatePool).toEqual([])
+    expect(after.posts[1]).toMatchObject({ date: day, readiness: 'approved', state: 'planned', name: 'cloud' })
+    expect(await readlink(path('renders/cloud'))).toBe('../planned/2026-12-23-cloud')
+    expect((await save({ candidate: 'cloud', current: 'approved', date: day })).status).toBe(409)
+  })
+
+  it('disables the endpoint and leaves the original calendar intact without opt-in', async () => {
+    await listen(false)
+    const data = await load()
+    expect(data.planning).toBeUndefined()
+    expect(data.posts[0].editable).toBeUndefined()
+    expect((await save({ ...current, date: day })).status).toBe(404)
+    expect(await load()).toEqual(data)
+  })
+
+  it('rejects invalid dates, unknown identities, forged transitions and non-local writes', async () => {
+    await listen()
+    const before = await load()
+    expect((await save({ ...current, date: day }, { Origin: 'https://other.invalid' })).status).toBe(403)
+    expect((await save({ ...current, date: day }, { 'Content-Type': 'text/plain' })).status).toBe(415)
+    for (const data of [
+      { ...current, date: '2026-02-29' }, { ...current, date: '../bad' }, { ...current, date: day, readiness: 'approved' },
+      { ...current, post: '../orbit', date: day }, { ...current, readiness: 'published' },
+      { ...current, current: 'approved', date: day }, { ...current, from: day, readiness: 'approved' },
+      { ...current, candidate: 'orbit', readiness: 'approved' },
+    ]) {
+      const response = await save(data)
+      expect(response.status).toBeGreaterThanOrEqual(400)
+      expect(response.status).toBeLessThan(500)
+      expect((await response.json()).error).not.toContain(scratch)
+    }
+    expect(await load()).toEqual(before)
+  })
+
+  it('resolves two simultaneous moves against fresh data and saves only one', async () => {
+    await listen()
+    const results = await Promise.all([day, '2026-12-24'].map((date) => save({ ...current, date })))
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409])
+    const winner = await results.find((result) => result.ok)!.json()
+    expect((await load()).posts).toMatchObject([{ date: winner.date, id: winner.id }])
+    expect(await readlink(path('renders/orbit'))).toBe('../planned/' + winner.date + '-orbit')
+  })
+
+  it.each(['queued', 'published', 'unknown-queue', 'queued-alias'] as const)('locks %s on a stale client', async (state) => {
+    await listen()
+    expect((await load()).posts[0].editable?.move).toBe(true)
+    const original = calendar
+    calendar = async () => {
+      const view = await original()
+      const item = view.posts[0]
+      if (state === 'unknown-queue') view.problems = [{ source: 'queue', path: 'manifest.json', message: 'Unavailable' }]
+      else if (state === 'queued-alias') view.posts.push({ ...item, id: 'queue#carousel', cf: 'queue/orbit', state: 'queued', dateSource: 'queue' })
+      else item.state = state
+      return view
+    }
+    expect((await load()).posts[0].editable).toBeUndefined()
+    expect((await save({ ...current, date: day })).status).toBe(409)
+    expect((await save({ ...current, readiness: 'approved' })).status).toBe(409)
+    expect(await readFile(join(content('drafts'), 'copy.json'), 'utf8')).toContain('Orbit')
+    expect(await readlink(path('renders/orbit'))).toBe('../planned/2026-12-20-orbit')
+  })
+
+  it('refuses a collision or a linked delivery file before changing approval', async () => {
+    await listen()
+    await mkdir(content('approved'))
+    expect((await save({ ...current, readiness: 'approved' })).status).toBe(409)
+    await rename(content('approved'), path('occupied'))
+    await rename(join(scheduled(current.from), 'delivery.json'), path('metadata'))
+    await symlink(path('metadata'), join(scheduled(current.from), 'delivery.json'))
+    expect((await save({ ...current, readiness: 'approved' })).status).toBe(409)
+    expect(await readFile(path('metadata'), 'utf8')).toEqual('{"state":"drafts","custom":3}')
+    expect((await load()).posts[0].readiness).toBe('draft')
+  })
+
+  it('keeps unscheduled drafts available in an editable calendar even with no empty day', async () => {
+    await mkdir(content('drafts', 'cloud'))
+    await writeFile(join(content('drafts', 'cloud'), 'copy.json'), '{"formats":["carousel"]}')
+    const { project } = setup()
+    const base: CalendarSource = () => readProjectCalendar(project)
+    expect((await withCandidates(base, project)()).candidatePool).toBeUndefined()
+    calendar = withCandidates(base, { ...project, includePool: true })
+    await listen()
+    const data = await load()
+    expect(data.candidates).toEqual([])
+    expect(data.candidatePool?.find((c) => c.id === 'cloud')).toMatchObject({ editable: { status: true } })
+  })
+})

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { extname, join, normalize, resolve, sep } from 'node:path'
 import { emptyCalendar, type CalendarSource } from './calendar'
 import type { Scheduler } from './scheduling'
+import { createPlanner, type Planner, type PlanningConfig } from './planning'
 
 export interface StudioServerOptions {
   /** Folder holding the built web app (the Vite output). */
@@ -21,6 +22,8 @@ export interface StudioServerOptions {
    * Without it those routes are 404.
    */
   scheduler?: Scheduler
+  /** Optional, independently enabled local editorial changes. */
+  planning?: PlanningConfig
 }
 
 const contentTypes: Record<string, string> = {
@@ -38,10 +41,11 @@ const contentTypes: Record<string, string> = {
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
   const loadCalendar = options.loadCalendar ?? emptyCalendar
+  const planner = options.planning && createPlanner(options.planning, loadCalendar)
   const findPreview = options.findPreview ?? (async () => undefined)
 
   return createServer((request, response) => {
-    handle(request, response, root, loadCalendar, findPreview, options.scheduler).catch(() => {
+    handle(request, response, root, planner?.load ?? loadCalendar, findPreview, options.scheduler, planner).catch(() => {
       if (!response.headersSent) response.writeHead(500)
       response.end()
     })
@@ -55,11 +59,12 @@ async function handle(
   loadCalendar: CalendarSource,
   findPreview: (id: string) => Promise<string | undefined>,
   scheduler: Scheduler | undefined,
+  planner: Planner | undefined,
 ): Promise<void> {
   const url = new URL(request.url ?? '/', 'http://localhost')
 
-  if (scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) {
-    return handleScheduling(request, response, url, scheduler)
+  if ((scheduler && WRITE_ROUTES.some((prefix) => url.pathname.startsWith(prefix))) || (planner && url.pathname === '/api/plan')) {
+    return handleWrites(request, response, url, scheduler, planner)
   }
 
   if (url.pathname === '/api/calendar' && request.method === 'GET') {
@@ -80,7 +85,7 @@ async function handle(
   await serveStatic(response, root, url.pathname)
 }
 
-/** The routes that can write, served by `handleScheduling` behind its checks. */
+/** The routes that can write, served by `handleWrites` behind its checks. */
 const WRITE_ROUTES = ['/api/schedule', '/api/unschedule', '/api/publication/', '/api/cleanup']
 
 /** Days of free slots `GET /api/schedule/slots` suggests. */
@@ -94,14 +99,20 @@ const MAX_BODY = 16 * 1024
  * and from no other web page than Studio's own: a page elsewhere, even one
  * whose name was rebound to 127.0.0.1, cannot make the browser schedule a post.
  */
-async function handleScheduling(request: IncomingMessage, response: ServerResponse, url: URL, scheduler: Scheduler): Promise<void> {
+async function handleWrites(
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+  scheduler?: Scheduler,
+  planner?: Planner,
+): Promise<void> {
   if (!isLoopback(request.socket.remoteAddress)) return sendJson(response, 403, { error: 'Scheduling answers this machine only' })
   const hosts = loopbackHosts(request.socket.localPort)
   if (!hosts.has(request.headers.host ?? '')) return sendJson(response, 403, { error: 'Scheduling answers a loopback host name only' })
   const origin = request.headers.origin
   if (origin !== undefined && !hosts.has(hostOf(origin) ?? '')) return sendJson(response, 403, { error: 'Cross-origin request' })
 
-  if (url.pathname === '/api/schedule/slots' && request.method === 'GET') {
+  if (scheduler && url.pathname === '/api/schedule/slots' && request.method === 'GET') {
     const post = url.searchParams.get('post') ?? ''
     const from = url.searchParams.get('from') ?? ''
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from)) return sendJson(response, 400, { error: 'from must be YYYY-MM-DD' })
@@ -113,6 +124,22 @@ async function handleScheduling(request: IncomingMessage, response: ServerRespon
   }
   const body = await readJsonBody(request)
   if (body === undefined) return sendJson(response, 400, { error: 'The body is not a JSON object' })
+  const dispatch = () => applyWrite(response, url, body, scheduler, planner)
+  return planner ? planner.run(dispatch) : dispatch()
+}
+
+async function applyWrite(
+  response: ServerResponse,
+  url: URL,
+  body: Record<string, unknown>,
+  scheduler?: Scheduler,
+  planner?: Planner,
+): Promise<void> {
+  if (planner && url.pathname === '/api/plan') {
+    const { status, body: result } = await planner.save(body)
+    return sendJson(response, status, result)
+  }
+  if (!scheduler) return sendJson(response, 404, { error: 'Not found' })
   const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
 
   if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
