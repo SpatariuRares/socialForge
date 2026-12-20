@@ -51,3 +51,10 @@ export function postMediaUrl(cfs: string[], format: Format): string {
   query.set('format', format)
   return `/api/post-media?${query}`
 }
+
+/** The URL of the plan B export of a post: a ZIP of its slides in order, or its reel or image. */
+export function exportUrl(cfs: string[], format: Format): string {
+  const query = new URLSearchParams(cfs.map((cf) => ['cf', cf]))
+  query.set('format', format)
+  return `/api/export?${query}`
+}

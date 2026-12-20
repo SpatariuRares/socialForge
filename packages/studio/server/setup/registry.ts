@@ -117,6 +117,9 @@ export async function openProfileRegistry(options: RegistryOptions): Promise<Pro
     }
     const taken = stored.find((other) => other.id !== id && other.handle.toLowerCase() === profile.handle.toLowerCase())
     if (taken) return refuse(409, `There is already a profile for @${profile.handle}`)
+    // Two profiles on one project would queue the same posts on two accounts.
+    const sharing = stored.find((other) => other.id !== id && other.project === profile.project)
+    if (sharing) return refuse(409, `@${sharing.handle} already uses the project folder ${profile.project}`)
     try {
       runtime = await build(profile)
     } catch (error) {

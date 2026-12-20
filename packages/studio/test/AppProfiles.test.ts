@@ -89,7 +89,7 @@ describe('the profile selector', () => {
     wrapper.unmount()
   })
 
-  it('is not shown with a single profile, whose routes stay as they were', async () => {
+  it('shows a single profile as its handle, not a selector, and its routes stay as they were', async () => {
     const paths = stubFetch({
       '/api/profiles': { profiles: [{ id: 'default', label: '@example.page' }] },
       '/api/calendar': { posts: [post('approved/2026-12-21-only', 'Only post')] },
@@ -97,6 +97,7 @@ describe('the profile selector', () => {
     const wrapper = await mountApp()
 
     expect(wrapper.find('select[aria-label="Profile"]').exists()).toBe(false)
+    expect(wrapper.find('.only-profile').text()).toContain('@example.page')
     expect(names(wrapper)).toEqual(['Only post'])
     expect(paths).toContain('/api/calendar')
     wrapper.unmount()
