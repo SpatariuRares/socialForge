@@ -78,6 +78,25 @@ function disconnected(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return rest
 }
 
+/**
+ * Publishing without the queue it has on R2: the calendar says the queue
+ * cannot be read, as for a queue read error, so planning treats every post
+ * as possibly queued and edits none of them.
+ */
+function withUnreadableQueue(publishing: PublishingOptions, bucket: string): PublishingOptions {
+  const load = publishing.loadCalendar
+  if (!load) return publishing
+  const problem = {
+    source: 'queue',
+    path: bucket,
+    message: 'The queue is on R2 but this computer has no R2 keys: connect the queue in Settings to see what is queued. Until then no post can be moved or changed here.',
+  }
+  return { ...publishing, loadCalendar: async () => {
+    const data = await load()
+    return { ...data, problems: [...(data.problems ?? []), problem] }
+  } }
+}
+
 /** Why R2 refused the keys on one of the buckets, or undefined when both answered. */
 async function testKeys(config: R2Config, options: R2StoreOptions): Promise<string | undefined> {
   const client = r2Client(config, options)
@@ -136,8 +155,12 @@ export async function connectProfile(options: ConnectOptions): Promise<Connected
     if (!keys) describe.push('No R2 keys: scheduling is off until you connect the queue in Studio')
   }
 
-  const build = (current?: R2Keys) =>
-    compose(!r2 ? options.env : current ? { ...settings, [KEY_ID]: current.accessKeyId, [SECRET]: current.secretAccessKey } : disconnected(settings))
+  const build = async (current?: R2Keys): Promise<ComposedPublishing> => {
+    if (!r2) return compose(options.env)
+    if (current) return compose({ ...settings, [KEY_ID]: current.accessKeyId, [SECRET]: current.secretAccessKey })
+    const composed = await compose(disconnected(settings))
+    return { ...composed, options: withUnreadableQueue(composed.options, buckets?.queue ?? '') }
+  }
   const composed = await build(keys)
   const listeners: ((publishing: PublishingOptions) => void)[] = []
   let queue: Promise<unknown> = Promise.resolve()

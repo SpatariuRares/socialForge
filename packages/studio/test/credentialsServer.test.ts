@@ -115,6 +115,24 @@ describe('R2 keys kept in the credential store', () => {
     expect((await calendar()).scheduling).toBeUndefined()
   })
 
+  it('without keys, says the queue cannot be read and leaves no post editable, as it may be queued', async () => {
+    await write(join(root, 'content/drafts/orbit/copy.json'), JSON.stringify({ formats: ['carousel'], hook: 'Orbit' }))
+    await write(join(root, 'planned/2027-03-06-orbit/delivery.json'), JSON.stringify({ state: 'drafts' }))
+    await start({ ...settings(), STUDIO_DATED_FOLDERS: `carousel=${join(root, 'planned')}` }, { available: true, store: memoryCredentialStore('Keychain') })
+
+    const data = await calendar()
+
+    expect(data.problems).toEqual([
+      {
+        source: 'queue',
+        path: 'queue',
+        message: 'The queue is on R2 but this computer has no R2 keys: connect the queue in Settings to see what is queued. Until then no post can be moved or changed here.',
+      },
+    ])
+    expect(data.posts.length).toBeGreaterThan(0)
+    expect(data.posts.filter((entry: { editable?: unknown }) => entry.editable)).toEqual([])
+  })
+
   it('tests valid keys against both buckets, saves them, and connects scheduling without a restart', async () => {
     const store = memoryCredentialStore('Keychain')
     await start(settings(), { available: true, store })
