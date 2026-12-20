@@ -461,7 +461,7 @@ STUDIO_CONTENT=/path/to/my-page/content STUDIO_RENDERS=/path/to/my-page/out \
   STUDIO_QUEUE=/path/to/my-page/queue STUDIO_SCHEDULE_TIMES=12:30,18:30 npm start
 ```
 
-The header then says "Scheduling on" instead of "Read-only". The details
+The header then says "Scheduling on" instead of "Scheduling off". The details
 panel of an approved post (its content is in `approved`), in one of its
 formats, shows a **Schedule** control: a day, a time, and the free slots of
 the next 7 days at the configured times (a slot that is past, taken or that
@@ -920,14 +920,16 @@ without Instagram and the server log says why (never the token).
 
 ## Edit the calendar
 
-Set `STUDIO_EDIT_PLAN=1` to allow local date and approval changes. Keep one
-Studio on loopback for the project. Without this flag the editorial controls
-and the plan endpoint are absent. This example serves both formats at
-http://127.0.0.1:4322 on macOS or Linux.
+Editing is always on when a profile has a project: dates, drag and drop and
+approvals change the project's files. Only what must not move is protected:
+published posts, queued items the publisher is processing, and ambiguous or
+stale items. Keep one Studio on loopback for the project. With environment
+settings (see [Several profiles](#several-profiles)) the same profile looks like this on
+macOS or Linux:
 
 ```sh
 page=/absolute/path/to/my-page
-export HOST=127.0.0.1 PORT=4322 STUDIO_EDIT_PLAN=1
+export HOST=127.0.0.1 PORT=4322
 export STUDIO_CONTENT="$page/content"
 export STUDIO_RENDERS="$page/.reelforge-renders"
 export STUDIO_DATED_FOLDERS="reel=$page/out/reel/programmati,carousel=$page/out/caroselli/programmati"

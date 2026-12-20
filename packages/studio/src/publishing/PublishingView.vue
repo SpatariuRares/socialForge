@@ -124,7 +124,7 @@ onMounted(() => {
       <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
       <div class="desk-tags">
         <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
-        <span class="mode">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Read-only' }}</span>
+        <span class="mode">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
       </div>
     </header>
     <ConnectQueue v-if="credentials?.r2 && !credentials.connected" :status="credentials" @changed="keysChanged" />

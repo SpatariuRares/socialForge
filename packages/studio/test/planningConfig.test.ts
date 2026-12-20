@@ -9,9 +9,14 @@ const env = {
 }
 
 describe('local planning configuration', () => {
-  it('only enables explicitly requested editing and maps both formats independently', () => {
-    expect(planningConfigFromEnv(env, '/page')).toBeUndefined()
-    const config = planningConfigFromEnv({ ...env, STUDIO_EDIT_PLAN: '1' }, '/page')
+  it('turns editing on whenever there is a project, with no setting to ask for it', () => {
+    expect(planningConfigFromEnv({}, '/page')).toBeUndefined()
+    expect(planningConfigFromEnv({ STUDIO_RENDERS: '.reelforge-renders' }, '/page')).toBeUndefined()
+    expect(planningConfigFromEnv({ STUDIO_CONTENT: 'content' }, '/page')?.project.contentDir).toBe(resolve('/page/content'))
+  })
+
+  it('maps both formats independently', () => {
+    const config = planningConfigFromEnv(env, '/page')
     expect(config?.project.contentDir).toBe(resolve('/page/content'))
     expect(config?.rendersDir).toBe(resolve('/page/.reelforge-renders'))
     expect(config?.datedFolders.map((f) => [f.kind, f.dir])).toEqual([
@@ -20,7 +25,6 @@ describe('local planning configuration', () => {
     expect(config?.draftFolders.map((f) => [f.kind, f.dir])).toEqual([
       ['reel', resolve('/page/out/reel/bozze')], ['carousel', resolve('/page/out/caroselli/bozze')],
     ])
-    expect(() => planningConfigFromEnv({ STUDIO_EDIT_PLAN: '1' }, '/page')).toThrow('STUDIO_CONTENT')
-    expect(() => planningConfigFromEnv({ ...env, STUDIO_EDIT_PLAN: '1', STUDIO_DRAFT_FOLDERS: 'reel:published=published' }, '/page')).toThrow('STUDIO_DRAFT_FOLDERS')
+    expect(() => planningConfigFromEnv({ ...env, STUDIO_DRAFT_FOLDERS: 'reel:published=published' }, '/page')).toThrow('STUDIO_DRAFT_FOLDERS')
   })
 })

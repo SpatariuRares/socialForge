@@ -56,7 +56,7 @@ describe('connecting the queue with R2 keys', () => {
     expect(notice.text()).toContain('social-forge-queue')
     expect(notice.text()).toContain('social-forge-media')
     expect(notice.text()).toContain('Keychain')
-    expect(wrapper.get('.mode').text()).toBe('Read-only')
+    expect(wrapper.get('.mode').text()).toBe('Scheduling off')
   })
 
   it('links to where Cloudflare makes the keys, in a new tab, with the steps for this profile\'s buckets', async () => {
@@ -102,7 +102,7 @@ describe('connecting the queue with R2 keys', () => {
     expect(wrapper.get('.keys-form [role="alert"]').text()).toBe('R2 refused these keys for the queue bucket social-forge-queue (403): nothing was saved')
     expect((wrapper.get('input[name="secretAccessKey"]').element as HTMLInputElement).value).toBe('')
     expect((wrapper.get('input[name="accessKeyId"]').element as HTMLInputElement).value).toBe('')
-    expect(wrapper.get('.mode').text()).toBe('Read-only')
+    expect(wrapper.get('.mode').text()).toBe('Scheduling off')
   })
 
   it('without a credential store, says so and names the environment variables for this session', async () => {
@@ -129,7 +129,7 @@ describe('connecting the queue with R2 keys', () => {
 
     expect(posts).toEqual([{ url: '/api/credentials/remove', body: {} }])
     expect(wrapper.get('[aria-labelledby="connect-title"] h2').text()).toBe('Scheduling is off: connect the queue')
-    expect(wrapper.get('.mode').text()).toBe('Read-only')
+    expect(wrapper.get('.mode').text()).toBe('Scheduling off')
   })
 
   it('replaces the kept keys from the same panel', async () => {

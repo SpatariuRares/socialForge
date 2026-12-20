@@ -2,11 +2,15 @@ import { candidatesConfigFromEnv } from '../candidates/config'
 import { datedFoldersFromEnv, projectConfigFromEnv } from '../config'
 import type { PlanningConfig } from './targets'
 
-/** Planning is opt-in. A queue or a renders folder alone never grants local write access. */
+/**
+ * Editing the plan (dates, drag and drop, approvals) is on whenever there is
+ * a project to write to: without `STUDIO_CONTENT` there is nothing to edit.
+ * What may not move (published, queued and processing, ambiguous or stale
+ * items) is refused by the planner's own guards, not by a mode.
+ */
 export function planningConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): PlanningConfig | undefined {
-  if (env.STUDIO_EDIT_PLAN !== '1') return
   const project = projectConfigFromEnv(env, cwd)
-  if (!project) throw new Error('STUDIO_EDIT_PLAN requires STUDIO_CONTENT')
+  if (!project) return
   const datedFolders = datedFoldersFromEnv(env, cwd)
   const draftFolders = datedFoldersFromEnv({ STUDIO_DATED_FOLDERS: env.STUDIO_DRAFT_FOLDERS }, cwd)
   if (draftFolders.some((folder) => folder.state || datedFolders.some((dated) => dated.dir === folder.dir))) {

@@ -67,7 +67,7 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
   `Next` tag. Below 900px it stacks: wordmark, then the areas scrolling
   sideways, the open one kept in view.
 - **Desk strip** (Publishing): this week's counts in display numerals and
-  the mode (`Read-only`, `Planning on`, ...) as an ink-outlined tag, above a
+  the mode (`Planning on`, `Scheduling off`, ...) as an ink-outlined tag, above a
   hairline.
 - **Notices** (needs attention, problems, load error, cleanup): full-width
   boxes with a 1.5px border in their tone and a label-type heading.
