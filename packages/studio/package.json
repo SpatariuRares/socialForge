@@ -8,7 +8,7 @@
     "node": "^22.12.0 || >=24.0.0"
   },
   "scripts": {
-    "start": "npm run build && npm run serve",
+    "start": "node scripts/start.mjs",
     "serve": "tsx server/main.ts",
     "build": "vite build",
     "typecheck": "vue-tsc --noEmit",

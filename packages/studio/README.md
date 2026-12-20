@@ -20,12 +20,26 @@ npm install
 
 ## Run
 
+Start Studio the same way on every system, from `packages/studio`:
+
 ```sh
 npm start
 ```
 
-This builds the web app and starts the Studio server. Open
-http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`.
+or with the launcher of your system, which runs the same command:
+
+| System | Launcher |
+| --- | --- |
+| macOS | `./start.sh` in Terminal |
+| Linux | `./start.sh` in a terminal |
+| Windows | double-click `start.cmd`, or run `start.cmd` in Command Prompt or PowerShell |
+
+The launcher (`scripts/start.mjs`) builds the web app when `dist/` is
+missing or older than its sources, then starts the Studio server. It needs
+no settings and passes your environment to the server unchanged. Open
+http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`; on
+Windows, a launcher that stops on an error keeps its window open until you
+press a key.
 
 Studio is organised by area. The masthead lists every area: **Publishing**
 (`/publishing`, also at `/`), and **Analytics** (`/analytics`), **Community**
@@ -512,6 +526,20 @@ export STUDIO_RENDERS="$page/.reelforge-renders"
 export STUDIO_DATED_FOLDERS="reel=$page/out/reel/programmati"
 export STUDIO_MEDIA_ROOTS="$page/out/reel/bozze"
 ```
+
+On Windows an ordinary user can create a symbolic link only with Developer
+Mode on, so a render link there may be a **junction**, which always holds an
+absolute path. Studio follows a junction, or any absolute render link, only
+when its real path is inside the trusted folders (the content, dated and
+draft folders); a relative link is followed as before. When moving a dated
+post rewrites its render link and Windows refuses a symbolic link, Studio
+writes a junction to the new folder instead. Render links are made on each
+machine: a repository checked out on Windows does not carry them.
+
+Rendered files are read by their exact lower-case names (`post-1.jpg`,
+`reel.mp4`, `image.jpg`) on every system. A file named `POST-1.JPG` shows
+no preview and scheduling refuses it, naming the file to rename, also on
+macOS and Windows, whose disks would open it.
 
 Only include directories whose media you trust for upload. Additional roots
 grant access to linked media for scheduling only. They neither add posts to
@@ -1124,7 +1152,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 
 | Command | What it does |
 | --- | --- |
-| `npm start` | Build the web app and start the server. |
+| `npm start` | Build the web app if it changed, then start the server (`scripts/start.mjs`; `./start.sh`, `start.cmd`). |
 | `npm run build` | Build the web app into `dist/`. |
 | `npm run serve` | Start the server on an existing build. |
 | `npm test` | Run the tests once. |
