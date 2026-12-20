@@ -29,4 +29,14 @@ describe('the calendar while it loads', () => {
     expect(wrapper.find('.summary').exists()).toBe(true)
     expect(wrapper.text()).toContain('Scheduling on')
   })
+
+  it('says in the header when scheduling is blocked by the media address', async () => {
+    vi.stubGlobal('fetch', vi.fn(async (url: string) =>
+      new Response(String(url).includes('/calendar') ? JSON.stringify({ posts: [], planning: true, scheduling: { times: ['12:30'], problem: 'Bad address.' } }) : '{}')))
+    const wrapper = mount(PublishingView)
+    await flushPromises()
+    const mode = wrapper.get('.mode')
+    expect(mode.text()).toBe('Planning on · Scheduling blocked: media address')
+    expect(mode.attributes('title')).toBe('Bad address.')
+  })
 })

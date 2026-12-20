@@ -133,7 +133,7 @@ onMounted(() => {
       <span class="area-title">Publishing</span>
       <div class="desk-tags">
         <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
-        <span class="mode" :class="{ active: planning || scheduling }">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
+        <span class="mode" :class="{ active: (planning || scheduling) && !scheduling?.problem, blocked: scheduling?.problem }" :title="scheduling?.problem">{{ scheduling?.problem ? (planning ? 'Planning on · Scheduling blocked: media address' : 'Scheduling blocked: media address') : planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
       </div>
       <NeedsAttention v-if="attention.length" :items="attention" :posts="posts" />
       <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
@@ -213,6 +213,8 @@ onMounted(() => {
   margin-right: auto;
   flex-direction: row-reverse;
 }
+.mode.blocked { color: var(--alert-ink); }
+.mode.blocked::before { background: var(--alert-ink); }
 .mode {
   display: inline-flex;
   align-items: center;
