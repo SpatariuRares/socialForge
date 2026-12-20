@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import PostDetails from '../src/components/PostDetails.vue'
+import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 
 const approved: CalendarPost = {

@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import App from '../src/App.vue'
-import WeekSummary from '../src/components/WeekSummary.vue'
+import WeekSummary from '../src/publishing/components/WeekSummary.vue'
 import type { CalendarPost, CalendarSignals } from '../shared/calendar'
 
 const post = (date: string, state: CalendarPost['state'], kind: CalendarPost['kind'] = 'carousel'): CalendarPost => ({

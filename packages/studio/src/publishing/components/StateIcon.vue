@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CircleCheck, CircleDashed, Clock } from 'lucide-vue-next'
-import type { ReleaseState } from '../../shared/calendar'
+import type { ReleaseState } from '../../../shared/calendar'
 
 defineProps<{ state: ReleaseState; size?: number }>()
 const icons = { published: CircleCheck, queued: Clock, planned: CircleDashed }

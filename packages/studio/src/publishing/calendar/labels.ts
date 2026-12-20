@@ -1,4 +1,4 @@
-import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, PostponeReason, Readiness, ReleaseState, SameThemeConflict } from '../../shared/calendar'
+import type { AttentionKind, Candidate, CandidateMaturity, CalendarPost, DateSource, Format, PostponeReason, Readiness, ReleaseState, SameThemeConflict } from '../../../shared/calendar'
 
 /** How each source that can give a post its date is named on the calendar. */
 export const dateSourceLabels: Record<DateSource, string> = {

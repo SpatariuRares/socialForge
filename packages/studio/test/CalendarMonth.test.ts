@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import CalendarMonth from '../src/components/CalendarMonth.vue'
+import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 
 describe('CalendarMonth', () => {
   it('shows the month title, the weekdays and one cell per day of the grid', () => {

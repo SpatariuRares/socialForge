@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import PostDetails from '../src/components/PostDetails.vue'
+import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 
 const base: CalendarPost = {

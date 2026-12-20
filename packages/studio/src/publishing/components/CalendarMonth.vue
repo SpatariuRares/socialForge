@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
-import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../shared/calendar'
+import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../../shared/calendar'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'

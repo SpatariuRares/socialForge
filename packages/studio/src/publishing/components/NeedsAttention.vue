@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CircleAlert } from 'lucide-vue-next'
-import type { AttentionItem, CalendarPost } from '../../shared/calendar'
+import type { AttentionItem, CalendarPost } from '../../../shared/calendar'
 import { attentionLabels } from '../calendar/labels'
 
 const props = defineProps<{ items: AttentionItem[]; posts: CalendarPost[] }>()

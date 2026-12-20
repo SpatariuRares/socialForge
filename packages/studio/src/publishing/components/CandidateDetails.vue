@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
-import type { Candidate } from '../../shared/calendar'
+import type { Candidate } from '../../../shared/calendar'
 import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
 import PlanControls from './PlanControls.vue'
 

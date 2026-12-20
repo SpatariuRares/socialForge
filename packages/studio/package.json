@@ -17,6 +17,7 @@
     "contract:refresh": "sh scripts/refresh-contract.sh"
   },
   "dependencies": {
+    "@fontsource-variable/archivo": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "aws4fetch": "^1.0.20",
     "lucide-vue-next": "^1.0.0",

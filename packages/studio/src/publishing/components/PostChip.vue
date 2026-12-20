@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { TriangleAlert } from 'lucide-vue-next'
-import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../shared/calendar'
+import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../../shared/calendar'
 import { chipState, POSTPONE_REASON_LABELS } from '../calendar/labels'
 import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'

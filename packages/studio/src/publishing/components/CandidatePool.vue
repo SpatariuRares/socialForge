@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
-import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
+import { FORMATS, type Candidate, type Format } from '../../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta, formatLabels } from '../calendar/labels'
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { CircleX, FileCheck } from 'lucide-vue-next'
-import type { CalendarPost } from '../../shared/calendar'
+import type { CalendarPost } from '../../../shared/calendar'
 import { postJson, stringList } from './api'
 
 const props = defineProps<{ post: CalendarPost }>()

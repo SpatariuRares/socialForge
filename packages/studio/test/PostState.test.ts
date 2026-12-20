@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import App from '../src/App.vue'
-import CalendarMonth from '../src/components/CalendarMonth.vue'
-import NeedsAttention from '../src/components/NeedsAttention.vue'
+import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
+import NeedsAttention from '../src/publishing/components/NeedsAttention.vue'
 import type { AttentionItem, CalendarPost } from '../shared/calendar'
 
 const scheduledDraft: CalendarPost = {

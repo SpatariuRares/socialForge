@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { CalendarClock, CircleX, TriangleAlert } from 'lucide-vue-next'
-import type { CalendarPost } from '../../shared/calendar'
+import type { CalendarPost } from '../../../shared/calendar'
 import { formatDay } from '../calendar/labels'
 
 const props = defineProps<{

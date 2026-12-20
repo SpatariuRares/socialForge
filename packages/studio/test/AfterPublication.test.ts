@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
-import PostDetails from '../src/components/PostDetails.vue'
-import QueueCleanup from '../src/components/QueueCleanup.vue'
+import PostDetails from '../src/publishing/components/PostDetails.vue'
+import QueueCleanup from '../src/publishing/components/QueueCleanup.vue'
 import type { CalendarPost } from '../shared/calendar'
 
 const published: CalendarPost = {

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import CalendarMonth from '../src/components/CalendarMonth.vue'
+import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { CalendarPost, CalendarSignals } from '../shared/calendar'
 
 afterEach(() => vi.unstubAllGlobals())

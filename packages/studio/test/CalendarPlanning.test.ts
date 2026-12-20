@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
-import PlanControls from '../src/components/PlanControls.vue'
+import PlanControls from '../src/publishing/components/PlanControls.vue'
 
-vi.mock('../src/components/api', () => ({ postJson: vi.fn(async (_path, body) => ({ ok: true, data: { id: 'moved/post#reel', date: body.date ?? '2026-12-20', readiness: body.readiness ?? 'approved' } })) }))
-import { postJson } from '../src/components/api'
+vi.mock('../src/publishing/components/api', () => ({ postJson: vi.fn(async (_path, body) => ({ ok: true, data: { id: 'moved/post#reel', date: body.date ?? '2026-12-20', readiness: body.readiness ?? 'approved' } })) }))
+import { postJson } from '../src/publishing/components/api'
 
 describe('planning controls', () => {
   it('moves a post by its current identity and selected date', async () => {
@@ -22,7 +22,7 @@ describe('planning controls', () => {
   })
 })
 
-import CalendarMonth from '../src/components/CalendarMonth.vue'
+import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 
 describe('calendar planning interactions', () => {
   it('moves an editable planned post to the dropped day with its current identity', async () => {

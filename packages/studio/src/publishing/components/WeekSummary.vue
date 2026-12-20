@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { CalendarPost, CalendarSignals } from '../../shared/calendar'
+import type { CalendarPost, CalendarSignals } from '../../../shared/calendar'
 import { formatDay } from '../calendar/labels'
 
 const props = defineProps<{

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Film, GalleryHorizontalEnd, Image } from 'lucide-vue-next'
-import type { Format } from '../../shared/calendar'
+import type { Format } from '../../../shared/calendar'
 
 defineProps<{ kind: Format; size?: number }>()
 const icons = { reel: Film, carousel: GalleryHorizontalEnd, image: Image }

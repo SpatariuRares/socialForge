@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronRight } from 'lucide-vue-next'
-import type { Candidate } from '../../shared/calendar'
+import type { Candidate } from '../../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta, sameThemeNote } from '../calendar/labels'
 

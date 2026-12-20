@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { candidateMaturity, type Candidate } from '../../shared/calendar'
+import { candidateMaturity, type Candidate } from '../../../shared/calendar'
 import { maturityLabels } from '../calendar/labels'
 
 const props = defineProps<{ candidate: Candidate }>()

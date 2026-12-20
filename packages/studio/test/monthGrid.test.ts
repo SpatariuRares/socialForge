@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthGrid } from '../src/calendar/monthGrid'
+import { monthGrid } from '../src/publishing/calendar/monthGrid'
 
 describe('monthGrid', () => {
   it('lays out a month in Monday-first weeks, padded with days of the nearby months', () => {

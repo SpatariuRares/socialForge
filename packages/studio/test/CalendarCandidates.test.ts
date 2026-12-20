@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import CalendarMonth from '../src/components/CalendarMonth.vue'
+import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { Candidate, CalendarSignals, DayCandidates } from '../shared/calendar'
 
 const signals: CalendarSignals = {

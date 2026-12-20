@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { PlanControls } from '../../shared/calendar'
+import type { PlanControls } from '../../../shared/calendar'
 import { savePlan, type PlanResult } from '../calendar/plan'
 
 const props = defineProps<{
