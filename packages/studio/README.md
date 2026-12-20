@@ -434,6 +434,21 @@ the publisher is processing that reel. A `containers.json` Studio cannot read
 (not JSON, a version other than `1`) refuses every unschedule, since Studio
 cannot tell which items are being processed.
 
+A queued item that has not gone out also **moves**: drag it to another day on
+the calendar (it keeps its time), or pick a day and a time in its details and
+**Move**. A move unschedules and schedules again as one action: the scheduling
+checks run for the new slot first (the item itself does not take the slot,
+nor count for the spacing or as already queued), then the item gets its new
+`at` in one conditional write of `manifest.json`, keeping its id and its place.
+On a conflict Studio reads the queue again and retries once, then refuses; the
+item is never lost or written twice. Its uploaded files are reused when the
+rendered files have not changed (same names and bytes; on R2 the file's ETag
+is the MD5 of its bytes); otherwise the new files are uploaded first and the
+old ones removed only after the write. Move refuses what Unschedule refuses (a
+published item, one `containers.json` lists, an unreadable `containers.json`),
+and a slot the checks block; the reason shows on the calendar and the post
+stays where it was. The caption stays the queued one.
+
 Scheduling copies the post's rendered files into the store and adds the item
 to `manifest.json`: it changes no file of the project. The files are the ones
 ReelForge renders, in the post's renders folder (`STUDIO_RENDERS/<post id>/`,
@@ -532,7 +547,7 @@ The same checks run for every store. A **problem** blocks the scheduling:
   hashtags;
 - the slot is in the past;
 - the slot is taken by another item (the same moment, in any offset);
-- (unschedule) the item is published, or the publisher is processing it: it
+- (unschedule, move) the item is published, or the publisher is processing it: it
   has an entry in `containers.json`.
 
 A **warning** only informs:
@@ -568,6 +583,7 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
 | `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
 | `POST /api/schedule` | `{ "post", "at" }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
@@ -995,7 +1011,7 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   each post in its day.
   `src/publishing/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
-  `ScheduleControl.vue` its Schedule and Unschedule control,
+  `ScheduleControl.vue` its Schedule, Move and Unschedule control,
   `WeekQuota.vue` the weekly reel count, `WeekSummary.vue` the summary of
   the current week above the month, `NeedsAttention.vue` the
   attention list, `DayCandidates.vue` the shortlist of an empty day,

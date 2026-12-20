@@ -10,13 +10,15 @@ defineProps<{
   /** The themes this post shares with a post too close to it. */
   sameThemes?: string[]
   selected?: boolean
+  /** Whether it can be dragged to another day. */
+  movable?: boolean
 }>()
 defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 </script>
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: post.editable?.move }]"
+    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.editable?.move }]"
   >
     <button
       type="button"
