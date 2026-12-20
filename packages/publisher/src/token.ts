@@ -62,18 +62,23 @@ export type ClientFor = (token: string) => Pick<GraphClient, 'refresh'>
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
 const SECRET = 'INSTAGRAM_ACCESS_TOKEN'
 
+/** The warning of a round with items due and no token at all, naming the profile's secret. */
+export const noTokenWarning = (secret: string = SECRET) =>
+  `no Instagram token: ${TOKEN_KEY} is missing and the ${secret} secret is not set (publisher/README.md)`
+
 /** The warning of a round with items due and no token at all. */
-export const NO_TOKEN = `no Instagram token: ${TOKEN_KEY} is missing and the ${SECRET} secret is not set (publisher/README.md)`
+export const NO_TOKEN = noTokenWarning()
 
 /**
  * The token to use at `now`, refreshed when it is time. `seed` is the Worker
- * secret, undefined when unset.
+ * secret, undefined when unset; `secretName` is its name, for the warnings.
  */
 export async function roundToken(
   bucket: QueueBucket,
   seed: string | undefined,
   now: Date,
   clientFor: ClientFor,
+  secretName: string = SECRET,
 ): Promise<RoundToken> {
   const fallback = seed === undefined || seed === '' ? null : seed
   let text: string | null
@@ -82,7 +87,7 @@ export async function roundToken(
   } catch (error) {
     return {
       token: fallback,
-      warnings: [`${TOKEN_KEY} could not be read (${message(error)}): the round used the ${SECRET} secret`],
+      warnings: [`${TOKEN_KEY} could not be read (${message(error)}): the round used the ${secretName} secret`],
     }
   }
 
@@ -99,7 +104,7 @@ export async function roundToken(
   if (saved === null)
     return {
       token: fallback,
-      warnings: [`${TOKEN_KEY} is unreadable, left as it is: the round used the ${SECRET} secret; fix or delete ${TOKEN_KEY}`],
+      warnings: [`${TOKEN_KEY} is unreadable, left as it is: the round used the ${secretName} secret; fix or delete ${TOKEN_KEY}`],
     }
 
   const left = saved.expires_at === null ? Infinity : Date.parse(saved.expires_at) - now.getTime()

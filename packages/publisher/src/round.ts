@@ -68,6 +68,7 @@ export async function runRound(
   now: Date,
   publishDue: PublishDue,
   tokenSource: TokenSource = noToken,
+  noTokenWarning: string = NO_TOKEN,
 ): Promise<Report> {
   const report: Report = {
     version: 1,
@@ -103,7 +104,7 @@ export async function runRound(
       if (!outcomes.ok) report.error = outcomes.error
       if (due.length > 0) {
         // Before setup, rounds with nothing due stay silent; the warning comes with the first due item.
-        if (token.token === null && token.warnings.length === 0) warnings.push(NO_TOKEN)
+        if (token.token === null && token.warnings.length === 0) warnings.push(noTokenWarning)
         const recorded = new Set(outcomes.ok ? Object.values(outcomes.items).map((outcome) => outcome.media) : [])
         const record = async (outcome: Outcome) => {
           const text = withOutcome(await readText(bucket, 'published.json'), outcome)
