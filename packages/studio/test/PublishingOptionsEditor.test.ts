@@ -135,4 +135,13 @@ describe('the publishing options of the post details', () => {
     expect(link.textContent).toBe('How to find a Page ID')
     expect(link.getAttribute('target')).toBe('_blank')
   })
+
+  it('show collaborators as @usernames and say there are up to 3', async () => {
+    stubFetch(carouselMedia)
+    const wrapper = await mountDetails(carousel)
+
+    const field = wrapper.get('input.collaborators')
+    expect(field.attributes('placeholder')).toBe('@user1, @user2')
+    expect(field.element.closest('label')!.textContent).toContain('Up to 3 Instagram usernames')
+  })
 })

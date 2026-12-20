@@ -94,8 +94,8 @@ watch(
     </template>
     <label>
       Collaborators
-      <input v-model="collaborators" class="collaborators" type="text" placeholder="harbour.bakers, early.loaves" />
-      <span class="hint">Up to {{ MAX_COLLABORATORS }} Instagram usernames, invited as collaborators.</span>
+      <input v-model="collaborators" class="collaborators" type="text" placeholder="@user1, @user2" />
+      <span class="hint">Up to {{ MAX_COLLABORATORS }} Instagram usernames, separated by commas, invited as collaborators.</span>
     </label>
     <label>
       Location id
