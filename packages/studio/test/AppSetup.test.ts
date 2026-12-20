@@ -309,6 +309,18 @@ describe('Settings', () => {
     expect((wrapper.get('input[name="publishTimes"]').element as HTMLInputElement).value).toBe('09:00, 21:00')
   })
 
+  it('shows the publish times in use as the value, not as a placeholder, and says how a second time is used', async () => {
+    stubFetch({ 'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] }, 'GET /api/setup': state([stored('spat.i00', { publishTimes: ['12:30', '18:30'] })]) })
+    const wrapper = await mountAt('/settings?edit=spat-i00')
+    const field = wrapper.get('input[name="publishTimes"]')
+
+    expect((field.element as HTMLInputElement).value).toBe('12:30, 18:30')
+    expect(field.attributes('placeholder')).toBeUndefined()
+    expect(field.element.closest('label')!.textContent).toContain(
+      'A planned post starts at the first time of its day. When that slot is taken, or too close to another post, Publish offers the next time of the same day instead.',
+    )
+  })
+
   it('removes a profile after a confirmation that names its keys', async () => {
     const profiles = [stored('spat.i00', { queue: QUEUE }), stored('auxio.it')]
     const posts = stubFetch({

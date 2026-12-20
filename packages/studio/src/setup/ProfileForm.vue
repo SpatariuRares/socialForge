@@ -158,9 +158,9 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       </div>
       <label class="field publish-times">
         <span>Publish times</span>
-        <input v-model="form.publishTimes" name="publishTimes" :aria-invalid="invalid === 'publishTimes' || undefined" type="text" inputmode="numeric" spellcheck="false" placeholder="12:30, 18:30" />
+        <input v-model="form.publishTimes" name="publishTimes" :aria-invalid="invalid === 'publishTimes' || undefined" type="text" inputmode="numeric" spellcheck="false" />
         <small v-if="invalid === 'publishTimes'" class="field-error" role="alert">{{ error }}</small>
-        <small>The times of day, HH:MM, separated by commas: Publish suggests them as slots, and a planned post shows the first.</small>
+        <small>The times of day, HH:MM, separated by commas (for example 12:30, 18:30): Publish suggests the free ones as slots. A planned post starts at the first time of its day. When that slot is taken, or too close to another post, Publish offers the next time of the same day instead.</small>
       </label>
     </section>
 
