@@ -6,6 +6,7 @@ import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
 import QueueCleanup from './components/QueueCleanup.vue'
+import PublishAll from './components/PublishAll.vue'
 import ConnectQueue from './components/ConnectQueue.vue'
 import KeysMenu from './components/KeysMenu.vue'
 import type { CredentialsStatus } from '../../shared/credentials'
@@ -137,6 +138,7 @@ onMounted(() => {
     </p>
     <NeedsAttention v-if="attention.length > 0" :items="attention" :posts="posts" />
     <QueueCleanup v-if="scheduling && publishedInQueue" @changed="loadCalendar" />
+    <PublishAll v-if="scheduling && today" :posts="posts" :today="today" @changed="loadCalendar" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
       <TriangleAlert class="problems-icon" :size="18" aria-hidden="true" />
       <div class="problems-body">
