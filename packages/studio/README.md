@@ -739,6 +739,8 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
+| `POST /api/publication/post/preview` | `{ "post", "permalink"? }` | the same as `/api/publication/preview`, for a post published outside Studio; writes nothing (with a project, scheduling or not) |
+| `POST /api/publication/post/record` | `{ "post", "permalink"? }` | the same as `/api/publication/record`, for a post published outside Studio |
 | `POST /api/cleanup/preview` | `{}` | `{ "items": [{ "id", "name", "keys", "warnings" }] }`, writes nothing |
 | `POST /api/cleanup` | `{ "items": [id, ...] }` | 200 `{ "status": "cleaned", "items" }`, or 422 with `problems` |
 
@@ -795,6 +797,24 @@ that record: a second format of it is recorded by hand.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_ACCOUNT` | none: the account `publication.json` records, without it nothing is recorded |
+
+### Record a post published outside Studio
+
+A post published by hand (in Meta Business Suite, say) is recorded the same
+way, with or without scheduling, as soon as the profile has a project:
+
+- a post **published elsewhere** (see [Instagram published
+  media](#instagram-published-media)) shows **Record publication…**, with
+  the permalink Instagram gave it;
+- any other post of the project that nothing published yet shows **Mark as
+  published…**: paste its Instagram link (`instagram.com/...` without
+  `https://www.` and a `?igsh=` tail are fine).
+
+Both show the changes first and write them on **Record**, exactly as above:
+`publication.json` with the canonical permalink, the post's day on the
+calendar and its format, then the move to `published`. A queued post is
+recorded from its queue item instead. `GET /api/calendar` returns
+`recording: true` when this is on.
 
 ### Clean up the queue
 
@@ -918,6 +938,16 @@ account, from the user media endpoint of the Instagram API with Instagram
 Login (`GET https://graph.instagram.com/v27.0/me/media`, every page). The API
 has no endpoint for scheduled media, and stories are not listed.
 
+When the profile's queue is connected (R2), the token is the one the
+publisher keeps in the private bucket, `token.json`: Studio only reads it,
+never refreshes or writes it, and never shows it in an answer, a problem or
+the log. Without `token.json` it falls back to `STUDIO_INSTAGRAM_TOKEN`, else
+the calendar shows a problem of the `instagram` source. Without a connected
+queue, `STUDIO_INSTAGRAM_TOKEN` works as before. The media are kept for five
+minutes per profile; a failure (no token, the API down) never stops the
+calendar: it is served without Instagram, with a problem of the `instagram`
+source.
+
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
@@ -941,13 +971,22 @@ Each media is matched to a known post, strongest first:
    `publication.json` and one `url`. The earliest media of the day wins.
    Planned posts are never matched by day alone.
 
+4. otherwise, a dated post that nothing published, recorded or queued is
+   **published elsewhere** when one media has its day and format and its
+   caption opens with the first line of the post's caption (`caption` of
+   copy.json, else caption.txt; case, punctuation and emoji do not count).
+   Two media for one post, or two posts for one media, match nothing: the
+   media stays off-plan. A post published elsewhere shows as published, with
+   its permalink, is no longer "draft soon" or overdue, and can be
+   [recorded](#record-a-post-published-outside-studio).
+
 A matched post gets `published` (`media`, `permalink`). A media that matches no known
 post is **off-plan**: it occupies its day with its format, shows an
 "off-plan" mark and has `cf` `instagram/<media id>`; it has no themes unless
 the ideas file links `[[<media id>]]`. The format comes from `media_product_type` (`REELS` is a
 reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
 reel); stories and ads are left out. If the API fails, the calendar is served
-without Instagram and the server log says why (never the token).
+without Instagram, with a problem of the `instagram` source (never the token).
 
 ## Edit the calendar
 
@@ -1304,7 +1343,9 @@ POSIX shell (Git Bash on Windows).
   the environment, `server/publishing/sources/datedFolders.ts` reads the scheduled
   folders named by date, `server/publishing/sources/queue.ts` reads the publishing
   queue, `server/publishing/sources/instagram.ts` reads and matches the Instagram
-  media. `server/publishing/scheduling/` schedules and unschedules: `checks.ts` holds
+  media (`instagramToken.ts` reads the publisher's `token.json`),
+  `server/publishing/recordPost.ts` records a post published outside Studio.
+  `server/publishing/scheduling/` schedules and unschedules: `checks.ts` holds
   the checks (pure, shared by every store), `store.ts` the queue store
   interface with its conditional writes and what both stores share
   (`removeItems`, the key pattern, `findItem`), `localStore.ts` the

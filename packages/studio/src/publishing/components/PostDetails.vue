@@ -19,6 +19,8 @@ const props = defineProps<{
   signals?: string[]
   /** Present when the server can schedule posts. */
   scheduling?: { times: string[] }
+  /** Present when a post published outside Studio can be recorded in the project. */
+  recording?: true
   /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
   today?: string
 }>()
@@ -33,6 +35,10 @@ const previewFailed = ref(false)
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
 const failed = computed(() => props.post.lastRound?.status === 'failed')
+/** A project post nothing published yet: the owner can mark it as published by hand, with its permalink. */
+const markable = computed(
+  () => !props.post.queueItem && !props.post.offPlan && props.post.state !== 'published' && props.post.readiness !== undefined && props.post.readiness !== 'published',
+)
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
 const alsoIn = computed(() =>
@@ -71,6 +77,9 @@ const alsoIn = computed(() =>
     <p v-if="post.hook" class="hook">{{ post.hook }}</p>
     <CaptionPreview v-if="media" :caption="media.caption" />
     <p v-else-if="post.caption" class="caption">{{ post.caption }}</p>
+    <p v-if="post.publishedElsewhere" class="note elsewhere-note">
+      Published elsewhere: Instagram has a media of this day with this caption, not recorded in the project yet.
+    </p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
     <p v-if="post.draftSoon" class="note draft-soon-note">Scheduled soon and still a draft.</p>
@@ -141,6 +150,13 @@ const alsoIn = computed(() =>
       v-if="scheduling && post.queueItem && post.state === 'published'"
       :key="`record-${post.id}`"
       :post="post"
+      @changed="$emit('changed')"
+    />
+    <RecordPublication
+      v-else-if="recording && (post.publishedElsewhere || markable)"
+      :key="`record-post-${post.id}`"
+      :post="post"
+      :manual="!post.publishedElsewhere"
       @changed="$emit('changed')"
     />
     <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">

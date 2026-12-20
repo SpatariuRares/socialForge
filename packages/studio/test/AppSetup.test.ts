@@ -26,6 +26,10 @@ const state = (profiles: StoredProfile[]): SetupState => ({ managed: 'studio', f
 const KEYS = { accessKeyId: '0123456789abcdef0123456789abcdef', secretAccessKey: 'f'.repeat(64) }
 const QUEUE = { accountId: 'a'.repeat(32), privateBucket: 'spati-queue', publicBucket: 'spati-media', publicUrl: 'https://media.example.org' }
 
+/** A reply the server refuses with. */
+class Refusal {
+  constructor(readonly status: number, readonly error: string) {}
+}
 type Reply = unknown | ((body: unknown) => unknown)
 /** A fetch answering GETs and POSTs by path; every POST is recorded with its body. */
 function stubFetch(replies: Record<string, Reply>) {
@@ -40,6 +44,7 @@ function stubFetch(replies: Record<string, Reply>) {
       const reply = key in replies ? replies[key] : undefined
       if (reply === undefined) return new Response('{}', { status: 404 })
       const value = typeof reply === 'function' ? (reply as (body: unknown) => unknown)(body) : reply
+      if (value instanceof Refusal) return new Response(JSON.stringify({ error: value.error }), { status: value.status })
       return new Response(JSON.stringify(value))
     }),
   )
@@ -106,6 +111,25 @@ describe('the first run', () => {
     await flushPromises()
 
     expect(posts.find((post) => post.url === '/api/setup/profiles')?.body).toEqual({ handle: 'spat.i00', timeZone: 'Europe/Rome', project: PAGE, folders: found })
+  })
+
+  it('puts a refused field in focus, marked, with the reason next to it', async () => {
+    stubFetch({
+      'GET /api/profiles': { profiles: [] },
+      'GET /api/setup': state([]),
+      'POST /api/setup/profiles': new Refusal(422, '"Europa/Roma" is not a time zone'),
+    })
+    const wrapper = await mountAt('/')
+
+    await wrapper.get('input[name="handle"]').setValue('spat.i00')
+    await wrapper.get('input[name="timeZone"]').setValue('Europa/Roma')
+    await wrapper.get('form.profile-form').trigger('submit')
+    await flushPromises()
+
+    const zone = wrapper.get('input[name="timeZone"]')
+    expect(zone.attributes('aria-invalid')).toBe('true')
+    expect(document.activeElement).toBe(zone.element)
+    expect(zone.element.closest('label')!.textContent).toContain('"Europa/Roma" is not a time zone')
   })
 
   it('links each Cloudflare field to the page that shows it, in a new tab', async () => {
@@ -233,6 +257,7 @@ describe('Settings', () => {
     await flushPromises()
 
     expect(posts).toEqual([{ url: '/api/setup/profiles/spat-i00/remove', body: {} }])
+    expect(wrapper.get('[role="status"]').text()).toContain('@spat.i00 removed')
   })
 
   it('with environment settings, says where to change the profiles and offers no editing', async () => {

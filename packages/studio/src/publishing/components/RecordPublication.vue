@@ -4,7 +4,11 @@ import { CircleX, FileCheck } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
 import { postJson, stringList } from './api'
 
-const props = defineProps<{ post: CalendarPost }>()
+const props = defineProps<{
+  post: CalendarPost
+  /** Marked as published by hand: the owner pastes the Instagram permalink. */
+  manual?: boolean
+}>()
 const emit = defineEmits<{ changed: [] }>()
 
 const changes = ref<string[]>()
@@ -12,13 +16,21 @@ const publication = ref('')
 const problems = ref<string[]>([])
 const busy = ref(false)
 const done = ref('')
+const pasted = ref('')
+
+/** A queue item is recorded by its item; any other post by its id, with the pasted permalink when marked by hand. */
+const route = (step: 'preview' | 'record') =>
+  props.post.queueItem
+    ? { path: `/api/publication/${step}`, body: { item: props.post.queueItem } }
+    : { path: `/api/publication/post/${step}`, body: { post: props.post.id, ...(props.manual && { permalink: pasted.value.trim() }) } }
 
 /** Ask what recording would change: nothing is written yet. */
 async function preview() {
   busy.value = true
   problems.value = []
   try {
-    const { ok, data } = await postJson('/api/publication/preview', { item: props.post.queueItem })
+    const { path, body } = route('preview')
+    const { ok, data } = await postJson(path, body)
     problems.value = stringList(data.problems)
     if (!ok) return
     changes.value = stringList(data.changes)
@@ -34,7 +46,8 @@ async function preview() {
 async function confirm() {
   busy.value = true
   try {
-    const { ok, data } = await postJson('/api/publication/record', { item: props.post.queueItem })
+    const { path, body } = route('record')
+    const { ok, data } = await postJson(path, body)
     problems.value = stringList(data.problems)
     if (ok) {
       done.value = 'Recorded: publication.json written.'
@@ -64,6 +77,20 @@ async function confirm() {
         <button type="button" class="button" :disabled="busy" @click="changes = undefined">Cancel</button>
       </div>
     </template>
+    <form v-else-if="manual" class="mark" @submit.prevent="preview">
+      <p class="hint">Published by hand? Paste its Instagram link: Studio records it like any publication.</p>
+      <label for="mark-permalink">Instagram permalink</label>
+      <input
+        id="mark-permalink"
+        v-model="pasted"
+        type="url"
+        class="permalink-input"
+        placeholder="https://www.instagram.com/p/…"
+        autocomplete="off"
+        required
+      />
+      <button type="submit" class="button record-button mark-published" :disabled="busy || pasted.trim() === ''">Mark as published…</button>
+    </form>
     <template v-else>
       <p class="hint">Write publication.json in the post folder and move the post to published, as <code>reelforge record</code> does.</p>
       <button type="button" class="button record-button record" :disabled="busy" @click="preview">Record publication…</button>
@@ -128,6 +155,21 @@ h3 {
 }
 .record-button {
   justify-self: start;
+}
+.mark {
+  display: grid;
+  gap: 0.4rem;
+}
+.mark label {
+  font-weight: 600;
+}
+.permalink-input {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--sheet);
+  color: var(--ink);
 }
 .record-done {
   margin: 0;

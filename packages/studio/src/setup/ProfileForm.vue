@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
 import { FOLDER_ROLES, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
@@ -41,6 +41,17 @@ const picking = ref<'project' | FolderRole>()
 const detecting = ref(false)
 const busy = ref(false)
 const error = ref('')
+/** The input the server's refusal is about, read from its message, so the reason sits next to it. */
+const FIELD_OF: [RegExp, string][] = [
+  [/time zone/i, 'timeZone'],
+  [/project folder/i, 'project'],
+  [/handle|profile for @/i, 'handle'],
+  [/account id/i, 'accountId'],
+  [/private bucket/i, 'privateBucket'],
+  [/public bucket/i, 'publicBucket'],
+  [/public (url|address)/i, 'publicUrl'],
+]
+const invalid = computed(() => FIELD_OF.find(([pattern]) => pattern.test(error.value))?.[1])
 /** The profile saved, with its keys still to enter: the form's last step. */
 const savedId = ref<string | undefined>(props.profile?.id)
 const keys = ref<CredentialsStatus>()
@@ -96,6 +107,8 @@ async function submit() {
   busy.value = false
   if (!answer.ok) {
     error.value = answer.error
+    await nextTick()
+    if (invalid.value) document.querySelector<HTMLInputElement>(`.profile-form [name="${invalid.value}"]`)?.focus()
     return
   }
   const id = answer.data.saved
@@ -126,11 +139,13 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       <div class="row">
         <label class="field handle">
           <span>Handle</span>
-          <span class="at-input"><span aria-hidden="true">@</span><input v-model="form.handle" name="handle" type="text" spellcheck="false" autocapitalize="off" placeholder="spat.i00" required /></span>
+          <span class="at-input"><span aria-hidden="true">@</span><input v-model="form.handle" name="handle" :aria-invalid="invalid === 'handle' || undefined" type="text" spellcheck="false" autocapitalize="off" placeholder="spat.i00" required /></span>
+          <small v-if="invalid === 'handle'" class="field-error" role="alert">{{ error }}</small>
         </label>
         <label class="field">
           <span>Time zone</span>
-          <input v-model="form.timeZone" name="timeZone" type="text" list="time-zones" spellcheck="false" required />
+          <input v-model="form.timeZone" name="timeZone" :aria-invalid="invalid === 'timeZone' || undefined" type="text" list="time-zones" spellcheck="false" required />
+          <small v-if="invalid === 'timeZone'" class="field-error" role="alert">{{ error }}</small>
           <datalist id="time-zones"><option v-for="zone in zones" :key="zone" :value="zone" /></datalist>
           <small>Days and times of this profile are counted in it.</small>
         </label>
@@ -143,10 +158,11 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       <div class="project">
         <code v-if="form.project" class="project-path">{{ form.project }}</code>
         <span v-else class="project-path empty">No folder chosen</span>
-        <button type="button" class="button" :class="{ primary: !form.project && picking !== 'project' }" @click="picking = 'project'">
+        <button type="button" name="project" class="button" :class="{ primary: !form.project && picking !== 'project' }" :aria-invalid="invalid === 'project' || undefined" @click="picking = 'project'">
           <FolderOpen :size="16" aria-hidden="true" />{{ form.project ? 'Change' : 'Choose folder' }}
         </button>
       </div>
+      <p v-if="invalid === 'project'" class="field-error" role="alert">{{ error }}</p>
       <FolderPicker v-if="picking === 'project'" :start="form.project || undefined" what="project folder" @choose="choose" @cancel="picking = undefined" />
       <p v-if="detecting" class="hint" role="status">Looking inside…</p>
       <table v-if="form.project && !detecting" class="folders">
@@ -183,7 +199,8 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       <div class="grid">
         <label class="field wide">
           <span>Cloudflare account ID</span>
-          <input v-model="form.accountId" name="accountId" type="text" spellcheck="false" autocapitalize="off" placeholder="32 characters, 0-9 and a-f" />
+          <input v-model="form.accountId" name="accountId" :aria-invalid="invalid === 'accountId' || undefined" type="text" spellcheck="false" autocapitalize="off" placeholder="32 characters, 0-9 and a-f" />
+          <small v-if="invalid === 'accountId'" class="field-error" role="alert">{{ error }}</small>
           <small>
             In <a :href="CLOUDFLARE.accountId" target="_blank" rel="noopener noreferrer">Workers &amp; Pages<ExternalLink :size="12" aria-hidden="true" /></a>, under
             <strong>Account Details</strong>, copy <strong>Account ID</strong>.
@@ -192,15 +209,18 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
         </label>
         <label class="field">
           <span>Queue bucket (private)</span>
-          <input v-model="form.privateBucket" name="privateBucket" type="text" spellcheck="false" autocapitalize="off" placeholder="social-forge-queue" />
+          <input v-model="form.privateBucket" name="privateBucket" :aria-invalid="invalid === 'privateBucket' || undefined" type="text" spellcheck="false" autocapitalize="off" placeholder="social-forge-queue" />
+          <small v-if="invalid === 'privateBucket'" class="field-error" role="alert">{{ error }}</small>
         </label>
         <label class="field">
           <span>Media bucket (public)</span>
-          <input v-model="form.publicBucket" name="publicBucket" type="text" spellcheck="false" autocapitalize="off" placeholder="social-forge-media" />
+          <input v-model="form.publicBucket" name="publicBucket" :aria-invalid="invalid === 'publicBucket' || undefined" type="text" spellcheck="false" autocapitalize="off" placeholder="social-forge-media" />
+          <small v-if="invalid === 'publicBucket'" class="field-error" role="alert">{{ error }}</small>
         </label>
         <label class="field wide">
           <span>Public media address</span>
-          <input v-model="form.publicUrl" name="publicUrl" type="url" spellcheck="false" autocapitalize="off" placeholder="https://media.example.com" />
+          <input v-model="form.publicUrl" name="publicUrl" :aria-invalid="invalid === 'publicUrl' || undefined" type="url" spellcheck="false" autocapitalize="off" placeholder="https://media.example.com" />
+          <small v-if="invalid === 'publicUrl'" class="field-error" role="alert">{{ error }}</small>
           <small>
             Both buckets are listed in <a :href="CLOUDFLARE.buckets" target="_blank" rel="noopener noreferrer">R2<ExternalLink :size="12" aria-hidden="true" /></a>; the media bucket's
             address is in its <strong>Settings</strong>, under <strong>Custom Domains</strong> or <strong>Public access</strong>.
@@ -217,7 +237,7 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       </div>
     </section>
 
-    <p v-if="error" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
+    <p v-if="error && !invalid" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
     <div class="actions">
       <button type="submit" class="button" :class="{ primary: form.project && !picking }" :disabled="busy">{{ busy ? 'Checking the folders…' : editing ? 'Save changes' : 'Create profile' }}</button>
       <button v-if="!first" type="button" class="button" :disabled="busy" @click="emit('cancel')">Cancel</button>
@@ -424,6 +444,14 @@ code {
   border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
+}
+.field-error {
+  color: var(--alert-ink);
+  font-weight: 650;
+}
+[aria-invalid='true'] {
+  border-color: var(--alert-ink);
+  outline-color: var(--alert-ink);
 }
 .error {
   display: flex;
