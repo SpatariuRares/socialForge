@@ -2,9 +2,14 @@
 import { ref } from 'vue'
 import { CircleX, ExternalLink } from 'lucide-vue-next'
 import type { CredentialsStatus } from '../../../shared/credentials'
-import { postJson } from './api'
+import { postJson, postTo } from './api'
 
-defineProps<{ cancellable?: boolean; buckets?: { queue: string; media: string } }>()
+const props = defineProps<{
+  cancellable?: boolean
+  buckets?: { queue: string; media: string }
+  /** The credentials route of a profile that is not the open one (setup); the open profile's by default. */
+  url?: string
+}>()
 
 /** Where R2 API tokens are made: the dashboard's R2 page for the signed-in account, and the docs (developers.cloudflare.com/r2/api/tokens/). */
 const R2_DASHBOARD = 'https://dash.cloudflare.com/?to=/:account/r2/overview'
@@ -25,7 +30,7 @@ async function submit() {
   accessKeyId.value = ''
   secretAccessKey.value = ''
   try {
-    const { ok, data } = await postJson('/api/credentials', body)
+    const { ok, data } = props.url ? await postTo(props.url, body) : await postJson('/api/credentials', body)
     if (ok) emit('saved', data as unknown as CredentialsStatus)
     else error.value = typeof data.error === 'string' ? data.error : 'Studio could not save the keys.'
   } catch {
