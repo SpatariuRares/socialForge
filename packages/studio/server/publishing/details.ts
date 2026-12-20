@@ -63,6 +63,12 @@ export async function readPostFiles(
   return { copy, folders }
 }
 
+/** The whole caption of a post: `caption` of copy.json, else its caption.txt. Shared with the Instagram source. */
+export async function readCaption(post: Pick<CalendarPost, 'cf' | 'alsoIn'>, options: PostDetailsOptions): Promise<string | undefined> {
+  const { copy, folders } = await readPostFiles(post, options)
+  return text(copy?.caption) ?? (await firstOf(folders, async (folder) => text(await readText(join(folder, 'caption.txt')))))
+}
+
 async function addDetails(post: CalendarPost, options: PostDetailsOptions): Promise<CalendarPost> {
   const { copy, folders: captionFolders } = await readPostFiles(post, options)
   const hook = text(copy?.hook)

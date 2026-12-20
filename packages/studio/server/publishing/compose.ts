@@ -4,18 +4,20 @@
  * per call, so two profiles share no source, store, mutex or cache.
  */
 import { existsSync } from 'node:fs'
+import type { CalendarPost } from '../../shared/calendar'
 import { todayIn } from '../../shared/timeZone'
 import { planningConfigFromEnv } from './planning/config'
 import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
-import { withInstagram } from './sources/instagram'
+import { withInstagram, type Fetch } from './sources/instagram'
+import { bucketToken } from './sources/instagramToken'
 import { r2QueueSource, readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
 import { withSameThemeSignal } from './signals/sameTheme'
 import { candidatesConfigFromEnv, withCandidates } from './candidates'
-import { withPostDetails } from './details'
+import { readCaption, withPostDetails } from './details'
 import { findPreview } from './preview'
 import { createMediaReader } from './postMedia'
 import { withAttention, withReadiness, withSlideLimit } from './attention'
@@ -48,6 +50,7 @@ export async function composePublishing(
   cwd: string,
   apiBase = '/api',
   r2Options: R2StoreOptions = {},
+  instagramOptions: { fetch?: Fetch } = {},
 ): Promise<ComposedPublishing> {
   const project = projectConfigFromEnv(env, cwd)
   const datedFolders = datedFoldersFromEnv(env, cwd)
@@ -82,7 +85,10 @@ export async function composePublishing(
   const details = { contentDir: project?.contentDir, states: project?.states, rendersDir: candidates.rendersDir, datedFolders, apiBase }
   // Instagram runs after every other source, so its media match their posts, and before the
   // signal wrappers, so off-plan posts count for the reel quota and the themes.
-  let placed = instagram ? withInstagram(known, instagram) : known
+  // With a connected queue, the token is the one the publisher keeps in the private bucket, read only.
+  const token = r2 ? bucketToken(r2, r2Options, instagram?.token) : instagram?.token
+  const captionOf = (post: CalendarPost) => readCaption(post, details)
+  let placed = token ? withInstagram(known, { token, timeZone, captionOf, ...instagramOptions }) : known
   // Readiness and attention see every source, Instagram included, and run before the signals.
   if (project) placed = withReadiness(placed, project)
   const attention = attentionConfigFromEnv(env, cwd, datedFolders)
@@ -119,7 +125,8 @@ export async function composePublishing(
   else if (queue) describe.push(`Reading the publishing queue from ${queue.dir}`)
   if (scheduler) describe.push(`Scheduling into ${queueStore?.where}`)
   if (sameTheme) describe.push(`Reading themes from ${sameTheme.ideasFile} (same theme under ${sameTheme.days} days)`)
-  describe.push(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')
+  if (r2) describe.push(`Reading published media from Instagram with ${r2.privateBucket}/token.json`)
+  else describe.push(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')
   if (project && candidates.rendersDir) describe.push(`Reading Post briefs and Batch plans from ${candidates.rendersDir}`)
   if (timeZone) describe.push(`Counting days in ${timeZone}`)
 

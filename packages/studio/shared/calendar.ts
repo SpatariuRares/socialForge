@@ -82,6 +82,11 @@ export interface CalendarPost {
   lastRound?: LastRound
   /** The published media, when a source links the content to it. */
   published?: { media: string; permalink?: string }
+  /**
+   * A post published outside Studio (by hand, in Meta Business Suite): an
+   * Instagram media of its day carries its caption, and nothing records it yet.
+   */
+  publishedElsewhere?: true
   /** The post's themes, from the ideas file. Absent when it has none. */
   themes?: string[]
   /** The hook of the post, from its copy.json. */
