@@ -25,7 +25,7 @@ describe('withRenderCheck', () => {
     const data = await withRenderCheck(source, { today: () => '2026-12-20' })()
 
     expect(data.attention).toEqual([
-      { kind: 'not-rendered', post: 'scheduled/2026-12-27-bare#carousel', date: '2026-12-27', message: 'Not rendered: render it in ReelForge' },
+      { kind: 'not-rendered', post: 'scheduled/2026-12-27-bare#carousel', date: '2026-12-27', message: 'render it in ReelForge' },
     ])
     expect(data.posts).toEqual(posts)
   })

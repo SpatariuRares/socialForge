@@ -114,6 +114,16 @@ describe('states on the calendar', () => {
     expect(panel.find('button.confirm').exists()).toBe(false)
   })
 
+  it('offers no Mark as published on a post with nothing rendered, and names what Return to draft does', async () => {
+    const wrapper = mountMonth([{ ...unrendered, editable: { status: true } }], { planning: true, recording: true })
+    await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
+    const panel = wrapper.get('[aria-label="Post details"]')
+    expect(panel.text()).not.toContain('Mark as published')
+    expect(panel.text()).not.toContain('Record in the project')
+    expect(panel.get('.status-control button').text()).toBe('Move content back to drafts')
+    expect(panel.get('.status-control span').text()).toBe('Approved, but nothing is rendered yet')
+  })
+
   it('offers Return to draft on a ready post of the calendar, at the top of its details', async () => {
     const wrapper = mountMonth([{ ...ready, editable: { status: true } }], { planning: true })
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')

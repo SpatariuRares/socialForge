@@ -9,6 +9,8 @@ const props = defineProps<{
   /** The date offered when the post has none yet: the day it was opened from. */
   suggested?: string
   current: 'draft' | 'approved'
+  /** Nothing is rendered: the post shows as Draft, so the content's own state is named. */
+  unrendered?: boolean
   editable?: PlanControls
 }>()
 const emit = defineEmits<{ changed: [result: PlanResult] }>()
@@ -40,9 +42,9 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
       </button>
     </form>
     <div v-if="editable?.status" class="status-control">
-      <span>{{ current === 'draft' ? 'When the content is done' : 'If the content needs changes' }}</span>
+      <span>{{ current === 'draft' ? 'When the content is done' : unrendered ? 'Approved, but nothing is rendered yet' : 'If the content needs changes' }}</span>
       <button type="button" :class="['button', { primary: current === 'draft' }]" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
-        {{ current === 'draft' ? 'Approve' : 'Return to draft' }}
+        {{ current === 'draft' ? 'Approve' : unrendered ? 'Move content back to drafts' : 'Return to draft' }}
       </button>
     </div>
     <p v-if="saving" class="plan-message" role="status">Saving…</p>

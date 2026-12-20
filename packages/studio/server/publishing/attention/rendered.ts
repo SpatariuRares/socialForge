@@ -22,7 +22,7 @@ export function withRenderCheck(source: CalendarSource, options: RenderCheckOpti
     const items: AttentionItem[] = data.posts
       .filter((post) => post.unrendered && post.date >= day && post.date <= end)
       .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
-      .map((post) => ({ kind: 'not-rendered', post: post.id, date: post.date, message: 'Not rendered: render it in ReelForge' }))
+      .map((post) => ({ kind: 'not-rendered', post: post.id, date: post.date, message: 'render it in ReelForge' }))
     return { ...data, ...((data.attention || items.length > 0) && { attention: [...(data.attention ?? []), ...items] }) }
   }
 }

@@ -39,9 +39,9 @@ const previewFailed = ref(false)
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
 const failed = computed(() => props.post.lastRound?.status === 'failed')
-/** A project post nothing published yet: the owner can mark it as published by hand, with its permalink. */
+/** A rendered project post nothing published yet: the owner can mark it as published by hand, with its permalink. */
 const markable = computed(
-  () => !props.post.queueItem && !props.post.offPlan && props.post.state !== 'published' && props.post.readiness !== undefined && props.post.readiness !== 'published',
+  () => !props.post.unrendered && !props.post.queueItem && !props.post.offPlan && props.post.state !== 'published' && props.post.readiness !== undefined && props.post.readiness !== 'published',
 )
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
@@ -83,7 +83,7 @@ const alsoIn = computed(() =>
       <p class="next-text">{{ step.text }}</p>
       <PlanControls
         v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
-        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable"
+        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable" :unrendered="post.unrendered"
         @changed="$emit('changed', $event)"
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />
