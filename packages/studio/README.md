@@ -27,6 +27,14 @@ npm start
 This builds the web app and starts the Studio server. Open
 http://127.0.0.1:4321 to see the calendar. Stop it with `Ctrl+C`.
 
+Studio is organised by area. The masthead lists every area: **Publishing**
+(`/publishing`, also at `/`), and **Analytics** (`/analytics`), **Community**
+(`/community`), **Research** (`/research`) and **Distribution**
+(`/distribution`), marked `Next`: they are not built yet, so each shows what
+it will do and links the issues that will build it, with no data. Moving
+between areas does not reload the page, and the browser's back button
+works.
+
 The calendar opens on the current month; the arrows move to the previous or
 next month and "Today" comes back. Post chips are coloured by format (reel,
 carousel, image) with a badge for their state; click one to open its details
@@ -36,7 +44,7 @@ its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
 favicon are bundled with the app: Studio loads nothing from the network.
 
-The header sums up the current week (Monday to Sunday): the posts done
+The strip above the month sums up the current week (Monday to Sunday): the posts done
 (published) and planned (every other state) this week, the target
 (`STUDIO_POSTS_PER_DAY` × 7), the reels against the weekly quota,
 "Covered until", the last day from today on that holds a post ("nothing
@@ -978,15 +986,21 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
   cleanup actions (run behind the scheduler's mutex in `index.ts`),
   `config.ts` the `STUDIO_SCHEDULE_*` settings and
   `STUDIO_INSTAGRAM_ACCOUNT`.
-- `src/` is the Vue 3 web app, built with Vite. It asks the server for the
-  calendar once and shows one month at a time, with each post in its day.
-  `src/components/CalendarMonth.vue` is the month (grid or agenda),
+- `src/` is the Vue 3 web app, built with Vite. `src/App.vue` is the
+  shell: the masthead with every area (`src/shell/AreaNav.vue`), the open
+  area read from the page path (`src/shell/useArea.ts`), and the screen of
+  that area. Areas not built yet show `src/shell/ComingArea.vue`. The
+  Publishing screens live in `src/publishing/`: `PublishingView.vue` asks
+  the server for the calendar once and shows one month at a time, with
+  each post in its day.
+  `src/publishing/components/CalendarMonth.vue` is the month (grid or agenda),
   `PostChip.vue` a post, `PostDetails.vue` its details panel,
   `ScheduleControl.vue` its Schedule and Unschedule control,
   `WeekQuota.vue` the weekly reel count, `WeekSummary.vue` the summary of
-  the current week in the header, `NeedsAttention.vue` the
+  the current week above the month, `NeedsAttention.vue` the
   attention list, `DayCandidates.vue` the shortlist of an empty day,
   `CandidateDetails.vue` and `CandidatePool.vue` the candidate panels;
-  `src/tokens.css` holds the design
-  tokens.
-- `shared/` holds the types both sides use for the calendar data.
+  `src/tokens.css` holds the design tokens, described with the rest of the
+  visual system in [DESIGN.md](DESIGN.md).
+- `shared/` holds the types both sides use for the calendar data, and
+  `shared/areas.ts` the list of areas with their routes and issues.
