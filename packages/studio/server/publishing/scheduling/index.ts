@@ -100,6 +100,8 @@ interface Prepared {
   candidate: ScheduleCandidate
   queue: QueuedMoment[]
   snapshot: ManifestSnapshot
+  /** The ids published.json records an outcome for. */
+  outcomes: ReadonlyMap<string, unknown>
   folder?: string
 }
 
@@ -119,7 +121,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const post = findPost((await options.loadCalendar()).posts, postId)
     if (!post) return { problems: [`No post ${postId} on the calendar.`], warnings: [] }
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
-    return { post, ...(await candidateOf(post, at)), queue: queuedMoments(snapshot, outcomes), snapshot }
+    return { post, ...(await candidateOf(post, at)), queue: queuedMoments(snapshot, outcomes), snapshot, outcomes }
   }
 
   /** The post as the checks see it at a slot, from its files; `caption` replaces the one of its files. */
@@ -194,7 +196,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (options && 'problem' in options) return { status: 'refused', problems: [options.problem], warnings: result.warnings }
     const { item } = await store.addItem(
       {
-        id: `${at.slice(0, 10)}-${name}-${post.kind}`,
+        id: freeId(`${at.slice(0, 10)}-${name}-${post.kind}`, prepared.snapshot, prepared.outcomes),
         kind: post.kind === 'reel' ? 'reel' : 'post',
         at,
         name: post.name,
@@ -242,7 +244,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (post) {
       // The caption stays the queued one: editing it after queueing is unschedule, edit, schedule again.
       const { candidate, folder } = await candidateOf(post, at, item.caption)
-      result = await validate({ post, candidate, queue, snapshot, folder })
+      result = await validate({ post, candidate, queue, snapshot, outcomes, folder })
       if (result.problems.length > 0) return refused(result.problems, result.warnings)
       if (!folder) return refused(['The post has no rendered files.'], result.warnings)
       const local = queueFiles(post, folder, candidate.rendered)
@@ -343,6 +345,20 @@ function optionsMisfit(options: PublishingOptions | undefined, kind: 'reel' | 'p
   if (problem) return problem
   const video = files.findIndex((file, index) => file.name.endsWith('.mp4') && typeof options?.alt_text?.[index] === 'string')
   return video >= 0 && kind === 'post' ? `options.alt_text has text for slide ${video + 1}, now a video` : undefined
+}
+
+/**
+ * `base`, or `base-2`, `base-3`... when the manifest or published.json
+ * already holds it: the publisher skips an id published.json records, so a
+ * post published once can be queued again under a new one.
+ */
+function freeId(base: string, snapshot: ManifestSnapshot, outcomes: ReadonlyMap<string, unknown>): string {
+  const taken = new Set(snapshot.items.map((entry) => (entry as { id?: unknown } | null)?.id))
+  const free = (id: string) => !taken.has(id) && !outcomes.has(id)
+  if (free(base)) return base
+  let suffix = 2
+  while (!free(`${base}-${suffix}`)) suffix++
+  return `${base}-${suffix}`
 }
 
 /** The items of the manifest the checks can read; the others are skipped. */

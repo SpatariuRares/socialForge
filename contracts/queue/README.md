@@ -36,7 +36,8 @@ a change an existing reader would misread does.
 ## The files
 
 - **`manifest.json`**: `{ "version": 1, "items": [...] }`. Each item has
-  `id`, `kind` (`reel`, or `post`: a carousel with 2 to 10 files, a single
+  `id` (never one the manifest or `published.json` already holds: Studio
+  suffixes it, `-2`, `-3`, so a post published once can be queued again), `kind` (`reel`, or `post`: a carousel with 2 to 10 files, a single
   image with one), `at` (an ISO 8601 moment with its offset, the only source
   of the item's day and time), `name`, `cf` (the post folder, or `null`),
   `caption`, `files` (public URLs in publishing order) and `keys` (their
