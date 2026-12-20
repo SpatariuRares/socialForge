@@ -1,4 +1,5 @@
 // Reads manifest.json as contracts/queue/schema/manifest.schema.json describes it.
+import { optionsProblem, type PublishingOptions } from './options'
 
 export type Kind = 'reel' | 'post'
 
@@ -13,6 +14,8 @@ export interface QueueItem {
   caption: string
   files: string[]
   keys: string[]
+  /** The publishing options; absent on items queued before them. */
+  options?: PublishingOptions
 }
 
 export type ManifestRead =
@@ -34,7 +37,7 @@ const isStringList = (value: unknown, max: number): value is string[] =>
 /** Why `entry` is not a valid item, or null when it is one. */
 function itemProblem(entry: unknown): string | null {
   if (!isObject(entry)) return 'not an object'
-  const { id, kind, at, name, cf, caption, files, keys } = entry
+  const { id, kind, at, name, cf, caption, files, keys, options } = entry
   if (typeof id !== 'string' || id === '') return 'no id'
   if (kind !== 'reel' && kind !== 'post') return 'unknown kind'
   if (typeof at !== 'string' || !AT.test(at) || Number.isNaN(Date.parse(at)))
@@ -46,7 +49,7 @@ function itemProblem(entry: unknown): string | null {
   const max = kind === 'reel' ? 1 : 10
   if (!isStringList(files, max)) return `files is not a list of 1 to ${max} URLs`
   if (!isStringList(keys, max)) return `keys is not a list of 1 to ${max} keys`
-  return null
+  return optionsProblem(options, kind, files.length)
 }
 
 /**

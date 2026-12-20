@@ -6,7 +6,8 @@
 // and `media_type=VIDEO` with `video_url` for an .mp4 (Meta mixes images and
 // videos in one carousel), a bounded wait until every child is FINISHED, then
 // the parent container (`media_type=CAROUSEL`, `children`, `caption`), then
-// `media_publish`.
+// `media_publish`. The item's publishing options go on the containers Meta
+// takes them on (src/options.ts).
 // https://developers.facebook.com/docs/instagram-platform/content-publishing/#carousel-posts
 //
 // Before each item: the duplicate guard (recent profile media, GET /me/media),
@@ -19,7 +20,7 @@
 //
 // Reel (1 video): Meta processes the video for minutes, longer than a round.
 // The first round creates the container (`media_type=REELS`, `video_url`,
-// `caption`, `share_to_feed=true`) and writes it to containers.json at once,
+// `caption`, `share_to_feed`, true unless the item says false) and writes it to containers.json at once,
 // before anything else. Later rounds read its `status_code`: FINISHED, the
 // limit, then `media_publish`; IN_PROGRESS for less than 24 hours, postponed
 // with `processing`; ERROR, EXPIRED or 24 hours in progress, failed and the
@@ -36,6 +37,7 @@
 import type { ContainersRead } from './containers'
 import type { GraphClient } from './graph'
 import type { QueueItem } from './manifest'
+import { altTextParam, reelParams, sharedParams } from './options'
 import { inQuietHours, pacingFromVars, tooClose, type Pacing } from './pacing'
 import type { FailureReason, Outcome, PostponeReason, RoundOutcome } from './report'
 import type { PublishDue, RoundContext } from './round'
@@ -218,14 +220,22 @@ async function publishOne(
     return { failed: 'a single-file post must be an image (.jpg), not a video: schedule a video as a reel' }
   if (item.files.length === 1) {
     creation = await step('creating the image container', async () =>
-      idOf(await graph.post('/me/media', { image_url: item.files[0]!, caption: item.caption }), 'image container'),
+      idOf(
+        await graph.post('/me/media', {
+          image_url: item.files[0]!,
+          caption: item.caption,
+          ...altTextParam(item.options, 0),
+          ...sharedParams(item.options),
+        }),
+        'image container',
+      ),
     )
   } else {
     const children: string[] = []
     for (const [index, url] of item.files.entries()) {
       const slide: Record<string, string> = isVideo(url)
         ? { media_type: 'VIDEO', video_url: url, is_carousel_item: 'true' }
-        : { image_url: url, is_carousel_item: 'true' }
+        : { image_url: url, is_carousel_item: 'true', ...altTextParam(item.options, index) }
       children.push(
         await step(`creating the container of carousel ${isVideo(url) ? 'video' : 'image'} ${index + 1}`, async () =>
           idOf(await graph.post('/me/media', slide), isVideo(url) ? 'carousel video' : 'carousel image'),
@@ -237,7 +247,12 @@ async function publishOne(
       return { postponed: 'processing' }
     creation = await step('creating the carousel container', async () =>
       idOf(
-        await graph.post('/me/media', { media_type: 'CAROUSEL', children: children.join(','), caption: item.caption }),
+        await graph.post('/me/media', {
+          media_type: 'CAROUSEL',
+          children: children.join(','),
+          caption: item.caption,
+          ...sharedParams(item.options),
+        }),
         'carousel container',
       ),
     )
@@ -283,7 +298,7 @@ async function publishReel(item: QueueItem, graph: GraphClient, round: RoundCont
           media_type: 'REELS',
           video_url: item.files[0]!,
           caption: item.caption,
-          share_to_feed: 'true',
+          ...reelParams(item.options),
         }),
         'reel container',
       ),
