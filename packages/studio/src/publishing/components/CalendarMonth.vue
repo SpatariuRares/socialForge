@@ -2,7 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
-import { POST_STATES, POST_STATE_MEANINGS } from '../../../shared/postStates'
+import { POST_STATES, POST_STATE_MEANINGS, shortDay } from '../../../shared/postStates'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
@@ -250,6 +250,8 @@ function select(post: CalendarPost, element: HTMLElement) {
 
 /** The candidate in the details panel, and whether the list of all candidates is open. */
 const selectedCandidate = ref<Candidate>()
+/** The day a candidate was opened from: its Add to calendar date starts there. */
+const candidateDay = ref<string>()
 const poolOpen = ref(false)
 const panelOpen = computed(() => Boolean(selected.value || selectedCandidate.value || poolOpen.value))
 function planChanged(result?: PlanResult, follow = true) {
@@ -261,7 +263,7 @@ function planChanged(result?: PlanResult, follow = true) {
       const delta = (targetYear - props.year) * 12 + targetMonth - props.month
       if (delta) emit('navigate', delta)
     }
-    savedNotice.value = result.date ? 'Saved for ' + result.date : 'Status updated'
+    savedNotice.value = result.date ? `Saved for ${shortDay(result.date)}` : 'Status updated'
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => { savedNotice.value = '' }, 3000)
   }
@@ -273,8 +275,9 @@ watch(() => props.candidatePool, (items) => {
   if (open) selectedCandidate.value = items?.find((candidate) => candidate.id === open.id) ?? items?.find((candidate) => candidate.cf && candidate.cf === open.cf)
 })
 
-function selectCandidate(candidate: Candidate, element?: HTMLElement) {
+function selectCandidate(candidate: Candidate, element?: HTMLElement, day?: string) {
   followId = undefined
+  candidateDay.value = day
   selected.value = undefined
   poolOpen.value = false
   selectedCandidate.value = candidate
@@ -368,7 +371,7 @@ onBeforeUnmount(() => {
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
                 :planning="Boolean(planning)"
-                @select="selectCandidate"
+                @select="(candidate, element) => selectCandidate(candidate, element, day.date)"
                 @show-all="showAllCandidates"
                 @dragstart="beginCandidateDrag"
                 @dragend="finishDrag"
@@ -427,7 +430,7 @@ onBeforeUnmount(() => {
                 :candidates="candidatesByDate.get(day.date)!"
                 :total="candidatePool?.length"
                 :planning="Boolean(planning)"
-                @select="selectCandidate"
+                @select="(candidate, element) => selectCandidate(candidate, element, day.date)"
                 @show-all="showAllCandidates"
                 @dragstart="beginCandidateDrag"
                 @dragend="finishDrag"
@@ -478,7 +481,7 @@ onBeforeUnmount(() => {
         @changed="planChanged"
         @close="close"
       />
-      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" @close="close" @changed="planChanged" />
+      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" :day="candidateDay" @close="close" @changed="planChanged" />
       <CandidatePool v-else-if="poolOpen" key="candidate-pool" class="panel" :candidates="candidatePool ?? []" :planning="Boolean(planning)" @close="close" @select="selectCandidate" @dragstart="beginCandidateDrag" @dragend="finishDrag" />
     </Transition>
   </section>

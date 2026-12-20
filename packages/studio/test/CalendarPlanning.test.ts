@@ -75,6 +75,18 @@ describe('dragging a candidate from its empty day', () => {
     expect(postJson).toHaveBeenCalledWith('/api/plan', { candidate: 'candidate', current: 'draft', date: '2026-12-20' })
   })
 
+  it('opens a candidate of a day with that day filled in, and names the day it was saved for', async () => {
+    vi.mocked(postJson).mockClear().mockResolvedValueOnce({ ok: true, data: { id: 'candidate#reel', date: '2026-12-20', readiness: 'draft' } })
+    const wrapper = mountDay(true)
+    await wrapper.get('[data-date="2026-12-20"] .candidates li button').trigger('click')
+    const input = wrapper.get<HTMLInputElement>('[aria-label="Candidate details"] input[type=date]')
+    expect(input.element.value).toBe('2026-12-20')
+    await wrapper.get('[aria-label="Candidate details"] form').trigger('submit')
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { candidate: 'candidate', current: 'draft', date: '2026-12-20' })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(wrapper.get('.saved-notice').text()).toBe('Saved for Sun 20 Dec')
+  })
+
   it('says so in the list of all candidates', async () => {
     const wrapper = mountDay(true)
     await wrapper.get('button.show-all').trigger('click')

@@ -6,13 +6,15 @@ import { savePlan, type PlanResult } from '../calendar/plan'
 const props = defineProps<{
   id: string
   date?: string
+  /** The date offered when the post has none yet: the day it was opened from. */
+  suggested?: string
   current: 'draft' | 'approved'
   editable?: PlanControls
 }>()
 const emit = defineEmits<{ changed: [result: PlanResult] }>()
 const saving = ref(false)
 const error = ref('')
-const targetDate = ref(props.date ?? '')
+const targetDate = ref(props.date ?? props.suggested ?? '')
 
 async function save(change: { date: string } | { readiness: 'draft' | 'approved' }) {
   if (saving.value) return
