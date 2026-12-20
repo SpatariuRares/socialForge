@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { TriangleAlert } from 'lucide-vue-next'
 import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../../shared/calendar'
 import { chipState, POSTPONE_REASON_LABELS } from '../calendar/labels'
@@ -12,11 +13,14 @@ defineProps<{
   selected?: boolean
 }>()
 defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
+
+/** A cover that fails to load is left out rather than shown broken. */
+const coverFailed = ref(false)
 </script>
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: post.editable?.move }]"
+    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
   >
     <button
       type="button"
@@ -25,6 +29,15 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
       :aria-expanded="selected ? 'true' : 'false'"
       @click="$emit('select', post, $event.currentTarget as HTMLElement)"
     >
+      <img
+        v-if="post.preview && !coverFailed"
+        class="cover"
+        :src="post.preview"
+        alt=""
+        loading="lazy"
+        draggable="false"
+        @error="coverFailed = true"
+      />
       <span class="name">{{ post.name }}</span>
       <span class="meta">
         <span class="format"><FormatIcon :kind="post.kind" :size="13" /><span class="sr-only">{{ post.kind }}</span></span>
@@ -95,6 +108,32 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 }
 .off-plan .chip {
   border-style: dotted;
+}
+/* The post's cover on its day: its first still, at Instagram's 4:5. */
+.with-cover .chip {
+  grid-template-columns: 1.9rem minmax(0, 1fr);
+  column-gap: 0.45rem;
+}
+.cover {
+  grid-row: span 2;
+  align-self: start;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 2px;
+  background: var(--sheet-sunk);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.with-cover .marks {
+  grid-column: 1 / -1;
+}
+@container (max-width: 7.5rem) {
+  .with-cover .chip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cover {
+    display: none;
+  }
 }
 .name {
   display: -webkit-box;
