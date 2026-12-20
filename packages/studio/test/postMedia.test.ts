@@ -185,3 +185,24 @@ describe('GET /api/media', () => {
     await new Promise<void>((resolve) => bare.close(() => resolve()))
   })
 })
+
+describe('the render version of a post', () => {
+  it('dates each format by its newest rendered file', async () => {
+    const { utimesSync } = await import('node:fs')
+    const at = (iso: string) => new Date(iso)
+    utimesSync(join(root, 'renders/moss/post-1.jpg'), at('2026-12-18T09:00:00Z'), at('2026-12-18T09:00:00Z'))
+    utimesSync(join(root, 'renders/moss/post-2.mp4'), at('2026-12-19T17:42:00Z'), at('2026-12-19T17:42:00Z'))
+    utimesSync(join(root, 'renders/moss/post-4.jpg'), at('2026-12-17T08:00:00Z'), at('2026-12-17T08:00:00Z'))
+    utimesSync(join(root, 'renders/moss/reel.mp4'), at('2026-12-16T12:00:00Z'), at('2026-12-16T12:00:00Z'))
+    const media = await postMedia([MOSS], 'carousel')
+    expect(media.formats.map((entry) => [entry.format, entry.renderedAt])).toEqual([
+      ['carousel', '2026-12-19T17:42:00.000Z'],
+      ['reel', '2026-12-16T12:00:00.000Z'],
+    ])
+  })
+
+  it('has no render version for a format without rendered files', async () => {
+    const media = await postMedia(['approved/2026-12-21-bare'], 'carousel')
+    expect(media.formats[0].renderedAt).toBeUndefined()
+  })
+})

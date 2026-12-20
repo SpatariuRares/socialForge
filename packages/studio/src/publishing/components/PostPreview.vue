@@ -2,7 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import { TriangleAlert } from 'lucide-vue-next'
 import type { FormatMedia, PostMedia } from '../../../shared/postMedia'
-import { formatLabels } from '../calendar/labels'
+import { formatLabels, formatMoment } from '../calendar/labels'
+import { activeProfile } from '../../shell/profile'
 import FormatIcon from './FormatIcon.vue'
 import SlideViewer from './SlideViewer.vue'
 
@@ -15,6 +16,9 @@ watch(
   () => (active.value = 0),
 )
 const current = computed<FormatMedia | undefined>(() => props.media.formats[active.value])
+
+/** When the files on show were rendered, in the profile's time zone. */
+const renderVersion = computed(() => (current.value?.renderedAt ? `Rendered ${formatMoment(current.value.renderedAt, activeProfile.timeZone)}` : undefined))
 
 const mediaFailed = ref(false)
 watch(current, () => (mediaFailed.value = false))
@@ -103,6 +107,7 @@ function onTabKey(event: KeyboardEvent): void {
       </p>
       <img v-else :src="current.image.url" :alt="`Image of ${name}`" @error="mediaFailed = true" />
     </div>
+    <p v-if="renderVersion" class="render-version">{{ renderVersion }}</p>
   </section>
 </template>
 
@@ -219,7 +224,11 @@ function onTabKey(event: KeyboardEvent): void {
   line-height: 1.35;
   text-align: center;
 }
-.cover-note {
+.render-version {
+  font-variant-numeric: tabular-nums;
+}
+.cover-note,
+.render-version {
   margin: 0;
   color: var(--ink-soft);
   font-size: 0.6875rem;

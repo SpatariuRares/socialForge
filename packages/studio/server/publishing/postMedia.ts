@@ -78,8 +78,21 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
     return problem ? { problem } : { media: mediaFile(cfs, name) }
   }
 
+  /** The render version of a format: the newest modification time of its rendered files. */
+  async function renderedAt(folder: string | undefined, files: string[]): Promise<string | undefined> {
+    if (!folder) return undefined
+    const times = await Promise.all(files.map((name) => stat(join(folder, name)).then((info) => info.mtimeMs, () => undefined)))
+    const known = times.filter((time): time is number => time !== undefined)
+    return known.length > 0 ? new Date(Math.max(...known)).toISOString() : undefined
+  }
+
   async function formatMedia(cfs: string[], folders: string[], format: Format): Promise<FormatMedia> {
     const { folder, files } = await formatFiles(folders, format)
+    const version = await renderedAt(folder, files)
+    return { ...(await formatContent(cfs, folder, files, format)), ...(version && { renderedAt: version }) }
+  }
+
+  async function formatContent(cfs: string[], folder: string | undefined, files: string[], format: Format): Promise<FormatMedia> {
     if (format === 'carousel') {
       if (!folder || files.length === 0) return { format, slides: [], problem: 'No slides: post-1.jpg is missing.' }
       const byNumber = new Map<number, string>()

@@ -36,6 +36,15 @@ export function formatDay(iso: string): string {
   return `${weekdayNames[weekday]} ${day} ${monthNames[month - 1]} ${year}`
 }
 
+/** A moment (ISO 8601) as `Sat 19 Dec 2026, 18:42` in `zone`, else in this machine's time zone. */
+export function formatMoment(iso: string, zone?: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(new Date(iso))
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? ''
+  return `${formatDay(`${part('year')}-${part('month')}-${part('day')}`)}, ${part('hour')}:${part('minute')}`
+}
+
 /** The title of a month, e.g. `December 2026`. */
 export function monthTitle(year: number, month: number): string {
   return new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(

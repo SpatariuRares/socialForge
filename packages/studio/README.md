@@ -114,6 +114,10 @@ or scheduled:
   Instagram's feed does, with its characters and hashtags against the
   limits scheduling checks (2,200 and 30);
 - a post with both a carousel and a reel shows both, its own format first.
+- under the format on show, its render version: "Rendered Sat 19 Dec 2026,
+  18:42", the modification time of its newest rendered file in the
+  profile's time zone (`renderedAt` of each format in `GET /api/post-media`),
+  so it is clear whether the slides shown are the latest render.
 
 The web app reads the post's media from `GET /api/post-media?cf=<folder>&format=<format>`
 (one `cf` for the post folder and one for each folder of `alsoIn`) and

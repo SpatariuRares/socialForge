@@ -100,7 +100,7 @@ Fixed rem sizes, no fluid type. Display line-height 0.85 to 1; text 1.2 to 1.45.
   light table. Slides at 4:5 snap sideways, with an ink `n/N` counter in
   display numerals, round sheet arrows that turn highlighter on hover, and
   dots (ink for the current slide, alert for a slide with a problem). The
-  reel plays at 9:16 with a label-type cover note. A post with two formats
+  reel plays at 9:16 with a label-type cover note; the render version ("Rendered ...") sits under the stage in the same label type. A post with two formats
   gets an ink-framed tab row, the open format inverted to ink. A missing
   or unreadable file is a dashed alert box in the slide's place, never a
   blank. The caption sits under a label head over a 1.5px ink rule, folded
