@@ -182,6 +182,8 @@ export interface CalendarData {
   candidatePool?: Candidate[]
   /** What needs the owner's attention (see `server/publishing/attention/`). */
   attention?: AttentionItem[]
+  /** Present when a profile has a project: a post published outside Studio can be recorded in it (`POST /api/publication/post/*`). */
+  recording?: true
   /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/publishing/scheduling/`): the suggested times of day. */
   scheduling?: { times: string[] }
   /**

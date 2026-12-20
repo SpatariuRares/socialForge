@@ -27,6 +27,7 @@ import { schedulingConfigFromEnv } from './scheduling/config'
 import { queueStoreFromConfig } from './scheduling/chooseStore'
 import { r2ConfigFromEnv, type R2StoreOptions } from './scheduling/r2Store'
 import type { PublishingOptions } from './routes'
+import { createPostRecorder } from './recordPost'
 
 export interface ComposedPublishing {
   options: PublishingOptions
@@ -117,6 +118,13 @@ export async function composePublishing(
     loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times } })
   }
 
+  // A post published outside Studio is recorded in the project, with or without a queue.
+  const recorder = project ? createPostRecorder({ loadCalendar: placed, files: details, account: scheduling.account }) : undefined
+  if (recorder) {
+    const calendar = loadCalendar
+    loadCalendar = async () => ({ ...(await calendar()), recording: true })
+  }
+
   const describe: string[] = []
   describe.push(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
   for (const folder of datedFolders) describe.push(`Reading scheduled ${folder.kind} folders from ${folder.dir}`)
@@ -133,5 +141,5 @@ export async function composePublishing(
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.
   const media = createMediaReader({ files: details, mediaRoots: scheduling.mediaRoots })
-  return { options: { loadCalendar, scheduler, planning, media, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
+  return { options: { loadCalendar, scheduler, recorder, planning, media, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
 }
