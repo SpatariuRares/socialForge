@@ -23,7 +23,7 @@ import { attentionConfigFromEnv } from './attention/config'
 import { createScheduler } from './scheduling'
 import { schedulingConfigFromEnv } from './scheduling/config'
 import { queueStoreFromConfig } from './scheduling/chooseStore'
-import { r2ConfigFromEnv } from './scheduling/r2Store'
+import { r2ConfigFromEnv, type R2StoreOptions } from './scheduling/r2Store'
 import type { PublishingOptions } from './routes'
 
 export interface ComposedPublishing {
@@ -39,10 +39,16 @@ function requirePath(path: string | undefined, what: string): void {
 
 /**
  * Publishing from `env` (relative paths against `cwd`). `apiBase` is where
- * the web app reaches this profile's API, for the preview URLs. Throws, with
- * the reader's message, on a setting it cannot use.
+ * the web app reaches this profile's API, for the preview URLs. `r2Options`
+ * reach R2 (tests pass a simulated S3 API). Throws, with the reader's message,
+ * on a setting it cannot use.
  */
-export async function composePublishing(env: NodeJS.ProcessEnv, cwd: string, apiBase = '/api'): Promise<ComposedPublishing> {
+export async function composePublishing(
+  env: NodeJS.ProcessEnv,
+  cwd: string,
+  apiBase = '/api',
+  r2Options: R2StoreOptions = {},
+): Promise<ComposedPublishing> {
   const project = projectConfigFromEnv(env, cwd)
   const datedFolders = datedFoldersFromEnv(env, cwd)
   const queue = queueConfigFromEnv(env, cwd)
@@ -66,7 +72,7 @@ export async function composePublishing(env: NodeJS.ProcessEnv, cwd: string, api
   const sources: CalendarSource[] = []
   if (project) sources.push(() => readProjectCalendar(project))
   if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
-  if (r2) sources.push(r2QueueSource(r2))
+  if (r2) sources.push(r2QueueSource(r2, r2Options))
   else if (queue) sources.push(() => readQueueCalendar(queue))
 
   const instagram = instagramConfigFromEnv(env)
@@ -97,7 +103,7 @@ export async function composePublishing(env: NodeJS.ProcessEnv, cwd: string, api
 
   // Scheduling needs a queue store, where items go (R2 when configured, else the local queue
   // folder), and the project, which says what is approved.
-  const queueStore = queueStoreFromConfig({ r2, queueDir: queue?.dir })
+  const queueStore = queueStoreFromConfig({ r2, queueDir: queue?.dir }, r2Options)
   const scheduler =
     queueStore && project ? createScheduler({ store: queueStore.store, loadCalendar: placed, files: details, config: scheduling }) : undefined
   if (scheduler) {

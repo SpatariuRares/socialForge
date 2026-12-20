@@ -4,7 +4,7 @@
  * `handleWrites`).
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { hostOf, isLoopback, loopbackHosts, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
+import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
 import { isFormat } from './checks'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
@@ -98,11 +98,8 @@ async function handleWrites(
   scheduler?: Scheduler,
   planner?: Planner,
 ): Promise<void> {
-  if (!isLoopback(request.socket.remoteAddress)) return sendJson(response, 403, { error: 'Scheduling answers this machine only' })
-  const hosts = loopbackHosts(request.socket.localPort)
-  if (!hosts.has(request.headers.host ?? '')) return sendJson(response, 403, { error: 'Scheduling answers a loopback host name only' })
-  const origin = request.headers.origin
-  if (origin !== undefined && !hosts.has(hostOf(origin) ?? '')) return sendJson(response, 403, { error: 'Cross-origin request' })
+  const refused = localWriteRefusal(request, 'Scheduling')
+  if (refused) return sendJson(response, 403, { error: refused })
 
   if (scheduler && url.pathname === '/api/schedule/slots' && request.method === 'GET') {
     const post = url.searchParams.get('post') ?? ''

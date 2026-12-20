@@ -115,6 +115,22 @@ export function loopbackHosts(port: number | undefined): Set<string> {
   return new Set(['127.0.0.1', 'localhost', '[::1]'].map((name) => `${name}:${port}`))
 }
 
+/**
+ * Why a writing request is refused, or undefined when it may go on: it must
+ * come from this machine (a loopback address), be addressed to a loopback
+ * host name and come from no other web page than Studio's own. A page
+ * elsewhere, even one whose name was rebound to 127.0.0.1, cannot make the
+ * browser write. `what` names the routes in the messages (`Scheduling`).
+ */
+export function localWriteRefusal(request: IncomingMessage, what: string): string | undefined {
+  if (!isLoopback(request.socket.remoteAddress)) return `${what} answers this machine only`
+  const hosts = loopbackHosts(request.socket.localPort)
+  if (!hosts.has(request.headers.host ?? '')) return `${what} answers a loopback host name only`
+  const origin = request.headers.origin
+  if (origin !== undefined && !hosts.has(hostOf(origin) ?? '')) return 'Cross-origin request'
+  return undefined
+}
+
 /** The `host:port` of an http Origin, with the port written out. */
 export function hostOf(origin: string): string | undefined {
   try {

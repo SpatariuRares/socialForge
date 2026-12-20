@@ -14,10 +14,14 @@ import { areaOfPath } from '../shared/areas'
 import type { ProfileSummary } from '../shared/calendar'
 import { sendFile, sendJson, sendNotFound, type AreaRoutes } from './http'
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
+import type { R2Connection } from './credentials/connection'
+import { credentialsRoutes } from './credentials/routes'
 
 /** A profile the server serves, with the options of its areas. */
 export interface StudioProfile extends ProfileSummary {
   publishing: PublishingOptions
+  /** Its R2 keys (`server/credentials/`): when they change, its Publishing is served anew. */
+  credentials?: R2Connection
 }
 
 export interface StudioServerOptions extends PublishingOptions {
@@ -37,9 +41,7 @@ const PROFILE_PATH = /^\/api\/p\/([^/]+)(\/.*)$/
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
   const profiles = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options }]
-  const served = new Map<string, ServedProfile>(
-    profiles.map(({ id, label, publishing }) => [id, { summary: { id, label }, areas: [publishingRoutes(publishing)] }]),
-  )
+  const served = new Map<string, ServedProfile>(profiles.map((profile) => [profile.id, serve(profile)]))
 
   return createServer((request, response) => {
     handle(request, response, root, served).catch(() => {
@@ -47,6 +49,17 @@ export function createStudioServer(options: StudioServerOptions): Server {
       response.end()
     })
   })
+}
+
+function serve({ id, label, publishing, credentials }: StudioProfile): ServedProfile {
+  let routes = publishingRoutes(publishing)
+  // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
+  credentials?.onChange((next) => {
+    routes = publishingRoutes(next)
+  })
+  const areas: AreaRoutes[] = [(request, response, url) => routes(request, response, url)]
+  if (credentials) areas.unshift(credentialsRoutes(credentials))
+  return { summary: { id, label }, areas }
 }
 
 async function handle(request: IncomingMessage, response: ServerResponse, root: string, profiles: Map<string, ServedProfile>): Promise<void> {
