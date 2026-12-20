@@ -13,6 +13,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
+import { needsSymlinks } from './symlinks'
 
 let root: string
 let contentDir: string
@@ -116,6 +117,17 @@ describe('POST /api/schedule', () => {
     })
   })
 
+  it('sends a caption.txt written with Windows line endings with plain line breaks', async () => {
+    await write(join(contentDir, 'approved/2027-03-09-crlf-caption/copy.json'), JSON.stringify({ formats: ['image'] }))
+    await write(join(rendersDir, 'crlf-caption/image.jpg'), 'image bytes')
+    await write(join(rendersDir, 'crlf-caption/caption.txt'), 'First line.\r\n\r\n#crlf\r\n')
+
+    const response = await post('/api/schedule', { post: 'approved/2027-03-09-crlf-caption#image', at: '2027-03-09T12:30:00Z' })
+
+    expect(response.status).toBe(200)
+    expect((await manifest()).items[0].caption).toBe('First line.\n\n#crlf')
+  })
+
   it('refuses a post with problems and writes nothing', async () => {
     const response = await post('/api/schedule', { post: draft, at: '2027-03-06T12:30:00Z' })
 
@@ -167,11 +179,12 @@ describe('scheduling guards', () => {
     expect(await rawPost('/api/schedule', body, { host: `localhost:${port}`, origin: `http://127.0.0.1:${port}` })).toBe(200)
   })
 
-  it('refuses a rendered file whose real path is outside the renders folder, and copies nothing', async () => {
+  it('refuses a rendered file whose real path is outside the renders folder, and copies nothing', async (context) => {
+    needsSymlinks(context)
     const outside = join(root, 'outside')
     await write(join(outside, 'reel.mp4'), 'not a project file')
     await write(join(contentDir, 'approved/2027-03-07-linked-post/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
-    await symlink(outside, join(rendersDir, 'linked-post'))
+    await symlink(outside, join(rendersDir, 'linked-post'), 'dir')
 
     const checked = await post('/api/schedule/check', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
     expect(await checked.json()).toEqual({ problems: ['A rendered file is outside the project: reel.mp4.'], warnings: [] })
@@ -183,7 +196,8 @@ describe('scheduling guards', () => {
     expect(await manifest()).toEqual({ version: 1, items: [] })
   })
 
-  it('allows media under an explicit trusted root and rechecks a retargeted link when scheduling', async () => {
+  it('allows media under an explicit trusted root and rechecks a retargeted link when scheduling', async (context) => {
+    needsSymlinks(context)
     const trusted = join(root, 'delivery')
     const untrusted = join(root, 'elsewhere')
     await write(join(trusted, 'reel.mp4'), 'trusted reel bytes')
@@ -191,19 +205,19 @@ describe('scheduling guards', () => {
     mediaRoots.push(trusted)
     await write(join(contentDir, 'approved/2027-03-08-delivery-link/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
     const link = join(rendersDir, 'delivery-link')
-    await symlink(trusted, link)
+    await symlink(trusted, link, 'dir')
 
     expect(await (await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })).json())
       .toEqual({ problems: [], warnings: [] })
     await rm(link)
-    await symlink(untrusted, link)
+    await symlink(untrusted, link, 'dir')
     const response = await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
     expect(response.status).toBe(422)
     expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
     expect(await manifest()).toEqual({ version: 1, items: [] })
 
     await rm(link)
-    await symlink(trusted, link)
+    await symlink(trusted, link, 'dir')
     await rm(join(trusted, 'reel.mp4'))
     await symlink(join(untrusted, 'reel.mp4'), join(trusted, 'reel.mp4'))
     const nestedCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
@@ -214,7 +228,7 @@ describe('scheduling guards', () => {
 
     await rm(join(trusted, 'reel.mp4'))
     // Keep the existing regular-file rule even under an allowed delivery directory.
-    await symlink(trusted, join(trusted, 'reel.mp4'))
+    await symlink(trusted, join(trusted, 'reel.mp4'), 'dir')
     const directoryCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
     expect(await directoryCheck.json()).toEqual({ problems: ['A rendered file is missing: reel.mp4.'], warnings: [] })
     await rm(join(trusted, 'reel.mp4'))

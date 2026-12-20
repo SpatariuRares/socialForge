@@ -330,7 +330,8 @@ export async function renderedFolder(folders: string[], format: Format): Promise
 /** The first caption.txt of the folders that is not blank. */
 export async function captionFile(folders: string[]): Promise<string | undefined> {
   for (const folder of folders) {
-    const text = await readText(join(folder, 'caption.txt'))
+    // A caption written on Windows ends its lines with CRLF: Instagram gets plain line breaks.
+    const text = (await readText(join(folder, 'caption.txt')))?.replace(/\r\n?/g, '\n')
     if (text !== undefined && text.trim() !== '') return text
   }
   return undefined
