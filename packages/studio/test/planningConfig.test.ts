@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { resolve } from 'node:path'
 import { planningConfigFromEnv } from '../server/publishing/planning/config'
 
 const env = {
@@ -11,13 +12,13 @@ describe('local planning configuration', () => {
   it('only enables explicitly requested editing and maps both formats independently', () => {
     expect(planningConfigFromEnv(env, '/page')).toBeUndefined()
     const config = planningConfigFromEnv({ ...env, STUDIO_EDIT_PLAN: '1' }, '/page')
-    expect(config?.project.contentDir).toBe('/page/content')
-    expect(config?.rendersDir).toBe('/page/.reelforge-renders')
+    expect(config?.project.contentDir).toBe(resolve('/page/content'))
+    expect(config?.rendersDir).toBe(resolve('/page/.reelforge-renders'))
     expect(config?.datedFolders.map((f) => [f.kind, f.dir])).toEqual([
-      ['reel', '/page/out/reel/programmati'], ['carousel', '/page/out/caroselli/programmati'],
+      ['reel', resolve('/page/out/reel/programmati')], ['carousel', resolve('/page/out/caroselli/programmati')],
     ])
     expect(config?.draftFolders.map((f) => [f.kind, f.dir])).toEqual([
-      ['reel', '/page/out/reel/bozze'], ['carousel', '/page/out/caroselli/bozze'],
+      ['reel', resolve('/page/out/reel/bozze')], ['carousel', resolve('/page/out/caroselli/bozze')],
     ])
     expect(() => planningConfigFromEnv({ STUDIO_EDIT_PLAN: '1' }, '/page')).toThrow('STUDIO_CONTENT')
     expect(() => planningConfigFromEnv({ ...env, STUDIO_EDIT_PLAN: '1', STUDIO_DRAFT_FOLDERS: 'reel:published=published' }, '/page')).toThrow('STUDIO_DRAFT_FOLDERS')

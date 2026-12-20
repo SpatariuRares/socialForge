@@ -12,6 +12,7 @@ import { withReadiness } from '../server/publishing/attention/readiness'
 import { withSignals } from '../server/publishing/signals'
 import { withCandidates } from '../server/publishing/candidates'
 import type { CalendarData } from '../shared/calendar'
+import { needsSymlinks } from './symlinks'
 
 let scratch: string
 let server: Server
@@ -41,7 +42,8 @@ async function listen(edit = true) {
   url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
 }
 
-beforeEach(async () => {
+beforeEach(async (context) => {
+  needsSymlinks(context)
   scratch = await mkdtemp(join(tmpdir(), 'studio-plan-'))
   const { project, datedFolders, rendersDir } = setup()
   for (const dir of [content('drafts'), path('content/approved'), path('content/published'), scheduled(current.from), path('drafts'), rendersDir]) {
@@ -49,7 +51,7 @@ beforeEach(async () => {
   }
   await writeFile(join(content('drafts'), 'copy.json'), '{"formats":["carousel"],"hook":"Orbit"}')
   await writeFile(join(scheduled(current.from), 'delivery.json'), '{"state":"drafts","custom":3}')
-  await symlink('../planned/2026-12-20-orbit', path('renders/orbit'))
+  await symlink(join('..', 'planned', '2026-12-20-orbit'), path('renders/orbit'), 'dir')
   const projectCalendar = withReadiness(mergeCalendars([
     () => readProjectCalendar(project), () => readDatedFolders(datedFolders),
   ]), project)
@@ -72,7 +74,7 @@ describe('Studio editorial planning', () => {
     const id = 'carousels/planned/2026-12-23-orbit#carousel'
     expect(await response.json()).toEqual({ id, date: day, readiness: 'draft' })
     expect((await load()).posts).toMatchObject([{ id, date: day, readiness: 'draft', state: 'planned' }])
-    expect(await readlink(path('renders/orbit'))).toEqual('../planned/2026-12-23-orbit')
+    expect(await readlink(path('renders/orbit'))).toEqual(join('..', 'planned', '2026-12-23-orbit'))
   })
 
   it('approves and returns a scheduled post to drafts, while preserving its delivery and date', async () => {
@@ -85,7 +87,7 @@ describe('Studio editorial planning', () => {
       const state = after === 'approved' ? 'approved' : 'drafts'
       expect(await readFile(join(content(state), 'copy.json'), 'utf8')).toContain('Orbit')
       expect(JSON.parse(await readFile(join(scheduled(current.from), 'delivery.json'), 'utf8'))).toEqual({ state, custom: 3 })
-      expect(await readlink(path('renders/orbit'))).toBe('../planned/2026-12-20-orbit')
+      expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', '2026-12-20-orbit'))
     }
   })
 
@@ -93,7 +95,7 @@ describe('Studio editorial planning', () => {
     await mkdir(content('drafts', 'cloud'))
     await writeFile(join(content('drafts', 'cloud'), 'copy.json'), '{"formats":["carousel"]}')
     await mkdir(path('drafts/senza-data-cloud'))
-    await symlink('../drafts/senza-data-cloud', path('renders/cloud'))
+    await symlink(join('..', 'drafts', 'senza-data-cloud'), path('renders/cloud'), 'dir')
     await listen()
     const before = await load()
     expect(before.candidatePool).toMatchObject([{ id: 'cloud', state: 'drafts', editable: { status: true, move: true } }])
@@ -106,7 +108,7 @@ describe('Studio editorial planning', () => {
     const after = await load()
     expect(after.candidatePool).toEqual([])
     expect(after.posts[1]).toMatchObject({ date: day, readiness: 'approved', state: 'planned', name: 'cloud' })
-    expect(await readlink(path('renders/cloud'))).toBe('../planned/2026-12-23-cloud')
+    expect(await readlink(path('renders/cloud'))).toBe(join('..', 'planned', '2026-12-23-cloud'))
     expect((await save({ candidate: 'cloud', current: 'approved', date: day })).status).toBe(409)
   })
 
@@ -144,7 +146,7 @@ describe('Studio editorial planning', () => {
     expect(results.map((result) => result.status).sort()).toEqual([200, 409])
     const winner = await results.find((result) => result.ok)!.json()
     expect((await load()).posts).toMatchObject([{ date: winner.date, id: winner.id }])
-    expect(await readlink(path('renders/orbit'))).toBe('../planned/' + winner.date + '-orbit')
+    expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', winner.date + '-orbit'))
   })
 
   it.each(['queued', 'published', 'unknown-queue', 'queued-alias'] as const)('locks %s on a stale client', async (state) => {
@@ -163,7 +165,7 @@ describe('Studio editorial planning', () => {
     expect((await save({ ...current, date: day })).status).toBe(409)
     expect((await save({ ...current, readiness: 'approved' })).status).toBe(409)
     expect(await readFile(join(content('drafts'), 'copy.json'), 'utf8')).toContain('Orbit')
-    expect(await readlink(path('renders/orbit'))).toBe('../planned/2026-12-20-orbit')
+    expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', '2026-12-20-orbit'))
   })
 
   it('refuses a collision or a linked delivery file before changing approval', async () => {

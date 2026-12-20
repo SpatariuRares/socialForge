@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { resolve } from 'node:path'
 import { candidatesConfigFromEnv } from '../server/publishing/candidates'
 
 describe('candidatesConfigFromEnv', () => {
   it('reads the ReelForge renders folder relative to the working directory', () => {
     expect(candidatesConfigFromEnv({ STUDIO_RENDERS: 'out/renders' }, '/work/page')).toEqual({
-      rendersDir: '/work/page/out/renders',
+      rendersDir: resolve('/work/page', 'out/renders'),
     })
   })
 

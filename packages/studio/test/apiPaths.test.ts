@@ -14,6 +14,7 @@ import { withCandidates } from '../server/publishing/candidates'
 import { withPostDetails } from '../server/publishing/details'
 import { withAttention } from '../server/publishing/attention'
 import { attentionConfigFromEnv } from '../server/publishing/attention/config'
+import { needsSymlinks } from './symlinks'
 
 let scratch: string
 let server: Server
@@ -33,7 +34,8 @@ async function folder(path: string, files: Record<string, string> = {}) {
 }
 
 describe('paths in the API', () => {
-  it('never contain the absolute prefix of the configured folders', async () => {
+  it('never contain the absolute prefix of the configured folders', async (context) => {
+    needsSymlinks(context)
     const copy = (name: string) => JSON.stringify({ name, formats: ['carousel'] })
     await folder('page/content/drafts/2026-12-21-first', { 'copy.json': copy('First') })
     await folder('page/content/drafts/2026-13-40-bad', { 'copy.json': copy('Bad') })
@@ -54,7 +56,7 @@ describe('paths in the API', () => {
     const folders = datedFoldersFromEnv(env, '/elsewhere')
     await folder('page/renders/first', { 'post-1.jpg': 'jpeg', 'caption.txt': 'A caption' })
     const merged = mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)])
-    await symlink(join(scratch, 'page/out/gone'), join(scratch, 'page/renders/broken'))
+    await symlink(join(scratch, 'page/out/gone'), join(scratch, 'page/renders/broken'), 'dir')
     const attention = withAttention(merged, attentionConfigFromEnv(env, '/elsewhere', folders))
     const known = withPostDetails(attention, { ...project, rendersDir: join(scratch, 'page/renders'), datedFolders: folders })
     const loadCalendar = withCandidates(withSignals(known, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-19' }), project)

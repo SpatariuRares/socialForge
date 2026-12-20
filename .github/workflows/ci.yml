@@ -7,7 +7,12 @@ on:
 
 jobs:
   studio:
-    runs-on: ubuntu-latest
+    # Studio runs on macOS, Windows and Linux: its tests run on all three.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: packages/studio
@@ -22,9 +27,28 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      # The launch command must start the server on every system and serve the calendar.
+      - name: Start Studio and load the calendar
+        shell: bash
+        env:
+          PORT: '4399'
+          STUDIO_CONTENT: test/contract/example/content
+        run: |
+          node scripts/start.mjs > start.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:4399/api/calendar > calendar.json; then break; fi
+            sleep 1
+          done
+          cat start.log
+          node -e "const c = require('./calendar.json'); if (!c.posts.length) process.exit(1); console.log(c.posts.length + ' posts')"
 
   publisher:
-    runs-on: ubuntu-latest
+    # The Worker's tests run on the same three systems.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: packages/publisher
@@ -42,3 +66,4 @@ jobs:
       - run: npm test
       # CI never deploys: the Worker is deployed by hand (packages/publisher/README.md).
       - run: npm run deploy:check
+        if: matrix.os == 'ubuntu-latest'

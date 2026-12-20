@@ -8,6 +8,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { withSignals } from '../server/publishing/signals'
 import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
 import { exampleContentDir } from './contract'
+import { needsSymlinks } from './symlinks'
 
 const exampleCalendar = (today: string, contentDir = exampleContentDir) =>
   withSignals(() => readProjectCalendar({ contentDir }), {
@@ -366,15 +367,16 @@ None.
     expect(calendar.problems).toEqual([{ source: 'project', path: 'drafts/2026-13-40-bad', message: '2026-13-40 is not a valid date' }])
   })
 
-  it('reads the Post briefs of folders linked into the renders folder, and skips a broken link', async () => {
+  it('reads the Post briefs of folders linked into the renders folder, and skips a broken link', async (context) => {
+    needsSymlinks(context)
     const dirs = project({
       'out/drafts/emergency-fund/brief.md': brief(
         `id = "emergency-fund"\nkind = "post"\nformats = ["reel"]\nblocked_by = []\nstatus = "ready"`,
       ),
     })
     const root = dirname(dirs.contentDir)
-    symlinkSync(join(root, 'out/drafts/emergency-fund'), join(dirs.rendersDir, 'emergency-fund'))
-    symlinkSync(join(root, 'out/drafts/gone'), join(dirs.rendersDir, 'gone'))
+    symlinkSync(join(root, 'out/drafts/emergency-fund'), join(dirs.rendersDir, 'emergency-fund'), 'dir')
+    symlinkSync(join(root, 'out/drafts/gone'), join(dirs.rendersDir, 'gone'), 'dir')
     const load = withCandidates(exampleCalendar('2026-12-21', dirs.contentDir), dirs)
 
     const calendar = await load()

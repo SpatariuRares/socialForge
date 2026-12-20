@@ -8,6 +8,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { parsePublication } from '../server/publishing/publication'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
+import { needsSymlinks } from './symlinks'
 
 let root: string
 let contentDir: string
@@ -338,11 +339,12 @@ describe('the record is refused, and nothing changes,', () => {
     expect(await refused(itemId)).toEqual([`${permalink} is already recorded for 2027-03-01-old-mill.`])
   })
 
-  it('when the post folder is a link to a folder outside the content folder', async () => {
+  it('when the post folder is a link to a folder outside the content folder', async (context) => {
+    needsSymlinks(context)
     const outside = join(root, 'elsewhere/2027-03-05-harbour-lights')
     await write(join(outside, 'copy.json'), '{}')
     await rm(join(contentDir, 'approved/2027-03-05-harbour-lights'), { recursive: true })
-    await symlink(outside, join(contentDir, 'approved/2027-03-05-harbour-lights'))
+    await symlink(outside, join(contentDir, 'approved/2027-03-05-harbour-lights'), 'dir')
     expect(await refused(itemId)).toEqual(['Post 2027-03-05-harbour-lights is outside the content folder.'])
   })
 })

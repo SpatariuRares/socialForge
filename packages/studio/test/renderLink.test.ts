@@ -1,9 +1,10 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, readlink, rename, rm, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, posix, win32 } from 'node:path'
 import { isInside } from '../server/fs'
 import { readRenderLink, replaceRenderLink, type LinkOperations } from '../server/publishing/planning/renderLink'
+import { needsSymlinks } from './symlinks'
 
 let root = ''
 const setup = async () => {
@@ -15,11 +16,13 @@ const setup = async () => {
 afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = '' })
 
 describe('readRenderLink', () => {
+  beforeEach((context) => needsSymlinks(context))
+
   it('follows a relative link, and an absolute link (a Windows junction) only inside the trusted folders', async () => {
     const { drafts, renders } = await setup()
-    await symlink('../drafts/orbit', join(renders, 'relative'))
-    await symlink(join(drafts, 'orbit'), join(renders, 'absolute'))
-    await symlink(join(root, 'outside', 'orbit'), join(renders, 'escape'))
+    await symlink(join('..', 'drafts', 'orbit'), join(renders, 'relative'), 'dir')
+    await symlink(join(drafts, 'orbit'), join(renders, 'absolute'), 'dir')
+    await symlink(join(root, 'outside', 'orbit'), join(renders, 'escape'), 'dir')
     await mkdir(join(renders, 'folder'))
 
     expect(await readRenderLink(join(renders, 'relative'), [drafts])).toBe(join(drafts, 'orbit'))
@@ -31,22 +34,24 @@ describe('readRenderLink', () => {
 })
 
 describe('replaceRenderLink', () => {
+  beforeEach((context) => needsSymlinks(context))
+
   it('writes a relative link where the system allows one', async () => {
     const { approved, renders } = await setup()
-    await symlink('../drafts/orbit', join(renders, 'orbit'))
+    await symlink(join('..', 'drafts', 'orbit'), join(renders, 'orbit'), 'dir')
     await replaceRenderLink(join(renders, 'orbit'), join(approved, '2026-12-24-orbit'), new Set())
     expect(await readlink(join(renders, 'orbit'))).toBe(join('..', 'approved', '2026-12-24-orbit'))
   })
 
   it('writes a junction when the system refuses a symbolic link, and sets the old link aside when a rename cannot replace it (Windows)', async () => {
     const { approved, renders } = await setup()
-    await symlink('../drafts/orbit', join(renders, 'orbit'))
+    await symlink(join('..', 'drafts', 'orbit'), join(renders, 'orbit'), 'dir')
     const types: (string | null | undefined)[] = []
     const windowsLike: LinkOperations = {
       symlink: (async (target: string, path: string, type?: string | null) => {
         types.push(type)
         if (type !== 'junction') throw Object.assign(new Error('operation not permitted'), { code: 'EPERM' })
-        return symlink(target, path)
+        return symlink(target, path, 'dir')
       }) as LinkOperations['symlink'],
       rename: (async (from: string, to: string) => {
         if (to === join(renders, 'orbit')) {

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStudioServer } from '../server/app'
 import { createMediaReader } from '../server/publishing/postMedia'
 import { postMediaUrl, type PostMedia } from '../shared/postMedia'
+import { needsSymlinks } from './symlinks'
 
 let root: string
 let server: Server
@@ -19,7 +20,8 @@ function file(path: string, text: string): void {
   writeFileSync(join(root, path), text)
 }
 
-beforeEach(async () => {
+beforeEach(async (context) => {
+  needsSymlinks(context)
   root = mkdtempSync(join(tmpdir(), 'studio-media-'))
   file(`content/${MOSS}/copy.json`, JSON.stringify({ caption: 'Moss grows anywhere.\n\nKeep it damp. #moss #green' }))
   file('renders/moss/post-1.jpg', 'slide one')
@@ -32,9 +34,9 @@ beforeEach(async () => {
   file('outside/post-1.jpg', 'secret slide')
   file('renders/leaky/post-2.jpg', 'fine')
   symlinkSync(join(root, 'outside/secret.jpg'), join(root, 'renders/leaky/post-1.jpg'))
-  symlinkSync(join(root, 'outside'), join(root, 'renders/evil'))
+  symlinkSync(join(root, 'outside'), join(root, 'renders/evil'), 'dir')
   file('delivery/linked/post-1.jpg', 'delivered slide')
-  symlinkSync(join(root, 'delivery/linked'), join(root, 'renders/linked'))
+  symlinkSync(join(root, 'delivery/linked'), join(root, 'renders/linked'), 'dir')
 
   const media = createMediaReader({
     files: { contentDir: join(root, 'content'), rendersDir: join(root, 'renders') },

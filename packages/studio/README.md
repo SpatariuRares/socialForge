@@ -1159,6 +1159,11 @@ REELFORGE_DIR=/path/to/instagram-reel-forge npm run contract:refresh
 | `npm run typecheck` | Check the types. |
 | `npm run contract:refresh` | Copy the pinned contract from a ReelForge checkout. |
 
+The tests run on macOS, Windows and Linux (CI runs them on all three). On
+Windows without Developer Mode the tests that create symbolic links are
+skipped, with that reason; the others run. `npm run contract:refresh` needs a
+POSIX shell (Git Bash on Windows).
+
 ## How it works
 
 - `server/` is a small Node HTTP server, organised by area like the web

@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import { withAttention } from '../server/publishing/attention'
+import { needsSymlinks } from './symlinks'
 
 const post = (cf: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
   id: `${cf}#carousel`, cf, name: cf, kind: 'carousel', date, state: 'planned', dateSource: 'folder', ...extra,
@@ -93,10 +94,11 @@ describe('withAttention: broken links', () => {
     await rm(scratch, { recursive: true, force: true })
   })
 
-  it('reports symlinks that point nowhere, in a folder and one level down', async () => {
+  it('reports symlinks that point nowhere, in a folder and one level down', async (context) => {
+    needsSymlinks(context)
     await mkdir(join(scratch, 'renders', 'real-post'), { recursive: true })
-    await symlink(join(scratch, 'renders', 'real-post'), join(scratch, 'renders', 'good-link'))
-    await symlink(join(scratch, 'renders', 'missing-post'), join(scratch, 'renders', 'dead-link'))
+    await symlink(join(scratch, 'renders', 'real-post'), join(scratch, 'renders', 'good-link'), 'dir')
+    await symlink(join(scratch, 'renders', 'missing-post'), join(scratch, 'renders', 'dead-link'), 'dir')
     await mkdir(join(scratch, 'next', '2026-12-21-post'), { recursive: true })
     await symlink(join(scratch, 'nowhere.mp4'), join(scratch, 'next', '2026-12-21-post', 'video.mp4'))
 

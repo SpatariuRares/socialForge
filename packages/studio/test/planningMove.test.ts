@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { moveDelivery } from '../server/publishing/planning/move'
+import { needsSymlinks } from './symlinks'
 
 let root = ''
 const setup = async () => {
@@ -18,19 +19,21 @@ const setup = async () => {
   await writeFile(join(sourceRoot, sourceName, 'copy.json'), '{"caption":"keep"}')
   await writeFile(join(sourceRoot, sourceName, 'handoff.json'), JSON.stringify({ folder: join(sourceRoot, sourceName), note: 'keep' }))
   await writeFile(join(sourceRoot, sourceName, 'delivery.json'), JSON.stringify({ path: join(sourceRoot, sourceName) }))
-  await symlink('../drafts/orbit', join(rendersDir, 'orbit'))
+  await symlink(join('..', 'drafts', 'orbit'), join(rendersDir, 'orbit'), 'dir')
   return { sourceRoot, targetRoot, rendersDir, sourceName, targetName }
 }
 
 afterEach(async () => { if (root) await rm(root, { recursive: true, force: true }); root = '' })
 
 describe('moveDelivery', () => {
+  beforeEach((context) => needsSymlinks(context))
+
   it('moves an undated delivery, repairs its matching render link and metadata paths, and preserves unrelated text', async () => {
     const input = await setup()
     await moveDelivery({ ...input, contentId: 'orbit' })
     expect(await lstat(join(input.targetRoot, input.targetName))).toMatchObject({ isDirectory: expect.any(Function) })
     await expect(lstat(join(input.sourceRoot, input.sourceName))).rejects.toMatchObject({ code: 'ENOENT' })
-    expect(await readlink(join(input.rendersDir, 'orbit'))).toBe('../approved/2026-12-24-orbit')
+    expect(await readlink(join(input.rendersDir, 'orbit'))).toBe(join('..', 'approved', '2026-12-24-orbit'))
     expect(await readFile(join(input.targetRoot, input.targetName, 'handoff.json'), 'utf8')).toContain(input.targetRoot)
     expect(await readFile(join(input.targetRoot, input.targetName, 'delivery.json'), 'utf8')).toContain(input.targetRoot)
     expect(await readFile(join(input.targetRoot, input.targetName, 'copy.json'), 'utf8')).toContain('keep')
@@ -63,7 +66,7 @@ describe('moveDelivery', () => {
   it('moves a delivery whose render link is absolute (a Windows junction) to the delivery', async () => {
     const input = await setup()
     await rm(join(input.rendersDir, 'orbit'))
-    await symlink(join(input.sourceRoot, input.sourceName), join(input.rendersDir, 'orbit'))
+    await symlink(join(input.sourceRoot, input.sourceName), join(input.rendersDir, 'orbit'), 'dir')
     await moveDelivery({ ...input, contentId: 'orbit' })
     expect(await readlink(join(input.rendersDir, 'orbit'))).toBe(join('..', 'approved', '2026-12-24-orbit'))
   })
@@ -72,7 +75,7 @@ describe('moveDelivery', () => {
     const other = await setup()
     await mkdir(join(root, 'outside'))
     await rm(join(other.rendersDir, 'orbit'))
-    await symlink(join(root, 'outside'), join(other.rendersDir, 'orbit'))
+    await symlink(join(root, 'outside'), join(other.rendersDir, 'orbit'), 'dir')
     await expect(moveDelivery({ ...other, contentId: 'orbit' })).rejects.toThrow('Render link does not match the delivery')
     expect((await lstat(join(other.sourceRoot, other.sourceName))).isDirectory()).toBe(true)
   })
@@ -113,7 +116,7 @@ describe('moveDelivery', () => {
     const outside = join(root, 'outside')
     await mkdir(outside)
     await rm(join(input.sourceRoot, input.sourceName), { recursive: true })
-    await symlink(outside, join(input.sourceRoot, input.sourceName))
+    await symlink(outside, join(input.sourceRoot, input.sourceName), 'dir')
     await expect(moveDelivery({ ...input, contentId: 'orbit' })).rejects.toThrow()
     expect((await lstat(outside)).isDirectory()).toBe(true)
   })
