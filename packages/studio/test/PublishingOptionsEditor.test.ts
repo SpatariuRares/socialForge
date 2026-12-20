@@ -123,4 +123,16 @@ describe('the publishing options of the post details', () => {
     expect(summary.text()).toContain('110123456789012')
     expect(wrapper.find('input.collaborators').exists()).toBe(false)
   })
+
+  it('explain where a location id comes from, with a link to Facebook\'s help on finding a Page ID', async () => {
+    stubFetch(carouselMedia)
+    const wrapper = await mountDetails(carousel)
+
+    const label = wrapper.get('input.location').element.closest('label')!
+    expect(label.textContent).toContain('The number of the Facebook Page of the place (a shop, a venue, a city), for example 110123456789012. The Page must have an address.')
+    const link = label.querySelector('a')!
+    expect(link.getAttribute('href')).toBe('https://www.facebook.com/help/1503421039731588')
+    expect(link.textContent).toBe('How to find a Page ID')
+    expect(link.getAttribute('target')).toBe('_blank')
+  })
 })

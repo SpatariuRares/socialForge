@@ -4,6 +4,9 @@ import type { Format } from '../../../shared/calendar'
 import type { PostMedia } from '../../../shared/postMedia'
 import { MAX_ALT_TEXT, MAX_COLLABORATORS, type PublishingOptions } from '../../../shared/publishingOptions'
 
+/** Facebook's help page on finding a Page ID: Instagram Login cannot search places by name. */
+const FIND_PAGE_ID = 'https://www.facebook.com/help/1503421039731588'
+
 /**
  * The publishing options of a post about to be scheduled: alt text for each
  * image, collaborators, a location id, and for a reel its cover frame and
@@ -97,7 +100,10 @@ watch(
     <label>
       Location id
       <input v-model="location" class="location" type="text" inputmode="numeric" placeholder="110123456789012" />
-      <span class="hint">The id of the Facebook Page of the place: Instagram Login cannot search places by name.</span>
+      <span class="hint">
+        The number of the Facebook Page of the place (a shop, a venue, a city), for example 110123456789012. The Page must have an address.
+        <a :href="FIND_PAGE_ID" target="_blank" rel="noopener noreferrer">How to find a Page ID</a>
+      </span>
     </label>
     <template v-if="format === 'reel'">
       <label>
