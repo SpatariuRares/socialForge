@@ -3,7 +3,9 @@
 The files Studio and the publisher share to schedule and publish posts on one
 Instagram account. Studio writes the manifest; the publisher reads it and
 writes the outcomes, the reel containers, its Instagram token and one report
-per round. All of them live in the private bucket.
+per round. All of them live in the private bucket, one private bucket per
+Instagram account: a publisher serving several profiles reads and writes
+the same files at the root of each profile's bucket.
 
 This folder belongs to neither package. Each package's tests read it by
 relative path, so neither depends on the other at install time.
