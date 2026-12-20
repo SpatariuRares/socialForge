@@ -190,6 +190,12 @@ export interface CalendarData {
   /** Present when scheduling is on (`STUDIO_QUEUE`, see `server/publishing/scheduling/`): the suggested times of day. */
   scheduling?: { times: string[] }
   /**
+   * The configured times of day (`STUDIO_SCHEDULE_TIMES`), sent with or
+   * without a queue: the first is the default slot of a post not yet queued.
+   * Absent when none is configured.
+   */
+  slotTimes?: string[]
+  /**
    * The profile's IANA time zone (`STUDIO_TIMEZONE`), when it has one: today
    * and the offset of a slot are counted in it. This machine's without it.
    */

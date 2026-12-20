@@ -39,9 +39,9 @@ afterEach(() => {
 })
 
 describe('the schedule control of the post details', () => {
-  it('is not shown when scheduling is off, or for a post that is not approved', async () => {
+  it('is shown with Publish disabled when scheduling is off, and not for a post that is not approved', async () => {
     stubFetch({})
-    expect(mountDetails(approved, null).find('#schedule-title').exists()).toBe(false)
+    expect(mountDetails(approved, null).get('button.confirm').attributes('disabled')).toBeDefined()
     expect(mountDetails({ ...approved, readiness: 'draft' }).find('#schedule-title').exists()).toBe(false)
   })
 

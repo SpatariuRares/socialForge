@@ -115,7 +115,8 @@ or scheduled:
   ReelForge's `handoff.json` in the reel's folder, else the first frame;
 - the caption is shown whole, folded after its first 125 characters as
   Instagram's feed does, with its characters and hashtags against the
-  limits scheduling checks (2,200 and 30);
+  limits scheduling checks (2,200 and 30), and a warning above 2,000
+  characters, close to the limit;
 - a post with both a carousel and a reel shows both, its own format first.
 - under the format on show, its render version: "Rendered Sat 19 Dec 2026,
   18:42", the modification time of its newest rendered file in the
@@ -323,7 +324,7 @@ intent: nothing goes out until **Publish** puts the post in the queue.
 | State | Meaning | Next step on the post |
 | --- | --- | --- |
 | Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon) |
-| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), or **Return to draft** |
+| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), or **Return to draft**; "Connect the queue in Settings" without a queue; **Publish by hand** for a carousel over 10 slides |
 | Queued | In the queue: the publisher posts it at its time. | **Move** or **Unschedule** |
 | Published | Out on Instagram, through the queue or recorded. | **Open on Instagram** |
 | Published elsewhere | Out on Instagram, published outside Studio. | **Open on Instagram** |
@@ -337,7 +338,22 @@ in `approved`, and Draft otherwise. The details open on the post's title, its
 state and its next step, with the controls that take it. A Queued chip shows
 its queue time; a Draft or Ready chip shows the first suggested time of
 `STUDIO_SCHEDULE_TIMES`, faint, as its default slot, which the details name
-"(default slot)" and Publish proposes.
+"(default slot)" and Publish proposes, with or without a queue (`slotTimes`
+in `GET /api/calendar`). Studio has no built-in times: without
+`STUDIO_SCHEDULE_TIMES` (a profile made in Settings has none) the chip shows
+no time and the details say "no time set".
+
+- **No queue connected**: a Ready post still shows the day, the time and the
+  publishing options; only **Publish** is disabled, with "Publish needs the
+  queue: Connect the queue in Settings", a link to the profile's form
+  (`/settings?edit=<profile id>`). The options prepared there are kept in
+  this browser (localStorage, per profile and post) until the post is
+  scheduled: nothing is written in the project before Publish, and the queue
+  item holds them after. Another browser does not see them.
+- **Over 10 slides**: a Ready carousel the Instagram API cannot publish says
+  "Publish it by hand", with the export (the slides' ZIP and Copy caption)
+  inside the next step and **Mark as published** right under it; it has no
+  Publish control.
 
 ## Readiness of scheduled posts
 

@@ -6,10 +6,11 @@ import type { PostMedia } from '../../../shared/postMedia'
 import type { PublishingOptions } from '../../../shared/publishingOptions'
 import PublishingOptionsEditor from './PublishingOptionsEditor.vue'
 import { formatDay } from '../calendar/labels'
-import { api } from '../../shell/profile'
+import { api, profileSettingsUrl } from '../../shell/profile'
+import { loadDraftOptions, saveDraftOptions } from '../calendar/draftOptions'
 import { localMoment, moveQueuedItem } from '../calendar/queueMove'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   post: CalendarPost
   /** ISO date of today, `YYYY-MM-DD`. */
   today: string
@@ -17,7 +18,12 @@ const props = defineProps<{
   defaultTime?: string
   /** The post's media, for the slides the publishing options name. */
   media?: PostMedia
-}>()
+  /**
+   * Whether a queue is connected. Without one the day, the time and the
+   * publishing options can still be prepared; only Publish waits for it.
+   */
+  connected?: boolean
+}>(), { connected: true })
 const emit = defineEmits<{ changed: [] }>()
 
 /** A queued item that has not gone out can be unscheduled; an approved post not yet queued can be scheduled. */
@@ -32,8 +38,11 @@ const warnings = ref<string[]>([])
 const checked = ref(false)
 const busy = ref(false)
 const done = ref('')
-/** The publishing options the owner set; undefined when none. */
-const options = ref<PublishingOptions>()
+/** The publishing options the owner set; undefined when none. Kept in this browser until the post is scheduled. */
+const options = ref<PublishingOptions | undefined>(schedulable.value ? loadDraftOptions(props.post.id) : undefined)
+watch(options, (value) => {
+  if (schedulable.value && !done.value) saveDraftOptions(props.post.id, value)
+}, { deep: true })
 
 /** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
 const at = computed(() => localMoment(date.value, time.value))
@@ -50,7 +59,7 @@ async function send(path: string, body: unknown): Promise<{ ok: boolean; data: R
 const list = (value: unknown) => (Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [])
 
 async function loadSlots() {
-  if (!schedulable.value || !/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return
+  if (!props.connected || !schedulable.value || !/^\d{4}-\d{2}-\d{2}$/.test(date.value)) return
   try {
     const response = await fetch(api(`/api/schedule/slots?post=${encodeURIComponent(props.post.id)}&from=${date.value}`))
     slots.value = response.ok ? list((await response.json()).slots) : []
@@ -61,7 +70,7 @@ async function loadSlots() {
 
 async function check() {
   checked.value = false
-  if (!schedulable.value || at.value === undefined) return
+  if (!props.connected || !schedulable.value || at.value === undefined) return
   const slot = at.value
   try {
     const { data } = await send('/api/schedule/check', { post: props.post.id, at: slot })
@@ -88,6 +97,7 @@ async function confirm() {
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
+      saveDraftOptions(props.post.id, undefined)
       done.value = `Queued for ${slotLabel(at.value)}.`
       emit('changed')
     }
@@ -167,9 +177,10 @@ watch(at, check)
         <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
       </div>
       <PublishingOptionsEditor v-model="options" :format="post.kind" :media="media" />
-      <button type="button" class="button primary confirm" :disabled="busy || !checked || problems.length > 0" @click="confirm">
+      <button type="button" class="button primary confirm" :disabled="!connected || busy || !checked || problems.length > 0" @click="confirm">
         Publish{{ at ? ` on ${slotLabel(at)}` : '' }}
       </button>
+      <p v-if="!connected" class="publish-blocked">Publish needs the queue: <a :href="profileSettingsUrl()">Connect the queue in Settings</a>.</p>
     </template>
     <ul v-if="problems.length > 0" class="problems" aria-label="Problems">
       <li v-for="problem in problems" :key="problem"><CircleX :size="14" aria-hidden="true" />{{ problem }}</li>
@@ -229,6 +240,16 @@ input {
 .hint {
   margin: 0;
   color: var(--ink-soft);
+}
+.publish-blocked {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+.publish-blocked a {
+  color: var(--ink);
+  font-weight: 650;
+  text-underline-offset: 0.2em;
 }
 .confirm,
 .unschedule {

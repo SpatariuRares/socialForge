@@ -21,6 +21,8 @@ const props = defineProps<{
   signals?: string[]
   /** Present when the server can schedule posts. */
   scheduling?: { times: string[] }
+  /** The configured times of day (`STUDIO_SCHEDULE_TIMES`), queue or not: the first is the default slot. */
+  slotTimes?: string[]
   /** Present when a post published outside Studio can be recorded in the project. */
   recording?: true
   /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
@@ -43,13 +45,17 @@ const markable = computed(
 )
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
-const step = computed(() => nextStep(props.post))
+const step = computed(() => nextStep(props.post, { queue: Boolean(props.scheduling) }))
+/** Published by hand: the export, then Mark as published, take the place of Publish. */
+const byHand = computed(() => step.value.actions.includes('export'))
+const planned = computed(() => state.value === 'draft' || state.value === 'ready')
 /** The time of a post not yet queued is the default slot, the one Publish proposes. */
-const defaultSlot = computed(() => (state.value === 'draft' || state.value === 'ready' ? props.scheduling?.times[0] : undefined))
+const defaultSlot = computed(() => (planned.value ? (props.scheduling?.times ?? props.slotTimes)?.[0] : undefined))
 const when = computed(() => {
   const day = formatDay(props.post.date)
   if (props.post.time) return `${day}, ${props.post.time}`
-  return defaultSlot.value ? `${day}, ${defaultSlot.value} (default slot)` : day
+  if (defaultSlot.value) return `${day}, ${defaultSlot.value} (default slot)`
+  return planned.value ? `${day}, no time set` : day
 })
 const alsoIn = computed(() =>
   (props.post.alsoIn ?? []).map((entry) => `${dateSourceLabels[entry.dateSource]} (${entry.cf})`).join(', '),
@@ -81,8 +87,16 @@ const alsoIn = computed(() =>
         @changed="$emit('changed', $event)"
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />
-      <ScheduleControl v-if="scheduling && today" :key="post.id" :post="post" :today="today" :default-time="defaultSlot" :media="media" @changed="$emit('changed')" />
-      <p v-else-if="step.actions.includes('publish')" class="next-hint">Scheduling is off: connect the queue to publish from Studio.</p>
+      <template v-if="byHand">
+        <ExportByHand v-if="media" :post="post" :media="media" />
+        <p v-else class="next-hint">The export needs the post's slides, which have not loaded.</p>
+        <RecordPublication v-if="recording && markable" :key="`record-post-${post.id}`" :post="post" manual @changed="$emit('changed')" />
+      </template>
+      <ScheduleControl
+        v-else-if="today && (scheduling || state === 'ready')"
+        :key="post.id" :post="post" :today="today" :default-time="defaultSlot" :media="media" :connected="Boolean(scheduling)"
+        @changed="$emit('changed')"
+      />
       <RecordPublication
         v-if="scheduling && post.queueItem && post.state === 'published'"
         :key="`record-${post.id}`"
@@ -90,7 +104,7 @@ const alsoIn = computed(() =>
         @changed="$emit('changed')"
       />
       <RecordPublication
-        v-else-if="recording && (post.publishedElsewhere || markable)"
+        v-else-if="recording && !byHand && (post.publishedElsewhere || markable)"
         :key="`record-post-${post.id}`"
         :post="post"
         :manual="!post.publishedElsewhere"
@@ -128,9 +142,9 @@ const alsoIn = computed(() =>
       Postponed by the publisher round of {{ post.lastRound.at }}: {{ POSTPONE_REASON_TEXTS[post.lastRound.reason] }}. The next round tries again.
     </p>
     <p v-if="post.overSlideLimit" class="note over-slides-note">
-      Over 10 slides ({{ post.slides }}): the Instagram API publishes at most 10, so Studio cannot publish it automatically. Publish it by hand with the export below.
+      Over 10 slides ({{ post.slides }}): the Instagram API publishes at most 10, so Studio cannot publish it automatically.{{ byHand ? '' : ' Publish it by hand with the export below.' }}
     </p>
-    <ExportByHand v-if="post.overSlideLimit && !failed && media" :post="post" :media="media" />
+    <ExportByHand v-if="post.overSlideLimit && !byHand && !failed && media" :post="post" :media="media" />
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}

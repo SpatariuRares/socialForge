@@ -118,6 +118,10 @@ export async function composePublishing(
     const calendar = loadCalendar
     loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times } })
   }
+  if (scheduling.times.length > 0) {
+    const calendar = loadCalendar
+    loadCalendar = async () => ({ ...(await calendar()), slotTimes: scheduling.times })
+  }
 
   // A post published outside Studio is recorded in the project, with or without a queue.
   const recorder = project ? createPostRecorder({ loadCalendar: placed, files: details, datedFolders, account: scheduling.account, timeZone, media: instagramReader }) : undefined

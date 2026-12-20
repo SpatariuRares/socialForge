@@ -32,12 +32,24 @@ export const POST_STATE_MEANINGS: Record<PostState, string> = {
 }
 
 /** The actions a state offers on the post. */
-export type NextAction = 'approve' | 'return-to-draft' | 'publish' | 'move' | 'unschedule' | 'open'
+export type NextAction =
+  | 'approve'
+  | 'return-to-draft'
+  | 'publish'
+  | 'connect-queue'
+  | 'export'
+  | 'mark-published'
+  | 'move'
+  | 'unschedule'
+  | 'open'
 
 export const NEXT_ACTION_NAMES: Record<NextAction, string> = {
   approve: 'Approve',
   'return-to-draft': 'Return to draft',
   publish: 'Publish',
+  'connect-queue': 'Connect the queue',
+  export: 'Export',
+  'mark-published': 'Mark as published',
   move: 'Move',
   unschedule: 'Unschedule',
   open: 'Open on Instagram',
@@ -49,7 +61,7 @@ export interface NextStep {
 }
 
 /** What the state of a post is read from; `publishedElsewhere` marks a post published outside Studio. */
-export type StatedPost = Pick<CalendarPost, 'state' | 'date' | 'time' | 'readiness' | 'lastRound' | 'offPlan' | 'draftSoon'> & {
+export type StatedPost = Pick<CalendarPost, 'state' | 'date' | 'time' | 'readiness' | 'lastRound' | 'offPlan' | 'draftSoon' | 'overSlideLimit'> & {
   publishedElsewhere?: boolean
 }
 
@@ -75,7 +87,12 @@ export function approveBy(date: string): string {
   return `Approve by ${shortDay(date)}`
 }
 
-export function nextStep(post: StatedPost): NextStep {
+/** What the profile can do: `queue`, whether a queue is connected to publish into (the default). */
+export interface StepContext {
+  queue?: boolean
+}
+
+export function nextStep(post: StatedPost, context: StepContext = {}): NextStep {
   switch (postState(post)) {
     case 'draft':
       return {
@@ -83,6 +100,16 @@ export function nextStep(post: StatedPost): NextStep {
         actions: ['approve'],
       }
     case 'ready':
+      // The Instagram API takes at most 10 slides: such a carousel is published by hand, queue or not.
+      if (post.overSlideLimit) {
+        return {
+          text: 'Publish it by hand: the Instagram API takes at most 10 slides. Export it, post it, then mark it as published.',
+          actions: ['export', 'mark-published'],
+        }
+      }
+      if (context.queue === false) {
+        return { text: 'Connect the queue in Settings to publish it: until then nothing goes out.', actions: ['connect-queue', 'return-to-draft'] }
+      }
       return { text: 'Publish it to put it in the queue: until then nothing goes out.', actions: ['publish', 'return-to-draft'] }
     case 'queued':
       return {

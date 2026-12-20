@@ -263,6 +263,16 @@ describe('Settings', () => {
     expect(wrapper.find('#editor-title').exists()).toBe(false)
   })
 
+  it('opens the form of one profile from /settings?edit=<id>, the link Publish gives to connect the queue', async () => {
+    const profiles = many.map((handle) => stored(handle))
+    stubFetch({
+      'GET /api/profiles': { profiles: profiles.map((profile) => ({ id: profile.id, label: `@${profile.handle}` })) },
+      'GET /api/setup': state(profiles),
+    })
+    const wrapper = await mountAt('/settings?edit=foto-notte')
+    expect(wrapper.get('#editor-title').text()).toBe('@foto.notte')
+  })
+
   it('adds a profile with the same form', async () => {
     stubFetch({ 'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] }, 'GET /api/setup': state([stored('spat.i00')]) })
     const wrapper = await mountAt('/settings')

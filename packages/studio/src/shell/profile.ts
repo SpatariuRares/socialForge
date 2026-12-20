@@ -7,12 +7,15 @@ import type { ProfileSummary } from '../../shared/calendar'
  * nothing of the previous profile stays on screen); Publishing sets the time
  * zone from the calendar it loads.
  */
-export const activeProfile = reactive<{ apiBase: string; timeZone?: string }>({ apiBase: '/api' })
+export const activeProfile = reactive<{ apiBase: string; timeZone?: string; id?: string }>({ apiBase: '/api' })
 
 /** The URL of an API route (`/api/calendar`) for the open profile. */
 export const api = (path: string): string => activeProfile.apiBase + path.slice('/api'.length)
 
 const STORED = 'studio:profile'
+
+/** Where the open profile is edited in Settings (`/settings?edit=<id>`); the list of profiles without one. */
+export const profileSettingsUrl = (): string => (activeProfile.id ? `/settings?edit=${encodeURIComponent(activeProfile.id)}` : '/settings')
 
 /** The profiles of this Studio, or none when the server cannot list them (one profile, as before). */
 export async function loadProfiles(): Promise<ProfileSummary[]> {
@@ -40,6 +43,7 @@ export function storedProfile(profiles: ProfileSummary[]): string | undefined {
 export function openProfile(id: string | undefined, profiles: ProfileSummary[]): void {
   activeProfile.apiBase = id !== undefined && profiles.length > 1 ? `/api/p/${encodeURIComponent(id)}` : '/api'
   activeProfile.timeZone = undefined
+  activeProfile.id = id
   if (id === undefined) return
   try {
     localStorage.setItem(STORED, id)

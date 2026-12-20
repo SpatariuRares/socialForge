@@ -40,6 +40,7 @@ const attention = ref<AttentionItem[]>([])
 /** Present when the server can schedule posts. */
 const scheduling = ref<CalendarData['scheduling']>()
 const recording = ref<CalendarData['recording']>()
+const slotTimes = ref<string[]>()
 const planning = ref<CalendarData['planning']>()
 /** A published item still in the queue: cleanup can remove it. */
 const publishedInQueue = computed(() => posts.value.some((post) => post.queueItem !== undefined && post.state === 'published'))
@@ -87,6 +88,7 @@ async function loadCalendar() {
     attention.value = data.attention ?? []
     scheduling.value = data.scheduling
     recording.value = data.recording
+    slotTimes.value = data.slotTimes
     planning.value = data.planning
     activeProfile.timeZone = typeof data.timeZone === 'string' ? data.timeZone : undefined
     today.value = todayIn(activeProfile.timeZone)
@@ -163,6 +165,7 @@ onMounted(() => {
       :candidate-pool="candidatePool"
       :scheduling="scheduling"
       :recording="recording"
+      :slot-times="slotTimes"
       :planning="planning"
       @changed="loadCalendar"
       @navigate="navigate"

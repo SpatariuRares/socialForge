@@ -34,6 +34,19 @@ const coverFrame = ref<string | number>('')
 const shareToFeed = ref(true)
 watch(coverMs, (value) => (coverFrame.value = value === undefined ? '' : String(value)), { immediate: true })
 
+// Options prepared earlier (kept until the post is scheduled) fill the fields again.
+const prepared = options.value
+if (prepared) {
+  if (prepared.alt_text) altTexts.value = prepared.alt_text.map((text) => text ?? '')
+  if (prepared.collaborators) collaborators.value = prepared.collaborators.join(' ')
+  if (prepared.location_id) location.value = prepared.location_id
+  if (prepared.thumb_offset !== undefined) {
+    const frame = prepared.thumb_offset
+    watch(coverMs, () => (coverFrame.value = String(frame)), { immediate: true })
+  }
+  if (prepared.share_to_feed === false) shareToFeed.value = false
+}
+
 watch(
   [altTexts, collaborators, location, coverFrame, shareToFeed, files],
   () => {

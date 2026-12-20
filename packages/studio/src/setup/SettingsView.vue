@@ -17,8 +17,9 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ changed: [state: SetupState]; open: [id: string] }>()
 
-/** The profile open in the form: an id, `new`, or none for the list. */
-const editing = ref<string>()
+/** The profile open in the form: an id, `new`, or none for the list. `/settings?edit=<id>` opens that profile's form. */
+const asked = new URLSearchParams(window.location.search).get('edit') ?? undefined
+const editing = ref<string | undefined>(asked && props.setup.profiles.some((profile) => profile.id === asked) ? asked : undefined)
 const query = ref('')
 const confirming = ref<string>()
 const busy = ref(false)

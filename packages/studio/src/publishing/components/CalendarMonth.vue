@@ -37,6 +37,8 @@ const props = withDefaults(
     scheduling?: { times: string[] }
     /** Present when a post published outside Studio can be recorded in the project. */
     recording?: true
+    /** The configured times of day, queue or not: the first is a planned post's default slot. */
+    slotTimes?: string[]
     planning?: true
   }>(),
   { posts: () => [], sameTheme: () => [] },
@@ -377,7 +379,7 @@ onBeforeUnmount(() => {
                   :key="post.id"
                   :post="post"
                   :same-themes="sameThemeFlags.get(post.id)?.themes"
-                  :slot-time="scheduling?.times[0]"
+                  :slot-time="(scheduling?.times ?? slotTimes)?.[0]"
                   :selected="selected?.id === post.id"
                   :draggable="canDrag(post)"
                   :movable="canDrag(post)"
@@ -436,7 +438,7 @@ onBeforeUnmount(() => {
                 :key="post.id"
                 :post="post"
                 :same-themes="sameThemeFlags.get(post.id)?.themes"
-                :slot-time="scheduling?.times[0]"
+                :slot-time="(scheduling?.times ?? slotTimes)?.[0]"
                 :selected="selected?.id === post.id"
                 :draggable="canDrag(post)"
                 :movable="canDrag(post)"
@@ -471,6 +473,7 @@ onBeforeUnmount(() => {
         :signals="sameThemeFlags.get(selected.id)?.sentences"
         :scheduling="scheduling"
         :recording="recording"
+        :slot-times="slotTimes"
         :today="today"
         @changed="planChanged"
         @close="close"

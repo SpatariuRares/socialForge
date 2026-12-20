@@ -27,6 +27,12 @@ const shown = computed(() => (folded.value ? fold() : (props.caption?.text ?? ''
 const parts = computed(() => shown.value.split(HASHTAG))
 
 const number = (value: number) => value.toLocaleString('en-GB')
+/** Above this many characters a caption is close to Instagram's limit: a warning, not yet a problem. */
+const NEAR_LIMIT = 2000
+const nearLimit = computed(() => {
+  const caption = props.caption
+  return caption !== undefined && caption.characters > NEAR_LIMIT && caption.characters <= caption.maxCharacters
+})
 </script>
 
 <template>
@@ -49,6 +55,7 @@ const number = (value: number) => value.toLocaleString('en-GB')
           ><b>{{ number(caption.hashtags) }}</b> / {{ number(caption.maxHashtags) }} hashtags</span
         >
       </p>
+      <p v-if="nearLimit" class="caption-warning">{{ number(caption.characters) }} characters: close to the {{ number(caption.maxCharacters) }} limit.</p>
     </template>
   </section>
 </template>
@@ -125,6 +132,12 @@ h3 {
   padding: 0 0.2rem;
   border-radius: 2px;
   background: var(--alert-soft);
+}
+.caption-warning {
+  margin: 0;
+  color: var(--warn);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }
 .problem {
   margin: 0;
