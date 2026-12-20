@@ -10,6 +10,7 @@ import { postFolder, undatedId } from './checks'
 import { listNames, readJson, readText } from '../fs'
 import { POST_ID_PATTERN, type PostState } from './project'
 import { findPreview, previewUrl } from './preview'
+import { mediaFiles } from './scheduling/checks'
 
 export interface PostDetailsOptions {
   /** The project's content folder, where each post keeps its copy.json. */
@@ -77,6 +78,8 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
     (await firstOf(captionFolders, async (folder) => firstLine(await readText(join(folder, 'caption.txt')), hook)))
   const preview = await findPreview(options.rendersDir, post.id)
   const slides = post.kind === 'carousel' ? await slideCount(captionFolders, copy) : undefined
+  // Queued and published posts went out with their files: only a planned one can lack them.
+  const unrendered = post.state === 'planned' && !(await hasRenderedFiles(captionFolders, post.kind))
 
   return {
     ...post,
@@ -85,7 +88,17 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
     ...(caption && { caption }),
     ...(preview && { preview: previewUrl(post.id, options.apiBase) }),
     ...(slides !== undefined && { slides }),
+    ...(unrendered && { unrendered: true as const }),
   }
+}
+
+/** Whether a folder of the post holds a rendered file of its format: a slide, reel.mp4 or image.jpg. */
+async function hasRenderedFiles(folders: string[], format: CalendarPost['kind']): Promise<boolean> {
+  for (const folder of folders) {
+    const names = (await listNames(folder, { files: true }).catch(() => undefined)) ?? []
+    if (mediaFiles(format, names).length > 0) return true
+  }
+  return false
 }
 
 /** A rendered carousel slide, as ReelForge names it: `post-<n>.jpg`, or `post-<n>.mp4` for an animated one. */

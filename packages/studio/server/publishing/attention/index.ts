@@ -6,6 +6,7 @@ import { isPublished, publishedFolderOf } from './published'
 
 export { withReadiness } from './readiness'
 export { withSlideLimit, SCHEDULABLE_SLIDES } from './slides'
+export { withRenderCheck } from './rendered'
 export type { LinkFolder } from './links'
 
 /** How many days ahead a scheduled draft is flagged: dated today up to today + 3. */

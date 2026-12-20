@@ -61,7 +61,7 @@ export interface NextStep {
 }
 
 /** What the state of a post is read from; `publishedElsewhere` marks a post published outside Studio. */
-export type StatedPost = Pick<CalendarPost, 'state' | 'date' | 'time' | 'readiness' | 'lastRound' | 'offPlan' | 'draftSoon' | 'overSlideLimit'> & {
+export type StatedPost = Pick<CalendarPost, 'state' | 'date' | 'time' | 'readiness' | 'lastRound' | 'offPlan' | 'draftSoon' | 'overSlideLimit' | 'unrendered'> & {
   publishedElsewhere?: boolean
 }
 
@@ -70,7 +70,8 @@ export function postState(post: StatedPost): PostState {
   if (post.publishedElsewhere || post.offPlan) return 'published-elsewhere'
   if (post.state === 'published' || post.readiness === 'published') return 'published'
   if (post.state === 'queued') return 'queued'
-  return post.readiness === 'approved' ? 'ready' : 'draft'
+  // Approved content with nothing rendered is not ready: there is nothing to publish yet.
+  return post.readiness === 'approved' && !post.unrendered ? 'ready' : 'draft'
 }
 
 const weekdays = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -95,6 +96,7 @@ export interface StepContext {
 export function nextStep(post: StatedPost, context: StepContext = {}): NextStep {
   switch (postState(post)) {
     case 'draft':
+      if (post.unrendered) return { text: 'Not rendered: render it in ReelForge.', actions: [] }
       return {
         text: post.draftSoon ? `${approveBy(post.date)}: it is planned for that day.` : 'Approve it when the content is done.',
         actions: ['approve'],

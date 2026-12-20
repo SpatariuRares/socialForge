@@ -20,7 +20,7 @@ import { candidatesConfigFromEnv, withCandidates } from './candidates'
 import { readCaption, withPostDetails } from './details'
 import { findPreview } from './preview'
 import { createMediaReader } from './postMedia'
-import { withAttention, withReadiness, withSlideLimit } from './attention'
+import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from './attention'
 import { attentionConfigFromEnv } from './attention/config'
 import { createScheduler } from './scheduling'
 import { schedulingConfigFromEnv } from './scheduling/config'
@@ -95,10 +95,13 @@ export async function composePublishing(
   if (project) placed = withReadiness(placed, project)
   const attention = attentionConfigFromEnv(env, cwd, datedFolders)
   placed = withAttention(placed, { ...attention, today })
-  let loadCalendar = withSlideLimit(withSignals(withPostDetails(placed, details), { ...signals, today }), {
-    publishedFolders: attention.publishedFolders,
-    today,
-  })
+  let loadCalendar = withRenderCheck(
+    withSlideLimit(withSignals(withPostDetails(placed, details), { ...signals, today }), {
+      publishedFolders: attention.publishedFolders,
+      today,
+    }),
+    { today },
+  )
   if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, { ...sameTheme, today })
   if (project) {
     const options = { ...project, ...candidates, apiBase, includePool: Boolean(planning), ideas: sameTheme?.ideasFile, sameTheme }

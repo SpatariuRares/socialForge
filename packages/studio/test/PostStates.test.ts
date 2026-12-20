@@ -22,9 +22,19 @@ const published: CalendarPost = {
   published: { media: '17', permalink: 'https://www.instagram.com/p/X/' },
 }
 const elsewhere = { ...published, publishedElsewhere: true as const }
+const unrendered: CalendarPost = { ...ready, unrendered: true }
 
 afterEach(() => {
   document.body.innerHTML = ''
+})
+
+describe('a post with nothing rendered', () => {
+  it('is never Ready nor publishable, approved or not', () => {
+    expect(postState(unrendered)).toBe('draft')
+    expect(postState({ ...draft, unrendered: true })).toBe('draft')
+    expect(nextStep(unrendered)).toEqual({ text: 'Not rendered: render it in ReelForge.', actions: [] })
+    expect(nextStep(unrendered, { queue: false })).toEqual({ text: 'Not rendered: render it in ReelForge.', actions: [] })
+  })
 })
 
 describe('the state vocabulary', () => {
@@ -93,6 +103,15 @@ describe('states on the calendar', () => {
     const step = panel.get('[aria-label="Next step"]')
     expect(step.get('.next-text').text()).toBe('Publish it to put it in the queue: until then nothing goes out.')
     expect(step.get('button.confirm').text()).toBe('Publish on Mon 21 Dec 2026, 12:30')
+  })
+
+  it('offers no Publish on a post with nothing rendered, even with the queue connected', async () => {
+    const wrapper = mountMonth([unrendered], { scheduling: { times: ['12:30'] } })
+    expect(wrapper.get('[data-date="2026-12-21"] button.chip').text()).toContain('Draft')
+    await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
+    const panel = wrapper.get('[aria-label="Post details"]')
+    expect(panel.get('[aria-label="Next step"] .next-text').text()).toBe('Not rendered: render it in ReelForge.')
+    expect(panel.find('button.confirm').exists()).toBe(false)
   })
 
   it('offers Return to draft on a ready post of the calendar, at the top of its details', async () => {

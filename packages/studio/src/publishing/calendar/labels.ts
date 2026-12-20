@@ -24,6 +24,7 @@ export const attentionLabels: Record<AttentionKind, string> = {
   'published-twin': 'Published twin',
   'no-theme': 'No theme',
   'over-10-slides': 'Over 10 slides',
+  'not-rendered': 'Not rendered',
 }
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

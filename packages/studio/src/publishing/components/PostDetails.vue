@@ -93,7 +93,7 @@ const alsoIn = computed(() =>
         <RecordPublication v-if="recording && markable" :key="`record-post-${post.id}`" :post="post" manual @changed="$emit('changed')" />
       </template>
       <ScheduleControl
-        v-else-if="today && (scheduling || state === 'ready')"
+        v-else-if="today && !post.unrendered && (scheduling || state === 'ready')"
         :key="post.id" :post="post" :today="today" :default-time="defaultSlot" :media="media" :connected="Boolean(scheduling)"
         @changed="$emit('changed')"
       />

@@ -105,6 +105,25 @@ describe('post details', () => {
     expect(posts.map((p) => p.slides)).toEqual([11, 3, 5, undefined])
   })
 
+  it('marks a planned post with no rendered file of its format as not rendered', async () => {
+    for (let n = 1; n <= 2; n++) await file(`out/scheduled/2026-12-21-done/post-${n}.jpg`, 'x')
+    await file('out/scheduled/2026-12-21-done/reel.mp4', 'x')
+    await file('out/scheduled/2026-12-21-bare/caption.txt', 'Only a caption.')
+    await file('content/approved/2026-12-21-bare/copy.json', JSON.stringify({ slides: [{}, {}, {}] }))
+
+    const posts = (
+      await enrich([
+        post('scheduled/2026-12-21-done'),
+        post('scheduled/2026-12-21-done', 'reel'),
+        post('scheduled/2026-12-21-bare'),
+        post('scheduled/2026-12-21-bare', 'reel'),
+        { ...post('scheduled/2026-12-21-bare'), state: 'queued' },
+      ])
+    ).posts
+
+    expect(posts.map((p) => p.unrendered)).toEqual([undefined, undefined, true, true, undefined])
+  })
+
   it('keeps the name of a post without copy.json', async () => {
     const [details] = (await enrich([post('scheduled/2026-12-21-lonely')])).posts
 
