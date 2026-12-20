@@ -10,6 +10,7 @@ import RecordPublication from './RecordPublication.vue'
 import PlanControls from './PlanControls.vue'
 import PostPreview from './PostPreview.vue'
 import CaptionPreview from './CaptionPreview.vue'
+import ExportByHand from './ExportByHand.vue'
 import { usePostMedia } from '../calendar/usePostMedia'
 
 const props = defineProps<{
@@ -31,6 +32,7 @@ const previewFailed = ref(false)
 /** The whole post: every slide, the reel and the caption. Until it loads, or if it cannot, the first still stands in. */
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
+const failed = computed(() => props.post.lastRound?.status === 'failed')
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const when = computed(() => (props.post.time ? `${formatDay(props.post.date)}, ${props.post.time}` : formatDay(props.post.date)))
 const alsoIn = computed(() =>
@@ -75,12 +77,14 @@ const alsoIn = computed(() =>
     <p v-if="post.lastRound?.status === 'failed'" class="note failed-note">
       Failed in the publisher round of {{ post.lastRound.at }}: {{ post.lastRound.error }}. The next round tries again.
     </p>
+    <ExportByHand v-if="failed && media" :post="post" :media="media" />
     <p v-if="post.lastRound?.status === 'postponed'" class="note postponed-note">
       Postponed by the publisher round of {{ post.lastRound.at }}: {{ POSTPONE_REASON_TEXTS[post.lastRound.reason] }}. The next round tries again.
     </p>
     <p v-if="post.overSlideLimit" class="note over-slides-note">
-      Over 10 slides ({{ post.slides }}): Meta Business Suite cannot schedule it, publish by hand.
+      Over 10 slides ({{ post.slides }}): the Instagram API publishes at most 10, so Studio cannot publish it automatically. Publish it by hand with the export below.
     </p>
+    <ExportByHand v-if="post.overSlideLimit && !failed && media" :post="post" :media="media" />
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}

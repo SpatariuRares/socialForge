@@ -90,7 +90,7 @@ export interface CalendarPost {
   caption?: string
   /** The slides of a carousel: its rendered slide files, else `slides` of copy.json. */
   slides?: number
-  /** A carousel with more than 10 slides: Meta Business Suite cannot schedule it, it is published by hand. */
+  /** A carousel with more than 10 slides: the Instagram API publishes at most 10, so it is published by hand (plan B export). */
   overSlideLimit?: true
   /** The URL of the post's preview image (`/api/preview?id=<id>`), when the renders folder holds one. */
   preview?: string

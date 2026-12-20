@@ -40,10 +40,12 @@ describe('post state on the calendar', () => {
   it('flags a carousel over 10 slides on its day and in the details, to publish by hand', async () => {
     const big: CalendarPost = { ...scheduledDraft, draftSoon: undefined, slides: 12, overSlideLimit: true }
     const wrapper = mountMonth([big])
-    expect(wrapper.get('[data-date="2026-12-21"] .post .over-slides').text()).toBe('over 10 slides: publish by hand')
+    const mark = wrapper.get('[data-date="2026-12-21"] .post .over-slides')
+    expect(mark.text()).toBe('over 10 slides: publish by hand')
+    expect(mark.attributes('title')).toBe('12 slides: the Instagram API publishes at most 10, Studio cannot publish it automatically')
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
     expect(wrapper.get('[aria-label="Post details"] .over-slides-note').text()).toBe(
-      'Over 10 slides (12): Meta Business Suite cannot schedule it, publish by hand.',
+      'Over 10 slides (12): the Instagram API publishes at most 10, so Studio cannot publish it automatically. Publish it by hand with the export below.',
     )
   })
 

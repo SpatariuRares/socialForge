@@ -86,10 +86,13 @@ Instagram" link. Studio reads them from the post's files:
   `copy.json` (an engine field, not part of the contract, and a lower bound:
   a model can add a cover and a closing slide). A carousel not yet published
   with more than 10 slides shows "over 10 slides: publish by hand" on its day
-  and in its details: Meta Business Suite cannot schedule it. A carousel that
+  and in its details, already while it is planned: the Instagram API
+  publishes at most 10 items in a carousel
+  (https://developers.facebook.com/docs/instagram-platform/content-publishing/),
+  so Studio cannot publish it automatically and offers the
+  [plan B export](#plan-b-export). A carousel that
   any source already publishes (a record, a published folder, Instagram, a
-  content post in `published`) shows nothing. Studio never reads Business
-  Suite;
+  content post in `published`) shows nothing;
 - `copy.json` is looked for in the post's own folder, then in the content
   folder's state folders under the same post folder name, or its `<id>`
   without the date (a scheduled `2026-12-21-seed-round` finds
@@ -126,6 +129,31 @@ renders and dated folders and `STUDIO_MEDIA_ROOTS`, see
 `Range` requests, so a video seeks. With [several profiles](#several-profiles)
 both routes live under the profile's prefix (`/api/p/<id>/post-media`,
 `/api/p/<id>/media`) and serve only that profile's folders.
+
+### Plan B export
+
+When Studio cannot publish a post automatically, its details offer **Publish
+by hand**: a carousel over 10 slides, and a queued item whose last round
+[failed](#postponed-and-failed-items), next to its error.
+
+- **Download** a carousel as one ZIP named by the post folder
+  (`2026-12-21-skill-github-dicembre.zip`) holding exactly its slides in
+  order, numbered `01.jpg`, `02.mp4`, ... `12.jpg`; a reel or an image as its
+  file, named the same way (`2026-12-23-harbour.mp4`).
+- **Copy caption** puts the whole caption, as the preview shows it, on the
+  clipboard with one click.
+- After publishing by hand, mark the post as published with its link.
+
+The download is `GET /api/export?cf=<folder>&format=<format>` (the same
+`cf` as `/api/post-media`, under the profile's prefix with several
+profiles). It reads only through the media reader `/api/media` uses: the
+rendered names (`post-<n>.jpg`, `post-<n>.mp4`, `reel.mp4`, `image.jpg`)
+whose real path is inside the trusted media roots. A post with a slide
+missing from the numbering or outside those roots is refused with 409 and
+the problem (`{ "error": "post-5 is missing." }`), and the panel names it
+instead of offering the download. The ZIP is stored, not compressed (JPEG and
+MP4 are already compressed), and streamed file by file, never held whole in
+memory; Studio writes it itself, with no dependency.
 
 Every folder in the API and on the page is relative to the folder it comes
 from (`drafts/seed-round`, `scheduled/2026-12-21-seed-round`): Studio keeps
@@ -323,7 +351,8 @@ changes nothing.
   listed when the ideas source cannot be read.
 - **Over 10 slides**: a carousel not yet published, from today to the end of
   the horizon, with more than 10 slides (see [Post details](#post-details)):
-  it must be published by hand.
+  Studio cannot publish it automatically; export it from its details and
+  publish it by hand (see [Plan B export](#plan-b-export)).
 
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
@@ -429,7 +458,8 @@ most recent), `reports/<at>.json`. For each queued item that is not in
 - published, or found already published: nothing to show.
 
 The item stays `queued` on its day, the details say what the round did and
-that the next round tries again, and **Needs attention** lists the failed
+that the next round tries again (a failed item also offers the
+[plan B export](#plan-b-export) next to its error), and **Needs attention** lists the failed
 items, then the postponed ones. A reel whose container Meta reports
 `PUBLISHED` while the reel is not on the profile fails every round with the
 reason `container-kept` (Studio reads that reason, never the text of the
@@ -1265,6 +1295,8 @@ POSIX shell (Git Bash on Windows).
   `server/publishing/attention/` adds the readiness of each post (`readiness.ts`) and
   the `attention` list (overdue posts, scheduled drafts, broken links,
   published twins); `slides.ts` flags the carousels over 10 slides. The
+  plan B export is `exportFiles` of `server/publishing/postMedia.ts`, streamed
+  as a stored ZIP by `server/zip.ts`. The
   posts without a theme are added by `server/publishing/signals/sameTheme.ts`.
   `server/publishing/calendar.ts` merges the sources with the date precedence,
   `server/publishing/project.ts` reads the project folder, `server/publishing/publication.ts`
