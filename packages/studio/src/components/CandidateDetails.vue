@@ -3,9 +3,10 @@ import { nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import type { Candidate } from '../../shared/calendar'
 import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
+import PlanControls from './PlanControls.vue'
 
 defineProps<{ candidate: Candidate }>()
-defineEmits<{ close: [] }>()
+defineEmits<{ close: []; changed: [result?: { id: string; date?: string; readiness: 'draft' | 'approved' }] }>()
 
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
@@ -43,6 +44,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <dd><code>{{ candidate.plan }}</code></dd>
       </template>
     </dl>
+    <PlanControls v-if="candidate.editable?.move || candidate.editable?.status" :id="candidate.id" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :editable="candidate.editable" @changed="$emit('changed', $event)" />
   </aside>
 </template>
 

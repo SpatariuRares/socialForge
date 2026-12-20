@@ -34,6 +34,7 @@ const problems = ref<CalendarProblem[]>([])
 const attention = ref<AttentionItem[]>([])
 /** Present when the server can schedule posts. */
 const scheduling = ref<CalendarData['scheduling']>()
+const planning = ref<CalendarData['planning']>()
 /** A published item still in the queue: cleanup can remove it. */
 const publishedInQueue = computed(() => posts.value.some((post) => post.queueItem !== undefined && post.state === 'published'))
 const problemsDismissed = ref(false)
@@ -79,6 +80,7 @@ async function loadCalendar() {
     problemsDismissed.value = problems.value.length > 0 && readDismissed() === problemsKey(problems.value)
     attention.value = data.attention ?? []
     scheduling.value = data.scheduling
+    planning.value = data.planning
     loadError.value = false
   } catch {
     loadError.value = true
@@ -104,7 +106,7 @@ onMounted(loadCalendar)
       Studio
     </span>
     <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
-    <span class="read-only">{{ scheduling ? 'Scheduling on' : 'Read-only' }}</span>
+    <span class="read-only">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Read-only' }}</span>
   </header>
   <main>
     <p v-if="loadError" role="alert" class="error">
@@ -139,6 +141,7 @@ onMounted(loadCalendar)
       :candidates="candidates"
       :candidate-pool="candidatePool"
       :scheduling="scheduling"
+      :planning="planning"
       @changed="loadCalendar"
       @navigate="navigate"
       @today="goToday"

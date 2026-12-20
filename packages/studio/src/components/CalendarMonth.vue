@@ -13,6 +13,7 @@ import PostChip from './PostChip.vue'
 import PostDetails from './PostDetails.vue'
 import StateIcon from './StateIcon.vue'
 import WeekQuota from './WeekQuota.vue'
+import { savePlan, type PlanResult } from '../calendar/plan'
 
 const props = withDefaults(
   defineProps<{
@@ -32,6 +33,7 @@ const props = withDefaults(
     candidatePool?: Candidate[]
     /** Present when the server can schedule posts: the details panel then shows the schedule control. */
     scheduling?: { times: string[] }
+    planning?: true
   }>(),
   { posts: () => [], sameTheme: () => [] },
 )
@@ -49,6 +51,55 @@ const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const formats: Format[] = ['reel', 'carousel', 'image']
 const states: ReleaseState[] = ['published', 'queued', 'planned']
+const planError = ref('')
+const planSaving = ref(false)
+const activeDrag = ref('')
+const hoverDate = ref('')
+const savedNotice = ref('')
+let noticeTimer: ReturnType<typeof setTimeout> | undefined
+
+function finishDrag() {
+  activeDrag.value = ''
+  hoverDate.value = ''
+}
+
+function beginPostDrag(event: DragEvent, post: CalendarPost) {
+  if (!props.planning || post.editable?.move !== true || !event.dataTransfer) return
+  event.dataTransfer.setData('application/x-studio-post', post.id)
+  activeDrag.value = `post:${post.id}`
+  event.dataTransfer.effectAllowed = 'move'
+}
+function beginCandidateDrag(id: string) {
+  activeDrag.value = 'candidate:' + id
+}
+
+async function dropOnDay(event: DragEvent, date: string) {
+  const started = activeDrag.value
+  finishDrag()
+  if (!props.planning || planSaving.value || !started || !event.dataTransfer) return
+  const postId = event.dataTransfer.getData('application/x-studio-post')
+  const candidateId = event.dataTransfer.getData('application/x-studio-candidate')
+  const post = props.posts.find((p) => p.id === postId && p.editable?.move)
+  const candidate = props.candidatePool?.find((c) => c.id === candidateId && c.editable?.move)
+  if (Boolean(post) === Boolean(candidate)) return
+  if (post && (started !== 'post:' + post.id || post.date === date)) return
+  if (candidate && started !== 'candidate:' + candidate.id) return
+  event.preventDefault()
+  const item = post
+    ? { id: post.id, date: post.date, current: post.readiness }
+    : { id: candidate!.id, current: candidate!.state === 'drafts' ? 'draft' as const : candidate!.state }
+  if (item.current !== 'approved' && item.current !== 'draft') return
+  planSaving.value = true
+  planError.value = ''
+  try {
+    const result = await savePlan({ ...item, current: item.current }, { date })
+    planChanged(result, item.id === selected.value?.id || item.id === selectedCandidate.value?.id)
+  } catch (error) {
+    planError.value = error instanceof Error ? error.message : 'Could not move this item.'
+  } finally {
+    planSaving.value = false
+  }
+}
 
 /** Below this width the month shows as an agenda list. */
 const narrow = useMediaQuery('(max-width: 899px)')
@@ -122,12 +173,19 @@ function weekRange(week: GridDay[]): string {
 
 const selected = ref<CalendarPost>()
 let trigger: HTMLElement | undefined
+let followId: string | undefined
 
 // After a reload the open post is the same content in its new version: the queue item of a
 // scheduled post takes its place (it lists the post in `alsoIn`), and the other way round.
 watch(
   () => props.posts,
   (posts) => {
+    if (followId) {
+      selected.value = posts.find((post) => post.id === followId)
+      selectedCandidate.value = undefined
+      followId = undefined
+      return
+    }
     const open = selected.value
     if (!open) return
     const cfs = new Set([open.cf, ...(open.alsoIn ?? []).map((entry) => entry.cf)])
@@ -139,6 +197,7 @@ watch(
 )
 
 function select(post: CalendarPost, element: HTMLElement) {
+  followId = undefined
   if (selected.value?.id === post.id) return close()
   selectedCandidate.value = undefined
   poolOpen.value = false
@@ -150,8 +209,29 @@ function select(post: CalendarPost, element: HTMLElement) {
 const selectedCandidate = ref<Candidate>()
 const poolOpen = ref(false)
 const panelOpen = computed(() => Boolean(selected.value || selectedCandidate.value || poolOpen.value))
+function planChanged(result?: PlanResult, follow = true) {
+  if (result) {
+    planError.value = ''
+    if (result.date) {
+      if (follow) followId = result.id
+      const [targetYear, targetMonth] = result.date.split('-').map(Number)
+      const delta = (targetYear - props.year) * 12 + targetMonth - props.month
+      if (delta) emit('navigate', delta)
+    }
+    savedNotice.value = result.date ? 'Saved for ' + result.date : 'Status updated'
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => { savedNotice.value = '' }, 3000)
+  }
+  emit('changed')
+}
+
+watch(() => props.candidatePool, (items) => {
+  const open = selectedCandidate.value
+  if (open) selectedCandidate.value = items?.find((candidate) => candidate.id === open.id) ?? items?.find((candidate) => candidate.cf && candidate.cf === open.cf)
+})
 
 function selectCandidate(candidate: Candidate, element?: HTMLElement) {
+  followId = undefined
   selected.value = undefined
   poolOpen.value = false
   selectedCandidate.value = candidate
@@ -159,6 +239,7 @@ function selectCandidate(candidate: Candidate, element?: HTMLElement) {
 }
 
 function showAllCandidates(element: HTMLElement) {
+  followId = undefined
   selected.value = undefined
   selectedCandidate.value = undefined
   poolOpen.value = true
@@ -166,6 +247,7 @@ function showAllCandidates(element: HTMLElement) {
 }
 
 function close() {
+  followId = undefined
   selected.value = undefined
   selectedCandidate.value = undefined
   poolOpen.value = false
@@ -178,11 +260,16 @@ function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && panelOpen.value) close()
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown)
+  clearTimeout(noticeTimer)
+})
 </script>
 
 <template>
-  <section class="calendar" :class="{ 'with-details': panelOpen }">
+  <section class="calendar" :class="{ 'with-details': panelOpen, 'with-pool': poolOpen && planning }">
+    <p v-if="savedNotice && !planError" role="status" class="saved-notice">{{ savedNotice }}</p>
+    <p v-if="planError" class="plan-error" role="alert">{{ planError }}</p>
     <div class="toolbar">
       <h1>{{ title }}</h1>
       <div class="nav">
@@ -194,6 +281,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <ChevronRight :size="18" aria-hidden="true" />
         </button>
       </div>
+      <button
+        v-if="planning && candidatePool?.length"
+        type="button" class="button open-pool" :aria-expanded="poolOpen"
+        @click="poolOpen ? close() : showAllCandidates($event.currentTarget as HTMLElement)"
+      >
+        Candidates ({{ candidatePool.length }})
+      </button>
       <ul class="legend" aria-label="Legend">
         <li v-for="format in formats" :key="format" :class="['legend-format', format]">
           <FormatIcon :kind="format" :size="13" />{{ formatLabels[format] }}
@@ -215,8 +309,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             v-for="day in agendaDays(week)"
             :key="day.date"
             class="day agenda-day"
-            :class="{ today: day.date === today, 'empty-day': emptyDays.has(day.date) }"
+            :class="{ today: day.date === today, 'empty-day': emptyDays.has(day.date), 'drop-target': hoverDate === day.date && !!activeDrag }"
             :data-date="day.date"
+            @dragenter="activeDrag && (hoverDate = day.date)"
+            @dragover="activeDrag && ($event.preventDefault(), hoverDate = day.date)"
+            @dragleave="hoverDate === day.date && (hoverDate = '')"
+            @drop="dropOnDay($event, day.date)"
             :aria-current="day.date === today ? 'date' : undefined"
           >
             <div class="agenda-date">
@@ -239,6 +337,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                   :post="post"
                   :same-themes="sameThemeFlags.get(post.id)?.themes"
                   :selected="selected?.id === post.id"
+                  :draggable="planning && post.editable?.move === true"
+                  @dragstart="beginPostDrag($event, post)"
+                  @dragend="finishDrag"
                   @select="select"
                 />
               </ul>
@@ -264,8 +365,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             :key="day.date"
             role="gridcell"
             class="day"
-            :class="{ outside: !day.inMonth, today: day.date === today, 'empty-day': emptyDays.has(day.date) }"
+            :class="{ outside: !day.inMonth, today: day.date === today, 'empty-day': emptyDays.has(day.date), 'drop-target': hoverDate === day.date && !!activeDrag }"
             :data-date="day.date"
+            @dragenter="activeDrag && (hoverDate = day.date)"
+            @dragover="activeDrag && ($event.preventDefault(), hoverDate = day.date)"
+            @dragleave="hoverDate === day.date && (hoverDate = '')"
+            @drop="dropOnDay($event, day.date)"
             :aria-current="day.date === today ? 'date' : undefined"
           >
             <div class="day-head">
@@ -286,6 +391,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 :post="post"
                 :same-themes="sameThemeFlags.get(post.id)?.themes"
                 :selected="selected?.id === post.id"
+                :draggable="planning && post.editable?.move === true"
+                @dragstart="beginPostDrag($event, post)"
+                @dragend="finishDrag"
                 @select="select"
               />
             </ul>
@@ -305,11 +413,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         :signals="sameThemeFlags.get(selected.id)?.sentences"
         :scheduling="scheduling"
         :today="today"
-        @changed="emit('changed')"
+        @changed="planChanged"
         @close="close"
       />
-      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" @close="close" />
-      <CandidatePool v-else-if="poolOpen" key="candidate-pool" class="panel" :candidates="candidatePool ?? []" @close="close" @select="selectCandidate" />
+      <CandidateDetails v-else-if="selectedCandidate" :key="`candidate:${selectedCandidate.id}`" class="panel" :candidate="selectedCandidate" @close="close" @changed="planChanged" />
+      <CandidatePool v-else-if="poolOpen" key="candidate-pool" class="panel" :candidates="candidatePool ?? []" :planning="Boolean(planning)" @close="close" @select="selectCandidate" @dragstart="beginCandidateDrag" @dragend="finishDrag" />
     </Transition>
   </section>
 </template>
@@ -321,6 +429,33 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   margin: 0 auto;
   padding: 1.25rem clamp(1rem, 3vw, 2rem) 3rem;
 }
+.saved-notice {
+  position: fixed;
+  z-index: 20;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-md);
+  background: var(--color-foreground);
+  color: white;
+  font-size: 0.875rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media (min-width: 900px) {
+  .calendar.with-pool {
+    width: calc(100% - min(23rem, 26vw));
+    margin-left: max(0px, (100% - 1440px - min(23rem, 26vw)) / 2);
+    padding-inline: clamp(0.75rem, 2vw, 2rem);
+    --rail: 4.5rem;
+  }
+  .with-pool .panel { width: min(23rem, 26vw); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar .panel { transition: none; }
+}
+.plan-error { margin: 0 0 .75rem; padding: .65rem .8rem; border: 1px solid #fca5a5; border-radius: var(--radius-sm); color: #991b1b; background: #fef2f2; font-size: .875rem; }
 
 /* Toolbar: the month, its navigation, the legend. */
 .toolbar {
@@ -423,6 +558,7 @@ h1 {
 .day.outside {
   background: var(--color-outside);
 }
+.day.drop-target { outline: 2px solid var(--color-primary-strong); outline-offset: -3px; background: color-mix(in srgb, var(--color-primary-strong) 10%, var(--color-card)); }
 .day.outside .number {
   color: #6b7f7c;
   font-weight: 500;

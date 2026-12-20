@@ -47,6 +47,7 @@ describe('week summary', () => {
     const wrapper = mount(WeekSummary, { props: { posts, signals, today: '2026-12-19' } })
 
     expect(wrapper.attributes('aria-label')).toBe('This week')
+    expect(wrapper.text()).toContain('This week')
     expect(items(wrapper)).toEqual({ Done: '2', Planned: '2', Target: '7', Reels: '1/2', 'Covered until': 'Sat 26 Dec' })
   })
 

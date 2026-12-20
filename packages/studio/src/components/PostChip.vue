@@ -16,7 +16,7 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
 
 <template>
   <li
-    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected }]"
+    :class="['post', post.kind, post.state, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: post.editable?.move }]"
   >
     <button
       type="button"
@@ -74,6 +74,8 @@ defineEmits<{ select: [post: CalendarPost, trigger: HTMLElement] }>()
     background-color var(--duration) var(--ease),
     border-color var(--duration) var(--ease);
 }
+.movable .chip { cursor: grab; }
+.movable .chip:active { cursor: grabbing; }
 .chip:hover {
   background: color-mix(in srgb, var(--fmt) 15%, white);
   border-color: color-mix(in srgb, var(--fmt) 45%, white);

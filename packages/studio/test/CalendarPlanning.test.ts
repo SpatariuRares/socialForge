@@ -1,0 +1,90 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from 'vitest'
+import { mount } from '@vue/test-utils'
+import PlanControls from '../src/components/PlanControls.vue'
+
+vi.mock('../src/components/api', () => ({ postJson: vi.fn(async (_path, body) => ({ ok: true, data: { id: 'moved/post#reel', date: body.date ?? '2026-12-20', readiness: body.readiness ?? 'approved' } })) }))
+import { postJson } from '../src/components/api'
+
+describe('planning controls', () => {
+  it('moves a post by its current identity and selected date', async () => {
+    const wrapper = mount(PlanControls, { props: { id: 'folder#reel', date: '2026-12-19', current: 'draft', editable: { move: true } } })
+    await wrapper.get('input[type=date]').setValue('2026-12-20')
+    expect(postJson).not.toHaveBeenCalled()
+    await wrapper.get('form').trigger('submit')
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { post: 'folder#reel', from: '2026-12-19', current: 'draft', date: '2026-12-20' })
+    expect(wrapper.emitted('changed')?.[0]?.[0]).toMatchObject({ id: 'moved/post#reel', date: '2026-12-20' })
+  })
+  it('shows only actions authorized by editable flags', () => {
+    const wrapper = mount(PlanControls, { props: { id: 'draft', current: 'draft' } })
+    expect(wrapper.find('input').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+})
+
+import CalendarMonth from '../src/components/CalendarMonth.vue'
+
+describe('calendar planning interactions', () => {
+  it('moves an editable planned post to the dropped day with its current identity', async () => {
+    vi.mocked(postJson).mockResolvedValueOnce({ ok: true, data: { id: 'out/new#reel', date: '2026-12-21', readiness: 'approved' } })
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, posts: [{ id: 'out/old#reel', cf: 'out/old', name: 'Planned post', kind: 'reel', date: '2026-12-20', state: 'planned', readiness: 'draft', editable: { move: true } }] } })
+    const chip = wrapper.get('.chip')
+    const transfer = { setData: vi.fn(), getData: vi.fn((type: string) => type === 'application/x-studio-post' ? 'out/old#reel' : ''), effectAllowed: '', dropEffect: '' }
+    await chip.trigger('dragstart', { dataTransfer: transfer })
+    await wrapper.get('[data-date="2026-12-21"]').trigger('drop', { dataTransfer: transfer })
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { post: 'out/old#reel', from: '2026-12-20', current: 'draft', date: '2026-12-21' })
+  })
+  it('does not send a request for a foreign drag', async () => {
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true } })
+    const transfer = { getData: vi.fn(() => 'foreign'), effectAllowed: '', dropEffect: '' }
+    await wrapper.get('[data-date="2026-12-21"]').trigger('drop', { dataTransfer: transfer })
+    expect(postJson).not.toHaveBeenCalled()
+  })
+})
+
+describe('candidate plan interactions', () => {
+  it('moves a drafts candidate using current draft and its candidate identity', async () => {
+    vi.mocked(postJson).mockClear().mockResolvedValueOnce({ ok: true, data: { id: 'candidate#reel', date: '2026-12-22', readiness: 'draft' } })
+    const candidate = { id: 'candidate', name: 'Candidate', origin: 'folder', state: 'drafts', editable: { move: true } } as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, candidatePool: [candidate], candidates: [{ date: '2026-12-20', candidates: [candidate] }], signals: { postsPerDay: 1, emptyDays: [{ date: '2026-12-20', count: 0 }], reelQuota: 2, weeklyReels: [] } } })
+    await wrapper.get('button.show-all').trigger('click')
+    const transfer = { setData: vi.fn(), getData: vi.fn((type: string) => type === 'application/x-studio-candidate' ? 'candidate' : ''), effectAllowed: '', dropEffect: '' }
+    await wrapper.get('[aria-label="All candidates"] li').trigger('dragstart', { dataTransfer: transfer })
+    await wrapper.get('[data-date="2026-12-22"]').trigger('drop', { dataTransfer: transfer })
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { candidate: 'candidate', current: 'draft', date: '2026-12-22' })
+  })
+})
+
+describe('editor selection after saving', () => {
+  it('uses the newly returned folder on the next change, including across months', async () => {
+    const post = {
+      id: 'out/old#reel', cf: 'out/old', name: 'Orbit', kind: 'reel', date: '2026-12-20',
+      state: 'planned', readiness: 'draft', editable: { move: true, status: true },
+    } as const
+    const next = { ...post, date: '2027-01-08', id: 'out/january#reel', cf: 'out/january' }
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, posts: [post] } })
+    await wrapper.get('.chip').trigger('click')
+    vi.mocked(postJson).mockResolvedValueOnce({ ok: true, data: next })
+    await wrapper.get('input[type=date]').setValue(next.date)
+    await wrapper.get('.date-control').trigger('submit')
+    expect(wrapper.emitted('navigate')?.[0]).toEqual([1])
+    await wrapper.setProps({ year: 2027, month: 1, posts: [next] })
+    expect(wrapper.get('#post-details code').text()).toBe('out/january')
+    vi.mocked(postJson).mockResolvedValueOnce({ ok: true, data: { ...next, readiness: 'approved' } })
+    await wrapper.get('.status-control button').trigger('click')
+    expect(postJson).toHaveBeenLastCalledWith('/api/plan', { post: next.id, from: next.date, current: 'draft', readiness: 'approved' })
+    await wrapper.setProps({ posts: [{ ...next, readiness: 'approved' }] })
+    expect(wrapper.get('.status-control button').text()).toBe('Return to draft')
+    vi.mocked(postJson).mockResolvedValueOnce({ ok: false, data: { error: 'Already queued' } })
+    await wrapper.get('.status-control button').trigger('click')
+    expect(wrapper.get('[role=alert]').text()).toBe('Already queued')
+    expect(wrapper.emitted('changed')).toHaveLength(2)
+  })
+
+  it('opens the draggable pool directly from the calendar toolbar', async () => {
+    const candidate = { id: 'seed', name: 'Seed', origin: 'folder', state: 'drafts', editable: { move: true } } as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, candidatePool: [candidate] } })
+    await wrapper.get('.toolbar .open-pool').trigger('click')
+    expect(wrapper.get('[aria-label="All candidates"] li').attributes('draggable')).toBe('true')
+  })
+})

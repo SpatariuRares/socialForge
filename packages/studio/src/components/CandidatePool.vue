@@ -5,13 +5,20 @@ import { FORMATS, type Candidate, type Format } from '../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
 import { candidateMeta, formatLabels } from '../calendar/labels'
 
-const props = defineProps<{ candidates: Candidate[] }>()
-defineEmits<{ close: []; select: [candidate: Candidate] }>()
+const props = defineProps<{ candidates: Candidate[]; planning?: boolean }>()
+const emit = defineEmits<{ close: []; select: [candidate: Candidate]; dragstart: [id: string]; dragend: [] }>()
 
 const format = ref<Format | ''>('')
 const shown = computed(() =>
   format.value === '' ? props.candidates : props.candidates.filter((candidate) => candidate.formats?.includes(format.value as Format)),
 )
+
+function startDrag(event: DragEvent, candidate: Candidate) {
+  if (!props.planning || !candidate.editable?.move || !event.dataTransfer) return
+  event.dataTransfer.setData('application/x-studio-candidate', candidate.id)
+  event.dataTransfer.effectAllowed = 'move'
+  emit('dragstart', candidate.id)
+}
 
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
@@ -33,9 +40,13 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
       </select>
     </label>
     <ol>
-      <li v-for="candidate in shown" :key="candidate.id">
+      <li
+        v-for="candidate in shown" :key="candidate.id"
+        :draggable="planning && candidate.editable?.move === true"
+        @dragstart="startDrag($event, candidate)" @dragend="emit('dragend')"
+      >
         <button type="button" @click="$emit('select', candidate)">
-          <img v-if="candidate.preview" class="thumb" :src="candidate.preview" alt="" loading="lazy" />
+          <img v-if="candidate.preview" draggable="false" class="thumb" :src="candidate.preview" alt="" loading="lazy" />
           <span class="text">
             <CandidateBadge :candidate="candidate" />
             <span class="name">{{ candidate.name }}</span>
@@ -51,6 +62,8 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
 </template>
 
 <style scoped>
+li[draggable="true"] button { cursor: grab; }
+li[draggable="true"] button:active { cursor: grabbing; }
 .pool {
   display: flex;
   flex-direction: column;

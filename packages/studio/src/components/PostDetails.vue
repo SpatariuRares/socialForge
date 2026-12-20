@@ -7,6 +7,7 @@ import FormatIcon from './FormatIcon.vue'
 import StateIcon from './StateIcon.vue'
 import ScheduleControl from './ScheduleControl.vue'
 import RecordPublication from './RecordPublication.vue'
+import PlanControls from './PlanControls.vue'
 
 const props = defineProps<{
   post: CalendarPost
@@ -17,7 +18,7 @@ const props = defineProps<{
   /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
   today?: string
 }>()
-defineEmits<{ close: []; changed: [] }>()
+defineEmits<{ close: []; changed: [result?: { id: string; date?: string; readiness: 'draft' | 'approved' }] }>()
 
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
@@ -73,6 +74,11 @@ const alsoIn = computed(() =>
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
       </li>
     </ul>
+    <PlanControls
+      v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
+      :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable"
+      @changed="$emit('changed', $event)"
+    />
     <dl>
       <dt>Format</dt>
       <dd>{{ formatLabels[post.kind] }}</dd>

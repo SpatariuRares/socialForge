@@ -51,36 +51,43 @@ const emptyInHorizon = computed(() => {
 </script>
 
 <template>
-  <dl class="week-summary" aria-label="This week">
-    <div>
-      <dt>Done</dt>
-      <dd>{{ done }}</dd>
-    </div>
-    <div>
-      <dt>Planned</dt>
-      <dd>{{ planned }}</dd>
-    </div>
-    <div v-if="signals">
-      <dt>Target</dt>
-      <dd>{{ signals.postsPerDay * 7 }}</dd>
-    </div>
-    <div v-if="signals" :class="{ short: reels < signals.reelQuota }">
-      <dt>Reels</dt>
-      <dd>{{ reels }}/{{ signals.reelQuota }}</dd>
-    </div>
-    <div class="until">
-      <dt>Covered until</dt>
-      <dd>{{ coveredUntil }}</dd>
-    </div>
-    <div v-if="emptyInHorizon" class="empty" :class="{ short: !emptyInHorizon.startsWith('0 ') }">
-      <dt>Empty days</dt>
-      <dd>{{ emptyInHorizon }}</dd>
-    </div>
-  </dl>
+  <div class="week-summary" role="group" aria-label="This week">
+    <span class="period" aria-hidden="true">This week</span>
+    <dl>
+      <div>
+        <dt>Done</dt>
+        <dd>{{ done }}</dd>
+      </div>
+      <div>
+        <dt>Planned</dt>
+        <dd>{{ planned }}</dd>
+      </div>
+      <div v-if="signals">
+        <dt>Target</dt>
+        <dd>{{ signals.postsPerDay * 7 }}</dd>
+      </div>
+      <div v-if="signals" :class="{ short: reels < signals.reelQuota }">
+        <dt>Reels</dt>
+        <dd>{{ reels }}/{{ signals.reelQuota }}</dd>
+      </div>
+      <div class="until">
+        <dt>Covered until</dt>
+        <dd>{{ coveredUntil }}</dd>
+      </div>
+      <div v-if="emptyInHorizon" class="empty" :class="{ short: !emptyInHorizon.startsWith('0 ') }">
+        <dt>Empty days</dt>
+        <dd>{{ emptyInHorizon }}</dd>
+      </div>
+    </dl>
+  </div>
 </template>
 
 <style scoped>
-.week-summary {
+.period {
+  color: var(--color-foreground);
+  font-weight: 700;
+}
+.week-summary, dl {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -88,7 +95,7 @@ const emptyInHorizon = computed(() => {
   margin: 0;
   font-size: 0.8125rem;
 }
-.week-summary > div {
+dl > div {
   display: inline-flex;
   align-items: baseline;
   gap: 0.3rem;

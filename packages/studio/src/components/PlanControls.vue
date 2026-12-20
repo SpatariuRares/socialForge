@@ -1,0 +1,93 @@
+<script setup lang="ts">
+import { ref } from 'vue'
+import type { PlanControls } from '../../shared/calendar'
+import { savePlan, type PlanResult } from '../calendar/plan'
+
+const props = defineProps<{
+  id: string
+  date?: string
+  current: 'draft' | 'approved'
+  editable?: PlanControls
+}>()
+const emit = defineEmits<{ changed: [result: PlanResult] }>()
+const saving = ref(false)
+const error = ref('')
+const targetDate = ref(props.date ?? '')
+
+async function save(change: { date: string } | { readiness: 'draft' | 'approved' }) {
+  if (saving.value) return
+  saving.value = true
+  error.value = ''
+  try {
+    emit('changed', await savePlan(props, change))
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Could not save this change.'
+  } finally {
+    saving.value = false
+  }
+}
+</script>
+
+<template>
+  <section class="plan-controls" aria-label="Editorial planning">
+    <form v-if="editable?.move" class="date-control" @submit.prevent="targetDate && targetDate !== date && save({ date: targetDate })">
+      <label for="plan-date">{{ date ? 'Move to date' : 'Add to calendar' }}</label>
+      <input id="plan-date" v-model="targetDate" type="date" required :disabled="saving" />
+      <button type="submit" class="button" :disabled="saving || !targetDate || targetDate === date">
+        {{ date ? 'Move' : 'Add' }}
+      </button>
+    </form>
+    <div v-if="editable?.status" class="status-control">
+      <span>{{ current === 'draft' ? 'Draft' : 'Approved' }}</span>
+      <button type="button" class="button" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
+        {{ current === 'draft' ? 'Approve' : 'Return to draft' }}
+      </button>
+    </div>
+    <p v-if="saving" class="plan-message" role="status">Saving…</p>
+    <p v-if="error" class="plan-error" role="alert">{{ error }}</p>
+  </section>
+</template>
+
+<style scoped>
+.plan-controls {
+  display: grid;
+  gap: 0.875rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.date-control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+}
+.date-control label { grid-column: 1 / -1; }
+.status-control {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.date-control + .status-control {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--color-line);
+}
+.date-control input {
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0.375rem 0.5rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-card);
+  color: inherit;
+  font: inherit;
+}
+.button { min-height: 2.5rem; }
+.plan-message, .plan-error { margin: 0; font-size: 0.8125rem; }
+.plan-error { color: #991b1b; }
+</style>
