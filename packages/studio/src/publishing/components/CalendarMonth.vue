@@ -604,6 +604,9 @@ h1 {
   padding: 0.45rem 0.75rem 0.45rem 0;
   border-bottom: 1px solid var(--rule);
 }
+.state-key li > :first-child {
+  justify-self: start;
+}
 .state-key .meaning {
   color: var(--ink-soft);
   font-size: 0.8125rem;
