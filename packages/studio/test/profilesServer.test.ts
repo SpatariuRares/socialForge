@@ -122,12 +122,16 @@ describe('two profiles', () => {
     const { item } = await scheduled.json()
     // Moving a queued post: unschedule it, then schedule it on another day.
     expect((await post('/api/p/spati/unschedule', { item: item.id })).status).toBe(200)
-    expect((await post('/api/p/spati/schedule', { post: reel, at: '2027-03-06T12:30:00+01:00' })).status).toBe(200)
+    const rescheduled = await post('/api/p/spati/schedule', { post: reel, at: '2027-03-06T12:30:00+01:00' })
+    expect(rescheduled.status).toBe(200)
+    // And the move route: one conditional write to another slot.
+    const moved = await post('/api/p/spati/schedule/move', { item: (await rescheduled.json()).item.id, at: '2027-03-07T12:30:00+01:00' })
+    expect(moved.status).toBe(200)
     expect((await post('/api/p/spati/publication/record', { item: published })).status).toBe(200)
 
     expect((await manifest('spati')).items.map((entry: { id: string; at: string }) => [entry.id, entry.at])).toEqual([
       [published, '2027-02-01T18:30:00+01:00'],
-      ['2027-03-06-harbour-lights-reel', '2027-03-06T12:30:00+01:00'],
+      ['2027-03-06-harbour-lights-reel', '2027-03-07T12:30:00+01:00'],
     ])
     expect(await readFile(join(root, 'spati/content/published/2027-02-01-old-reel/publication.json'), 'utf8')).toContain('spati.page')
     expect(await snapshot(join(root, 'auxio'))).toEqual(before)

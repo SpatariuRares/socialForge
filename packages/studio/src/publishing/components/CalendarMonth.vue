@@ -3,7 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarX2, ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, ReleaseState, SameThemePair } from '../../../shared/calendar'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
-import { daysApart, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
+import { daysApart, formatDay, formatLabels, monthTitle, stateLabels } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
 import CandidateDetails from './CandidateDetails.vue'
 import CandidatePool from './CandidatePool.vue'
@@ -14,6 +14,7 @@ import PostDetails from './PostDetails.vue'
 import StateIcon from './StateIcon.vue'
 import WeekQuota from './WeekQuota.vue'
 import { savePlan, type PlanResult } from '../calendar/plan'
+import { localMoment, moveQueuedItem } from '../calendar/queueMove'
 
 const props = withDefaults(
   defineProps<{
@@ -63,8 +64,16 @@ function finishDrag() {
   hoverDate.value = ''
 }
 
+/** A queued item that has not gone out moves with the scheduler; the server refuses one the publisher is processing. */
+function queueMovable(post: CalendarPost): boolean {
+  return Boolean(props.scheduling) && post.queueItem !== undefined && post.state === 'queued' && post.time !== undefined
+}
+function canDrag(post: CalendarPost): boolean {
+  return (Boolean(props.planning) && post.editable?.move === true) || queueMovable(post)
+}
+
 function beginPostDrag(event: DragEvent, post: CalendarPost) {
-  if (!props.planning || post.editable?.move !== true || !event.dataTransfer) return
+  if (!canDrag(post) || !event.dataTransfer) return
   event.dataTransfer.setData('application/x-studio-post', post.id)
   activeDrag.value = `post:${post.id}`
   event.dataTransfer.effectAllowed = 'move'
@@ -73,11 +82,41 @@ function beginCandidateDrag(id: string) {
   activeDrag.value = 'candidate:' + id
 }
 
+/** Unschedule and schedule again as one action, at the same time on the dropped day. */
+async function moveQueued(post: CalendarPost, date: string) {
+  const at = localMoment(date, post.time ?? '')
+  if (!at || !post.queueItem) return
+  planSaving.value = true
+  planError.value = ''
+  try {
+    const { moved, problems } = await moveQueuedItem(post.queueItem, at)
+    if (!moved) {
+      planError.value = problems.join(' ')
+      return
+    }
+    savedNotice.value = `Moved to ${formatDay(date)}, ${post.time}`
+    clearTimeout(noticeTimer)
+    noticeTimer = setTimeout(() => { savedNotice.value = '' }, 3000)
+    emit('changed')
+  } catch {
+    planError.value = 'Could not move the item.'
+  } finally {
+    planSaving.value = false
+  }
+}
+
 async function dropOnDay(event: DragEvent, date: string) {
   const started = activeDrag.value
   finishDrag()
-  if (!props.planning || planSaving.value || !started || !event.dataTransfer) return
+  if (planSaving.value || !started || !event.dataTransfer) return
   const postId = event.dataTransfer.getData('application/x-studio-post')
+  const queuedPost = props.posts.find((p) => p.id === postId && queueMovable(p))
+  if (queuedPost) {
+    if (started !== 'post:' + queuedPost.id || queuedPost.date === date) return
+    event.preventDefault()
+    return moveQueued(queuedPost, date)
+  }
+  if (!props.planning) return
   const candidateId = event.dataTransfer.getData('application/x-studio-candidate')
   const post = props.posts.find((p) => p.id === postId && p.editable?.move)
   const candidate = props.candidatePool?.find((c) => c.id === candidateId && c.editable?.move)
@@ -337,7 +376,8 @@ onBeforeUnmount(() => {
                   :post="post"
                   :same-themes="sameThemeFlags.get(post.id)?.themes"
                   :selected="selected?.id === post.id"
-                  :draggable="planning && post.editable?.move === true"
+                  :draggable="canDrag(post)"
+                  :movable="canDrag(post)"
                   @dragstart="beginPostDrag($event, post)"
                   @dragend="finishDrag"
                   @select="select"
@@ -391,7 +431,8 @@ onBeforeUnmount(() => {
                 :post="post"
                 :same-themes="sameThemeFlags.get(post.id)?.themes"
                 :selected="selected?.id === post.id"
-                :draggable="planning && post.editable?.move === true"
+                :draggable="canDrag(post)"
+                :movable="canDrag(post)"
                 @dragstart="beginPostDrag($event, post)"
                 @dragend="finishDrag"
                 @select="select"

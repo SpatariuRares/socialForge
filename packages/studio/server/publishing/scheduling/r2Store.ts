@@ -14,12 +14,15 @@
  * Requests go through the shared R2 client (`r2Client.ts`), which signs them
  * and keeps the credentials out of every error.
  */
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { r2Client } from './r2Client'
 import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
 import {
+  keyFileName,
   MAX_ROUNDS_READ,
+  moveItem,
   newItemKeys,
   QUEUE_KEY,
   QueueConflictError,
@@ -128,7 +131,44 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
     if (errors.length > 0) console.warn(`Could not remove ${errors.length} queue file(s): ${errors.map((error) => error.message).join('; ')}`)
   }
 
-  const access = { read, write, removeFiles }
+  /** The content type of each file; throws on one Instagram does not download. */
+  function contentTypes(files: QueueFile[]): string[] {
+    return files.map((file) => {
+      const type = CONTENT_TYPES[extname(file.name).toLowerCase()]
+      if (!type) throw new Error(`${file.name}: only .jpg, .jpeg and .mp4 files can be queued`)
+      return type
+    })
+  }
+
+  /** Upload the files under one new random key segment; removes what it uploaded when one fails. */
+  async function uploadAll(files: QueueFile[], keys = newItemKeys(files), types = contentTypes(files)): Promise<{ files: string[]; keys: string[] }> {
+    const uploaded: string[] = []
+    try {
+      for (const [index, file] of files.entries()) {
+        uploaded.push(keys[index])
+        await upload(keys[index], file, types[index])
+      }
+    } catch (error) {
+      await removeFiles(uploaded)
+      throw error
+    }
+    return { files: keys.map((key) => `${publicUrl}/${key}`), keys }
+  }
+
+  /**
+   * Whether a stored file holds these bytes. A single PUT (how this store
+   * uploads) gives an object whose ETag is the MD5 of its bytes.
+   */
+  async function storedAs(key: string, path: string): Promise<boolean> {
+    const response = await request('public', key, { method: 'HEAD' })
+    await response.body?.cancel()
+    if (response.status === 404) return false
+    if (!response.ok) throw await failure(response, 'HEAD', 'public', key)
+    const md5 = createHash('md5').update(await readFile(path)).digest('hex')
+    return response.headers.get('etag')?.replace(/"/g, '') === md5
+  }
+
+  const access = { read, write, removeFiles, upload: (files: QueueFile[]) => uploadAll(files) }
 
   async function readOutcomes() {
     const object = await getPrivate('published.json')
@@ -138,7 +178,13 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
   return {
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
+    moveItem: (id, at, files, expected) => moveItem(access, id, at, files, expected),
 
+    async sameFiles(keys, files) {
+      if (keys.length !== files.length || keys.some((key, index) => !QUEUE_KEY.test(key) || keyFileName(key) !== files[index].name)) return false
+      for (const [index, file] of files.entries()) if (!(await storedAs(keys[index], file.path))) return false
+      return true
+    },
 
     readOutcomes,
 
@@ -155,25 +201,17 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
 
     async addItem(item: NewQueueItem, files, expected) {
       const keys = newItemKeys(files)
-      const types = files.map((file) => {
-        const type = CONTENT_TYPES[extname(file.name).toLowerCase()]
-        if (!type) throw new Error(`${file.name}: only .jpg, .jpeg and .mp4 files can be queued`)
-        return type
-      })
+      const types = contentTypes(files)
       // Fail fast on stale data, before uploading; the conditional write below is the real guard.
       const { items, revision } = await read()
       if (revision !== expected) throw new QueueConflictError()
-      const uploaded: string[] = []
+      const uploaded = await uploadAll(files, keys, types)
       try {
-        for (const [index, file] of files.entries()) {
-          uploaded.push(keys[index])
-          await upload(keys[index], file, types[index])
-        }
-        const record: QueueItemRecord = { ...item, files: keys.map((key) => `${publicUrl}/${key}`), keys }
+        const record: QueueItemRecord = { ...item, ...uploaded }
         const next = await write([...items, record], expected)
         return { item: record, revision: next }
       } catch (error) {
-        await removeFiles(uploaded)
+        await removeFiles(uploaded.keys)
         throw error
       }
     },

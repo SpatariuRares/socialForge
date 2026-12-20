@@ -70,6 +70,16 @@ export interface QueueStore {
   removeItem(id: string, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
   /** Remove several items from the manifest in one write, if it is still at `expected`, then their files. */
   removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }>
+  /**
+   * Give an item a new `at` in one manifest write, if it is still at
+   * `expected`; the item keeps its id and its place in the manifest. Without
+   * `files` it keeps its uploaded files; with them, they are uploaded under a
+   * new random key segment first, and the old files are removed only after
+   * the write (the new ones when the write fails).
+   */
+  moveItem(id: string, at: string, files: QueueFile[] | undefined, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  /** Whether the stored files of these keys hold, in order, the same names and bytes as these local files. */
+  sameFiles(keys: string[], files: QueueFile[]): Promise<boolean>
 }
 
 /** An outcome of `published.json`: the media id and, when the publisher had it, the permalink. */
@@ -145,3 +155,45 @@ export async function removeItems(
   await access.removeFiles(keys.filter((key) => QUEUE_KEY.test(key)))
   return { items: removed, revision: next }
 }
+
+/** What `moveItem` needs from a store: `ManifestAccess`, and the upload of new files. */
+export interface MoveAccess extends ManifestAccess {
+  /** Upload files under one new random key segment: their keys and public URLs. Removes what it uploaded when it fails. */
+  upload(files: QueueFile[]): Promise<{ files: string[]; keys: string[] }>
+}
+
+/** The body of every store's `moveItem`: one conditional manifest write, the item replaced in place. */
+export async function moveItem(
+  access: MoveAccess,
+  id: string,
+  at: string,
+  files: QueueFile[] | undefined,
+  expected: Revision,
+): Promise<{ item: QueueItemRecord; revision: Revision }> {
+  const snapshot = await access.read()
+  if (snapshot.revision !== expected) throw new QueueConflictError()
+  const index = snapshot.items.findIndex((entry) => (entry as { id?: unknown } | null)?.id === id)
+  if (index === -1) throw new QueueItemNotFoundError(id)
+  const old = snapshot.items[index] as QueueItemRecord
+  const uploaded = files ? await access.upload(files) : undefined
+  const record: QueueItemRecord = { ...old, at, ...uploaded }
+  let revision: Revision
+  try {
+    revision = await access.write(
+      snapshot.items.map((entry, position) => (position === index ? record : entry)),
+      expected,
+    )
+  } catch (error) {
+    if (uploaded) await access.removeFiles(uploaded.keys)
+    throw error
+  }
+  if (uploaded) {
+    const kept = new Set(uploaded.keys)
+    const oldKeys = Array.isArray(old.keys) ? old.keys.filter((key) => typeof key === 'string' && QUEUE_KEY.test(key) && !kept.has(key)) : []
+    await access.removeFiles(oldKeys)
+  }
+  return { item: record, revision }
+}
+
+/** The file name a store key ends with. */
+export const keyFileName = (key: string) => key.slice(key.indexOf('/') + 1)
