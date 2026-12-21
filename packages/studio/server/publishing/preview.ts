@@ -7,7 +7,7 @@
  */
 import { readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { postFolder, undatedId } from './checks'
+import { folderNames, parseCalendarId } from '../../shared/postIdentity'
 import { POST_ID_PATTERN } from './project'
 
 const PREVIEW_FILES = ['post-1.jpg', 'image.jpg'] as const
@@ -21,17 +21,17 @@ export function previewUrl(id: string, apiBase = '/api'): string {
 }
 
 /**
- * The preview file of a post, or undefined. `id` is a calendar id
- * (`<cf>#<format>`) or a bare post id (a candidate). The post folder is the
+ * The preview file of a post, or undefined. `id` is the calendar id
+ * of a post folder or a bare post id (a candidate); a queue item's finds nothing. The post folder is the
  * last segment of `cf`, tried as is and then as its `<id>` without the
  * `YYYY-MM-DD-` date, since the renders folder names posts by id. A name that
  * is not one folder name (`..`, a `\`, a hidden name) finds nothing.
  */
 export async function findPreview(rendersDir: string | undefined, id: string): Promise<string | undefined> {
   if (!rendersDir) return undefined
-  const cf = id.includes('#') ? id.slice(0, id.lastIndexOf('#')) : id
-  const folder = postFolder(cf)
-  const names = [...new Set([folder, undatedId(folder) ?? folder])].filter((name) => POST_ID_PATTERN.test(name))
+  const parsed = parseCalendarId(id)
+  if (parsed?.source === 'queue') return undefined
+  const names = folderNames(parsed?.cf ?? id).filter((name) => POST_ID_PATTERN.test(name))
   for (const name of names) {
     // The folder's own names, compared exactly: a case-insensitive disk would also open `POST-1.JPG`, which scheduling refuses.
     const entries = await readdir(join(rendersDir, name)).catch((error: NodeJS.ErrnoException) => {

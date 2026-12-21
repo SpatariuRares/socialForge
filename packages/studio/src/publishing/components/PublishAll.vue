@@ -66,12 +66,12 @@ async function confirm() {
   let queued = 0
   const problems: string[] = []
   for (const { post, at } of queueable.value) {
-    const options = loadDraftOptions(post.id)
+    const options = loadDraftOptions(post)
     try {
       const { ok, data } = await postJson('/api/schedule', { post: post.id, at, ...(options && { options }) })
       if (ok) {
         queued++
-        saveDraftOptions(post.id, undefined)
+        saveDraftOptions(post, undefined)
       } else {
         problems.push(`${post.name}: ${stringList(data.problems).join(' ') || 'The queue refused it.'}`)
       }

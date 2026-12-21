@@ -7,6 +7,7 @@ import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { QueueConflictError, type NewQueueItem } from '../server/publishing/scheduling/store'
 import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { useQueueExample } from './queueContract'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let queueDir: string
 let sourceDir: string
@@ -62,7 +63,7 @@ describe('localQueueStore', () => {
     expect(added.revision).toBe((await store.readManifest()).revision)
 
     const calendar = await readQueueCalendar({ dir: queueDir })
-    expect(calendar.posts).toMatchObject([{ id: `queue#${item.id}`, kind: 'carousel', date: '2027-03-05', time: '18:30', state: 'queued' }])
+    expect(calendar.posts).toMatchObject([{ id: queueCalendarId(item.id), kind: 'carousel', date: '2027-03-05', time: '18:30', state: 'queued' }])
   })
 
   it('keeps the other items of the manifest as they are', async () => {

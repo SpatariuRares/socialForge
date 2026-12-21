@@ -12,7 +12,7 @@
 import { join } from 'node:path'
 import type { CalendarPost, Format } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
-import { postFolder, undatedId } from '../checks'
+import { calendarId, contentId, follow } from '../../../shared/postIdentity'
 import { readPostFiles, type PostDetailsOptions } from '../details'
 import { ContainersUnreadableError, parseItem } from '../sources/queue'
 import { listNames, readText, realPathInside } from '../../fs'
@@ -118,7 +118,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   async function prepare(postId: string, at: string): Promise<Prepared | CheckResult> {
-    const post = findPost((await options.loadCalendar()).posts, postId)
+    const post = follow(postId, (await options.loadCalendar()).posts)
     if (!post) return { problems: [`No post ${postId} on the calendar.`], warnings: [] }
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
     return { post, ...(await candidateOf(post, at)), queue: queuedMoments(snapshot, outcomes), snapshot, outcomes }
@@ -239,7 +239,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     // The item itself is neither "slot taken" nor "too close" nor "already queued" for its new slot.
     const queue = queuedMoments({ items: snapshot.items.filter((other) => other !== entry), revision: snapshot.revision }, outcomes)
     const format = queueFormat(item.kind, item.files.length)
-    const post = item.cf ? findPost((await options.loadCalendar()).posts, `${item.cf}#${format}`) : undefined
+    const post = item.cf ? follow(calendarId(item.cf, format), (await options.loadCalendar()).posts) : undefined
     let files: QueueFile[] | undefined
     let result: CheckResult
     if (post) {
@@ -313,19 +313,6 @@ async function onFreshData<T>(write: () => Promise<T>): Promise<T | { status: 'r
   return { status: 'refused', problems: ['The queue changed while scheduling: try again.'], warnings: [] }
 }
 
-/**
- * The post of a calendar id. A post another source took over (the queue
- * item of a scheduled post wins its date) is found by its own `<cf>#<format>`
- * among the sources the winner lists in `alsoIn`.
- */
-function findPost(posts: CalendarPost[], id: string): CalendarPost | undefined {
-  const exact = posts.find((post) => post.id === id)
-  if (exact) return exact
-  const cf = id.slice(0, id.lastIndexOf('#'))
-  const kind = id.slice(id.lastIndexOf('#') + 1)
-  return posts.find((post) => post.kind === kind && cf !== '' && post.alsoIn?.some((entry) => entry.cf === cf))
-}
-
 /** The folders a rendered file may really live in: project content, renders, scheduled folders and explicit extra media roots. */
 export function projectRoots(files: PostDetailsOptions, mediaRoots: string[] = []): string[] {
   return [files.contentDir, files.rendersDir, ...(files.datedFolders ?? []).map((folder) => folder.dir), ...mediaRoots].filter(
@@ -396,6 +383,5 @@ export async function captionFile(folders: string[]): Promise<string | undefined
 
 /** The post's name in item ids and file names: its folder without the date. */
 function postName(cf: string): string {
-  const folder = postFolder(cf)
-  return undatedId(folder) ?? folder
+  return contentId(cf)
 }

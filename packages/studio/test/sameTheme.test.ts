@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
 import { sameThemePairs } from '../server/publishing/signals/sameTheme'
+import { calendarId } from '../shared/postIdentity'
 
 function post(folder: string, date: string, themes?: string[], kind: CalendarPost['kind'] = 'reel'): CalendarPost {
-  return { id: `published/${folder}#${kind}`, cf: `published/${folder}`, name: folder, kind, date, state: 'published', themes }
+  return { id: calendarId(`published/${folder}`, kind), cf: `published/${folder}`, name: folder, kind, date, state: 'published', themes }
 }
 
 describe('sameThemePairs', () => {

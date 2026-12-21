@@ -13,7 +13,7 @@
 import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { Format } from '../../../shared/calendar'
-import { postFolder, readDatePrefix, undatedId } from '../checks'
+import { postFolder, readDatePrefix, undatedId } from '../../../shared/postIdentity'
 import { listFolders, readText, realPathInside } from '../../fs'
 import { parsePermalink } from '../permalink'
 import { POST_ID_PATTERN, type PostState } from '../project'

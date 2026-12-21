@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mergeCalendars } from '../server/publishing/calendar'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 function post(id: string, date: string, time?: string): CalendarPost {
   return { id, cf: id, name: id, kind: 'reel', date, ...(time ? { time } : {}), state: 'queued' }
@@ -22,7 +23,7 @@ type Source = NonNullable<CalendarPost['dateSource']>
 /** A post as a source reads it: `cf` is the post folder as that source names it. */
 function from(dateSource: Source, cf: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost {
   const state = dateSource === 'publication' ? 'published' : dateSource === 'queue' ? 'queued' : 'planned'
-  const id = dateSource === 'queue' ? `queue#${cf}` : `${cf}#reel`
+  const id = dateSource === 'queue' ? queueCalendarId(cf) : calendarId(cf, 'reel')
   return { id, cf, name: cf, kind: 'reel', date, state, dateSource, ...extra }
 }
 

@@ -11,6 +11,7 @@ import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { needsSymlinks } from './symlinks'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -107,7 +108,7 @@ describe('POST /api/schedule', () => {
     expect({ content: await snapshot(contentDir), renders: await snapshot(rendersDir) }).toEqual(before)
 
     const calendar = await (await fetch(`${baseUrl}/api/calendar`)).json()
-    expect(calendar.posts.find((entry: { id: string }) => entry.id === `queue#${item.id}`)).toMatchObject({
+    expect(calendar.posts.find((entry: { id: string }) => entry.id === queueCalendarId(item.id))).toMatchObject({
       state: 'queued',
       queueItem: item.id,
       readiness: 'approved',

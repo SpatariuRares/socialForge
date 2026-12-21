@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import App from '../src/App.vue'
+import { calendarId } from '../shared/postIdentity'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -49,7 +50,7 @@ describe('App', () => {
   it('marks the posts of a same-theme pair on the calendar', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date(2026, 11, 19, 10, 0))
-    const post = (cf: string, name: string, date: string) => ({ id: `${cf}#reel`, cf, name, kind: 'reel', date, state: 'published' })
+    const post = (cf: string, name: string, date: string) => ({ id: calendarId(cf, 'reel'), cf, name, kind: 'reel', date, state: 'published' })
     const calendar = {
       posts: [
         post('published/seed', 'Seed round', '2026-12-01'),

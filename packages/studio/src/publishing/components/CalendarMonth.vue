@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, List, PanelsTopLeft, Search, SlidersHorizontal } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
 import { PAST_DAY_REFUSAL, POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES, postState, shortDay, type PostState } from '../../../shared/postStates'
+import { follow as followPost } from '../../../shared/postIdentity'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
@@ -262,8 +263,7 @@ const selected = ref<CalendarPost>()
 let trigger: HTMLElement | undefined
 let followId: string | undefined
 
-// After a reload the open post is the same content in its new version: the queue item of a
-// scheduled post takes its place (it lists the post in `alsoIn`), and the other way round.
+// After a reload the open post is the same content in its new version (`follow` of shared/postIdentity, the rule the server uses too).
 watch(
   () => props.posts,
   (posts) => {
@@ -275,11 +275,7 @@ watch(
     }
     const open = selected.value
     if (!open) return
-    const cfs = new Set([open.cf, ...(open.alsoIn ?? []).map((entry) => entry.cf)])
-    selected.value =
-      posts.find((post) => post.id === open.id) ??
-      posts.find((post) => post.kind === open.kind && [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].some((cf) => cfs.has(cf))) ??
-      open
+    selected.value = followPost(open, posts) ?? open
   },
 )
 

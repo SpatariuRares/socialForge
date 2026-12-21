@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type { CalendarPost, Readiness } from '../../../shared/calendar'
-import { samePost, type CalendarSource } from '../calendar'
+import { samePost } from '../../../shared/postIdentity'
+import type { CalendarSource } from '../calendar'
 import { listPostIds, type PostState, type ProjectConfig } from '../project'
 
 /** The content states, strongest first: a post found in several takes the first. */

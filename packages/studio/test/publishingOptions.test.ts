@@ -10,6 +10,7 @@ import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { useQueueExample } from './queueContract'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -126,7 +127,7 @@ describe('scheduling with publishing options', () => {
       collaborators: ['harbour.bakers', 'early.loaves'],
       location_id: '110123456789012',
     })
-    expect(await calendarPost(`queue#${item.id}`)).toMatchObject({ options: item.options })
+    expect(await calendarPost(queueCalendarId(item.id))).toMatchObject({ options: item.options })
   })
 
   it("gives a reel the cover frame of ReelForge's handoff.json when the request names none", async () => {

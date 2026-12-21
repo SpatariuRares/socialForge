@@ -9,6 +9,7 @@ import { withSignals } from '../server/publishing/signals'
 import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
 import { exampleContentDir } from './contract'
 import { needsSymlinks } from './symlinks'
+import { calendarId } from '../shared/postIdentity'
 
 const exampleCalendar = (today: string, contentDir = exampleContentDir) =>
   withSignals(() => readProjectCalendar({ contentDir }), {
@@ -276,7 +277,7 @@ None.
       'content/drafts/budget-app-v4/copy.json': copy('Budget app, fourth cut'),
       'content/drafts/seed-round-tips/copy.json': copy('Another post'),
     })
-    const planned = (cf: string) => ({ id: `${cf}#reel`, cf, name: cf, kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' }) as const
+    const planned = (cf: string) => ({ id: calendarId(cf, 'reel'), cf, name: cf, kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' }) as const
     const posts = [planned('scheduled/reels/2026-12-22-seed-round-v2'), planned('scheduled/reels/2026-12-23-budget-app-v3')]
     const load = withCandidates(
       withSignals(async () => ({ posts: [...posts] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),

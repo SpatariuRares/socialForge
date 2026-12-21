@@ -2,13 +2,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import App from '../src/App.vue'
+import { calendarId } from '../shared/postIdentity'
 
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
 
-const post = (cf: string, name: string, date: string) => ({ id: `${cf}#reel`, cf, name, kind: 'reel', date, state: 'planned' })
+const post = (cf: string, name: string, date: string) => ({ id: calendarId(cf, 'reel'), cf, name, kind: 'reel', date, state: 'planned' })
 
 async function mountOn(posts: unknown[] = []) {
   vi.useFakeTimers({ toFake: ['Date'] })

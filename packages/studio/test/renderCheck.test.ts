@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
 import { withRenderCheck } from '../server/publishing/attention'
+import { calendarId } from '../shared/postIdentity'
 
 const carousel = (folder: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
-  id: `scheduled/${folder}#carousel`,
+  id: calendarId(`scheduled/${folder}`, 'carousel'),
   cf: `scheduled/${folder}`,
   name: folder,
   kind: 'carousel',

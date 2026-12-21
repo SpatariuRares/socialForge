@@ -8,6 +8,7 @@ import { createStudioServer } from '../server/app'
 import type { CalendarSource } from '../server/publishing/calendar'
 import { withSignals } from '../server/publishing/signals'
 import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
+import { calendarId } from '../shared/postIdentity'
 
 let dir: string
 
@@ -20,7 +21,7 @@ afterEach(async () => {
 })
 
 function post(cf: string, date: string): CalendarPost {
-  return { id: `${cf}#reel`, cf, name: cf, kind: 'reel', date, state: 'published' }
+  return { id: calendarId(cf, 'reel'), cf, name: cf, kind: 'reel', date, state: 'published' }
 }
 
 const withPlanningSignals = (source: CalendarSource) =>
@@ -131,7 +132,7 @@ describe('calendar with the same-theme signal', () => {
     await writeFile(file, ['## Funding', '- [[seed-round]]'].join('\n'))
     const planned = (cf: string, date: string, kind: CalendarPost['kind'] = 'reel'): CalendarPost => ({
       ...post(cf, date),
-      id: `${cf}#${kind}`,
+      id: calendarId(cf, kind),
       kind,
       state: 'planned',
     })

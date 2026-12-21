@@ -3,6 +3,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir } from './contract'
 import type { CalendarPost } from '../shared/calendar'
 import { fetchPublishedMedia, placeInstagramMedia, withInstagram, type InstagramMedia } from '../server/publishing/sources/instagram'
+import { calendarId } from '../shared/postIdentity'
 
 /** A simulated Graph API: answers each URL from `pages`, records the URLs it was asked. */
 function simulatedApi(pages: Record<string, unknown>, status = 200) {
@@ -61,7 +62,7 @@ describe('fetchPublishedMedia', () => {
 })
 
 const recorded = (cf: string, kind: CalendarPost['kind'], date: string, permalink?: string): CalendarPost => ({
-  id: `${cf}#${kind}`, cf, name: cf, kind, date, state: 'published', ...(permalink ? { permalink } : {}),
+  id: calendarId(cf, kind), cf, name: cf, kind, date, state: 'published', ...(permalink ? { permalink } : {}),
 })
 
 describe('placeInstagramMedia', () => {

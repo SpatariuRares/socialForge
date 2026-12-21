@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
 import { withSlideLimit } from '../server/publishing/attention'
 import { withSignals } from '../server/publishing/signals'
+import { calendarId } from '../shared/postIdentity'
 
 const carousel = (folder: string, date: string, slides?: number): CalendarPost => ({
-  id: `scheduled/${folder}#carousel`,
+  id: calendarId(`scheduled/${folder}`, 'carousel'),
   cf: `scheduled/${folder}`,
   name: folder,
   kind: 'carousel',
