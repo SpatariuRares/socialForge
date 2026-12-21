@@ -94,6 +94,7 @@ describe('Studio hands the collector the posts to follow', () => {
     const text = s3.text(FOLLOW)!
     expect(readFollow(text)).toEqual({
       ok: true,
+      schedule: '2-7-28',
       skipped: [],
       posts: [
         { post: reelCf, format: 'reel', id: '17900000002', published: '2026-12-18T17:30:00+00:00' },
