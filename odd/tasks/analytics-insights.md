@@ -15,9 +15,9 @@ Reference for the port: ReelForge at commit `5b1cc3a` (v0.14.0, `~/dev/instagram
 
 | ID | Issue | Spec | Route | Blocked by | Status | Commit |
 |---|---|---|---|---|---|---|
-| T1 | #67 analytics package, contract, versioned report | S1-S3 | delegated (parallel) | — | todo | |
+| T1 | #67 analytics package, contract, versioned report | S1-S3 | delegated (parallel) | — | done | 5969996, 9bdd9e3 (merge 0a24326) |
 | T2 | #68 resolve recorded publications to media IDs | S1 | delegated (parallel) | — | done | 1831c15, 5cb5fa4 (merge 3c01e79) |
-| T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | todo | |
+| T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | in progress | |
 | T4 | #70 merge readings into insights.json | S1 | delegated | T3 | todo | |
 | T5 | #71 reels and reel metrics | S1 | delegated (parallel) | T3 | todo | |
 | T6 | #72 reading schedule per project | S1 | delegated (parallel) | T3 | todo | |
@@ -31,3 +31,5 @@ Route evidence: `/implement-spec 66` asks for implementer subagents per ticket i
 - L2: integration branch `feat/analytics` from `main` at `ebfc0f5`, worktree `../socialForge-analytics`. Shared notes for subagents: `/private/tmp/claude-501/s/933623370695/scratchpad/analytics-notes/`.
 - L3: T2 (#68) done. Studio resolves each recorded publication on calendar load and writes the `insights.json` skeleton (`id`, `permalink`, `published`, `hook`, `readings: {}`); unresolved shows as `media-unresolved` ("Media not found"). The media request also asks `username` for the account check; the #43 matching rule moved into shared helpers (`publishedElsewhere`, `datedMedia`) and resolves the other formats of a multi-format post. Checks: studio tests 950 passed, typecheck exit 0 (parent spot check: typecheck exit 0). Risk: item 3 (shared media fetch and matching helper) — independent verification deferred to the feature end.
 - L4: explorer notes in the shared notes dir (`insights-api.md`, `collector-architecture.md`): lifetime totals only, one metric list per format, collector as a separate cron Worker in `packages/analytics` reading `token.json` read-only, bucket files under `analytics/` (never `reports/`, 30-day lifecycle). Open: Node CLI (report) and Worker in one package need separate type setups; decide before T3.
+- L5: T1 (#67) done. Command `forge-analytics report [checkpoint] [--json] --content=<folder> [--renders=<folder>] [--states=...]`; JSON `{ schema_version: 1, checkpoint, rows: [23 columns] }`, TSV by default; contract in `contracts/insights/` (schemas, valid/invalid/page examples). Checks: analytics tests 54 passed, typecheck passed (parent spot check: 54 passed); CI job `analytics` added, not yet run (runs on push). Risk: item 3 (new public CLI and JSON contract consumers will lock onto) — covered by the feature-end verifier.
+- L6: layout decision for T3: the collector Worker lives in `packages/analytics/worker/` with its own tsconfig (Cloudflare Worker types) and wrangler config; the report keeps the Node tsconfig. The package's typecheck runs both.
