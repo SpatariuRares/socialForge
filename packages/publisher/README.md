@@ -56,12 +56,13 @@ calls. For each due item, in order of `at`:
    container per slide (`is_carousel_item=true`): `image_url` for an image,
    `media_type=VIDEO` with `video_url` for an `.mp4` slide
    ([carousel posts](https://developers.facebook.com/docs/instagram-platform/content-publishing/#carousel-posts)
-   mix images and videos), then the round waits until every child is
-   `FINISHED` (up to 6 status reads 5 seconds apart, `CHILD_POLLS` and
-   `CHILD_POLL_INTERVAL_MS`). Still in progress: the item is postponed with
-   reason `processing` and no parent is created; the next round starts again
-   with fresh containers. Then the parent (`media_type=CAROUSEL`, `children`,
-   `caption`) and `media_publish`.
+   mix images and videos). Once all children are `FINISHED`, the publisher
+   creates the parent (`media_type=CAROUSEL`, `children`, `caption`). It waits
+   for that container to reach `FINISHED` too before calling `media_publish`.
+   Each phase allows up to 6 status reads per container, 5 seconds apart.
+   If any container is still `IN_PROGRESS`, the round postpones the item
+   with reason `processing`. The next round starts with fresh containers.
+   A terminal error on the parent fails the item for that round.
    The item's publishing options (see [Publishing options](#publishing-options))
    go on these containers.
 5. **Outcome.** `{media, permalink}` goes to `published.json` right after the

@@ -12,7 +12,7 @@ S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifes
 ## Tasks
 - T1 · S1 · #48 · delegated (parallel units, worktree) · pending
 - T2 · S2 · #51 · delegated after T1 · pending
-- T3 · S3 · #49 · delegated (parallel units, worktree) · pending
+- T3 · S3 · #49 · delegated (parallel units, worktree) · done `f1213b4`, merged `3ccb24b`
 - T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier · pending
 - T5 · S5 · #52 · delegated after T1 · pending
 
@@ -20,3 +20,4 @@ S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifes
 L1 · 2026-12-21 · /mattpocock-skills:implement-spec tutte
 L2 · 2026-12-21 · si, committa unplan e apri spec e ticket
 L3 · Unplan work committed on main as 50bf5c8 (Studio 723/723 tests, typecheck clean). Spec and tickets created from the architecture review. Frontier: #48, #49, #50, launched in parallel in separate worktrees.
+L4 · #49 merged: createProfileCalendar owns the order; planner and scheduler views come from it. Single-step tests (attention, signals, readiness, renderCheck, slideLimit, candidates, postDetailsServer, instagram, unreachableMedia, sameThemeServer) still call their step directly, accepted as internal seams. Studio 728/728, typecheck clean after merge.

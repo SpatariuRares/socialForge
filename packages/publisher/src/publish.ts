@@ -5,8 +5,9 @@
 // container per slide with `is_carousel_item=true`, `image_url` for an image
 // and `media_type=VIDEO` with `video_url` for an .mp4 (Meta mixes images and
 // videos in one carousel), a bounded wait until every child is FINISHED, then
-// the parent container (`media_type=CAROUSEL`, `children`, `caption`), then
-// `media_publish`. The item's publishing options go on the containers Meta
+// the parent container (`media_type=CAROUSEL`, `children`, `caption`). Wait
+// for the parent to be FINISHED too before calling `media_publish`.
+// The item's publishing options go on the containers Meta
 // takes them on (src/options.ts).
 // https://developers.facebook.com/docs/instagram-platform/content-publishing/#carousel-posts
 //
@@ -42,7 +43,7 @@ import { inQuietHours, pacingFromVars, tooClose, type Pacing } from './pacing'
 import type { FailureReason, Outcome, PostponeReason, RoundOutcome } from './report'
 import type { PublishDue, RoundContext } from './round'
 
-/** Status reads of the carousel children in one round, and the pause between them. */
+/** Status reads per carousel phase (children, then parent), and the pause between them. */
 export const CHILD_POLLS = 6
 export const CHILD_POLL_INTERVAL_MS = 5_000
 /** Pages of recent profile media the duplicate guard reads at most. */
@@ -180,17 +181,19 @@ async function overLimit(graph: GraphClient): Promise<boolean> {
   return used >= total
 }
 
-/** Wait until every child container is FINISHED: true, or still in progress after the bounded wait: false. */
-async function childrenFinished(graph: GraphClient, children: string[], sleep: (ms: number) => Promise<void>) {
-  const pending = new Set(children)
+/** Only FINISHED containers are ready. Return false if the round runs out of polls. */
+async function carouselReady(graph: GraphClient, target: { children: string[] } | { parent: string }, sleep: (ms: number) => Promise<void>) {
+  const pending = new Set('children' in target ? target.children : [target.parent])
   for (let poll = 0; poll < CHILD_POLLS; poll++) {
     if (poll > 0) await sleep(CHILD_POLL_INTERVAL_MS)
-    for (const child of [...pending]) {
-      const body = await graph.get(`/${child}`, { fields: 'status_code' })
+    for (const id of pending) {
+      const body = await graph.get(`/${id}`, { fields: 'status_code' })
       const status = body.status_code
-      if (status === 'FINISHED') pending.delete(child)
-      else if (status !== 'IN_PROGRESS')
-        throw new Error(`carousel image ${children.indexOf(child) + 1} has status ${String(status)}`)
+      if (status === 'FINISHED') pending.delete(id)
+      else if (status !== 'IN_PROGRESS') {
+        const label = 'children' in target ? `carousel image ${target.children.indexOf(id) + 1}` : 'carousel container'
+        throw new Error(`${label} has status ${String(status)}`)
+      }
     }
     if (pending.size === 0) return true
   }
@@ -243,7 +246,7 @@ async function publishOne(
       )
     }
     // Not finished within this round: no parent; the next round creates fresh containers.
-    if (!(await step('waiting for the carousel images', () => childrenFinished(graph, children, sleep))))
+    if (!(await step('waiting for the carousel images', () => carouselReady(graph, { children }, sleep))))
       return { postponed: 'processing' }
     creation = await step('creating the carousel container', async () =>
       idOf(
@@ -256,6 +259,9 @@ async function publishOne(
         'carousel container',
       ),
     )
+    // Meta can still be assembling the carousel after every slide is ready.
+    if (!(await step('waiting for the carousel container', () => carouselReady(graph, { parent: creation }, sleep))))
+      return { postponed: 'processing' }
   }
   return publishContainer(item, graph, creation)
 }
