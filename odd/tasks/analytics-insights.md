@@ -17,7 +17,7 @@ Reference for the port: ReelForge at commit `5b1cc3a` (v0.14.0, `~/dev/instagram
 |---|---|---|---|---|---|---|
 | T1 | #67 analytics package, contract, versioned report | S1-S3 | delegated (parallel) | — | done | 5969996, 9bdd9e3 (merge 0a24326) |
 | T2 | #68 resolve recorded publications to media IDs | S1 | delegated (parallel) | — | done | 1831c15, 5cb5fa4 (merge 3c01e79) |
-| T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | in progress | |
+| T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | done | 964940b, 7b42475 (merge 0ff3f47) |
 | T4 | #70 merge readings into insights.json | S1 | delegated | T3 | todo | |
 | T5 | #71 reels and reel metrics | S1 | delegated (parallel) | T3 | todo | |
 | T6 | #72 reading schedule per project | S1 | delegated (parallel) | T3 | todo | |
@@ -33,3 +33,4 @@ Route evidence: `/implement-spec 66` asks for implementer subagents per ticket i
 - L4: explorer notes in the shared notes dir (`insights-api.md`, `collector-architecture.md`): lifetime totals only, one metric list per format, collector as a separate cron Worker in `packages/analytics` reading `token.json` read-only, bucket files under `analytics/` (never `reports/`, 30-day lifecycle). Open: Node CLI (report) and Worker in one package need separate type setups; decide before T3.
 - L5: T1 (#67) done. Command `forge-analytics report [checkpoint] [--json] --content=<folder> [--renders=<folder>] [--states=...]`; JSON `{ schema_version: 1, checkpoint, rows: [23 columns] }`, TSV by default; contract in `contracts/insights/` (schemas, valid/invalid/page examples). Checks: analytics tests 54 passed, typecheck passed (parent spot check: 54 passed); CI job `analytics` added, not yet run (runs on push). Risk: item 3 (new public CLI and JSON contract consumers will lock onto) — covered by the feature-end verifier.
 - L6: layout decision for T3: the collector Worker lives in `packages/analytics/worker/` with its own tsconfig (Cloudflare Worker types) and wrangler config; the report keeps the Node tsconfig. The package's typecheck runs both.
+- L7: T3 (#69) done. Collector Worker in `packages/analytics/worker/` (hourly cron, binds the private buckets, reads `token.json` read-only); contract `contracts/analytics/` (`analytics/follow.json` by Studio, `analytics/readings/<media id>.json` by the collector); Studio writes the follow list after media resolution. Checks: analytics 77 passed, both typechecks exit 0, studio 956 passed, deploy:check exit 0 (parent spot check: analytics 77 passed). Risk: items 3 and 5 (new shared contract, new deployable Worker and CI step) — covered by the feature-end verifier. Open for T4: `contracts/insights/README.md` names kinds `reel`/`post`, Studio writes `carousel`.
