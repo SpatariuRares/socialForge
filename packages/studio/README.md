@@ -61,7 +61,11 @@ as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
 favicon are bundled with the app: Studio loads nothing from the network.
 
 Go to **Settings → Profiles → Series** beside the channel handle to create
-or rename series, choose their colors, archive them or restore them.
+or edit series, choose their colors, archive them or restore them.
+Use **Edit** beside a series to change its name or optional description.
+Clear the description and select **Save changes** to leave it blank.
+Descriptions stay in this browser for the selected profile, including
+through renames and archiving. They never enter post captions.
 Renaming updates existing labels. Archiving keeps historical labels while
 hiding the series from new assignments. The same section is available from
 **Edit**. You can also open `/settings?series=<profile-id>` directly.
@@ -83,6 +87,8 @@ day one, place a JSON array of series names in `catalogs/<profile-id>.json`
 under `packages/studio` and run `npm run build`. The catalog order sets the
 initial colors. These files are local to the installation and the build
 includes their names in the web app.
+An optional `catalogs/descriptions/<profile-id>.json` maps original series
+names to default descriptions. Local edits take precedence.
 
 On desktop, **Agenda** switches to the same list available on phones.
 **Month** restores the grid. **Filters** combines a title search, format and
