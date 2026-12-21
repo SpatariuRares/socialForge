@@ -104,6 +104,16 @@ describe('NeedsAttention', () => {
     ])
   })
 
+  it('keeps the count in the summary and opens publication failures immediately', () => {
+    const view = mount(NeedsAttention, { props: { items, posts: [late] } })
+    expect(view.get('summary').text()).toBe('Needs attention (2)')
+    expect(view.get('details').element.open).toBe(false)
+    const failure: AttentionItem = { kind: 'publish-failed', message: 'Publication failed', post: late.id }
+    const urgent = mount(NeedsAttention, { props: { items: [failure], posts: [late] } })
+    expect(urgent.get('details').element.open).toBe(true)
+    expect(urgent.get('li').text()).toContain('Publication failed')
+  })
+
   it('lists each item with its kind and the post name or the path', () => {
     const wrapper = mount(NeedsAttention, { props: { items, posts: [late] } })
     expect(wrapper.get('h2').text()).toBe('Needs attention (2)')

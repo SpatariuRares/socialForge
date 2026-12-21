@@ -98,12 +98,13 @@ async function confirm() {
 <style scoped>
 .cleanup-panel {
   display: grid;
+  align-items: center;
   gap: 0.6rem;
-  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
-  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
+  overflow-wrap: anywhere;
+  margin: 0 0 1rem;
   padding: 0.85rem 1rem;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
   background: var(--sheet);
   font-size: 0.875rem;
 }
@@ -113,15 +114,7 @@ h2 {
   gap: 0.4rem;
   margin: 0;
   font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-@media (min-width: 1504px) {
-  .cleanup-panel {
-    margin-inline: auto;
-  }
+  font-weight: 650;
 }
 .hint {
   margin: 0;
@@ -169,5 +162,10 @@ code {
   padding: 0.05rem 0.3rem;
   border-radius: 2px;
   background: var(--sheet-sunk);
+}
+@media (min-width: 680px) {
+  .cleanup-panel:has(> .cleanup):not(:has(ul, p)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
 }
 </style>

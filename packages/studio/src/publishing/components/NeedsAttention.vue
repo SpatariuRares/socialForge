@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { CircleAlert } from 'lucide-vue-next'
+import { ChevronDown, CircleAlert } from 'lucide-vue-next'
 import type { AttentionItem, CalendarPost } from '../../../shared/calendar'
 import { attentionLabels } from '../calendar/labels'
 import { approveBy } from '../../../shared/postStates'
 
 const props = defineProps<{ items: AttentionItem[]; posts: CalendarPost[] }>()
 
+const failed = computed(() => props.items.some((item) => item.kind === 'publish-failed'))
 const names = computed(() => new Map(props.posts.map((post) => [post.id, post.name])))
 /** The post's name when it is on the calendar, else the path concerned. */
 const subject = (item: AttentionItem) => (item.post && names.value.get(item.post)) ?? item.path ?? item.post ?? ''
@@ -26,68 +27,71 @@ const noThemeLine = computed(() => {
 </script>
 
 <template>
-  <section class="attention" aria-label="Needs attention">
-    <CircleAlert class="attention-icon" :size="18" aria-hidden="true" />
-    <div>
-      <h2>Needs attention ({{ items.length }})</h2>
-      <ul>
-        <li v-for="(item, index) in listed" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
-          <span class="kind">{{ kindLabel(item) }}</span> <code>{{ subject(item) }}</code>: {{ message(item) }}
-        </li>
-        <li v-if="noTheme.length > 0" class="no-theme">
-          <span class="kind">{{ attentionLabels['no-theme'] }}</span> {{ noThemeLine }}
-        </li>
-      </ul>
-    </div>
-  </section>
+  <details class="attention" aria-label="Needs attention" :open="failed" :class="{ failed }">
+    <summary>
+      <h2><CircleAlert :size="16" aria-hidden="true" />Needs attention ({{ items.length }})</h2>
+      <ChevronDown class="indicator" :size="15" aria-hidden="true" />
+    </summary>
+    <ul>
+      <li v-for="(item, index) in listed" :key="`${item.kind}:${item.post ?? item.path}:${index}`" :class="item.kind">
+        <span class="kind">{{ kindLabel(item) }}</span> <code>{{ subject(item) }}</code>: {{ message(item) }}
+      </li>
+      <li v-if="noTheme.length > 0" class="no-theme">
+        <span class="kind">{{ attentionLabels['no-theme'] }}</span> {{ noThemeLine }}
+      </li>
+    </ul>
+  </details>
 </template>
 
 <style scoped>
 .attention {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
-  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
-  padding: 0.85rem 1rem;
-  border: 1.5px solid var(--alert);
-  border-radius: var(--radius-md);
-  background: var(--alert-soft);
-  color: var(--ink);
+  --tone: var(--warn);
+  --surface: var(--warn-soft);
   font-size: 0.875rem;
+  min-width: 0;
 }
-@media (min-width: 1504px) {
-  .attention {
-    margin-inline: auto;
-  }
+.failed {
+  --tone: var(--alert-ink);
+  --surface: var(--alert-soft);
 }
-.attention-icon {
-  margin-top: 0.1rem;
-  color: var(--alert);
-}
-h2 {
-  margin: 0 0 0.35rem;
-  color: var(--alert-ink);
-  font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-ul {
+summary, h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
   margin: 0;
-  padding-left: 1.1rem;
-  display: grid;
-  gap: 0.2rem;
-}
-.kind {
-  color: var(--alert-ink);
-  font-weight: 750;
-}
-code {
-  font-family: inherit;
+  font: inherit;
   font-weight: 600;
+}
+summary {
+  list-style: none;
+  padding: 0.4rem 0.7rem;
+  min-height: 2.25rem;
+  width: fit-content;
+  border-radius: var(--radius-sm);
+  color: var(--tone);
+  background: var(--surface);
+  font-size: 0.8125rem;
+}
+@media (min-width: 900px) {
+  [open] summary { margin-left: auto; }
+}
+summary::-webkit-details-marker { display: none; }
+summary:hover { box-shadow: inset 0 0 0 1px var(--tone); }
+[open] .indicator { transform: rotate(180deg); }
+ul {
+  list-style: none;
+  width: 100%;
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 1rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
   overflow-wrap: anywhere;
+}
+li { padding: 0.55rem 0; }
+li + li { border-top: 1px solid color-mix(in srgb, var(--tone) 14%, transparent); }
+.kind { color: var(--tone); font-weight: 650; }
+code { font: inherit; font-weight: 600; }
+@media (pointer: coarse) {
+  summary { min-height: 2.75rem; }
 }
 </style>

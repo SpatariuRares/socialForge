@@ -37,10 +37,9 @@ const emit = defineEmits<{ changed: [status: CredentialsStatus] }>()
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   gap: 0.85rem;
-  max-width: calc(1440px - 2 * var(--gutter));
-  margin: 1rem var(--gutter) 0;
+  margin: 0 0 1rem;
   padding: 1rem 1.1rem 1.1rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--sheet);
   font-size: 0.875rem;
@@ -48,11 +47,6 @@ const emit = defineEmits<{ changed: [status: CredentialsStatus] }>()
 .connect.unavailable {
   border-color: var(--warn);
   background: var(--warn-soft);
-}
-@media (min-width: 1504px) {
-  .connect {
-    margin-inline: auto;
-  }
 }
 .connect-icon {
   margin-top: 0.05rem;
@@ -73,10 +67,7 @@ const emit = defineEmits<{ changed: [status: CredentialsStatus] }>()
 h2 {
   margin: 0;
   font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 650;
 }
 p {
   margin: 0;

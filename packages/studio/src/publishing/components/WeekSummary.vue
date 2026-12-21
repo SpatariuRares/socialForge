@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { CalendarCheck2, CalendarDays, CalendarMinus2, CircleCheck, Clapperboard, Clock3, Target } from 'lucide-vue-next'
 import type { CalendarPost, CalendarSignals } from '../../../shared/calendar'
 import { formatDay } from '../calendar/labels'
 
@@ -31,6 +32,12 @@ const reels = computed(() => props.signals?.weeklyReels.find((entry) => entry.we
 /** A day, with its year only when it is not this year's. */
 const shortDay = (iso: string) => (iso.slice(0, 4) === props.today.slice(0, 4) ? formatDay(iso).replace(/ \d{4}$/, '') : formatDay(iso))
 
+const periodLabel = computed(() => {
+  const { monday, sunday } = week.value
+  const label = (day: string) => formatDay(day).split(' ').slice(1, 3).join(' ')
+  return `${label(monday)} – ${label(sunday)}`
+})
+
 /** The last day from today on that holds a post (the server's `coveredUntil`, else from the posts). */
 const coveredUntil = computed(() => {
   const last =
@@ -52,30 +59,33 @@ const emptyInHorizon = computed(() => {
 
 <template>
   <div class="week-summary" role="group" aria-label="This week">
-    <span class="period" aria-hidden="true">This week</span>
+    <div class="period">
+      <CalendarDays :size="20" aria-hidden="true" />
+      <div>This week<span>{{ periodLabel }}</span></div>
+    </div>
     <dl>
       <div>
-        <dt>Done</dt>
+        <dt><CircleCheck :size="15" aria-hidden="true" />Done</dt>
         <dd>{{ done }}</dd>
       </div>
       <div>
-        <dt>Planned</dt>
+        <dt><Clock3 :size="15" aria-hidden="true" />Planned</dt>
         <dd>{{ planned }}</dd>
       </div>
       <div v-if="signals">
-        <dt>Target</dt>
+        <dt><Target :size="15" aria-hidden="true" />Target</dt>
         <dd>{{ signals.postsPerDay * 7 }}</dd>
       </div>
       <div v-if="signals" :class="{ short: reels < signals.reelQuota }">
-        <dt>Reels</dt>
+        <dt><Clapperboard :size="15" aria-hidden="true" />Reels</dt>
         <dd>{{ reels }}/{{ signals.reelQuota }}</dd>
       </div>
       <div class="until">
-        <dt>Covered until</dt>
+        <dt><CalendarCheck2 :size="15" aria-hidden="true" />Covered until</dt>
         <dd>{{ coveredUntil }}</dd>
       </div>
       <div v-if="emptyInHorizon" class="empty" :class="{ short: !emptyInHorizon.startsWith('0 ') }">
-        <dt>Empty days</dt>
+        <dt><CalendarMinus2 :size="15" aria-hidden="true" />Empty days</dt>
         <dd>{{ emptyInHorizon }}</dd>
       </div>
     </dl>
@@ -83,51 +93,89 @@ const emptyInHorizon = computed(() => {
 </template>
 
 <style scoped>
-.week-summary,
-dl {
+.week-summary {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.35rem 1.35rem;
-  margin: 0;
+  align-items: center;
+  min-width: 0;
+  padding: 1.05rem 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  background: var(--sheet);
 }
-.period {
-  padding: 0.15rem 0.45rem;
-  background: var(--ink);
-  color: var(--on-ink);
-  font-size: 0.6875rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  align-self: center;
-}
-dl > div {
-  display: inline-flex;
-  align-items: baseline;
+.period, dt {
+  display: flex;
+  align-items: center;
   gap: 0.4rem;
 }
-dt {
-  color: var(--ink-soft);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+.period {
+  padding: 0 clamp(0.9rem, 1.6vw, 2rem);
+  gap: 0.7rem;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  font-weight: 650;
 }
+.period svg {
+  background: var(--signal-soft);
+  color: var(--brand);
+  box-sizing: content-box;
+  padding: 0.65rem;
+  border-radius: 12px;
+}
+.period span, dt {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.period span { display: block; }
+dl {
+  margin: 0;
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+}
+dl > div {
+  padding: 0 clamp(0.75rem, 1.5vw, 2rem);
+  border-left: 1px solid var(--rule);
+  flex: 1 1 auto;
+  display: grid;
+  align-content: space-between;
+  gap: 0.3rem;
+}
+dt svg { color: var(--ink-faint); }
+dl > :first-child svg { color: var(--state-published); }
+dl > :nth-child(2) svg { color: var(--brand); }
 dd {
   margin: 0;
-  font-size: 1.375rem;
-  font-weight: 850;
-  font-stretch: var(--stretch-display);
-  line-height: 1;
+  font-size: 1.35rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
+  line-height: 1.15;
 }
-.until dd,
-.empty dd {
-  font-size: 1.125rem;
+.until dd, .empty dd {
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+  line-height: 1.45;
 }
-.short dd {
-  color: var(--warn);
+.short dd, .short svg { color: var(--warn); }
+@media (max-width: 1250px) {
+  .period svg { display: none; }
+}
+@media (max-width: 899px) {
+  .week-summary { display: block; padding: 0.9rem 1rem; }
+  .period { padding: 0; margin-bottom: 0.65rem; }
+  .period div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
+  dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.8rem; }
+  dl > div { border: 0; padding: 0; gap: 0.1rem; align-content: start; }
+  .until, .empty { grid-column: span 2; }
+  .until dd, .empty dd { font-size: 0.875rem; }
+  dd { font-size: 1.125rem; }
+}
+@media (max-width: 479px) {
+  .week-summary { padding: 0.8rem; }
+  dt svg { display: none; }
+  dt { font-size: 0.75rem; }
+  dl { gap: 0.55rem 0.35rem; }
 }
 </style>

@@ -117,12 +117,13 @@ async function confirm() {
 <style scoped>
 .publish-all-panel {
   display: grid;
+  align-items: center;
   gap: 0.6rem;
-  max-width: calc(1440px - 2 * clamp(1rem, 3vw, 2rem));
-  margin: 1rem clamp(1rem, 3vw, 2rem) 0;
+  overflow-wrap: anywhere;
+  margin: 0 0 1rem;
   padding: 0.85rem 1rem;
-  border: 1.5px solid var(--ink);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
   background: var(--sheet);
   font-size: 0.875rem;
 }
@@ -132,10 +133,7 @@ h2 {
   gap: 0.4rem;
   margin: 0;
   font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 650;
 }
 .hint, .done { margin: 0; }
 .items, .problems { display: grid; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
@@ -143,7 +141,12 @@ h2 {
 .slot { font-variant-numeric: tabular-nums; }
 .skipped { opacity: 0.7; }
 .none { font-style: italic; }
-.problems li { display: flex; gap: 0.35rem; align-items: center; color: var(--danger, #b42318); }
+.problems li { display: flex; gap: 0.35rem; align-items: center; color: var(--alert-ink); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .publish-all { justify-self: start; }
+@media (min-width: 680px) {
+  .publish-all-panel:has(> .publish-all):not(:has(ul, p)) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
 </style>

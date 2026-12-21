@@ -83,24 +83,21 @@ async function remove() {
 
 <style scoped>
 .keys-menu {
-  position: relative;
+  position: static;
 }
 .keys-toggle {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 1.75rem;
+  min-height: 2.25rem;
   padding: 0.2rem 0.55rem;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--rule-strong);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   cursor: pointer;
   transition: background var(--duration) var(--ease), color var(--duration) var(--ease);
 }
@@ -114,11 +111,13 @@ async function remove() {
   top: calc(100% + 0.5rem);
   right: 0;
   z-index: 20;
+  max-height: 75dvh;
+  overflow: auto;
   display: grid;
   gap: 0.6rem;
   width: min(36rem, calc(100vw - 2 * var(--gutter)));
   padding: 0.9rem 1rem 1rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-md);
   background: var(--sheet);
   box-shadow: var(--shadow-panel);
@@ -127,12 +126,9 @@ async function remove() {
 h2 {
   margin: 0;
   padding-bottom: 0.4rem;
-  border-bottom: 1.5px solid var(--ink);
+  border-bottom: 1px solid var(--rule);
   font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 650;
 }
 p {
   margin: 0;
@@ -175,8 +171,8 @@ code {
     position: static;
   }
   .keys-panel {
-    left: var(--gutter);
-    right: var(--gutter);
+    left: 0;
+    right: 0;
     width: auto;
   }
 }

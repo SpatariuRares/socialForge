@@ -121,17 +121,14 @@ label {
   gap: 0.3rem;
 }
 label span {
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
 }
 input {
   min-width: 0;
   min-height: 2.5rem;
   padding: 0.45rem 0.6rem;
-  border: 1.5px solid var(--ink);
+  border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: var(--ink);

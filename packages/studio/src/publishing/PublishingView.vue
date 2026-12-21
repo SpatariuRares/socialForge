@@ -126,17 +126,18 @@ onMounted(() => {
 <template>
   <main class="publishing">
     <header class="desk">
-      <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
+      <span class="area-title">Publishing</span>
       <div class="desk-tags">
         <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
-        <span class="mode">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
+        <span class="mode" :class="{ active: planning || scheduling }">{{ planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
       </div>
+      <NeedsAttention v-if="attention.length" :items="attention" :posts="posts" />
+      <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
     </header>
     <ConnectQueue v-if="credentials?.r2 && !credentials.connected" :status="credentials" @changed="keysChanged" />
     <p v-if="loadError" role="alert" class="error">
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
-    <NeedsAttention v-if="attention.length > 0" :items="attention" :posts="posts" />
     <QueueCleanup v-if="scheduling && publishedInQueue" @changed="loadCalendar" />
     <PublishAll v-if="scheduling && today" :posts="posts" :today="today" @changed="loadCalendar" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
@@ -178,56 +179,68 @@ onMounted(() => {
 
 <style scoped>
 .publishing {
-  --gutter: clamp(1rem, 3vw, 2rem);
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 1.4rem var(--gutter) 3rem;
 }
-/* The desk strip: this week at a glance, and what this Studio may change. */
-.desk {
+.desk, .desk-tags {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.75rem;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1.5rem;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 0.85rem var(--gutter);
-  border-bottom: 1px solid var(--rule);
+}
+.desk {
   position: relative;
+  margin-bottom: 1.45rem;
+}
+.area-title {
+  color: var(--ink);
+  font-size: 1.5rem;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 .desk-tags {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
+  margin-right: auto;
+  flex-direction: row-reverse;
 }
 .mode {
-  padding: 0.2rem 0.55rem;
-  border: 1px solid var(--ink);
-  border-radius: var(--radius-sm);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+  font-weight: 500;
 }
-.error,
-.problems {
-  max-width: calc(1440px - 2 * var(--gutter));
-  margin: 1rem var(--gutter) 0;
+.mode::before {
+  content: '';
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+.mode.active::before { background: var(--state-published); }
+.attention[open], .summary { flex: 1 1 100%; }
+.summary { margin-top: 0.45rem; }
+.error, .problems {
+  margin: 0 0 1rem;
   border-radius: var(--radius-md);
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
-@media (min-width: 1504px) {
-  .error,
-  .problems {
-    margin-inline: auto;
-  }
+@media (max-width: 599px) {
+  .publishing { padding-top: 0.85rem; }
+  .desk { gap: 0.5rem 0.8rem; margin-bottom: 1rem; }
+  .area-title { font-size: 1.25rem; }
+  .desk-tags { flex-direction: row; }
+  .summary { margin-top: 0.1rem; }
 }
 .error {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   padding: 0.75rem 1rem;
-  border: 1.5px solid var(--alert);
+  border: 1px solid var(--alert);
   background: var(--alert-soft);
   color: var(--alert-ink);
   font-weight: 650;
@@ -238,7 +251,7 @@ onMounted(() => {
   gap: 0.75rem;
   align-items: start;
   padding: 0.85rem 0.85rem 0.85rem 1rem;
-  border: 1.5px solid var(--warn);
+  border: 1px solid color-mix(in srgb, var(--warn) 25%, var(--sheet));
   background: var(--warn-soft);
   color: var(--ink);
 }
@@ -249,10 +262,7 @@ onMounted(() => {
 .problems h2 {
   margin: 0 0 0.35rem;
   font-size: 0.8125rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-weight: 650;
 }
 .problems ul {
   margin: 0;
