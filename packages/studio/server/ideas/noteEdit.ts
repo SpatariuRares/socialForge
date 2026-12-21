@@ -36,7 +36,8 @@ export function editNote(markdown: string, edit: NoteEdit): string | undefined {
   for (const [key, value] of edit.fields) setField(block, key, value)
 
   const closing = lines[end]
-  const tail = edit.body ?? lines.slice(end + 1).join('')
+  // A new body takes the note's line ending, so a CRLF note stays CRLF throughout.
+  const tail = edit.body?.replace(/\r?\n/g, eol) ?? lines.slice(end + 1).join('')
   const head = ['---', ...block].map((line) => line + eol).join('') + content(closing)
   return head + (/\n$/.test(closing) ? closing.slice(content(closing).length) : tail === '' ? '' : eol) + tail
 }

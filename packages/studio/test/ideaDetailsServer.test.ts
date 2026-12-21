@@ -171,6 +171,36 @@ describe('PUT /api/ideas/note', () => {
     expect(await onDisk(path)).not.toContain('priorit')
   })
 
+  it('reads and edits a hook written as the vault does, **Gancio** — «…»', async () => {
+    await listen()
+    const path = 'Modelli/Idea - Open weight.md'
+    await note(ideasFolder(path), ['---', 'tipo: idea', 'stato: Idea', '---', '# Open weight', '', '**Gancio** — «Perché regalano i pesi?»', '', 'Body.', ''].join('\n'))
+    const { body: idea } = await read(path)
+    expect(idea.hook).toBe('Perché regalano i pesi?')
+    const board = await (await fetch(`${url}/api/ideas`)).json()
+    expect(board.ideas.find((card: { path: string }) => card.path === path).hook).toBe('Perché regalano i pesi?')
+
+    expect((await save({ path, version: idea.version, fields: { hook: 'Chi li paga?' } })).status).toBe(200)
+
+    const written = await onDisk(path)
+    expect(written).toContain('\n**Gancio** — «Chi li paga?»\n\nBody.\n')
+    expect(written).not.toContain('gancio:')
+  })
+
+  it('keeps the CRLF line endings of a note when its hook or body is edited', async () => {
+    await listen()
+    const path = 'Modelli/Idea - Fresh.md'
+    await note(ideasFolder(path), '---\r\ntipo: idea\r\nstato: Idea\r\nformato: Da decidere\r\n---\r\n# Fresh\r\n\r\n**Lead bold**\r\n\r\nBody line.\r\n')
+    const { body: idea } = await read(path)
+
+    expect((await save({ path, version: idea.version, fields: { hook: 'Nuovo' } })).status).toBe(200)
+    expect(await onDisk(path)).toMatch(/---\r\n# Fresh\r\n\r\n\*\*Nuovo\*\*\r\n\r\nBody line\.\r\n$/)
+
+    expect((await save({ path, version: (await read(path)).body.version, body: '# Fresh\n\nNew body.\n' })).status).toBe(200)
+    expect(await onDisk(path)).toMatch(/---\r\n# Fresh\r\n\r\nNew body\.\r\n$/)
+    expect((await onDisk(path)).replace(/\r\n/g, '')).not.toContain('\n')
+  })
+
   it('keeps a hook from gancio in gancio, leaving a bold lead line of the body as it is', async () => {
     await listen()
     const path = 'Sicurezza/Idea - Agents.md'

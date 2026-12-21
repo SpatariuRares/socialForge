@@ -1146,7 +1146,9 @@ Discarded (`Scartata`) are not in the columns. Each card shows:
 - the **priority**: `Subito` when `priorità` (or `priorita`) is `subito`,
   nothing otherwise;
 - the **hook**: `gancio`, else the first paragraph below the note's `# `
-  title when it is all bold (`**Quanto costa un kit di phishing?**`).
+  title when it is all bold (`**Quanto costa un kit di phishing?**`) or a
+  labelled lead as the vault writes it (`**Gancio** — «…»`, the text inside
+  the «»).
 
 Ideas On hold are listed below the columns, each with when to pick it up
 again (`riprendere_se`, "Pick up again if: …"). Discarded ideas are hidden
@@ -1179,9 +1181,11 @@ note in the vault (ADR 0001), changing only what was edited:
   field the note lacks is added at the end of the frontmatter, an emptied one
   is removed. Every other line (fields Studio does not know, their order,
   comments, lists) and the body, when it was not edited, stay byte for byte;
+  an edited body takes the note's line endings (a CRLF note stays CRLF);
 - the **hook** is the card's: `gancio`, else the bold lead line below the
   title. A hook that came from the bold lead is saved by rewriting that line
-  (`**<hook>**`, the line removed when the hook is emptied), never copied
+  (`**<hook>**`, or `**Gancio** — «<hook>»` for a labelled lead; the line
+  removed when the hook is emptied), never copied
   into `gancio`, so the note holds it once; a hook from `gancio` stays in
   `gancio`;
 - `priorita` (no accent) is always written as `priorità`;

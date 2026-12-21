@@ -100,19 +100,26 @@ export function bodyWithHook(idea: Idea, body: string, hook: string): string | u
   if (lead === undefined) return undefined
   const lines = body.split('\n')
   const text = hook.trim()
-  if (text !== '') lines[lead] = lines[lead].replace(/\*\*.+\*\*/, `**${text}**`)
-  else lines.splice(lead, lines[lead + 1]?.trim() === '' ? 2 : 1)
+  const labelled = LABELLED_LEAD.exec(lines[lead].trim())
+  if (text === '') lines.splice(lead, lines[lead + 1]?.trim() === '' ? 2 : 1)
+  else if (labelled) lines[lead] = `**${labelled[1]}** ${labelled[2]} «${text}»`
+  else lines[lead] = lines[lead].replace(/\*\*.+\*\*/, `**${text}**`)
   return lines.join('\n')
 }
 
+/** A lead labelled as the vault's ideas write it: `**Gancio** — «the hook»`. */
+const LABELLED_LEAD = /^\*\*([^*]+)\*\*\s+([—–-])\s+«(.+)»$/
+
 /**
  * The hook a note writes below its title, as the vault's ideas do: the first
- * paragraph after the `# ` heading, when it is all bold (`**…**`), before any
- * other heading.
+ * paragraph after the `# ` heading, before any other heading, when it is all
+ * bold (`**…**`) or a labelled lead (`**Gancio** — «…»`, the text inside «»).
  */
 function boldLead(body: string): string | undefined {
   const lead = boldLeadLine(body)
-  return lead === undefined ? undefined : /\*\*(.+)\*\*/.exec(body.split('\n')[lead])![1].trim()
+  if (lead === undefined) return undefined
+  const line = body.split('\n')[lead].trim()
+  return (LABELLED_LEAD.exec(line)?.[3] ?? /\*\*(.+)\*\*/.exec(line)![1]).trim()
 }
 
 /** The index of the bold lead line among the lines of `body`; undefined without one. */
@@ -121,5 +128,6 @@ function boldLeadLine(body: string): number | undefined {
   const title = lines.findIndex((line) => /^#\s/.test(line))
   const first = lines.findIndex((line, index) => index > title && line.trim() !== '')
   if (first < 0 || /^#/.test(lines[first])) return undefined
-  return /^\*\*(.+)\*\*$/.test(lines[first].trim()) ? first : undefined
+  const line = lines[first].trim()
+  return /^\*\*(.+)\*\*$/.test(line) || LABELLED_LEAD.test(line) ? first : undefined
 }
