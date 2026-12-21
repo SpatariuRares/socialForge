@@ -6,10 +6,10 @@
  * A stored profile becomes the same `STUDIO_*` settings an environment setup
  * gives (`settingsOf`), so Publishing reads both the same way.
  */
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, resolve } from 'node:path'
 import { isTimeZone } from '../../shared/timeZone'
-import { publicUrlProblem, DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, type FolderRole, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
+import { publicUrlProblem, DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, type FolderRole, type IdeaLakePaths, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
 import { isFolder } from './detect'
 
 const VERSION = 1
@@ -57,6 +57,22 @@ function validateTimes(value: unknown): string[] {
   return [...new Set(given)].sort()
 }
 
+const isFile = async (path: string) => (await stat(path).catch(() => undefined))?.isFile() === true
+
+/** The Idea Lake paths of the form, the ones given; throws on one that is not absolute or not there. */
+async function validateIdeaLake(value: unknown): Promise<IdeaLakePaths> {
+  const given = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>
+  const paths: IdeaLakePaths = {}
+  for (const { key, label, kind } of IDEA_LAKE_PATHS) {
+    const path = text(given[key])
+    if (!path) continue
+    if (!isAbsolute(path)) throw new Error(`${label}: choose an absolute path`)
+    if (!(kind === 'folder' ? await isFolder(path) : await isFile(path))) throw new Error(`${label} ${kind} not found: ${path}`)
+    paths[key] = resolve(path)
+  }
+  return paths
+}
+
 /** A profile the form sent, checked and cleaned; throws with a message naming the field. */
 export async function validateProfile(input: unknown): Promise<ProfileInput> {
   const fields = (typeof input === 'object' && input !== null ? input : {}) as Record<string, unknown>
@@ -83,7 +99,8 @@ export async function validateProfile(input: unknown): Promise<ProfileInput> {
 
   const queue = validateQueue(fields.queue)
   const publishTimes = validateTimes(fields.publishTimes)
-  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }), publishTimes }
+  const ideaLake = await validateIdeaLake(fields.ideaLake)
+  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }) }
 }
 
 /** The id of a new profile: its handle as lowercase letters, digits and -, not taken by `taken`. */
@@ -125,6 +142,11 @@ export function settingsOf(profile: ProfileInput): NodeJS.ProcessEnv {
     env.STUDIO_R2_PUBLIC_URL = profile.queue.publicUrl
   }
   env.STUDIO_SCHEDULE_TIMES = (profile.publishTimes ?? DEFAULT_PUBLISH_TIMES).join(',')
+  // The ideas folder is STUDIO_IDEAS too: it gives the posts their themes.
+  for (const { key, variable } of IDEA_LAKE_PATHS) {
+    const path = profile.ideaLake?.[key]
+    if (path) env[variable] = path
+  }
   return env
 }
 

@@ -14,6 +14,7 @@ import { secretName } from '../profiles'
 import { composePublishing } from '../publishing/compose'
 import type { R2StoreOptions } from '../publishing/scheduling/r2Store'
 import type { SetupState, StoredProfile } from '../../shared/setup'
+import { ideaLakeFromEnv } from './ideaLake'
 import { profileId, readProfileFile, settingsOf, validateProfile, writeProfileFile } from './profileFile'
 
 export interface SetupOutcome {
@@ -75,7 +76,8 @@ export async function openProfileRegistry(options: RegistryOptions): Promise<Pro
       r2: options.r2,
     })
     described.set(id, connected.describe)
-    return { id, label: `@${profile.handle}`, publishing: connected.publishing, credentials: connected.credentials }
+    const ideaLake = await ideaLakeFromEnv(env, profile.project)
+    return { id, label: `@${profile.handle}`, publishing: connected.publishing, credentials: connected.credentials, ideaLake }
   }
 
   /** A profile whose settings fail at startup (a folder moved) is still listed, with why, to be fixed in Settings. */

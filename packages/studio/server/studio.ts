@@ -15,6 +15,7 @@ import { composePublishing } from './publishing/compose'
 import type { R2StoreOptions } from './publishing/scheduling/r2Store'
 import { appDataDir } from './setup/appData'
 import { openProfileRegistry } from './setup/registry'
+import { ideaLakeFromEnv } from './setup/ideaLake'
 import { envSetup, setupRoutes } from './setup/routes'
 
 export interface StudioStartOptions {
@@ -75,7 +76,7 @@ export async function startStudio(options: StudioStartOptions): Promise<StartedS
         compose: (settings) => composePublishing(settings, config.cwd, apiBase, options.r2),
         r2: options.r2,
       })
-      profiles.push({ id: config.id, label: config.label, publishing, credentials })
+      profiles.push({ id: config.id, label: config.label, publishing, credentials, ideaLake: await ideaLakeFromEnv(config.env, config.cwd) })
       described.push({ label: config.label, lines: describe })
     } catch (error) {
       throw new Error(single ? (error as Error).message : `profile ${config.id}: ${(error as Error).message}`)

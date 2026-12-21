@@ -16,12 +16,16 @@ import { localWriteRefusal, sendFile, sendJson, sendNotFound, type AreaRoutes } 
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
+import { ideaLakePathsRoutes } from './setup/ideaLake'
+import type { IdeaLakePaths } from '../shared/setup'
 
 /** A profile the server serves, with the options of its areas. */
 export interface StudioProfile extends ProfileSummary {
   publishing: PublishingOptions
   /** Its R2 keys (`server/credentials/`): when they change, its Publishing is served anew. */
   credentials?: R2Connection
+  /** The paths its Idea Lake reads and writes (`server/setup/ideaLake.ts`); none set when absent. */
+  ideaLake?: IdeaLakePaths
 }
 
 /** Profiles that change while Studio runs: added, edited and removed in Settings (`server/setup/`). */
@@ -70,7 +74,7 @@ export function createStudioServer(options: StudioServerOptions): Server {
   })
 }
 
-function serve({ id, label, problem, publishing, credentials }: StudioProfile): ServedProfile {
+function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
   let routes = publishingRoutes(publishing)
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
@@ -78,6 +82,7 @@ function serve({ id, label, problem, publishing, credentials }: StudioProfile): 
   })
   const areas: AreaRoutes[] = [(request, response, url) => routes(request, response, url)]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
+  areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }
 }
 
