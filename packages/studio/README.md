@@ -1169,7 +1169,7 @@ profile shows the other profile's ideas.
 
 Clicking a card opens the idea in a side panel: its proposed format
 (`formato_proposto`), source (`fonte`), priority (`Subito`, `priorità:
-subito`, or none), hook (`gancio`) and the note's Markdown body in a plain
+subito`, or none), hook and the note's Markdown body in a plain
 text editor, with an **Open in Obsidian** link
 (`obsidian://open?vault=<vault folder name>&file=<note path in the vault>`)
 when the profile's **Vault** path holds its ideas folder. **Save** writes the
@@ -1179,6 +1179,11 @@ note in the vault (ADR 0001), changing only what was edited:
   field the note lacks is added at the end of the frontmatter, an emptied one
   is removed. Every other line (fields Studio does not know, their order,
   comments, lists) and the body, when it was not edited, stay byte for byte;
+- the **hook** is the card's: `gancio`, else the bold lead line below the
+  title. A hook that came from the bold lead is saved by rewriting that line
+  (`**<hook>**`, the line removed when the hook is emptied), never copied
+  into `gancio`, so the note holds it once; a hook from `gancio` stays in
+  `gancio`;
 - `priorita` (no accent) is always written as `priorità`;
 - `updated` is set to today in the profile's time zone (the one its
   scheduling uses), this machine's when it has none;

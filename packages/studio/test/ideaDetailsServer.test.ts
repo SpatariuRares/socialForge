@@ -88,7 +88,8 @@ describe('GET /api/ideas/note', () => {
       format: 'Carosello',
       source: 'https://example.com/seed',
       priority: 'subito',
-      hook: '',
+      // No gancio: the hook is the bold lead line, as on the card.
+      hook: 'Chi paga il seed?',
       body: '# Seed round\n\n**Chi paga il seed?**\n\nNotes with a [[Wikilink]] and trailing spaces.  \n',
       version: expect.stringMatching(/^[0-9a-f]{64}$/),
       obsidian: 'obsidian://open?vault=Vault&file=Idee%2FModelli%2FIdea%20-%20Seed%20round',
@@ -118,7 +119,7 @@ describe('GET /api/ideas/note', () => {
 })
 
 describe('PUT /api/ideas/note', () => {
-  it('writes the fields and body to the note, keeping unknown fields, their order and the body as written', async () => {
+  it('writes the fields to the note, keeping unknown fields, their order and the body as written, and a hook from the bold lead in that line', async () => {
     await listen()
     const { body: idea } = await read(SEED)
 
@@ -140,11 +141,10 @@ describe('PUT /api/ideas/note', () => {
         'fonte: https://example.com/seed',
         'umore: "curioso" # a field Studio does not know',
         `updated: ${todayIn(undefined)}`,
-        'gancio: "Chi paga: davvero?"',
         '---',
         '# Seed round',
         '',
-        '**Chi paga il seed?**',
+        '**Chi paga: davvero?**',
         '',
         'Notes with a [[Wikilink]] and trailing spaces.  ',
         '',
@@ -169,6 +169,19 @@ describe('PUT /api/ideas/note', () => {
     const cleared = await save({ path, version: (await read(path)).body.version, fields: { priority: '' } })
     expect(cleared.status).toBe(200)
     expect(await onDisk(path)).not.toContain('priorit')
+  })
+
+  it('keeps a hook from gancio in gancio, leaving a bold lead line of the body as it is', async () => {
+    await listen()
+    const path = 'Sicurezza/Idea - Agents.md'
+    const markdown = ['---', 'tipo: idea', 'stato: Idea', 'gancio: Chi controlla gli agenti?', '---', '# Agents', '', '**Una riga in grassetto**', ''].join('\n')
+    await note(ideasFolder(path), markdown)
+    const { body: idea } = await read(path)
+    expect(idea.hook).toBe('Chi controlla gli agenti?')
+
+    expect((await save({ path, version: idea.version, fields: { hook: 'Chi li ferma?' } })).status).toBe(200)
+
+    expect(await onDisk(path)).toBe(['---', 'tipo: idea', 'stato: Idea', 'gancio: Chi li ferma?', `updated: ${todayIn(undefined)}`, '---', '# Agents', '', '**Una riga in grassetto**', ''].join('\n'))
   })
 
   it("sets updated to the profile's today", async () => {

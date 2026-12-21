@@ -16,7 +16,7 @@ import { readIdea, readIdeasSource } from '../publishing/ideaNotes'
 import { isFolder } from '../setup/detect'
 import { applyStageChange } from './applyStageChange'
 import { captureRequest, captureNote } from './capture'
-import { card, details, hasTitleTwin, sectionsOf } from './ideaView'
+import { bodyWithHook, card, details, hasTitleTwin, sectionsOf } from './ideaView'
 import { editNote } from './noteEdit'
 import { REFUSAL_STATUS, saveNote, vaultRefusal, type NoteContext } from './noteSave'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
@@ -117,10 +117,15 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, c
   const note = await writer.read(update.path)
   const idea = note && readIdea(update.path, note.markdown)
   if (!note || !idea) return notFound(response, update.path)
+  // A hook read from the body's bold lead line is written back to that line, not to gancio.
+  const hook = update.fields?.hook
+  const rewritten = hook === undefined ? undefined : bodyWithHook(idea, update.body ?? idea.body ?? '', hook)
+  const lead = rewritten !== undefined
+  const body = rewritten ?? update.body
   const fields = (Object.keys(FIELD_KEYS) as (keyof typeof FIELD_KEYS)[]).flatMap((field): [string, string][] =>
-    update.fields?.[field] === undefined ? [] : [[FIELD_KEYS[field], update.fields[field]!]],
+    update.fields?.[field] === undefined || (field === 'hook' && lead) ? [] : [[FIELD_KEYS[field], update.fields[field]!]],
   )
-  const markdown = editNote(note.markdown, { fields: [...fields, ['updated', today()]], ...(update.body !== undefined && { body: update.body }) })
+  const markdown = editNote(note.markdown, { fields: [...fields, ['updated', today()]], ...(body !== undefined && { body }) })
   if (markdown === undefined) return notFound(response, update.path)
 
   let to: string | undefined

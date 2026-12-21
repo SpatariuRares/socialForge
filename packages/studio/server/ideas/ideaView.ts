@@ -24,7 +24,7 @@ export function details(idea: Idea, note: VaultNote, paths: IdeaLakePaths): Idea
     format: joined(idea.fields.formato_proposto),
     source: joined(idea.fields.fonte),
     priority: isSubito(idea) ? 'subito' : '',
-    hook: joined(idea.fields.gancio),
+    hook: joined(idea.fields.gancio) || (boldLead(idea.body ?? '') ?? ''),
     body: idea.body ?? '',
     version: note.version,
     ...(obsidian && { obsidian }),
@@ -88,15 +88,38 @@ function text(value: FrontmatterValue | undefined): string | undefined {
 }
 
 /**
+ * The body an edit of the hook writes, when the hook is the note's bold lead
+ * line (no `gancio`): that line rewritten as `**<hook>**`, or removed with the
+ * blank line after it when the hook is emptied, so the note never holds the
+ * hook twice. Undefined when the hook lives in `gancio`, or `body` has no bold
+ * lead: the hook is written to `gancio`.
+ */
+export function bodyWithHook(idea: Idea, body: string, hook: string): string | undefined {
+  if (joined(idea.fields.gancio) !== '') return undefined
+  const lead = boldLeadLine(body)
+  if (lead === undefined) return undefined
+  const lines = body.split('\n')
+  const text = hook.trim()
+  if (text !== '') lines[lead] = lines[lead].replace(/\*\*.+\*\*/, `**${text}**`)
+  else lines.splice(lead, lines[lead + 1]?.trim() === '' ? 2 : 1)
+  return lines.join('\n')
+}
+
+/**
  * The hook a note writes below its title, as the vault's ideas do: the first
  * paragraph after the `# ` heading, when it is all bold (`**…**`), before any
  * other heading.
  */
 function boldLead(body: string): string | undefined {
-  const lines = body.split(/\r?\n/)
+  const lead = boldLeadLine(body)
+  return lead === undefined ? undefined : /\*\*(.+)\*\*/.exec(body.split('\n')[lead])![1].trim()
+}
+
+/** The index of the bold lead line among the lines of `body`; undefined without one. */
+function boldLeadLine(body: string): number | undefined {
+  const lines = body.split('\n')
   const title = lines.findIndex((line) => /^#\s/.test(line))
-  const first = lines.slice(title + 1).find((line) => line.trim() !== '')
-  if (first === undefined || /^#/.test(first)) return undefined
-  const bold = /^\*\*(.+)\*\*$/.exec(first.trim())
-  return bold ? bold[1].trim() : undefined
+  const first = lines.findIndex((line, index) => index > title && line.trim() !== '')
+  if (first < 0 || /^#/.test(lines[first])) return undefined
+  return /^\*\*(.+)\*\*$/.test(lines[first].trim()) ? first : undefined
 }
