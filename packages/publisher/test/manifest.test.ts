@@ -2,6 +2,8 @@
 // (JSON Schema maxLength) and Studio count them: an emoji is one character.
 import { describe, expect, it } from 'vitest'
 
+import invalidItems from '../../../contracts/queue/examples/invalid/manifest-invalid-items.json'
+import invalidOptions from '../../../contracts/queue/examples/invalid/manifest-invalid-options.json'
 import withOptions from '../../../contracts/queue/examples/valid/manifest-options.json'
 import { parseManifest } from '../src/manifest'
 
@@ -31,5 +33,29 @@ describe('the lengths of a manifest item', () => {
     const result = read({ ...CAROUSEL!, options: { alt_text: ['😀'.repeat(1001), null] } })
 
     expect(result).toMatchObject({ ok: true, items: [] })
+  })
+})
+
+describe('the invalid items of the contract examples', () => {
+  it('are each skipped with a warning, and the one valid item kept', () => {
+    const items = parseManifest(JSON.stringify(invalidItems))
+
+    expect(items).toMatchObject({ ok: true, items: [{ id: 'valid-reel' }] })
+    expect(items.ok && items.warnings).toEqual([
+      'manifest.json: item 1 skipped, `at` is not a moment with its offset',
+      'manifest.json: item 2 skipped, `at` is not a moment with its offset',
+      'manifest.json: item 3 skipped, unknown kind',
+      'manifest.json: item 4 skipped, files is not a list of 1 to 1 URLs',
+      'manifest.json: item 5 skipped, name is not a string',
+      'manifest.json: item 6 skipped, no id',
+      'manifest.json: item 7 skipped, not an object',
+    ])
+  })
+
+  it('with invalid options are each skipped, and the one valid item kept', () => {
+    const items = parseManifest(JSON.stringify(invalidOptions))
+
+    expect(items).toMatchObject({ ok: true, items: [{ id: 'valid-reel' }] })
+    expect(items.ok && items.warnings).toHaveLength(invalidOptions.items.length - 1)
   })
 })

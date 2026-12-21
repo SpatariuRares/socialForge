@@ -8,7 +8,7 @@ import PublishingOptionsEditor from './PublishingOptionsEditor.vue'
 import { formatDay } from '../calendar/labels'
 import { api, profileSettingsUrl } from '../../shell/profile'
 import { loadDraftOptions, saveDraftOptions } from '../calendar/draftOptions'
-import { localMoment, moveQueuedItem } from '../calendar/queueMove'
+import { moveQueuedItem } from '../calendar/queueMove'
 
 const props = withDefaults(defineProps<{
   post: CalendarPost
@@ -47,12 +47,16 @@ watch(options, (value) => {
   if (schedulable.value && !done.value) saveDraftOptions(props.post, value)
 }, { deep: true })
 
-/** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
-const at = computed(() => localMoment(date.value, time.value))
+/** The slot as a day and a time: the server writes it with the offset of the profile's time zone on that day. */
+const at = computed(() =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date.value) && /^\d{2}:\d{2}$/.test(time.value) ? { day: date.value, time: time.value } : undefined,
+)
 /** A queued item moves only to a slot other than its own. */
 const moveTarget = computed(() => (at.value && (date.value !== props.post.date || time.value !== props.post.time) ? at.value : undefined))
 
-const slotLabel = (slot: string) => `${formatDay(slot.slice(0, 10))}, ${slot.slice(11, 16)}`
+const slotLabel = (slot: { day: string; time: string }) => `${formatDay(slot.day)}, ${slot.time}`
+/** A slot the server suggested (an ISO 8601 moment), as the day and time it is written with. */
+const slotOf = (moment: string) => ({ day: moment.slice(0, 10), time: moment.slice(11, 16) })
 
 async function send(path: string, body: unknown): Promise<{ ok: boolean; data: Record<string, unknown> }> {
   const response = await fetch(api(path), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
@@ -76,7 +80,7 @@ async function check() {
   if (!props.connected || !schedulable.value || at.value === undefined) return
   const slot = at.value
   try {
-    const { data } = await send('/api/schedule/check', { post: props.post.id, at: slot })
+    const { data } = await send('/api/schedule/check', { post: props.post.id, ...slot })
     if (slot !== at.value) return
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
@@ -87,16 +91,17 @@ async function check() {
   }
 }
 
-function pick(slot: string) {
-  date.value = slot.slice(0, 10)
-  time.value = slot.slice(11, 16)
+function pick(moment: string) {
+  const slot = slotOf(moment)
+  date.value = slot.day
+  time.value = slot.time
 }
 
 async function confirm() {
   if (at.value === undefined) return
   busy.value = true
   try {
-    const { ok, data } = await send('/api/schedule', { post: props.post.id, at: at.value, ...(options.value && { options: options.value }) })
+    const { ok, data } = await send('/api/schedule', { post: props.post.id, ...at.value, ...(options.value && { options: options.value }) })
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
@@ -177,7 +182,7 @@ watch(at, check)
       </div>
       <div v-if="slots.length > 0" class="slots">
         <span class="hint">Free slots</span>
-        <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slot) }}</button>
+        <button v-for="slot in slots" :key="slot" type="button" class="button slot" @click="pick(slot)">{{ slotLabel(slotOf(slot)) }}</button>
       </div>
       <PublishingOptionsEditor v-model="options" :format="post.kind" :media="media" />
       <button type="button" class="button primary confirm" :disabled="!connected || busy || !checked || problems.length > 0" @click="confirm">

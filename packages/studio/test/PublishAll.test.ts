@@ -23,23 +23,22 @@ const posts: CalendarPost[] = offered([
   { ...post('2026-12-26-queued', '2026-12-26'), state: 'queued', queueItem: '2026-12-26-queued-carousel' },
 ], { scheduling: { times: ['12:30', '18:30'] }, today: '2026-12-21' })
 
-/** The free slots of each day, as GET /api/schedule/slots answers them. */
-const slots: Record<string, string[]> = {
-  '2026-12-21': ['2026-12-21T12:30:00+01:00', '2026-12-21T18:30:00+01:00', '2026-12-22T12:30:00+01:00'],
-  '2026-12-25': ['2026-12-26T12:30:00+01:00'],
-}
+/** The plan the scheduler answers for the batch preview. */
+const entries = [
+  { post: 'scheduled/2026-12-21-first#carousel', name: '2026-12-21-first', at: '2026-12-21T12:30:00+01:00', problems: [], warnings: [] },
+  { post: 'scheduled/2026-12-21-second#carousel', name: '2026-12-21-second', at: '2026-12-21T18:30:00+01:00', problems: [], warnings: [] },
+  { post: 'scheduled/2026-12-25-full#carousel', name: '2026-12-25-full', problems: ['No free slot on its day: open the post to pick one.'], warnings: [] },
+]
 
-function stubFetch(refuse?: string) {
+function stubFetch(refuse?: string[]) {
   const calls: { path: string; body?: unknown }[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const parsed = new URL(url, 'http://studio.test')
     const body = init?.body ? JSON.parse(String(init.body)) : undefined
     calls.push({ path: parsed.pathname, body })
-    if (parsed.pathname === '/api/schedule/slots') {
-      return new Response(JSON.stringify({ slots: slots[parsed.searchParams.get('from') ?? ''] ?? [] }))
-    }
-    if (body?.post === refuse) return new Response(JSON.stringify({ status: 'refused', problems: ['The caption is empty.'] }), { status: 422 })
-    return new Response(JSON.stringify({ status: 'scheduled', item: 'x' }))
+    if (parsed.pathname === '/api/schedule/batch/preview') return new Response(JSON.stringify({ entries, revision: 'r1' }))
+    if (refuse) return new Response(JSON.stringify({ status: 'refused', problems: refuse, warnings: [] }), { status: 422 })
+    return new Response(JSON.stringify({ status: 'scheduled', items: [], entries }))
   }))
   return calls
 }
@@ -56,40 +55,42 @@ describe('Publish all', () => {
     expect(wrapper.get('button.publish-all').text()).toBe('Publish all ready posts (3)…')
   })
 
-  it('shows each post with its slot before anything is queued, then queues them one by one', async () => {
+  it('shows the slot the scheduler planned for each post before anything is queued, then queues them as one batch', async () => {
     const calls = stubFetch()
     const wrapper = mount(PublishAll, { props: { posts, today: '2026-12-21' } })
     await wrapper.get('button.publish-all').trigger('click')
     await flushPromises()
 
+    expect(calls.map((call) => call.body)).toEqual([
+      { posts: ['scheduled/2026-12-21-first#carousel', 'scheduled/2026-12-21-second#carousel', 'scheduled/2026-12-25-full#carousel'] },
+    ])
     const rows = wrapper.findAll('[aria-label="Posts to queue"] li').map((row) => row.text())
     expect(rows).toEqual([
       '2026-12-21-first Mon 21 Dec, 12:30',
       '2026-12-21-second Mon 21 Dec, 18:30',
-      '2026-12-25-full No free slot on its day: open it to pick one.',
+      '2026-12-25-full No free slot on its day: open the post to pick one.',
     ])
-    expect(calls.filter((call) => call.path === '/api/schedule')).toEqual([])
+    expect(calls.filter((call) => call.path === '/api/schedule/batch')).toEqual([])
 
     await wrapper.get('button.confirm-all').trigger('click')
     await flushPromises()
 
-    expect(calls.filter((call) => call.path === '/api/schedule').map((call) => call.body)).toEqual([
-      { post: 'scheduled/2026-12-21-first#carousel', at: '2026-12-21T12:30:00+01:00' },
-      { post: 'scheduled/2026-12-21-second#carousel', at: '2026-12-21T18:30:00+01:00' },
+    expect(calls.filter((call) => call.path === '/api/schedule/batch').map((call) => call.body)).toEqual([
+      { posts: [{ post: 'scheduled/2026-12-21-first#carousel' }, { post: 'scheduled/2026-12-21-second#carousel' }], revision: 'r1' },
     ])
     expect(wrapper.get('[role="status"]').text()).toBe('Queued 2 posts.')
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 
-  it('names the posts the queue refused and goes on with the others', async () => {
-    stubFetch('scheduled/2026-12-21-first#carousel')
+  it('says nothing was queued when the scheduler refused the batch, and why', async () => {
+    stubFetch(['2026-12-21-first: The caption is empty.'])
     const wrapper = mount(PublishAll, { props: { posts, today: '2026-12-21' } })
     await wrapper.get('button.publish-all').trigger('click')
     await flushPromises()
     await wrapper.get('button.confirm-all').trigger('click')
     await flushPromises()
 
-    expect(wrapper.get('[role="status"]').text()).toBe('Queued 1 post.')
+    expect(wrapper.get('[role="status"]').text()).toBe('Nothing was queued.')
     expect(wrapper.get('[aria-label="Not queued"]').text()).toBe('2026-12-21-first: The caption is empty.')
   })
 
@@ -100,6 +101,6 @@ describe('Publish all', () => {
     await flushPromises()
     await wrapper.get('button.cancel-all').trigger('click')
     expect(wrapper.find('[aria-label="Posts to queue"]').exists()).toBe(false)
-    expect(calls.filter((call) => call.path === '/api/schedule')).toEqual([])
+    expect(calls.filter((call) => call.path === '/api/schedule/batch')).toEqual([])
   })
 })

@@ -17,7 +17,7 @@ import PostDetails from './PostDetails.vue'
 import StateBadge from './StateBadge.vue'
 import WeekQuota from './WeekQuota.vue'
 import { savePlan, type PlanResult } from '../calendar/plan'
-import { localMoment, moveQueuedItem } from '../calendar/queueMove'
+import { moveQueuedItem } from '../calendar/queueMove'
 
 const props = withDefaults(
   defineProps<{
@@ -89,14 +89,13 @@ function beginCandidateDrag(id: string) {
   activeDrag.value = 'candidate:' + id
 }
 
-/** Unschedule and schedule again as one action, at the same time on the dropped day. */
+/** Unschedule and schedule again as one action, at the same time on the dropped day: the server keeps the time. */
 async function moveQueued(post: CalendarPost, date: string) {
-  const at = localMoment(date, post.time ?? '')
-  if (!at || !post.queueItem) return
+  if (!post.queueItem) return
   planSaving.value = true
   planError.value = ''
   try {
-    const { moved, problems } = await moveQueuedItem(post.queueItem, at)
+    const { moved, problems } = await moveQueuedItem(post.queueItem, { day: date })
     if (!moved) {
       planError.value = problems.join(' ')
       return

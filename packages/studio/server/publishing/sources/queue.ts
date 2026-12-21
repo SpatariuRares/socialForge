@@ -1,5 +1,5 @@
 import { publicUrlProblem } from '../../../shared/setup'
-import { readdir, stat } from 'node:fs/promises'
+import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import {
   FAILURE_REASONS,
@@ -14,11 +14,25 @@ import {
 import type { CalendarSource } from '../calendar'
 import { isMissing, readText } from '../../fs'
 import { queueFormat } from '../scheduling/checks'
+import { dayAndTime } from '../../../../../contracts/queue/manifest'
+import { queueItems, readManifest } from '../scheduling/manifest'
+import { localReportNames, outcomesFromText, REPORT_VERSION } from '../scheduling/queueFiles'
 import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
-import type { QueueItemRecord } from '../scheduling/store'
-import { optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
 import { queueCalendarId } from '../../../shared/postIdentity'
+
+export {
+  CONTAINERS_VERSION,
+  containerIdsFromText,
+  ContainersUnreadableError,
+  firstPublishedRound,
+  localReportNames,
+  outcomesFromText,
+  PUBLISHED_VERSION,
+  readOutcomes,
+  REPORT_VERSION,
+} from '../scheduling/queueFiles'
+export { MANIFEST_VERSION, parseItem, type ParsedQueueItem } from '../scheduling/manifest'
 
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
@@ -29,15 +43,6 @@ export interface QueueReadOptions {
   /** The current moment, which bounds the round reports read. Defaults to the clock. */
   now?: () => Date
 }
-
-/**
- * The versions of the queue contract (contracts/queue/ at the repository root)
- * Studio reads. A new optional field does not change them.
- */
-export const MANIFEST_VERSION = 1
-export const PUBLISHED_VERSION = 1
-export const REPORT_VERSION = 1
-export const CONTAINERS_VERSION = 1
 
 /** The round reports read: those of the last `REPORT_HOURS` hours, at most the `MAX_REPORTS` most recent. */
 export const REPORT_HOURS = 48
@@ -108,27 +113,6 @@ function localBackend(dir: string): QueueBackend {
   }
 }
 
-/**
- * The round reports of a local folder, `reports/<file>`, that sort after
- * `startAfter` (a `reports/<at>` key), in time order. Windows forbids ':' in
- * a file name, so there a report is named with '_' in its place
- * (`2027-03-05T17_30_00.000Z.json`): it is ordered by the key it stands for.
- */
-export async function localReportNames(dir: string, startAfter: string): Promise<string[]> {
-  let names: string[]
-  try {
-    names = await readdir(join(dir, 'reports'))
-  } catch (error) {
-    if (isMissing(error)) return []
-    throw error
-  }
-  const key = (name: string) => `reports/${name.replaceAll('_', ':')}`
-  return names
-    .filter((name) => name.endsWith('.json') && key(name) > startAfter)
-    .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
-    .map((name) => `reports/${name}`)
-}
-
 /** Throws when the queue folder itself is missing: a folder with no manifest yet is an empty queue. */
 async function queueFolder(dir: string): Promise<void> {
   const found = await stat(dir).catch((error) => {
@@ -162,31 +146,24 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
   if (manifestText === undefined) {
     return { posts: [] }
   }
-  let manifest: { version?: unknown; items?: unknown }
-  try {
-    manifest = JSON.parse(manifestText)
-  } catch {
-    throw new Error(`queue manifest.json is not valid JSON: ${manifestPath}`)
-  }
-  if (typeof manifest !== 'object' || manifest === null || manifest.version !== MANIFEST_VERSION) {
-    throw new Error(
-      `queue manifest.json: version ${JSON.stringify(manifest?.version ?? null)} is not supported, Studio reads version ${MANIFEST_VERSION}`,
-    )
-  }
-  if (!Array.isArray(manifest.items)) throw new Error(`queue manifest.json: items is not a list: ${manifestPath}`)
+  const entries = readManifest(manifestText, manifestPath)
   const publishedText = await backend.read('published.json')
   const outcomes = publishedText === undefined ? new Map<string, Outcome>() : outcomesFromText(publishedText, backend.where('published.json'))
   const problems: CalendarProblem[] = []
   const rounds = await latestRounds(backend, (options.now ?? (() => new Date()))(), problems)
   const posts: CalendarPost[] = []
-  for (const [index, entry] of manifest.items.entries()) {
-    const item = parseItem(entry)
-    if (typeof item === 'string') {
-      const rawId = (entry as { id?: unknown } | null)?.id
-      const id = typeof rawId === 'string' && rawId !== '' ? rawId : `at index ${index}`
-      console.warn(`Skipping queue item ${id}: ${item}`)
-      continue
-    }
+  const { items, skipped } = queueItems(entries)
+  for (const { index, id, at, problem } of skipped) {
+    console.warn(`Skipping queue item ${id ?? `at index ${index}`}: ${problem}`)
+    // The publisher skips it every round: it needs attention, never shows as Queued.
+    problems.push({
+      source: 'queue',
+      path: manifestPath,
+      message: `item ${id ?? `#${index + 1}`} skipped: ${problem}`,
+      skippedItem: { ...(id !== undefined && { id }), ...(at !== undefined && { date: dayAndTime(at).date }), problem },
+    })
+  }
+  for (const item of items) {
     const post: CalendarPost = {
       id: queueCalendarId(item.id),
       cf: item.cf ?? '',
@@ -287,143 +264,3 @@ function parseReport(text: string, name: string): Report {
   return { done: [...entries('published'), ...entries('already')].map((entry) => entry.id as string), rounds }
 }
 
-/** A manifest item as Studio reads it, with the day and the local time of `at`, in the offset `at` is written with. */
-export interface ParsedQueueItem extends QueueItemRecord {
-  date: string
-  time: string
-}
-
-/** `at`: an ISO 8601 moment with its offset, e.g. `2026-12-21T12:30:00+01:00`. */
-const AT_PATTERN = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
-
-/**
- * Check one manifest item, the one typed parse of a stored entry. Returns
- * the reason when it is not valid.
- *
- * The day and time come from `at` only, never from `id` or `name`: an item
- * moved to another day keeps the id and name it was queued with. The queue
- * has two kinds: `reel`, and `post`, which goes out as a carousel with 2 to
- * 10 files and as a single image with one. `caption` and `keys` do not make
- * an item invalid for Studio: a missing caption reads as `''`, and only the
- * string entries of `keys` are kept. Invalid `options` make it invalid, as for
- * the publisher: it would skip it.
- */
-export function parseItem(entry: unknown): ParsedQueueItem | string {
-  if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) return 'not an object'
-  const { id, kind, at, name, cf, files, caption, keys, options } = entry as Record<string, unknown>
-  if (typeof id !== 'string' || id === '') return 'id is missing'
-  if (kind !== 'reel' && kind !== 'post') return `kind ${JSON.stringify(kind)} is not reel or post`
-  if (typeof name !== 'string') return 'name is not a string'
-  if (cf !== null && typeof cf !== 'string') return 'cf is not a string or null'
-  if (!Array.isArray(files) || files.length === 0 || files.some((file) => typeof file !== 'string')) {
-    return 'files is not a non-empty list of URLs'
-  }
-  const moment = typeof at === 'string' ? AT_PATTERN.exec(at) : null
-  if (!moment || Number.isNaN(Date.parse(at as string))) return `at ${JSON.stringify(at)} is not an ISO 8601 moment with an offset`
-  const problem = optionsProblem(options, kind, files.length)
-  if (problem) return problem
-  return {
-    id,
-    kind,
-    at: at as string,
-    name,
-    cf,
-    caption: typeof caption === 'string' ? caption : '',
-    files,
-    keys: Array.isArray(keys) ? keys.filter((key): key is string => typeof key === 'string') : [],
-    ...(options !== undefined && { options: options as PublishingOptions }),
-    date: moment[1],
-    time: moment[2],
-  }
-}
-
-/**
- * The publication outcomes, `{ "version": 1, "items": { "<item id>": { "media", "permalink"? } } }`,
- * or the legacy form without a version, `{ "<item id>": { "media", "permalink"? } }`.
- * A file that cannot be read, or has another version, counts as no outcome,
- * with a warning: the items stay queued. An entry without a media id is ignored.
- */
-export async function readOutcomes(path: string): Promise<Map<string, Outcome>> {
-  const text = await readText(path)
-  return text === undefined ? new Map() : outcomesFromText(text, path)
-}
-
-/** The outcomes of a `published.json` already read; `path` names it in the warnings. */
-export function outcomesFromText(text: string, path: string): Map<string, Outcome> {
-  const outcomes = new Map<string, Outcome>()
-  let record: { version?: unknown; items?: unknown } | undefined
-  try {
-    record = JSON.parse(text)
-  } catch {
-    record = undefined
-  }
-  if (typeof record !== 'object' || record === null || Array.isArray(record)) {
-    console.warn(`Ignoring queue published.json: not a JSON object (${path})`)
-    return outcomes
-  }
-  const legacy = !('version' in record)
-  if (!legacy && record.version !== PUBLISHED_VERSION) {
-    console.warn(
-      `Ignoring queue published.json: version ${JSON.stringify(record.version)} is not supported, Studio reads version ${PUBLISHED_VERSION} (${path})`,
-    )
-    return outcomes
-  }
-  const items = legacy ? record : record.items
-  if (typeof items !== 'object' || items === null || Array.isArray(items)) {
-    console.warn(`Ignoring queue published.json: items is not an object (${path})`)
-    return outcomes
-  }
-  for (const [id, entry] of Object.entries(items)) {
-    const { media, permalink } = (entry ?? {}) as Record<string, unknown>
-    if (typeof media !== 'string' || media === '') continue
-    outcomes.set(id, typeof permalink === 'string' && permalink !== '' ? { media, permalink } : { media })
-  }
-  return outcomes
-}
-
-/**
- * The moment of the first of the round reports `names` (sorted, read in
- * order with `read`) that lists `id` among its `published` items. A report
- * that cannot be read is skipped.
- */
-export async function firstPublishedRound(names: string[], read: (name: string) => Promise<string | undefined>, id: string): Promise<string | undefined> {
-  for (const name of names) {
-    let record: { version?: unknown; at?: unknown; published?: unknown }
-    try {
-      record = JSON.parse((await read(name)) ?? 'null')
-    } catch {
-      continue
-    }
-    if (typeof record !== 'object' || record === null || record.version !== REPORT_VERSION || !Array.isArray(record.published)) continue
-    if (!record.published.some((entry) => (entry as { id?: unknown } | null)?.id === id)) continue
-    return typeof record.at === 'string' && record.at !== '' ? record.at : name.replace(/^reports\//, '').replace(/\.json$/, '')
-  }
-  return undefined
-}
-
-/** containers.json could not be read: Studio cannot tell which items the publisher is processing. */
-export class ContainersUnreadableError extends Error {
-  constructor(readonly reason: string) {
-    super(`containers.json cannot be read (${reason})`)
-    this.name = 'ContainersUnreadableError'
-  }
-}
-
-/**
- * The ids of the items `containers.json` lists, `{ "version": 1, "items": { "<item id>": { "container", "created" } } }`:
- * the reels the publisher is processing. Throws `ContainersUnreadableError` on a file it cannot read.
- */
-export function containerIdsFromText(text: string): Set<string> {
-  let record: { version?: unknown; items?: unknown }
-  try {
-    record = JSON.parse(text)
-  } catch {
-    throw new ContainersUnreadableError('not valid JSON')
-  }
-  if (typeof record !== 'object' || record === null || Array.isArray(record)) throw new ContainersUnreadableError('not a JSON object')
-  if (record.version !== CONTAINERS_VERSION) {
-    throw new ContainersUnreadableError(`version ${JSON.stringify(record.version ?? null)} is not supported, Studio reads version ${CONTAINERS_VERSION}`)
-  }
-  if (typeof record.items !== 'object' || record.items === null || Array.isArray(record.items)) throw new ContainersUnreadableError('items is not an object')
-  return new Set(Object.keys(record.items))
-}

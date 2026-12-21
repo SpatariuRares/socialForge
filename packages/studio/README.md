@@ -426,9 +426,13 @@ changes nothing.
   Studio cannot publish it automatically; export it from its details and
   publish it by hand (see [Plan B export](#plan-b-export)).
 
+- **Skipped**: a queue manifest entry the publisher skips every round (see
+  [the queue](#point-studio-at-the-publishing-queue)), with its id, its day when its `at`
+  can be read, and the reason. Listed first.
+
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
-`overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
+`queue-skipped`, `overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
 `over-10-slides` and `post` the id of the post concerned. Today is this
 machine's date.
 
@@ -502,8 +506,12 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
   files and as an image with one.
 - `cf` is the post folder; it is empty on the calendar when the item has
   none (`null`).
-- An item that breaks these rules is skipped with a warning in the server
-  log.
+- An item is read with the queue contract's own parser and item rules
+  (`contracts/queue/manifest.ts`), the ones the publisher uses: an empty
+  caption or one over 2,200 characters, too many files or keys, or invalid
+  options make an item invalid for both. An invalid item is skipped with a
+  warning in the server log, never shows as Queued, and is listed in
+  [Needs attention](#needs-attention) as **Skipped**, with the reason.
 
 `published.json` maps an item id to its outcome,
 `{ "version": 1, "items": { "<id>": { "media": "<media id>", "permalink": "<url>" } } }`
@@ -812,7 +820,12 @@ Day and time are those of this machine; the item's `at` carries its offset
 | --- | --- |
 | `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested). For an environment setup; a profile made in Settings uses its Publish times |
 | `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
-| `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`) |
+| `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`). It is read in the profile's time zone (`STUDIO_TIMEZONE`), UTC without one, as the publisher reads `PUBLISH_QUIET_HOURS` in `PUBLISH_TIME_ZONE` |
+
+The spacing and quiet-hours warnings use the publisher's own rules
+(`contracts/queue/pacing.ts`): set the same window and time zone on both
+sides and a slot Studio does not warn about is one the publisher does not
+postpone for them.
 
 Studio stops at startup if any of these values cannot be read.
 
@@ -829,9 +842,11 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | Route | Body | Answer |
 | --- | --- | --- |
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
-| `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
-| `POST /api/schedule` | `{ "post", "at", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
-| `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
+| `POST /api/schedule/check` | `{ "post", "at" }` or `{ "post", "day", "time" }` | `{ "problems", "warnings" }`, writes nothing |
+| `POST /api/schedule` | `{ "post", "at", "options"? }` or `{ "post", "day", "time", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule/batch/preview` | `{ "posts": [post, ...] }` | `{ "entries": [{ "post", "name", "at"?, "problems", "warnings" }], "revision" }`, writes nothing |
+| `POST /api/schedule/batch` | `{ "posts": [{ "post", "options"? }, ...], "revision" }` | 200 `{ "status": "scheduled", "items", "entries" }`, or 422 `{ "status": "refused", "problems", "entries"? }` (nothing queued) |
+| `POST /api/schedule/move` | `{ "item", "at" }`, `{ "item", "day", "time" }` or `{ "item", "day" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
@@ -842,9 +857,23 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 
 `post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`, see
 [Date precedence](#date-precedence)),
-`at` an ISO 8601 moment with its offset. Every write names the revision of
-the manifest it was checked on: when the manifest changed in between, the
-write runs once more on fresh data, then is refused.
+`at` an ISO 8601 moment with its offset. Instead of `at` a route takes a
+`day` (`YYYY-MM-DD`) and a `time` (`HH:MM`), and the server writes the moment
+with the offset of the profile's time zone (`STUDIO_TIMEZONE`, else this
+machine's) on that day: the web app sends only days and times. A move with a
+`day` alone keeps the time the item is queued at. Every write names the
+revision of the manifest it was checked on: when the manifest changed in
+between, the write runs once more on fresh data, then is refused.
+
+**Publish all ready posts** is a batch. The preview plans each post, in the
+order sent, at the first free slot of its own day (`STUDIO_SCHEDULE_TIMES`)
+that passes its checks, the slots picked for the posts before it counting as
+taken; a post with no free slot, or one the checks block, gets no `at` and its
+`problems`. Confirming sends the posts that got a slot and the preview's
+`revision`: the scheduler plans them again on that manifest and queues them
+all in one conditional write of `manifest.json`, or none of them, naming each
+post refused. A queue changed since the preview refuses the batch: preview it
+again.
 
 ```sh
 curl -s -X POST http://127.0.0.1:4321/api/schedule -H 'content-type: application/json' \

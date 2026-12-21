@@ -10,6 +10,22 @@ the same files at the root of each profile's bucket.
 This folder belongs to neither package. Each package's tests read it by
 relative path, so neither depends on the other at install time.
 
+## The rules, as code
+
+Three files hold the rules both packages enforce, in plain TypeScript with
+no imports outside this folder and no npm dependency. Each package imports
+them by relative source path; neither `package.json` names the other.
+
+| File | Rules | Used by |
+| --- | --- | --- |
+| [`manifest.ts`](manifest.ts) | reading `manifest.json` (`readManifestEntries`, which refuses with a `reason`), the item rules (`itemProblem`, `readItems`), the day and time of `at` | the publisher's round; Studio's calendar, queue stores and scheduling checks |
+| [`options.ts`](options.ts) | the publishing options (`optionsProblem`) | both, through `itemProblem`; Studio also when it queues an item |
+| [`pacing.ts`](pacing.ts) | spacing (`tooClose`) and quiet hours read in a time zone (`inQuietHours`) | the publisher, to postpone; Studio, to warn about a slot |
+
+Each reader words its own errors from the `reason`; an item one reader
+skips, the other skips too. Studio lists a skipped item in Needs attention
+with the reason, never as Queued.
+
 | File | Written by | Read by | Schema |
 | --- | --- | --- | --- |
 | `manifest.json` | Studio | Studio, publisher | [`schema/manifest.schema.json`](schema/manifest.schema.json) |

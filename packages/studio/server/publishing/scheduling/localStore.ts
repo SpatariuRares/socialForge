@@ -13,10 +13,12 @@ import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promis
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readText } from '../../fs'
-import { containerIdsFromText, firstPublishedRound, localReportNames, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
+import { MANIFEST_VERSION, readManifest } from './manifest'
+import { containerIdsFromText, firstPublishedRound, localReportNames, readOutcomes } from './queueFiles'
 import {
   keyFileName,
   MAX_ROUNDS_READ,
+  addItems,
   moveItem,
   newItemKeys,
   QUEUE_KEY,
@@ -37,19 +39,7 @@ export function localQueueStore(dir: string): QueueStore {
   async function read(): Promise<ManifestSnapshot> {
     const text = await readText(manifestPath)
     if (text === undefined) return { items: [], revision: null }
-    let manifest: { version?: unknown; items?: unknown }
-    try {
-      manifest = JSON.parse(text)
-    } catch {
-      throw new Error(`queue manifest.json is not valid JSON: ${manifestPath}`)
-    }
-    if (typeof manifest !== 'object' || manifest === null || manifest.version !== MANIFEST_VERSION) {
-      throw new Error(
-        `queue manifest.json: version ${JSON.stringify(manifest?.version ?? null)} is not supported, Studio writes version ${MANIFEST_VERSION}`,
-      )
-    }
-    if (!Array.isArray(manifest.items)) throw new Error(`queue manifest.json: items is not a list: ${manifestPath}`)
-    return { items: manifest.items, revision: hash(text) }
+    return { items: readManifest(text, manifestPath), revision: hash(text) }
   }
 
   async function write(items: unknown[], expected: Revision): Promise<Revision> {
@@ -88,6 +78,7 @@ export function localQueueStore(dir: string): QueueStore {
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
     moveItem: (id, at, files, expected) => moveItem(access, id, at, files, expected),
+    addItems: (entries, expected) => addItems(access, entries, expected),
 
     async sameFiles(keys, files) {
       if (keys.length !== files.length || keys.some((key, index) => !QUEUE_KEY.test(key) || keyFileName(key) !== files[index].name)) return false

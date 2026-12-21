@@ -23,7 +23,8 @@ export interface AttentionOptions {
 
 /**
  * Wrap a calendar source so its posts carry `overdue` and `draftSoon`, and
- * its data an `attention` list: queued items the publisher failed to publish,
+ * its data an `attention` list: queue entries the publisher skips (taken out
+ * of the problems), queued items the publisher failed to publish,
  * then those it postponed, with their reason (`lastRound`), overdue posts, scheduled drafts close to
  * their date, broken links, then approved posts that a published dated
  * folder holds. Expects posts that already carry their readiness
@@ -44,7 +45,16 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
     })
 
     const byDate = [...posts].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
+    // A queue entry the publisher skips is not a problem of the calendar: it needs the owner's attention.
+    const skipped = (data.problems ?? []).filter((problem) => problem.skippedItem)
+    const problems = (data.problems ?? []).filter((problem) => !problem.skippedItem)
     const attention: AttentionItem[] = [
+      ...skipped.map(({ path, skippedItem }) => ({
+        kind: 'queue-skipped' as const,
+        ...(skippedItem!.date !== undefined && { date: skippedItem!.date }),
+        path,
+        message: `queue item ${skippedItem!.id ?? 'without an id'} is skipped by the publisher every round: ${skippedItem!.problem}. Publish the post again from Studio; the skipped entry can then be removed from manifest.json by hand`,
+      })),
       ...byDate
         .filter((post) => post.unreachableMedia)
         .map((post) => ({
@@ -73,7 +83,9 @@ export function withAttention(source: CalendarSource, options: AttentionOptions 
       })),
       ...publishedTwins(byDate, labels),
     ]
-    return { ...data, posts, attention }
+    if (skipped.length === 0) return { ...data, posts, attention }
+    const { problems: _all, ...rest } = data
+    return { ...rest, posts, attention, ...(problems.length > 0 && { problems }) }
   }
 }
 

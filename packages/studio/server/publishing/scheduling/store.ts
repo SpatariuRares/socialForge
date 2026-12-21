@@ -10,27 +10,19 @@
  * it with an ETag match, the local store by comparing a hash of the file.
  */
 import { randomBytes } from 'node:crypto'
-import type { PublishingOptions } from '../../../shared/publishingOptions'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
-/** A manifest item, as the queue contract writes it. */
-export interface QueueItemRecord {
-  id: string
-  kind: 'reel' | 'post'
-  /** ISO 8601 moment with its offset. */
-  at: string
-  name: string
-  cf: string | null
-  caption: string
-  /** Public URLs, in publishing order. */
-  files: string[]
-  /** The store keys of `files`, same order, `<random>/<file>`. */
-  keys: string[]
-  /** The publishing options; absent when there are none, as on items queued before them. */
-  options?: PublishingOptions
-}
+/** A manifest item, as the queue contract writes it (contracts/queue/manifest.ts). */
+export type QueueItemRecord = QueueItem
 
 /** An item to add: the store gives its `files` and `keys`. */
 export type NewQueueItem = Omit<QueueItemRecord, 'files' | 'keys'>
+
+/** An item to add and the local files it publishes. */
+export interface NewQueueEntry {
+  item: NewQueueItem
+  files: QueueFile[]
+}
 
 /** A local file to publish, and the file name it is published under. */
 export interface QueueFile {
@@ -71,6 +63,13 @@ export interface QueueStore {
    * uploaded files are removed.
    */
   addItem(item: NewQueueItem, files: QueueFile[], expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  /**
+   * Upload the files of several items, each under its own new random key
+   * segment, then add them all to the manifest in one write, if it is still
+   * at `expected`. When an upload or the write fails, nothing is added and
+   * every uploaded file is removed.
+   */
+  addItems(entries: NewQueueEntry[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }>
   /** Remove an item from the manifest, if it is still at `expected`, then its files. */
   removeItem(id: string, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
   /** Remove several items from the manifest in one write, if it is still at `expected`, then their files. */
@@ -198,6 +197,31 @@ export async function moveItem(
     await access.removeFiles(oldKeys)
   }
   return { item: record, revision }
+}
+
+/** The body of every store's `addItems`: the uploads, then one conditional manifest write. */
+export async function addItems(
+  access: MoveAccess,
+  entries: NewQueueEntry[],
+  expected: Revision,
+): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+  // Fail fast on stale data, before uploading; the conditional write below is the real guard.
+  const snapshot = await access.read()
+  if (snapshot.revision !== expected) throw new QueueConflictError()
+  const uploaded: string[] = []
+  try {
+    const records: QueueItemRecord[] = []
+    for (const { item, files } of entries) {
+      const stored = await access.upload(files)
+      uploaded.push(...stored.keys)
+      records.push({ ...item, ...stored })
+    }
+    const revision = await access.write([...snapshot.items, ...records], expected)
+    return { items: records, revision }
+  } catch (error) {
+    await access.removeFiles(uploaded)
+    throw error
+  }
 }
 
 /** The file name a store key ends with. */
