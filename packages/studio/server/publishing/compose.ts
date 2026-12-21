@@ -11,7 +11,7 @@ import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
 import { readProjectCalendar } from './project'
 import { readDatedFolders } from './sources/datedFolders'
-import { instagramMedia, withInstagram, type Fetch } from './sources/instagram'
+import { instagramMedia, MEDIA_CACHE_MS, withInstagram, type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
 import { r2QueueSource, readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv, withSignals } from './signals'
@@ -108,9 +108,13 @@ export async function composePublishing(
     const options = { ...project, ...candidates, apiBase, includePool: Boolean(planning), ideas: sameTheme?.ideasFile, sameTheme }
     loadCalendar = withCandidates(loadCalendar, options)
   }
-  if (timeZone) {
+  if (timeZone || instagramReader) {
     const calendar = loadCalendar
-    loadCalendar = async () => ({ ...(await calendar()), timeZone })
+    loadCalendar = async () => ({
+      ...(await calendar()),
+      ...(timeZone && { timeZone }),
+      ...(instagramReader && { instagramRefreshMs: MEDIA_CACHE_MS }),
+    })
   }
 
   // Scheduling needs a queue store, where items go (R2 when configured, else the local queue

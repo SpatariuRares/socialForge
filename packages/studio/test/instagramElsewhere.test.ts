@@ -35,12 +35,15 @@ describe('placeInstagramMedia, posts published elsewhere', () => {
   })
 
   it('leaves the post planned and the media off-plan when the caption differs', () => {
-    const other = { ...handPublished, caption: 'Something else entirely.' }
+    const other = { ...handPublished, caption: 'Something else entirely.\n\n#art' }
 
     const [post, offPlan] = placeInstagramMedia([planned], [other], { timeZone: 'UTC', captions })
 
     expect(post).toEqual(planned)
-    expect(offPlan).toMatchObject({ id: 'instagram/2001#carousel', offPlan: true })
+    expect(offPlan).toMatchObject({
+      id: 'instagram/2001#carousel', name: 'Something else entirely.', offPlan: true,
+      state: 'published', published: { permalink: handPublished.permalink },
+    })
   })
 
   it('never matches by caption on another day', () => {

@@ -363,10 +363,9 @@ details say "no time set".
   this browser (localStorage, per profile and post) until the post is
   scheduled: nothing is written in the project before Publish, and the queue
   item holds them after. Another browser does not see them.
-- **Over 10 slides**: a Ready carousel the Instagram API cannot publish says
-  "Publish it by hand", with the export (the slides' ZIP and Copy caption)
-  inside the next step and **Mark as published** right under it; it has no
-  Publish control.
+- For a **carousel over 10 slides**, export the ZIP, copy the caption and post
+  by hand. With Instagram connected, Studio checks for a matching post
+  automatically. Without Instagram, use **Mark as published** after export.
 
 ## Readiness of scheduled posts
 
@@ -884,15 +883,16 @@ that record: a second format of it is recorded by hand.
 
 ### Record a post published outside Studio
 
-A post published by hand (in Meta Business Suite, say) is recorded the same
-way, with or without scheduling, as soon as the profile has a project:
+[Instagram sync](#instagram-published-media) marks matching posts as
+**Published elsewhere** on the calendar automatically. Saving that result
+to the project's files is optional.
 
-- a post **published elsewhere** (see [Instagram published
-  media](#instagram-published-media)) shows **Record publication…**, with
-  the permalink Instagram gave it;
-- any other post of the project that nothing published yet shows **Mark as
-  published…**: paste its Instagram link (`instagram.com/...` without
-  `https://www.` and a `?igsh=` tail are fine).
+- To archive a match, open **Save publication to project (optional)** and
+  choose **Record publication…**. Studio already has its Instagram link.
+- If a post went out on a different day or the caption changed, open
+  **Link a post manually** and paste the link. Without Instagram sync, the
+  **Mark as published…** form is already visible. Studio accepts
+  `instagram.com/...` links and ignores a trailing `?igsh=` parameter.
 
 **Mark as published…** also asks when the post went out, a date and time
 that starts at now in the profile's time zone (`at`, `YYYY-MM-DDTHH:MM`): its
@@ -1042,6 +1042,13 @@ account, from the user media endpoint of the Instagram API with Instagram
 Login (`GET https://graph.instagram.com/v27.0/me/media`, every page). The API
 has no endpoint for scheduled media, and stories are not listed.
 
+Studio checks when you open Publishing and again every five minutes while
+the calendar is visible. If a check falls due in a hidden tab, it runs when
+you return. A failed automatic Instagram check shows a warning and keeps
+the last successful calendar until the next check or an explicit reload.
+Profiles with an Instagram source get `instagramRefreshMs` in
+`GET /api/calendar`. Other profiles do not poll.
+
 When the profile's queue is connected (R2), the token is the one the
 publisher keeps in the private bucket, `token.json`: Studio only reads it,
 never refreshes or writes it, and never shows it in an answer, a problem or
@@ -1086,7 +1093,9 @@ Each media is matched to a known post, strongest first:
 
 A matched post gets `published` (`media`, `permalink`). A media that matches no known
 post is **off-plan**: it occupies its day with its format, shows an
-"off-plan" mark and has `cf` `instagram/<media id>`; it has no themes unless
+"off-plan" mark and has `cf` `instagram/<media id>`. The first nonempty
+caption line is its title, falling back to the shortcode or media ID.
+It has no themes unless
 the ideas file links `[[<media id>]]`. The format comes from `media_product_type` (`REELS` is a
 reel) and `media_type` (`CAROUSEL_ALBUM`, `IMAGE`; a feed `VIDEO` counts as a
 reel); stories and ads are left out. If the API fails, the calendar is served

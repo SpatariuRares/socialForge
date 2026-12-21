@@ -84,6 +84,18 @@ describe('the details of a ready post with no queue connected', () => {
 })
 
 describe('a carousel over 10 slides', () => {
+  it('explains automatic detection after export when Studio reads Instagram', async () => {
+    const wrapper = mountMonth([long], { recording: true, instagramSync: true })
+    await wrapper.get('button.chip').trigger('click')
+    await flushPromises()
+    const step = wrapper.get('[aria-label="Next step"]')
+    expect(step.get('.next-text').text()).toContain('Studio checks Instagram automatically')
+    expect(step.get('.export').text()).not.toContain('mark it as published')
+    expect(step.get('details.record-option').attributes('open')).toBeUndefined()
+    expect(step.find('a.download').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
   it('puts the export, then Mark as published right under it, inside the next step, and no Publish', async () => {
     const wrapper = mountMonth([long], { recording: true, scheduling: { times: ['12:30'] } })
     await wrapper.get('button.chip').trigger('click')

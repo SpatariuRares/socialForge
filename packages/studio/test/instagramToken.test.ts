@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { composePublishing } from '../server/publishing/compose'
@@ -52,6 +52,7 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  vi.useRealTimers()
   vi.restoreAllMocks()
   await rm(root, { recursive: true, force: true })
 })
@@ -60,6 +61,33 @@ const tokenJson = (token = TOKEN) =>
   JSON.stringify({ version: 1, token, refreshed_at: '2026-12-01T00:00:00Z', expires_at: '2027-01-30T00:00:00Z' })
 
 describe('Instagram media with the token of the connected queue', () => {
+  it.each([200, 503])('finds a new publication on the next automatic read after HTTP %i without changing the project', async (status) => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const folder = join(root, 'content/drafts/2026-12-20-freehand-bitter-lesson')
+    const original = await readFile(join(folder, 'copy.json'), 'utf8')
+    s3.put('queue/token.json', tokenJson())
+    answer = () => Response.json(status === 200 ? { data: [] } : { error: { message: 'Unavailable' } }, { status })
+    const load = await calendarOf(env())
+    const before = await load()
+    expect(before.posts).toMatchObject([{ state: 'planned' }])
+    expect(before.instagramRefreshMs).toBe(300_000)
+    if (status === 503) expect(before.problems).toContainEqual(expect.objectContaining({ source: 'instagram' }))
+
+    answer = () => Response.json({ data: [media] })
+    vi.advanceTimersByTime(300_000)
+    const after = await load()
+    expect(after.posts).toMatchObject([{
+      cf: 'drafts/2026-12-20-freehand-bitter-lesson',
+      state: 'published',
+      publishedElsewhere: true,
+      published: { media: '2001', permalink: media.permalink },
+    }])
+    expect(await readdir(folder)).toEqual(['copy.json'])
+    expect(await readFile(join(folder, 'copy.json'), 'utf8')).toBe(original)
+    expect(s3.requests.every(({ method }) => method === 'GET' || method === 'HEAD')).toBe(true)
+  })
+
   it('reads token.json of the private bucket, read-only, and shows the hand-published post as published elsewhere', async () => {
     s3.put('queue/token.json', tokenJson())
     const warn = vi.spyOn(console, 'warn')

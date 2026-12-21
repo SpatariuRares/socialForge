@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { TriangleAlert, X } from 'lucide-vue-next'
 import type { AttentionItem, Candidate, CalendarData, CalendarPost, CalendarProblem, CalendarSignals, DayCandidates } from '../../shared/calendar'
 import CalendarMonth from './components/CalendarMonth.vue'
@@ -76,12 +76,45 @@ const loadError = ref(false)
 /** False until the calendar answers once: until then nothing is shown as empty. */
 const loaded = ref(false)
 
-/** Load the calendar: at start, and again after a post is scheduled or unscheduled. */
-async function loadCalendar() {
+const instagramSync = ref(false)
+const syncError = ref('')
+let refreshMs: number | undefined
+let refreshTimer: ReturnType<typeof setTimeout> | undefined
+let calendarRequest: AbortController | undefined
+
+function refreshWhenVisible() {
+  if (document.hidden) document.addEventListener('visibilitychange', refreshWhenVisible, { once: true })
+  else void loadCalendar(true)
+}
+
+function cancelCalendarRead() {
+  clearTimeout(refreshTimer)
+  document.removeEventListener('visibilitychange', refreshWhenVisible)
+  calendarRequest?.abort()
+}
+onBeforeUnmount(cancelCalendarRead)
+
+/** An edit supersedes an automatic read. Start the next interval only after this read finishes. */
+async function loadCalendar(automatic = false) {
+  cancelCalendarRead()
+  calendarRequest = new AbortController()
+  const { signal } = calendarRequest
   try {
-    const response = await fetch(api('/api/calendar'))
+    const url = api('/api/calendar')
+    const response = automatic ? await fetch(url, { signal }) : await fetch(url)
     if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const data = await response.json()
+    const data: CalendarData = await response.json()
+    if (signal.aborted) return
+    refreshMs = data.instagramRefreshMs
+    const problem = data.problems?.find(({ source }) => source === 'instagram')
+    loadError.value = false
+    // A partial response would turn published posts back into drafts. Explicit edits still reload the plan.
+    if (automatic && instagramSync.value && problem) {
+      syncError.value = problem.message
+      return
+    }
+    syncError.value = ''
+    instagramSync.value = Boolean(refreshMs && !problem)
     posts.value = data.posts
     signals.value = data.signals
     candidates.value = data.candidates
@@ -95,10 +128,11 @@ async function loadCalendar() {
     planning.value = data.planning
     activeProfile.timeZone = typeof data.timeZone === 'string' ? data.timeZone : undefined
     today.value = todayIn(activeProfile.timeZone)
-    loadError.value = false
     loaded.value = true
   } catch {
-    loadError.value = true
+    if (!signal.aborted) loadError.value = true
+  } finally {
+    if (!signal.aborted && refreshMs) refreshTimer = setTimeout(refreshWhenVisible, refreshMs)
   }
 }
 
@@ -142,6 +176,9 @@ onMounted(() => {
     <p v-if="loadError" role="alert" class="error">
       <TriangleAlert :size="16" aria-hidden="true" />Could not load the calendar.
     </p>
+    <p v-else-if="syncError" role="alert" class="error">
+      <TriangleAlert :size="16" aria-hidden="true" />Showing the last calendar while Instagram is unavailable. {{ syncError }}
+    </p>
     <QueueCleanup v-if="scheduling && publishedInQueue" @changed="loadCalendar" />
     <PublishAll v-if="scheduling && today" :posts="posts" :today="today" :problem="scheduling.problem" @changed="loadCalendar" />
     <section v-if="problems.length > 0 && !problemsDismissed" class="problems" aria-label="Problems">
@@ -173,6 +210,7 @@ onMounted(() => {
       :candidate-pool="candidatePool"
       :scheduling="scheduling"
       :recording="recording"
+      :instagram-sync="instagramSync"
       :slot-times="slotTimes"
       :planning="planning"
       @changed="loadCalendar"

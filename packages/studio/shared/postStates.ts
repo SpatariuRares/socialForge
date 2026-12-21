@@ -94,6 +94,7 @@ export function approveBy(date: string): string {
 /** What the profile can do: `queue`, whether a queue is connected to publish into (the default). */
 export interface StepContext {
   queue?: boolean
+  instagramSync?: boolean
 }
 
 export function nextStep(post: StatedPost, context: StepContext = {}): NextStep {
@@ -107,6 +108,12 @@ export function nextStep(post: StatedPost, context: StepContext = {}): NextStep 
     case 'ready':
       // The Instagram API takes at most 10 slides: such a carousel is published by hand, queue or not.
       if (post.overSlideLimit) {
+        if (context.instagramSync) {
+          return {
+            text: 'Export the slides and post them by hand. Studio checks Instagram automatically for a matching post.',
+            actions: ['export'],
+          }
+        }
         return {
           text: 'Publish it by hand: the Instagram API takes at most 10 slides. Export it, post it, then mark it as published.',
           actions: ['export', 'mark-published'],

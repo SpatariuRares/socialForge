@@ -160,7 +160,7 @@ export function placeInstagramMedia(
     offPlan.push({
       id: `${cf}#${c.kind}`,
       cf,
-      name: c.code ?? c.item.id,
+      name: firstCaptionLine(c.item.caption) ?? c.code ?? c.item.id,
       kind: c.kind,
       date: c.date,
       state: 'published',
@@ -173,9 +173,13 @@ export function placeInstagramMedia(
   return [...posts, ...offPlan]
 }
 
+function firstCaptionLine(caption: string | undefined): string | undefined {
+  return caption?.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== '')
+}
+
 /** The first line of a caption, in lowercase words only: punctuation, emoji and spacing do not count. */
 function captionLine(caption: string | undefined): string {
-  const line = (caption ?? '').split(/\r?\n/).map((part) => part.trim()).find((part) => part !== '') ?? ''
+  const line = firstCaptionLine(caption) ?? ''
   return line.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
 

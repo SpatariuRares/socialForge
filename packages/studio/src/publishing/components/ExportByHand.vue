@@ -10,7 +10,7 @@ import { api } from '../../shell/profile'
  * or a queued item that failed): download its slides in order as one ZIP,
  * or its reel or image, and copy its caption, to publish it by hand.
  */
-const props = defineProps<{ post: CalendarPost; media: PostMedia }>()
+const props = defineProps<{ post: CalendarPost; media: PostMedia; instagramSync?: boolean }>()
 
 const own = computed(() => props.media.formats[0])
 const problem = computed(() => {
@@ -52,7 +52,8 @@ async function copyCaption(): Promise<void> {
       </button>
     </div>
     <p v-if="copied === 'failed'" class="export-problem" role="alert">The browser refused the clipboard: select the caption above and copy it.</p>
-    <p class="after">After publishing by hand, mark it as published with its link.</p>
+    <p v-if="instagramSync" class="after">Post on the planned day and keep the first line of the caption so Studio can match it.</p>
+    <p v-else class="after">After publishing by hand, mark it as published with its link.</p>
   </section>
 </template>
 

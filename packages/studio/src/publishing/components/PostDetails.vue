@@ -26,6 +26,7 @@ const props = defineProps<{
   slotTimes?: string[]
   /** Present when a post published outside Studio can be recorded in the project. */
   recording?: true
+  instagramSync?: boolean
   /** ISO date of today, `YYYY-MM-DD`, for the schedule control. */
   today?: string
 }>()
@@ -46,8 +47,8 @@ const markable = computed(
 )
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
-const step = computed(() => nextStep(props.post, { queue: Boolean(props.scheduling) }))
-/** Published by hand: the export, then Mark as published, take the place of Publish. */
+const step = computed(() => nextStep(props.post, { queue: Boolean(props.scheduling), instagramSync: props.instagramSync }))
+/** A carousel that needs to be exported and posted by hand. */
 const byHand = computed(() => step.value.actions.includes('export'))
 const planned = computed(() => state.value === 'draft' || state.value === 'ready')
 /** The time of a post not yet queued is the default slot, the one Publish proposes. */
@@ -90,9 +91,8 @@ const alsoIn = computed(() =>
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />
       <template v-if="byHand">
-        <ExportByHand v-if="media" :post="post" :media="media" />
+        <ExportByHand v-if="media" :post="post" :media="media" :instagram-sync="instagramSync" />
         <p v-else class="next-hint">The export needs the post's slides, which have not loaded.</p>
-        <RecordPublication v-if="recording && markable" :key="`record-post-${post.id}`" :post="post" manual @changed="$emit('changed')" />
       </template>
       <ScheduleControl
         v-else-if="today && !post.unrendered && (scheduling || state === 'ready')"
@@ -105,13 +105,13 @@ const alsoIn = computed(() =>
         :post="post"
         @changed="$emit('changed')"
       />
-      <RecordPublication
-        v-else-if="recording && !byHand && (post.publishedElsewhere || markable)"
-        :key="`record-post-${post.id}`"
-        :post="post"
-        :manual="!post.publishedElsewhere"
-        @changed="$emit('changed')"
-      />
+      <template v-else-if="recording && (post.publishedElsewhere || markable)">
+        <details v-if="instagramSync" :key="post.publishedElsewhere ? 'save' : 'link'" class="record-option">
+          <summary>{{ post.publishedElsewhere ? 'Save publication to project (optional)' : 'Link a post manually' }}</summary>
+          <RecordPublication :post="post" :manual="!post.publishedElsewhere" @changed="$emit('changed')" />
+        </details>
+        <RecordPublication v-else :post="post" :manual="!post.publishedElsewhere" @changed="$emit('changed')" />
+      </template>
       <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
         Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
       </a>
@@ -132,7 +132,7 @@ const alsoIn = computed(() =>
     <CaptionPreview v-if="media" :caption="media.caption" />
     <p v-else-if="post.caption" class="caption">{{ post.caption }}</p>
     <p v-if="post.publishedElsewhere" class="note elsewhere-note">
-      Published elsewhere: Instagram has a media of this day with this caption, not recorded in the project yet.
+      Published elsewhere. Studio matched this Instagram post automatically by date, format and caption.
     </p>
     <p v-if="post.offPlan" class="note">Found only on Instagram: no known post matches it.</p>
     <p v-if="post.overdue" class="note overdue-note">Overdue: dated before today and not published.</p>
@@ -143,10 +143,10 @@ const alsoIn = computed(() =>
     <p v-if="post.lastRound?.status === 'postponed'" class="note postponed-note">
       Postponed by the publisher round of {{ post.lastRound.at }}: {{ POSTPONE_REASON_TEXTS[post.lastRound.reason] }}. The next round tries again.
     </p>
-    <p v-if="post.overSlideLimit" class="note over-slides-note">
+    <p v-if="post.overSlideLimit && post.state !== 'published'" class="note over-slides-note">
       Over 10 slides ({{ post.slides }}): the Instagram API publishes at most 10, so Studio cannot publish it automatically.{{ byHand ? '' : ' Publish it by hand with the export below.' }}
     </p>
-    <ExportByHand v-if="post.overSlideLimit && !byHand && !failed && media" :post="post" :media="media" />
+    <ExportByHand v-if="post.overSlideLimit && !byHand && !failed && media && post.state !== 'published'" :post="post" :media="media" :instagram-sync="instagramSync" />
     <ul v-if="signals?.length" class="signals">
       <li v-for="signal in signals" :key="signal" class="signal">
         <TriangleAlert :size="14" :stroke-width="2.5" aria-hidden="true" />{{ signal }}
@@ -193,6 +193,14 @@ const alsoIn = computed(() =>
 </template>
 
 <style scoped>
+.record-option > summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+.record-option[open] > summary {
+  margin-bottom: 0.5rem;
+}
 .details {
   --fmt: var(--format-reel);
   display: flex;

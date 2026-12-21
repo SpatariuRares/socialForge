@@ -179,6 +179,8 @@ export interface CalendarProblem {
 }
 
 export interface CalendarData {
+  /** How often an open calendar should check for new posts on a configured Instagram account. */
+  instagramRefreshMs?: number
   /** Local plan edits are enabled independently of queue scheduling. */
   planning?: true
   posts: CalendarPost[]

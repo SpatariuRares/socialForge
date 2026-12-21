@@ -37,6 +37,7 @@ const props = withDefaults(
     scheduling?: { times: string[] }
     /** Present when a post published outside Studio can be recorded in the project. */
     recording?: true
+    instagramSync?: boolean
     /** The configured times of day, queue or not: the first is a planned post's default slot. */
     slotTimes?: string[]
     planning?: true
@@ -562,6 +563,7 @@ onBeforeUnmount(() => {
         :signals="sameThemeFlags.get(selected.id)?.sentences"
         :scheduling="scheduling"
         :recording="recording"
+        :instagram-sync="instagramSync"
         :slot-times="slotTimes"
         :today="today"
         @changed="planChanged"
