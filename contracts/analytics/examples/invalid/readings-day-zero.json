@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "id": "17900000001",
+  "format": "carousel",
+  "published": "2026-12-01T09:15:00Z",
+  "readings": { "0": { "at": "2026-12-01T10:15:00Z", "age_days": 0.04, "metrics": { "views": 3 } } }
+}

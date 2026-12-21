@@ -78,6 +78,8 @@ jobs:
     defaults:
       run:
         working-directory: packages/analytics
+    env:
+      WRANGLER_SEND_METRICS: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -88,3 +90,6 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # CI never deploys: the collector Worker is deployed by hand (packages/analytics/README.md).
+      - run: npm run deploy:check
+        if: matrix.os == 'ubuntu-latest'

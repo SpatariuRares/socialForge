@@ -23,12 +23,19 @@
  * calendar, after the media were read (`withInstagram`), with the same
  * cached media and no token of its own: when they cannot be read, nothing is
  * resolved.
+ *
+ * With a connected queue, the `carousel` and `reel` entries of the recorded
+ * posts' `insights.json` that hold a media id and its time become the follow
+ * list of the analytics collector (`followList.ts`), written after each
+ * resolution when it changed; a failed write is a problem of the calendar.
  */
 import { rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { AttentionItem, CalendarPost, Format } from '../../shared/calendar'
+import type { FollowedPost } from '../../../../contracts/analytics/follow'
+import type { AttentionItem, CalendarPost, CalendarProblem, Format } from '../../shared/calendar'
 import { readJson, readText } from '../fs'
 import type { CalendarSource } from './calendar'
+import { followedEntries, type FollowWriter } from './followList'
 import { parsePermalink } from './permalink'
 import { parsePublication, type Publication } from './publication'
 import { datedMedia, firstCaptionLine, formatOf, publishedElsewhere, toIso, type InstagramMedia, type MediaRead } from './sources/instagram'
@@ -53,6 +60,8 @@ export interface MediaResolutionOptions {
   captionOf?: (post: CalendarPost) => Promise<string | undefined>
   /** The profile's time zone, which gives a media its day. */
   timeZone?: string
+  /** Writes the collector's follow list, with where it is for a problem; none without a connected queue. */
+  follow?: { write: FollowWriter; path: string }
 }
 
 type Verdict = { ok: true; entry: InsightsEntry } | { ok: false; reason: string }
@@ -113,19 +122,43 @@ export function withMediaResolution(source: CalendarSource, options: MediaResolu
       if (post.dateSource !== 'publication') continue
       recorded.set(post.cf, [...(recorded.get(post.cf) ?? []), post])
     }
-    const items = await serially(async () => {
+    const { items, problems } = await serially(async () => {
       const found: AttentionItem[] = []
-      for (const [cf, posts] of recorded) found.push(...(await resolvePost(join(options.contentDir, cf), cf, posts, media, options)))
-      return found
+      const followed: FollowedPost[] = []
+      for (const [cf, posts] of recorded) {
+        const resolved = await resolvePost(join(options.contentDir, cf), cf, posts, media, options)
+        found.push(...resolved.items)
+        followed.push(...followedEntries(cf, resolved.insights))
+      }
+      const problems: CalendarProblem[] = []
+      if (options.follow) {
+        try {
+          await options.follow.write(followed)
+        } catch (error) {
+          problems.push({ source: 'analytics', path: options.follow.path, message: `the follow list of the Insights collector was not written: ${(error as Error).message}` })
+        }
+      }
+      return { items: found, problems }
     })
-    if (items.length === 0) return data
-    return { ...data, attention: [...(data.attention ?? []), ...items] }
+    if (items.length === 0 && problems.length === 0) return data
+    return {
+      ...data,
+      ...(items.length > 0 && { attention: [...(data.attention ?? []), ...items] }),
+      ...(problems.length > 0 && { problems: [...(data.problems ?? []), ...problems] }),
+    }
   }
 }
 
-async function resolvePost(folder: string, cf: string, posts: CalendarPost[], media: InstagramMedia[], options: MediaResolutionOptions): Promise<AttentionItem[]> {
+/** The post's Needs attention items, and its `insights.json` as it is after this step (`{}` when it cannot be read). */
+async function resolvePost(
+  folder: string,
+  cf: string,
+  posts: CalendarPost[],
+  media: InstagramMedia[],
+  options: MediaResolutionOptions,
+): Promise<{ items: AttentionItem[]; insights: Record<string, unknown> }> {
   const parsed = parsePublication(await readJson(join(folder, 'publication.json')))
-  if (!parsed.ok) return []
+  if (!parsed.ok) return { items: [], insights: {} }
   const path = `${cf}/${INSIGHTS_FILE}`
   const flag = (post: CalendarPost, reason: string): AttentionItem => ({
     kind: 'media-unresolved',
@@ -141,9 +174,9 @@ async function resolvePost(folder: string, cf: string, posts: CalendarPost[], me
     try {
       insights = JSON.parse(text)
     } catch {
-      return posts.map((post) => flag(post, `${INSIGHTS_FILE} is not valid JSON`))
+      return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not valid JSON`)), insights: {} }
     }
-    if (!isObject(insights)) return posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`))
+    if (!isObject(insights)) return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`)), insights: {} }
   }
 
   // Read only for a post of several formats: the other formats are found by their caption.
@@ -182,7 +215,7 @@ async function resolvePost(folder: string, cf: string, posts: CalendarPost[], me
     await writeFile(draft, `${JSON.stringify(next, null, 2)}\n`)
     await rename(draft, join(folder, INSIGHTS_FILE))
   }
-  return items
+  return { items, insights: next }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

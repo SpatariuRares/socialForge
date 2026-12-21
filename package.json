@@ -14,6 +14,8 @@
     "publisher:deploy": "npm --prefix packages/publisher run deploy",
     "analytics:test": "npm --prefix packages/analytics test",
     "analytics:typecheck": "npm --prefix packages/analytics run typecheck",
+    "analytics:deploy:check": "npm --prefix packages/analytics run deploy:check",
+    "analytics:deploy": "npm --prefix packages/analytics run deploy",
     "test": "npm run studio:test && npm run publisher:test && npm run analytics:test",
     "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck"
   }

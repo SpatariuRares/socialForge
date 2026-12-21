@@ -1045,6 +1045,15 @@ no file: it is listed in [Needs attention](#needs-attention) as **Media not
 found**, with the reason. Studio reads the media with the same token and
 cache as the calendar: the token never reaches a response or the log.
 
+With a connected queue, the `carousel` and `reel` entries of these
+`insights.json` files that hold an `id` and a `published` time become the
+follow list of the Insights collector (`packages/analytics`, the
+`analytics/follow.json` file of the private bucket,
+[`contracts/analytics`](../../contracts/analytics/README.md)). Studio writes
+it after each load only when it changed, with a conditional write, and
+creates none while nothing is followed. A write that fails is shown as a
+problem of the calendar and tried again at the next load.
+
 ### Clean up the queue
 
 With a published item in the queue, the calendar shows **Clean up the
