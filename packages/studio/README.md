@@ -1232,7 +1232,9 @@ folder. Every other change keeps the note's name and folder.
 Each one is a planned change of the vault writer, `change(operations, {
 vault? })` (the vault root given per change, since one writer is shared by
 the Idea Lake routes and the follow-Publishing sync), with operations on
-absolute file paths: `{ kind: 'write', file, markdown, version }`
+absolute file paths: `{ kind: 'create', file, markdown }` (a new note, in a
+folder the link root already holds, never over a file: a move to Script
+creates its script note with it), `{ kind: 'write', file, markdown, version }`
 and `{ kind: 'move', from, to, version, markdown? }` (`VaultOperation`). The
 whole plan is checked before any file is touched: every note is still at the
 version read (else `changed-outside-studio`), no file is at a new path
@@ -1265,8 +1267,8 @@ and inline code are not links and stay as written; Markdown links
 (`[x](path.md)`) are not rewritten. Hidden folders (`.obsidian`, `.trash`) are
 not read.
 
-The plan is applied in an order that can be undone: each moved note is first
-created at its new path (a link of a temporary file, so never over an existing
+The plan is applied in an order that can be undone: each new note and each
+moved note is first created at its path (a link of a temporary file, so never over an existing
 file), then each written and relinked note is replaced through a temporary
 file, and the old paths are removed last. Each note is checked again just
 before it is replaced or removed. If any step fails, the steps done are undone
@@ -1325,6 +1327,9 @@ the Stage control in the panel:
 - **On hold** asks "Pick it up again if" and writes it in `riprendere_se`;
 - **Discarded** asks "Why discard it" and writes it in `motivo`, with
   `stato: Scartata`. The note is kept, never deleted.
+- **Script** asks the **Format**, Reel or Carousel, and writes it in
+  `formato` (`Reel` or `Carosello`), with `stato: Copione`. See
+  [Moving an idea to Script](#moving-an-idea-to-script).
 
 Leaving On hold or Discarded removes the field that stage wrote, so bringing
 an idea back undoes it. A change rewrites only `stato`, those fields and
@@ -1337,20 +1342,76 @@ is already in Modelli: nothing was changed.").
 
 A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
 version, stage, answers? }` (`IdeaStageChange` in `shared/ideaLake.ts`;
-`stage` is the vault value, `answers` maps each question id, `resumeIf` or
-`reason`, to its text). It answers the moved idea (`IdeaDetails`), or refuses
+`stage` is the vault value, `answers` maps each question id, `resumeIf`,
+`reason` or `format`, to its text). It answers the moved idea (`IdeaDetails`), or refuses
 like a save: 409 `changed-outside-studio` when the note changed since it was
 read (the board, or the panel, reloads it and says so), 400 `invalid` for an
 unknown stage, the stage the idea already has, or a missing answer ("Moving
-to On hold asks: Pick it up again if"), 404 for a note that is not an idea,
-and for a rename 409 `name-collision`, 500 `not-writable` or `failed`.
+to On hold asks: Pick it up again if"), or a format other than `Reel` or
+`Carosello`, 404 for a note that is not an idea, for a rename or a new
+script 409 `name-collision`, 500 `not-writable` or `failed`, and for a new
+script 400 `missing-template` or `missing-folder`.
 
 What a change asks lives in `stageQuestions(to, from)`
 (`shared/ideaStages.ts`), shared with the web app; what it writes lives in
 `planStageChange(from, to, answers, path)` (`server/ideas/stageChange.ts`),
-the one module that knows the transitions: `{ ok: true, fields, move? }`,
-`move` being the note's new path below the ideas folder when the change
-renames it; `sectionMove(path, section)` gives the path of a section change.
+the one module that knows the transitions: `{ ok: true, fields, move?,
+create? }`, `move` being the note's new path below the ideas folder when the
+change renames it, `create` the script note a move to Script creates
+(`ScriptCreate`: its `format`, the Idea Lake paths of its `folder` and
+`template`, its `name`, the idea's `title` and the idea field that links it,
+`copione`); `sectionMove(path, section)` gives the path of a section change.
+A question is a line of text (`kind: 'text'`) or one of the `options` of a
+choice (`kind: 'choice'`), shown as radio buttons.
+
+### Moving an idea to Script
+
+Moving an idea to Script asks its format and creates its script note, the
+note with the text to record (`tipo: copione`), from that format's template
+in that format's scripts folder, both set in the profile's Settings (see
+[Idea Lake paths](#idea-lake-paths)):
+
+| Format | Script note | Folder | Template |
+| --- | --- | --- | --- |
+| Reel | `Reel - Copione - X` | Reel scripts | Reel template |
+| Carousel | `Carosello - Copione - X` | Carousel scripts | Carousel template |
+
+`X` is the idea's title. The idea note does not move: it gets `formato`,
+`stato: Copione` and `copione: "[[<path of the script below the vault,
+without .md>]]"`, the form the vault's own ideas use. The script note is the
+template as it is, with `{{title}}` replaced by the idea's title and the empty
+`-` item under `## Fonti` by the idea's sources (one `- <source>` each), and
+a frontmatter that links back to the idea as the vault's scripts do:
+
+```yaml
+tipo: copione
+idea: "[[Spati/Idee/Modelli/Bozza - Seed round]]"
+formato: Reel
+stato: Copione
+fonte: "https://example.org/seed"
+created: 2030-01-02
+updated: 2030-01-02
+```
+
+The template's `tipo` and `updated` are replaced; any other field it has is
+kept. An idea that already links a script (`copione`, coming back from a
+later stage) gets `formato` and `stato` only, no second script.
+
+The idea and its script are written as one change through the vault writer
+(see [Renames and moves](#renames-and-moves)): the script is created first,
+never over an existing file, and removed again when writing the idea fails.
+Nothing is written when the change is refused:
+
+- the format's template is not set or not there: 400 `missing-template`
+  ("No Reel template: set it in this profile's Settings. Nothing was
+  changed.", "The Carousel template /… is not there. Nothing was changed.");
+- the format's scripts folder is not set, not there, or outside the vault
+  (the idea could not link it): 400 `missing-folder` ("No Carousel scripts
+  folder: set it…", "The Reel scripts folder /… is not there.", "… is not
+  inside the vault.");
+- a note of that name is already in the folder: 409 `name-collision` ("A
+  note named "Reel - Copione - X" is already in Spati/Reel/Copioni: nothing
+  was changed.").
 
 The board reads the profile's **Ideas** folder, one of its Idea Lake paths
 (set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by

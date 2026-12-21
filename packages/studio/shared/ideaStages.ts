@@ -28,14 +28,30 @@ export function stageLabel(stage: IdeaStage): string {
 
 /**
  * One thing a stage change asks the owner before it happens, by its `id` in
- * the answers `POST /api/ideas/stage` takes. `text` is a line of text; later
- * transitions add other kinds (a choice of format, a date).
+ * the answers `POST /api/ideas/stage` takes: a line of text, or one of the
+ * `options` of a choice, answered by its `value`. Later transitions add other
+ * kinds (a date).
  */
-export interface StageQuestion {
-  id: string
+export type StageQuestion =
+  | { id: string; label: string; kind: 'text' }
+  | { id: string; label: string; kind: 'choice'; options: readonly StageOption[] }
+
+/** One answer a choice offers: the value the vault writes, the label Studio shows. */
+export interface StageOption {
+  value: string
   label: string
-  kind: 'text'
 }
+
+/** The formats of a script, as the vault writes them in `formato`. */
+export const SCRIPT_FORMATS = [
+  { value: 'Reel', label: 'Reel' },
+  { value: 'Carosello', label: 'Carousel' },
+] as const
+
+export type ScriptFormat = (typeof SCRIPT_FORMATS)[number]['value']
+
+/** Script: the format, written in `formato`; it decides the script note's template and folder. */
+const FORMAT: StageQuestion = { id: 'format', label: 'Format', kind: 'choice', options: SCRIPT_FORMATS }
 
 /** On hold: when to pick the idea up again, written in `riprendere_se`. */
 const RESUME_IF: StageQuestion = { id: 'resumeIf', label: 'Pick it up again if', kind: 'text' }
@@ -50,5 +66,6 @@ const REASON: StageQuestion = { id: 'reason', label: 'Why discard it', kind: 'te
 export function stageQuestions(to: IdeaStage, _from?: IdeaStage): StageQuestion[] {
   if (to === 'In attesa di novità') return [RESUME_IF]
   if (to === 'Scartata') return [REASON]
+  if (to === 'Copione') return [FORMAT]
   return []
 }

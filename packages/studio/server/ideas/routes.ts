@@ -6,11 +6,11 @@
  * (`vaultWriter.ts`), the one place that writes the notes.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { stat } from 'node:fs/promises'
+import { lstat, readFile, realpath, stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { IDEA_STAGES } from '../../shared/ideaStages'
 import type { IdeaCapture, IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaLinksUpdate, IdeaRefusal, IdeaStageChange, IdeaUpdate, PostChoice } from '../../shared/ideaLake'
-import type { IdeaLakePaths } from '../../shared/setup'
+import { IDEA_LAKE_PATHS, type IdeaLakePaths } from '../../shared/setup'
 import { todayIn } from '../../shared/timeZone'
 import { localWriteRefusal, readJsonBody, sendJson, type AreaRoutes } from '../http'
 import { readIdea, readIdeasSource, type Idea } from '../publishing/ideaNotes'
@@ -18,8 +18,9 @@ import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
 import { captureRequest, captureNote } from './capture'
 import { editNote } from './noteEdit'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
-import { planStageChange, sectionMove, type StageAnswers } from './stageChange'
-import { CHANGED_OUTSIDE_STUDIO, createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
+import { scriptNote } from './scriptNote'
+import { planStageChange, sectionMove, type ScriptCreate, type StageAnswers } from './stageChange'
+import { CHANGED_OUTSIDE_STUDIO, createVaultWriter, linkRoot, type VaultNote, type VaultOperation, type VaultWriter } from './vaultWriter'
 
 export const NO_IDEAS_FOLDER =
   "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables)."
@@ -147,23 +148,27 @@ type Saved = { ok: true; note: VaultNote } | { ok: false; status: number; refusa
 
 /**
  * Writes `markdown` to the idea note at `path`, still at `version`; with `to`,
- * moves it there (below the ideas folder) through the vault writer's planned
- * change, which rewrites every wikilink to it and changes nothing when any
- * check fails.
+ * moves it there (below the ideas folder). With `to` or other operations
+ * (`also`, applied before the idea's own: a script note to create), through
+ * the vault writer's planned change, which rewrites every wikilink to a moved
+ * note and changes nothing when any check fails.
  */
-async function saveNote({ writer, paths }: NoteContext, path: string, markdown: string, version: string, to?: string): Promise<Saved> {
-  if (to === undefined) {
+async function saveNote({ writer, paths }: NoteContext, path: string, markdown: string, version: string, to?: string, also: VaultOperation[] = []): Promise<Saved> {
+  if (to === undefined && also.length === 0) {
     const written = await writer.write(path, markdown, version)
     if (written.ok) return written
     return { ok: false, status: written.code === 'changed-outside-studio' ? 409 : 404, refusal: { code: written.code, error: written.error } }
   }
   const file = (note: string) => join(paths.ideas!, ...note.split('/'))
-  const changed = await writer.change([{ kind: 'move', from: file(path), to: file(to), version, markdown }], { vault: paths.vault })
-  if (changed.ok) return { ok: true, note: { path: to, markdown: changed.notes[0].markdown, version: changed.notes[0].version } }
+  const own: VaultOperation = to === undefined ? { kind: 'write', file: file(path), markdown, version } : { kind: 'move', from: file(path), to: file(to), version, markdown }
+  const changed = await writer.change([...also, own], { vault: paths.vault })
+  const saved = changed.ok && changed.notes[changed.notes.length - 1]
+  if (saved) return { ok: true, note: { path: to ?? path, markdown: saved.markdown, version: saved.version } }
+  if (changed.ok) throw new Error('A planned change wrote no note')
   const STATUS = { 'changed-outside-studio': 409, 'name-collision': 409, 'not-found': 404, 'not-writable': 500, failed: 500 } as const
-  const slash = to.lastIndexOf('/')
+  const slash = to?.lastIndexOf('/') ?? -1
   const error =
-    changed.code === 'name-collision'
+    changed.code === 'name-collision' && to !== undefined
       ? `A note named "${to.slice(slash + 1).replace(/\.md$/, '')}" is already in ${slash < 0 ? 'the ideas folder' : to.slice(0, slash)}: nothing was changed.`
       : changed.error
   return { ok: false, status: STATUS[changed.code], refusal: { code: changed.code, error } }
@@ -180,14 +185,57 @@ async function changeStage(request: IncomingMessage, response: ServerResponse, {
   const idea = note && readIdea(change.path, note.markdown)
   if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
   if (note.version !== change.version) return refuse(response, 409, { code: 'changed-outside-studio', error: CHANGED_OUTSIDE_STUDIO })
-  const plan = planStageChange(idea.stage, change.stage, change.answers, change.path)
+  const plan = planStageChange(idea.stage, change.stage, change.answers, change.path, { scripted: joined(idea.fields.copione) !== '' })
   if (!plan.ok) return refuse(response, 400, { code: 'invalid', error: plan.error })
-  const markdown = editNote(note.markdown, { fields: [...plan.fields, ['updated', today()]] })
+  const script = plan.create && (await scriptOperation(plan.create, idea, change.path, paths, today()))
+  if (script && !script.ok) return refuse(response, script.status, script.refusal)
+  const fields: [string, string][] = [...plan.fields, ...(script ? [[plan.create!.link, `[[${script.link}]]`] as [string, string]] : []), ['updated', today()]]
+  const markdown = editNote(note.markdown, { fields })
   if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
 
-  const saved = await saveNote({ writer, paths, today }, change.path, markdown, change.version, plan.move)
+  const saved = await saveNote({ writer, paths, today }, change.path, markdown, change.version, plan.move, script ? [script.operation] : [])
   if (!saved.ok) return refuse(response, saved.status, saved.refusal)
   sendJson(response, 200, details(readIdea(saved.note.path, saved.note.markdown)!, saved.note, paths))
+}
+
+type ScriptOperation = { ok: true; operation: VaultOperation; link: string } | { ok: false; status: number; refusal: IdeaRefusal }
+
+const NOTHING_CHANGED = 'Nothing was changed.'
+
+/**
+ * The creation of the idea's script note (`create`), from its format's
+ * template in its format's scripts folder, with the link the idea writes to
+ * it: its path below the link root (the vault, or the ideas folder without
+ * one), without `.md`. Refused, before anything is written, when the template
+ * or the folder is not set or not there, the folder is outside the link root,
+ * or a note of that name is already in it.
+ */
+async function scriptOperation(create: ScriptCreate, idea: Idea, path: string, paths: IdeaLakePaths, today: string): Promise<ScriptOperation> {
+  const label = (key: ScriptCreate['folder' | 'template']) => IDEA_LAKE_PATHS.find((info) => info.key === key)!.label
+  const missing = (code: 'missing-template' | 'missing-folder', error: string): ScriptOperation => ({ ok: false, status: 400, refusal: { code, error: `${error} ${NOTHING_CHANGED}` } })
+  const folderName = `${label(create.folder)} folder`
+  const folder = paths[create.folder]
+  if (!folder) return missing('missing-folder', `No ${folderName}: set it in this profile's Settings.`)
+  if (!(await isFolder(folder))) return missing('missing-folder', `The ${folderName} ${folder} is not there.`)
+  const templatePath = paths[create.template]
+  if (!templatePath) return missing('missing-template', `No ${label(create.template)}: set it in this profile's Settings.`)
+  const template = await readFile(templatePath, 'utf8').catch(() => undefined)
+  if (template === undefined) return missing('missing-template', `The ${label(create.template)} ${templatePath} is not there.`)
+
+  const { root } = await linkRoot(paths.ideas!, paths.vault)
+  const real = await realpath(folder)
+  if (!real.startsWith(root + sep)) return missing('missing-folder', `The ${folderName} ${folder} is not inside the vault.`)
+  const below = (file: string) => relative(root, file).split(sep).join('/').replace(/\.md$/, '')
+  const file = join(real, create.name)
+  const scriptLink = below(file)
+  if (await lstat(file).then(() => true, () => false)) {
+    const name = create.name.replace(/\.md$/, '')
+    return { ok: false, status: 409, refusal: { code: 'name-collision', error: `A note named "${name}" is already in ${below(real)}: nothing was changed.` } }
+  }
+  const ideaLink = below(join(await realpath(paths.ideas!), ...path.split('/')))
+  const sources = Array.isArray(idea.fields.fonte) ? idea.fields.fonte : idea.fields.fonte?.trim() ? [idea.fields.fonte.trim()] : []
+  const markdown = scriptNote(template, { title: create.title, idea: ideaLink, format: create.format, sources, today })
+  return { ok: true, operation: { kind: 'create', file, markdown }, link: scriptLink }
 }
 
 /** The stage change a request sends, or why it cannot be read. */
