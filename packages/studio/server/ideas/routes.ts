@@ -19,6 +19,7 @@ import { captureRequest, captureNote } from './capture'
 import { editNote } from './noteEdit'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
 import { scriptNote } from './scriptNote'
+import { scriptLink, scriptMoveOperation } from './scriptMove'
 import { planStageChange, sectionMove, type ScriptCreate, type StageAnswers } from './stageChange'
 import { CHANGED_OUTSIDE_STUDIO, createVaultWriter, linkRoot, type VaultNote, type VaultOperation, type VaultWriter } from './vaultWriter'
 
@@ -55,7 +56,8 @@ export interface IdeaLakeRouteOptions {
  *   note's `reelforge`, refused like a save.
  * - `POST /api/ideas` with an `IdeaCapture`: creates the new idea's note (`capture.ts`).
  * - `POST /api/ideas/stage` with an `IdeaStageChange`: moves the idea to another stage with the
- *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`; refused like a save.
+ *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`, moving its script
+ *   note as `scriptMove.ts` names it; refused like a save, and when the script note is missing.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
   const writer = options.writer ?? (paths.ideas ? createVaultWriter(paths.ideas, { vault: paths.vault }) : undefined)
@@ -185,15 +187,19 @@ async function changeStage(request: IncomingMessage, response: ServerResponse, {
   const idea = note && readIdea(change.path, note.markdown)
   if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
   if (note.version !== change.version) return refuse(response, 409, { code: 'changed-outside-studio', error: CHANGED_OUTSIDE_STUDIO })
-  const plan = planStageChange(idea.stage, change.stage, change.answers, change.path, { scripted: joined(idea.fields.copione) !== '' })
+  const plan = planStageChange(idea.stage, change.stage, change.answers, change.path, { scripted: scriptLink(idea.fields.copione) !== undefined })
   if (!plan.ok) return refuse(response, 400, { code: 'invalid', error: plan.error })
   const script = plan.create && (await scriptOperation(plan.create, idea, change.path, paths, today()))
   if (script && !script.ok) return refuse(response, script.status, script.refusal)
+  // The script note the idea already links follows it; its links, the idea's `copione` included, are rewritten by the planned change.
+  const moved = plan.script && (await scriptMoveOperation(plan.script, idea, paths, today()))
+  if (moved && !moved.ok) return refuse(response, moved.status, moved.refusal)
   const fields: [string, string][] = [...plan.fields, ...(script ? [[plan.create!.link, `[[${script.link}]]`] as [string, string]] : []), ['updated', today()]]
   const markdown = editNote(note.markdown, { fields })
   if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
 
-  const saved = await saveNote({ writer, paths, today }, change.path, markdown, change.version, plan.move, script ? [script.operation] : [])
+  const also = [...(script ? [script.operation] : []), ...(moved && moved.operation ? [moved.operation] : [])]
+  const saved = await saveNote({ writer, paths, today }, change.path, markdown, change.version, plan.move, also)
   if (!saved.ok) return refuse(response, saved.status, saved.refusal)
   sendJson(response, 200, details(readIdea(saved.note.path, saved.note.markdown)!, saved.note, paths))
 }

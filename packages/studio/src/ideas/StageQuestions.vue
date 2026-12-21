@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { StageQuestion } from '../../shared/ideaStages'
 
-/** The inputs of what a stage change asks (`stageQuestions`), each answer by its question id: a text box, or a group of radio buttons for a choice. */
+/** The inputs of what a stage change asks (`stageQuestions`), each answer by its question id: a text box, a date picker (answered `YYYY-MM-DD`), or a group of radio buttons for a choice. */
 defineProps<{ questions: StageQuestion[] }>()
 const answers = defineModel<Record<string, string>>({ required: true })
 </script>
@@ -17,7 +17,7 @@ const answers = defineModel<Record<string, string>>({ required: true })
     </fieldset>
     <label v-else class="stage-question">
       <span>{{ question.label }}</span>
-      <input v-model="answers[question.id]" :name="question.id" required autocomplete="off" />
+      <input v-model="answers[question.id]" :type="question.kind === 'date' ? 'date' : 'text'" :name="question.id" required autocomplete="off" />
     </label>
   </template>
 </template>

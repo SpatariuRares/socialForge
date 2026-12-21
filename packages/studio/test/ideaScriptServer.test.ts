@@ -260,14 +260,20 @@ describe('moving an idea to Script', () => {
     )
   })
 
-  it('creates no other script for an idea that already links one: it only writes formato and stato', async () => {
+  it('creates no other script for an idea that already links one: back from To shoot, its script note goes back to the Copione name (#63)', async () => {
     const linked = SEED_NOTE.replace('stato: Bozza', 'stato: Da girare\ncopione: "[[Spati/Reel/Copioni/Reel - Copione da girare - Seed round]]"')
     await writeFile(ideas(SEED), linked)
+    await writeFile(vault('Spati/Reel/Copioni/Reel - Copione da girare - Seed round.md'), '---\ntipo: copione\nformato: Reel\nstato: Da girare\n---\n')
 
-    expect((await toScript('Reel')).status).toBe(200)
+    expect((await toScript()).status).toBe(200)
 
-    expect(await onDisk(ideas(SEED))).toBe(linked.replace('formato: Da decidere', 'formato: Reel').replace('stato: Da girare', 'stato: Copione').replace('updated: 2026-11-02', 'updated: 2030-01-02'))
-    expect(await readdir(vault('Spati/Reel/Copioni'))).toEqual([])
+    expect(await onDisk(ideas(SEED))).toBe(
+      linked
+        .replace('stato: Da girare', 'stato: Copione')
+        .replace('Reel - Copione da girare - Seed round', 'Reel - Copione - Seed round')
+        .replace('updated: 2026-11-02', 'updated: 2030-01-02'),
+    )
+    expect(await readdir(vault('Spati/Reel/Copioni'))).toEqual(['Reel - Copione - Seed round.md'])
   })
 
   it('refuses the change and changes nothing when a script note of that name is already in the folder', async () => {

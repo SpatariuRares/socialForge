@@ -15,6 +15,16 @@
  * `copione`; the idea note does not move. The route applies the plan through
  * the vault writer's planned change, which creates, writes and moves the notes
  * all or nothing and rewrites every wikilink to a moved note.
+ *
+ * An idea that already links a script note moves that note too (`script`,
+ * applied by `scriptMove.ts`): → Copione puts it in its format's scripts
+ * folder as `<format> - Copione - X`; → Da girare asks the recording date,
+ * writes it in `registrazione` and renames the note in the same folder as
+ * `<format> - Copione da girare - <day> <month> - <NN> - X`; → Programmato and
+ * → Pubblicato move it to the format's scheduled and published folders as
+ * `<format> - Programmato - X` and `<format> - Pubblicato - X`. Moving back
+ * follows the same rules, and back before Da girare removes `registrazione`;
+ * → Idea, Bozza, On hold or Discarded leave the script note where it is.
  */
 import { isIdeaStage, stageLabel, stageQuestions, type IdeaStage, type ScriptFormat } from '../../shared/ideaStages'
 import type { IdeaLakePath } from '../../shared/setup'
@@ -31,6 +41,20 @@ export interface StagePlan {
   move?: string
   /** The script note the change creates, linked from the idea's `link` field. */
   create?: ScriptCreate
+  /** Where the idea's script note goes, when it has one and the stage names a place for it. */
+  script?: ScriptMove
+}
+
+/** The stages that put the script note in a folder of their own, under a name of their own. */
+export type ScriptStage = Extract<IdeaStage, 'Copione' | 'Da girare' | 'Programmato' | 'Pubblicato'>
+
+/** The script note's move: to the place of `stage`; for Da girare, the recording date that names it. */
+export interface ScriptMove {
+  stage: ScriptStage
+  /** `YYYY-MM-DD`, for Da girare. */
+  recording?: string
+  /** Whether `registrazione` is removed from the script note (back before Da girare). */
+  unrecorded?: boolean
 }
 
 /** A script note to create from a template (→ Copione); later stages move it (#63). */
@@ -58,7 +82,12 @@ export interface StagePlanContext {
 export type StagePlanning = StagePlan | { ok: false; error: string }
 
 /** The frontmatter field each question's answer is written in. */
-const ANSWER_FIELDS: Record<string, string> = { resumeIf: 'riprendere_se', reason: 'motivo', format: 'formato' }
+const ANSWER_FIELDS: Record<string, string> = { resumeIf: 'riprendere_se', reason: 'motivo', format: 'formato', recording: 'registrazione' }
+
+const SCRIPT_STAGES: readonly IdeaStage[] = ['Copione', 'Da girare', 'Programmato', 'Pubblicato']
+/** The stages after recording: leaving them for an earlier stage of the flow removes `registrazione`. */
+const RECORDED: readonly IdeaStage[] = ['Da girare', 'Programmato', 'Pubblicato']
+const BEFORE_RECORDING: readonly IdeaStage[] = ['Idea', 'Bozza', 'Copione']
 
 const SCRIPT_PATHS = {
   Reel: { folder: 'reelScripts', template: 'reelTemplate' },
@@ -80,14 +109,28 @@ export function planStageChange(from: IdeaStage, to: string, answers: StageAnswe
     if (question.kind === 'choice' && !question.options.some((option) => option.value === answer)) {
       return { ok: false, error: `The ${question.label.toLowerCase()} is ${question.options.map((option) => option.value).join(' or ')}, not "${answer}"` }
     }
+    if (question.kind === 'date' && !isDate(answer)) return { ok: false, error: `The ${question.label.toLowerCase()} is a date as YYYY-MM-DD, not "${answer}"` }
   }
 
   const fields: [string, string][] = [['stato', to]]
   for (const key of STAGE_FIELDS[from] ?? []) fields.push([key, ''])
   for (const question of questions) fields.push([ANSWER_FIELDS[question.id], answers[question.id].trim()])
+  const unrecorded = RECORDED.includes(from) && BEFORE_RECORDING.includes(to)
+  if (unrecorded) fields.push(['registrazione', ''])
   const renamed = path !== undefined && from === 'Idea' && to === 'Bozza' ? renamedPath(path, 'Idea - ', 'Bozza - ') : undefined
-  const create = to === 'Copione' && path !== undefined && !context.scripted ? scriptCreate(answers.format.trim() as ScriptFormat, path) : undefined
-  return { ok: true, fields, ...(renamed && { move: renamed }), ...(create && { create }) }
+  const create = to === 'Copione' && path !== undefined && !context.scripted && answers.format !== undefined ? scriptCreate(answers.format.trim() as ScriptFormat, path) : undefined
+  const script: ScriptMove | undefined =
+    context.scripted && SCRIPT_STAGES.includes(to)
+      ? { stage: to as ScriptStage, ...(to === 'Da girare' && { recording: answers.recording.trim() }), ...(unrecorded && { unrecorded }) }
+      : undefined
+  return { ok: true, fields, ...(renamed && { move: renamed }), ...(create && { create }), ...(script && { script }) }
+}
+
+/** A real day written `YYYY-MM-DD`. */
+function isDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
 }
 
 /** The script note of the idea at `path` in `format`: named after the idea's title, the note's name without `Idea - ` or `Bozza - `. */

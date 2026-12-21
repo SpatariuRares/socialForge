@@ -29,8 +29,11 @@ import type { CalendarSource } from '../publishing/calendar'
 import { readIdea, readIdeasSource } from '../publishing/ideaNotes'
 import { editNote } from './noteEdit'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
+import { scriptLink, scriptMoveOperation } from './scriptMove'
 import { planStageChange } from './stageChange'
-import type { VaultWriter } from './vaultWriter'
+import type { VaultOperation, VaultWriter } from './vaultWriter'
+import type { IdeaLakePaths } from '../../shared/setup'
+import { join } from 'node:path'
 
 export interface IdeasFollowing {
   /** The ideas folder of the profile. */
@@ -38,6 +41,12 @@ export interface IdeasFollowing {
   writer: VaultWriter
   /** The profile's today, written in `updated`. */
   today: () => string
+  /**
+   * The profile's Idea Lake paths: the vault root and the scripts folders an
+   * idea's script note moves to. Without them, only the ideas folder: an idea
+   * with a script note cannot move and is reported.
+   */
+  paths?: IdeaLakePaths
 }
 
 /** The stages of the flow, in order: an idea moves only forward along them. */
@@ -63,7 +72,7 @@ export function withIdeasFollowing(source: CalendarSource, following: IdeasFollo
 }
 
 /** Moves the ideas that follow the posts of `data`; what needs attention. */
-export async function followPublishing(data: CalendarData, { folder, writer, today }: IdeasFollowing): Promise<AttentionItem[]> {
+export async function followPublishing(data: CalendarData, { folder, writer, today, paths }: IdeasFollowing): Promise<AttentionItem[]> {
   const read = await readIdeasSource(folder)
   const byId = new Map<string, CalendarPost[]>()
   for (const post of data.posts) {
@@ -87,7 +96,7 @@ export async function followPublishing(data: CalendarData, { folder, writer, tod
     if (at === target) continue
     const earlier = target !== undefined && FLOW.includes(at) && FLOW.indexOf(at) < FLOW.indexOf(target)
     if (earlier) {
-      const failed = await move(listed.path, target, lead, { writer, today })
+      const failed = await move(listed.path, target, lead, { writer, today, paths: { ...paths, ideas: folder } })
       if (failed) disagreeing.push({ kind: 'idea-stage', path: listed.path, message: failed })
       continue
     }
@@ -114,15 +123,29 @@ function mostAdvanced(posts: CalendarPost[]): CalendarPost {
  * meanwhile or is no longer at an earlier stage; the reason, when the change
  * cannot be planned.
  */
-async function move(path: string, to: IdeaStage, lead: CalendarPost, { writer, today }: Pick<IdeasFollowing, 'writer' | 'today'>): Promise<string | undefined> {
+async function move(
+  path: string,
+  to: IdeaStage,
+  lead: CalendarPost,
+  { writer, today, paths }: Pick<IdeasFollowing, 'writer' | 'today'> & { paths: IdeaLakePaths },
+): Promise<string | undefined> {
   const note = await writer.read(path)
   const idea = note && readIdea(path, note.markdown)
   if (!note || !idea || !FLOW.includes(idea.stage) || FLOW.indexOf(idea.stage) >= FLOW.indexOf(to)) return undefined
-  const plan = planStageChange(idea.stage, to)
-  if (!plan.ok) return `its post "${lead.name}" is ${POST_STATE_NAMES[postState(lead)]}, but the idea cannot move to ${stageLabel(to)}: ${plan.error}`
+  const cannot = (error: string) => `its post "${lead.name}" is ${POST_STATE_NAMES[postState(lead)]}, but the idea cannot move to ${stageLabel(to)}: ${error}`
+  const plan = planStageChange(idea.stage, to, {}, path, { scripted: scriptLink(idea.fields.copione) !== undefined })
+  if (!plan.ok) return cannot(plan.error)
+  // Its script note moves with it, as a change by hand moves it; one that cannot move leaves the idea as it is.
+  const script = plan.script && (await scriptMoveOperation(plan.script, idea, paths, today()))
+  if (script && !script.ok) return cannot(script.refusal.error)
   const markdown = editNote(note.markdown, { fields: [...plan.fields, ['updated', today()]] })
   if (markdown === undefined) return undefined
   // A note changed since it was read is left as it is; the next load tries again.
-  await writer.write(path, markdown, note.version)
-  return undefined
+  if (!script?.operation) {
+    await writer.write(path, markdown, note.version)
+    return undefined
+  }
+  const own: VaultOperation = { kind: 'write', file: join(paths.ideas!, ...path.split('/')), markdown, version: note.version }
+  const changed = await writer.change([script.operation, own], { vault: paths.vault })
+  return changed.ok || changed.code === 'changed-outside-studio' ? undefined : cannot(changed.error)
 }

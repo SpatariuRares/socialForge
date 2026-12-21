@@ -1329,7 +1329,11 @@ the Stage control in the panel:
   `stato: Scartata`. The note is kept, never deleted.
 - **Script** asks the **Format**, Reel or Carousel, and writes it in
   `formato` (`Reel` or `Carosello`), with `stato: Copione`. See
-  [Moving an idea to Script](#moving-an-idea-to-script).
+  [Moving an idea to Script](#moving-an-idea-to-script). Back to Script from
+  To shoot, Scheduled or Published asks nothing: the format was chosen.
+- **To shoot** asks the **Recording date** (a date picker) and writes it in
+  `registrazione`. See
+  [Moving the script note](#moving-the-script-note).
 
 Leaving On hold or Discarded removes the field that stage wrote, so bringing
 an idea back undoes it. A change rewrites only `stato`, those fields and
@@ -1343,26 +1347,29 @@ is already in Modelli: nothing was changed.").
 A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
 version, stage, answers? }` (`IdeaStageChange` in `shared/ideaLake.ts`;
 `stage` is the vault value, `answers` maps each question id, `resumeIf`,
-`reason` or `format`, to its text). It answers the moved idea (`IdeaDetails`), or refuses
+`reason`, `format` or `recording` (`YYYY-MM-DD`), to its text). It answers the moved idea (`IdeaDetails`), or refuses
 like a save: 409 `changed-outside-studio` when the note changed since it was
 read (the board, or the panel, reloads it and says so), 400 `invalid` for an
 unknown stage, the stage the idea already has, or a missing answer ("Moving
-to On hold asks: Pick it up again if"), or a format other than `Reel` or
-`Carosello`, 404 for a note that is not an idea, for a rename or a new
-script 409 `name-collision`, 500 `not-writable` or `failed`, and for a new
-script 400 `missing-template` or `missing-folder`.
+to On hold asks: Pick it up again if"), a format other than `Reel` or
+`Carosello`, or a recording date that is not a day written `YYYY-MM-DD`, 404 for a note that is not an idea, for a rename or a new
+script 409 `name-collision`, 500 `not-writable` or `failed`, for a new
+script 400 `missing-template` or `missing-folder`, and for a script note that
+moves 400 `missing-folder` or 409 `missing-script`.
 
 What a change asks lives in `stageQuestions(to, from)`
 (`shared/ideaStages.ts`), shared with the web app; what it writes lives in
 `planStageChange(from, to, answers, path)` (`server/ideas/stageChange.ts`),
 the one module that knows the transitions: `{ ok: true, fields, move?,
-create? }`, `move` being the note's new path below the ideas folder when the
+create?, script? }`, `script` being where the idea's script note goes
+(`ScriptMove`: the stage that places it and the recording date), `move` being the note's new path below the ideas folder when the
 change renames it, `create` the script note a move to Script creates
 (`ScriptCreate`: its `format`, the Idea Lake paths of its `folder` and
 `template`, its `name`, the idea's `title` and the idea field that links it,
 `copione`); `sectionMove(path, section)` gives the path of a section change.
 A question is a line of text (`kind: 'text'`) or one of the `options` of a
-choice (`kind: 'choice'`), shown as radio buttons.
+choice (`kind: 'choice'`), shown as radio buttons, or a date (`kind:
+'date'`), shown as a date picker and answered `YYYY-MM-DD`.
 
 ### Moving an idea to Script
 
@@ -1395,7 +1402,9 @@ updated: 2030-01-02
 
 The template's `tipo` and `updated` are replaced; any other field it has is
 kept. An idea that already links a script (`copione`, coming back from a
-later stage) gets `formato` and `stato` only, no second script.
+later stage) gets no second script: its script note goes back to the
+`<format> - Copione - X` name (see
+[Moving the script note](#moving-the-script-note)).
 
 The idea and its script are written as one change through the vault writer
 (see [Renames and moves](#renames-and-moves)): the script is created first,
@@ -1421,6 +1430,53 @@ or when `STUDIO_IDEAS` is an ideas file rather than a folder, the area says
 what to set and links the profile's Settings instead of showing an empty
 board.
 
+### Moving the script note
+
+Once an idea has its script note (`copione`), the later stages move and
+rename that note as the Spati vault names its scripts; the idea note itself
+only changes its fields (`stato`, `registrazione`, `updated`):
+
+| Stage | Script note | Folder |
+| --- | --- | --- |
+| Script | `<format> - Copione - X` | Reel / Carousel scripts |
+| To shoot | `<format> - Copione da girare - <day> <month> - <NN> - X` | Reel / Carousel scripts |
+| Scheduled | `<format> - Programmato - X` | Scheduled reel / carousel scripts |
+| Published | `<format> - Pubblicato - X` | Published reel / carousel scripts |
+
+`<format>` is `Reel` or `Carosello`: the script note's `formato`, else the
+start of its name, else the idea's `formato`. `X` is the script note's name
+without its current form, so a title given by hand is kept. For To shoot,
+`<day> <month>` is the recording date in Italian without the year
+(`22 dicembre`, `5 gennaio`) and `<NN>` the next number of that day's
+running order among the scripts already in the folder (`01`, `02`…), as in
+`Reel - Copione da girare - 22 dicembre - 02 - Claude Conjectures - il naso
+degli squali`. The script note's own `stato` follows, with `registrazione`
+for To shoot and `updated`.
+
+Moving back follows the same table: back to Script puts the note in the
+scripts folder as `<format> - Copione - X`, back to Scheduled in the scheduled
+folder, back to To shoot asks a new date. Going back before To shoot
+(Idea, Outline, Script) removes `registrazione` from the idea and its script
+note. Outline, Idea, On hold and Discarded leave the script note where it is;
+an idea without a script note only changes its fields.
+
+The script note and the idea are one planned change of the vault writer
+(see [Renames and moves](#renames-and-moves)), so every wikilink to the
+script note in the vault, the idea's `copione` and the running orders
+included, is rewritten, all or nothing. Nothing is written when the change
+is refused:
+
+- the script note `copione` links is not in the vault: 409 `missing-script`
+  ("The script note "Spati/Reel/Copioni/Reel - Copione - X" that copione
+  links is not in the vault: restore it or fix copione. Nothing was
+  changed.");
+- the folder it goes to is not set, not there, or outside the vault: 400
+  `missing-folder` ("No Scheduled reel scripts folder: set it in this
+  profile's Settings. Nothing was changed.");
+- a note of the new name is already there: 409 `name-collision`.
+
+The rules live in `server/ideas/scriptMove.ts`.
+
 ### Following Publishing
 
 An idea follows the posts it links (`reelforge`, see the details panel): when
@@ -1431,8 +1487,12 @@ advanced one counts. A post not on the calendar is not followed.
 
 The idea moves only from an earlier stage of the flow: Idea, Outline, Script
 or To shoot (and Scheduled, for a published post). The move is a stage change
-like one made by hand (`planStageChange`), written through the vault writer
-with the note's version and `updated` set to the profile's today: a note
+like one made by hand (`planStageChange`), so the idea's script note moves to
+the scheduled or published folder too (see
+[Moving the script note](#moving-the-script-note)), written through the vault
+writer with the note's version and `updated` set to the profile's today. An
+idea whose script note cannot move (missing, or its folder not set) is left
+as it is and listed in Needs attention with the reason; a note
 changed meanwhile, in Obsidian say, is left as it is and tried again at the
 next load. Once moved there is nothing left to do, so loading again writes
 nothing.
