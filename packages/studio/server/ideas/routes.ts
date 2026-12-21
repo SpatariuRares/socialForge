@@ -169,6 +169,8 @@ async function readLake(source: string | undefined): Promise<IdeaLakeData> {
 function card(idea: Idea): IdeaCard {
   const format = text(idea.fields.formato_proposto)
   const hook = text(idea.fields.gancio) ?? boldLead(idea.body ?? '')
+  const resumeIf = text(idea.fields.riprendere_se)
+  const reason = text(idea.fields.motivo)
   return {
     path: idea.path,
     title: idea.title,
@@ -177,6 +179,8 @@ function card(idea: Idea): IdeaCard {
     ...(format && { format }),
     ...(text(idea.fields['priorità'])?.toLowerCase() === 'subito' && { priority: 'subito' as const }),
     ...(hook && { hook }),
+    ...(resumeIf && { resumeIf }),
+    ...(reason && { reason }),
   }
 }
 

@@ -1139,6 +1139,19 @@ Discarded (`Scartata`) are not in the columns. Each card shows:
 - the **hook**: `gancio`, else the first paragraph below the note's `# `
   title when it is all bold (`**Quanto costa un kit di phishing?**`).
 
+Ideas On hold are listed below the columns, each with when to pick it up
+again (`riprendere_se`, "Pick up again if: …"). Discarded ideas are hidden
+until **Show discarded** is on; then they are listed below with their reason
+(`motivo`, "Discarded because: …"). `GET /api/ideas` gives these as
+`resumeIf` and `reason` on the card.
+
+Above the board, a **search** by title (any part of it, ignoring case) and
+filters by **section**, **proposed format** (the formats the ideas carry)
+and **priority** (Subito, or no priority) narrow the columns, On hold and
+Discarded alike. They combine; **Clear filters** resets them and leaves
+Show discarded as it is. On a narrow screen the filters wrap and the columns
+scroll sideways.
+
 Idea notes Studio cannot read (an unclosed frontmatter, no `stato`, an
 unknown stage) are listed above the board with the reason. Switching
 profile shows the other profile's ideas.
