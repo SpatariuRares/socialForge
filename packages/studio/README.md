@@ -865,6 +865,7 @@ Day and time are those of this machine; the item's `at` carries its offset
 | --- | --- |
 | `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested). For an environment setup; a profile made in Settings uses its Publish times |
 | `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
+| `STUDIO_READING_SCHEDULE` | `2-7-28`: when the Insights collector reads the posts, `2-7-28` (2, 7 and 28 days) or `1-3-7` (24 hours, 72 hours and 7 days); another value stops the profile. For an environment setup; a profile made in Settings uses its reading schedule |
 | `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`). It is read in the profile's time zone (`STUDIO_TIMEZONE`), UTC without one, as the publisher reads `PUBLISH_QUIET_HOURS` in `PUBLISH_TIME_ZONE` |
 
 The spacing and quiet-hours warnings use the publisher's own rules
@@ -1053,6 +1054,13 @@ follow list of the Insights collector (`packages/analytics`, the
 it after each load only when it changed, with a conditional write, and
 creates none while nothing is followed. A write that fails is shown as a
 problem of the calendar and tried again at the next load.
+
+The list carries the project's reading schedule, chosen under **Insights**
+in the profile's Settings (`STUDIO_READING_SCHEDULE` in an environment
+setup): **2, 7 and 28 days** (`2-7-28`, the default) or **24 hours, 72
+hours and 7 days** (`1-3-7`). The collector reads at those checkpoints.
+Switching keeps the readings already taken; day 7 belongs to both and is
+read once. The startup log names the schedule of each profile with a queue.
 
 The readings the collector stored for a followed media
 (`analytics/readings/<media id>.json`) are then merged into the same

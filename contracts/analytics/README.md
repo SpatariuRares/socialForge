@@ -14,8 +14,8 @@ relative source path; neither `package.json` names the other.
 
 | File | Rules | Used by |
 | --- | --- | --- |
-| [`follow.ts`](follow.ts) | reading the follow list (`readFollow`, which refuses with a `reason` and skips a bad entry), an entry's rules (`followProblem`), its stable text (`followText`) | the collector; Studio, which writes it |
-| [`readings.ts`](readings.ts) | the checkpoints (2, 7, 28 days), their windows (`openCheckpoint`), the age (`ageDays`), the metrics asked per format (`FEED_METRICS`, `REELS_METRICS`, `METRICS`), reading a readings file (`readReadings`) | the collector; Studio when it merges readings (#70) |
+| [`follow.ts`](follow.ts) | reading the follow list (`readFollow`, which refuses with a `reason` and skips a bad entry), an entry's rules (`followProblem`), its stable text (`followText`), the reading schedules (`READING_SCHEDULES`, `DEFAULT_SCHEDULE`) | the collector; Studio, which writes it |
+| [`readings.ts`](readings.ts) | the default checkpoints (2, 7, 28 days), their windows (`openCheckpoint`), the age (`ageDays`), the metrics asked per format (`FEED_METRICS`, `REELS_METRICS`, `METRICS`), reading a readings file (`readReadings`) | the collector; Studio when it merges readings (#70) |
 
 | File | Written by | Read by | Schema |
 | --- | --- | --- | --- |
@@ -33,7 +33,13 @@ readings file is left as it is, never overwritten, and its media is not read.
 
 ## The files
 
-- **`analytics/follow.json`**: `{ "version": 1, "posts": [{ "post", "format", "id", "published" }] }`.
+- **`analytics/follow.json`**: `{ "version": 1, "schedule"?, "posts": [{ "post", "format", "id", "published" }] }`.
+  `schedule` is the project's reading schedule, chosen in Studio's
+  Settings: `"2-7-28"` (2, 7 and 28 days) or `"1-3-7"` (24 hours, 72 hours
+  and 7 days). It is optional and additive: a list without it, as every
+  list written before schedules, means `"2-7-28"`, and Studio leaves the
+  default out so such a list keeps its bytes. A reader refuses a schedule
+  it does not know.
   `post` is the post folder relative to the content folder, `format` the
   insights.json kind (`carousel` or `reel`), `id` the Instagram media id
   (digits only; for a carousel the album, never a child) and `published`
@@ -43,7 +49,8 @@ readings file is left as it is, never overwritten, and its media is not read.
   format, and only when it changes, with a conditional write (`If-Match`, or
   `If-None-Match: *` for the first one). An invalid entry is skipped.
 - **`analytics/readings/<media id>.json`**: `{ "version": 1, "id", "format", "published", "readings" }`.
-  `readings` is keyed by checkpoint day (`"2"`, `"7"`, `"28"`), each
+  `readings` is keyed by checkpoint day (`"2"`, `"7"`, `"28"`, or `"1"`,
+  `"3"`, `"7"`), each
   `{ "at", "age_days", "metrics" }`: the same reading shape as
   `insights.json` (`../insights/README.md`), so it can be copied there as is.
 
@@ -55,6 +62,12 @@ readings file is left as it is, never overwritten, and its media is not read.
   checkpoint whose window passed without a reading stays missing.
 - Each checkpoint is written once. A later run in the same window finds it
   and neither calls Instagram nor writes.
+- The checkpoints are those of the follow list's schedule. A day both
+  schedules share (day 7) is one key of the readings file: it is read and
+  stored once, whichever schedule was in force. Switching schedule keeps
+  every reading already stored and takes the new schedule's checkpoints
+  from then on; a checkpoint whose window passed before the switch stays
+  missing.
 - `metrics` holds every metric asked: the lifetime value, `null` when
   Instagram had none (it leaves an unavailable metric out of its answer),
   `0` for a real zero. A metric Instagram refuses for the media's type is
@@ -83,13 +96,15 @@ unit changes only the report's conversion, not the readings.
 
 ## Examples
 
-`examples/valid/` holds files every reader must accept, `examples/invalid/`
+`examples/valid/` holds files every reader must accept (`follow-schedule.json`
+names the `1-3-7` schedule), `examples/invalid/`
 files the readers refuse. All data is invented.
 
 | Invalid example | Why it is refused |
 | --- | --- |
 | `follow-unknown-version.json` | version 2 |
 | `follow-posts-not-a-list.json` | `posts` is not a list |
+| `follow-unknown-schedule.json` | a schedule that is neither `2-7-28` nor `1-3-7` |
 | `follow-invalid-posts.json` | entries with a format that is neither carousel nor reel, an id that is not a media id, a time without offset, no post, an entry that is not an object; each is skipped and the one valid entry kept |
 | `readings-unknown-version.json` | version 2 |
 | `readings-metric-not-a-number.json` | a metric value that is a string |

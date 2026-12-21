@@ -25,6 +25,7 @@ import { withOffers } from './offers'
 import { r2ReadingsReader, readingsPath } from './collectedReadings'
 import { followPath, r2FollowWriter } from './followList'
 import { withMediaResolution } from './mediaResolution'
+import type { ReadingSchedule } from '../../../../contracts/analytics/follow'
 import { localToday } from './signals/days'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
 
@@ -53,6 +54,8 @@ export interface ProfileCalendarConfig {
   slotTimes?: string[]
   /** A post published outside Studio can be recorded. */
   recording?: boolean
+  /** When the Insights collector reads the followed posts; 2, 7 and 28 days without it. */
+  readingSchedule?: ReadingSchedule
 }
 
 export interface ProfileCalendarAdapters {
@@ -107,7 +110,7 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
   const instagram = adapters.instagram && instagramMedia(adapters.instagram)
   const captionOf = (post: CalendarPost) => readCaption(post, files)
   // With a connected queue, the resolved media become the Insights collector's follow list (`followList.ts`).
-  const follow = r2 && { write: r2FollowWriter(r2, adapters.r2), path: followPath(r2) }
+  const follow = r2 && { write: r2FollowWriter(r2, adapters.r2, config.readingSchedule), path: followPath(r2) }
   // ...and the readings it stored are merged into the posts' insights.json (`collectedReadings.ts`).
   const readings = r2 && { read: r2ReadingsReader(r2, adapters.r2), path: (id: string) => readingsPath(r2, id) }
 

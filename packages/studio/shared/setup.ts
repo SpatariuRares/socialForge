@@ -3,6 +3,18 @@
  * `GET /api/setup` answers. No key is ever part of it: the R2 keys stay in
  * the OS credential store (`shared/credentials.ts`).
  */
+import type { ReadingSchedule } from '../../../contracts/analytics/follow'
+
+export { DEFAULT_SCHEDULE, isReadingSchedule, type ReadingSchedule } from '../../../contracts/analytics/follow'
+
+/** The reading schedules a profile can choose, in the order Settings lists them, the default first. */
+export const READING_SCHEDULE_OPTIONS: readonly { value: ReadingSchedule; label: string }[] = [
+  { value: '2-7-28', label: '2, 7 and 28 days' },
+  { value: '1-3-7', label: '24 hours, 72 hours and 7 days' },
+]
+
+/** The schedule as Settings and the startup log name it. */
+export const readingScheduleLabel = (schedule: ReadingSchedule) => READING_SCHEDULE_OPTIONS.find((option) => option.value === schedule)!.label
 
 /** The folders of a project Studio reads, by what they hold. */
 export type FolderRole =
@@ -114,6 +126,12 @@ export interface ProfileInput {
   publishTimes?: string[]
   /** The paths the Idea Lake reads and writes; absent or empty until they are set. */
   ideaLake?: IdeaLakePaths
+  /**
+   * When the Insights collector reads the published posts (contracts/analytics):
+   * `2-7-28` days, or `1-3-7` (24 hours, 72 hours and 7 days). A profile
+   * saved before schedules existed gets `DEFAULT_SCHEDULE`.
+   */
+  readingSchedule?: ReadingSchedule
 }
 
 /** The publish times of a new profile, and of one saved before they existed. */

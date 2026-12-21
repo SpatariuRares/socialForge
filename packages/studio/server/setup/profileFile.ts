@@ -9,7 +9,7 @@
 import { mkdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { delimiter, dirname, isAbsolute, resolve } from 'node:path'
 import { isTimeZone } from '../../shared/timeZone'
-import { publicUrlProblem, DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, type FolderRole, type IdeaLakePaths, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
+import { publicUrlProblem, DEFAULT_PUBLISH_TIMES, DEFAULT_SCHEDULE, FOLDER_ROLES, IDEA_LAKE_PATHS, isReadingSchedule, READING_SCHEDULE_OPTIONS, type FolderRole, type ReadingSchedule, type IdeaLakePaths, type ProfileInput, type ProfileQueue, type StoredProfile } from '../../shared/setup'
 import { isFolder } from './detect'
 
 const VERSION = 1
@@ -57,6 +57,13 @@ function validateTimes(value: unknown): string[] {
   return [...new Set(given)].sort()
 }
 
+/** The reading schedule of the form, the default when none was sent; throws on one it does not know. */
+function validateSchedule(value: unknown): ReadingSchedule {
+  if (value === undefined || value === null || value === '') return DEFAULT_SCHEDULE
+  if (!isReadingSchedule(value)) throw new Error(`Reading schedule: choose ${READING_SCHEDULE_OPTIONS.map((option) => option.label).join(', or ')}`)
+  return value
+}
+
 const isFile = async (path: string) => (await stat(path).catch(() => undefined))?.isFile() === true
 
 /** The Idea Lake paths of the form, the ones given; throws on one that is not absolute or not there. */
@@ -100,7 +107,8 @@ export async function validateProfile(input: unknown): Promise<ProfileInput> {
   const queue = validateQueue(fields.queue)
   const publishTimes = validateTimes(fields.publishTimes)
   const ideaLake = await validateIdeaLake(fields.ideaLake)
-  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }) }
+  const readingSchedule = validateSchedule(fields.readingSchedule)
+  return { handle, timeZone, project: resolve(project), folders, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }), readingSchedule }
 }
 
 /** The id of a new profile: its handle as lowercase letters, digits and -, not taken by `taken`. */
@@ -142,6 +150,7 @@ export function settingsOf(profile: ProfileInput): NodeJS.ProcessEnv {
     env.STUDIO_R2_PUBLIC_URL = profile.queue.publicUrl
   }
   env.STUDIO_SCHEDULE_TIMES = (profile.publishTimes ?? DEFAULT_PUBLISH_TIMES).join(',')
+  env.STUDIO_READING_SCHEDULE = profile.readingSchedule ?? DEFAULT_SCHEDULE
   // The ideas folder is STUDIO_IDEAS too: it gives the posts their themes.
   for (const { key, variable } of IDEA_LAKE_PATHS) {
     const path = profile.ideaLake?.[key]
@@ -166,8 +175,12 @@ export async function readProfileFile(file: string): Promise<StoredProfile[]> {
     throw new Error(`The profiles file ${file} is not valid JSON: fix it or move it away`)
   }
   if (parsed?.version !== VERSION || !Array.isArray(parsed.profiles)) throw new Error(`The profiles file ${file} is not a Studio profiles file (version ${VERSION})`)
-  // A profile saved before publish times existed gets the defaults.
-  return (parsed.profiles as StoredProfile[]).map((profile) => ({ ...profile, publishTimes: profile.publishTimes ?? [...DEFAULT_PUBLISH_TIMES] }))
+  // A profile saved before publish times or reading schedules existed gets the defaults.
+  return (parsed.profiles as StoredProfile[]).map((profile) => ({
+    ...profile,
+    publishTimes: profile.publishTimes ?? [...DEFAULT_PUBLISH_TIMES],
+    readingSchedule: profile.readingSchedule ?? DEFAULT_SCHEDULE,
+  }))
 }
 
 /** Replace the profiles kept in `file`, written whole to a temporary file first so a crash never leaves half a file. */
