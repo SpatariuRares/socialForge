@@ -81,8 +81,12 @@ export interface IdeaDetails {
   posts?: string[]
 }
 
-/** The fields of an idea a save may change; a field left out is kept, an empty one removed. */
-export type IdeaFields = Partial<Pick<IdeaDetails, 'format' | 'source' | 'priority' | 'hook'>>
+/**
+ * The fields of an idea a save may change; a field left out is kept, an empty
+ * one removed. `section`, one of the board's sections, moves the note to that
+ * section's folder, rewriting every wikilink to it.
+ */
+export type IdeaFields = Partial<Pick<IdeaDetails, 'format' | 'source' | 'priority' | 'hook'> & { section: string }>
 
 /** What `PUT /api/ideas/note` sends; it answers the saved `IdeaDetails`, or an `IdeaRefusal`. */
 export interface IdeaUpdate {
@@ -96,9 +100,16 @@ export interface IdeaUpdate {
 
 /** Why the server did not save: the code says what kind, the error says it for the owner. */
 export interface IdeaRefusal {
-  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured' | IdeaCaptureRefusal
+  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured' | IdeaCaptureRefusal | IdeaMoveRefusal
   error: string
 }
+
+/**
+ * Why a rename or a move of a note was refused (`name-collision` too): a note
+ * to write or rewrite is in a folder Studio cannot write, or applying failed
+ * and was undone. Either way nothing changed on disk.
+ */
+export type IdeaMoveRefusal = 'not-writable' | 'failed'
 
 /**
  * What `POST /api/ideas/stage` sends to move an idea to another stage; it

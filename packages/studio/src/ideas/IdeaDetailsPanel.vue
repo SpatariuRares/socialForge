@@ -16,15 +16,18 @@ import { moveIdea } from './stageMove'
  * save is refused and the panel reloads the note. Its stage control moves the
  * idea to another stage from the keyboard (`POST /api/ideas/stage`), asking
  * what the change needs, with the same refusal. Below, the posts the idea
- * links (`IdeaPostLinks`).
+ * links (`IdeaPostLinks`). Its section is one of the board's `sections`:
+ * saving another one moves the note to that section's folder, and the panel
+ * follows the note to its new path.
  */
-const props = defineProps<{ path: string }>()
+const props = withDefaults(defineProps<{ path: string; sections?: string[] }>(), { sections: () => [] })
 const emit = defineEmits<{ close: []; saved: [] }>()
 
 type Draft = Required<IdeaFields> & { body: string }
+type DraftField = Exclude<keyof Draft, 'body'>
 
 const idea = ref<IdeaDetails>()
-const draft = ref<Draft>({ format: '', source: '', priority: '', hook: '', body: '' })
+const draft = ref<Draft>({ format: '', source: '', priority: '', hook: '', section: '', body: '' })
 const failed = ref<string>()
 const notice = ref<string>()
 const saving = ref(false)
@@ -40,7 +43,8 @@ const where = computed(() => {
 const changedFields = computed(() => {
   const read = idea.value
   if (!read) return {}
-  return Object.fromEntries((['format', 'source', 'priority', 'hook'] as const).filter((key) => draft.value[key] !== read[key]).map((key) => [key, draft.value[key]])) as IdeaFields
+  const as = (key: DraftField) => (key === 'section' ? (read.section ?? '') : read[key])
+  return Object.fromEntries((['format', 'source', 'priority', 'hook', 'section'] as const).filter((key) => draft.value[key] !== as(key)).map((key) => [key, draft.value[key]])) as IdeaFields
 })
 const bodyChanged = computed(() => idea.value !== undefined && draft.value.body !== idea.value.body)
 const changed = computed(() => Object.keys(changedFields.value).length > 0 || bodyChanged.value)
@@ -74,12 +78,13 @@ function show(details: IdeaDetails) {
   idea.value = details
   nextStage.value = details.stage
   answers.value = {}
-  draft.value = { format: details.format, source: details.source, priority: details.priority, hook: details.hook, body: details.body }
+  draft.value = { format: details.format, source: details.source, priority: details.priority, hook: details.hook, section: details.section ?? '', body: details.body }
 }
 
 async function load() {
   try {
-    const response = await fetch(api(`/api/ideas/note?path=${encodeURIComponent(props.path)}`))
+    // The note's own path once read: a save that moved it to another section gave it a new one.
+    const response = await fetch(api(`/api/ideas/note?path=${encodeURIComponent(idea.value?.path ?? props.path)}`))
     const body = await response.json().catch(() => ({}))
     if (!response.ok) throw new Error((body as IdeaRefusal).error ?? `status ${response.status}`)
     show(body as IdeaDetails)
@@ -108,11 +113,12 @@ async function save() {
       return
     }
     if (!response.ok) throw new Error((body as IdeaRefusal).error ?? `status ${response.status}`)
+    const movedFrom = idea.value.path
     show(body as IdeaDetails)
-    notice.value = 'Saved to the note.'
+    notice.value = idea.value.path !== movedFrom && idea.value.section ? `Saved to the note, now in ${idea.value.section}.` : 'Saved to the note.'
     emit('saved')
   } catch (error) {
-    failed.value = `The idea cannot be saved: ${(error as Error).message}.`
+    failed.value = `The idea cannot be saved: ${(error as Error).message.replace(/\.$/, '')}.`
   } finally {
     saving.value = false
   }
@@ -160,6 +166,13 @@ onMounted(() => {
     <p v-if="notice" role="status" class="notice ok">{{ notice }}</p>
 
     <form v-if="idea" class="fields" @submit.prevent="save">
+      <label v-if="sections.length > 0">
+        <span>Section</span>
+        <select v-model="draft.section" name="section">
+          <option v-if="!idea.section" value="" disabled>No section</option>
+          <option v-for="section in sections" :key="section" :value="section">{{ section }}</option>
+        </select>
+      </label>
       <label>
         <span>Proposed format</span>
         <input v-model="draft.format" name="format" list="idea-formats" autocomplete="off" />

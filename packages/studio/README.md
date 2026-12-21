@@ -1187,8 +1187,17 @@ Every read carries the note's version (a hash of its bytes) and every save
 sends it back. When the note changed since the panel read it (edited in
 Obsidian, say), the save is refused: the panel says "This note changed
 outside Studio, so it was not saved" and reloads the note. Studio never
-reads or writes a file outside the ideas folder: a path with `..`, a hidden
-entry, or a link leading out of the folder names no note.
+reads or writes a file outside the ideas folder, except to rewrite links (see
+[Renames and moves](#renames-and-moves)): a path with `..`, a hidden entry,
+or a link leading out of the folder names no note.
+
+The panel's **Section** lists the board's sections. Saving another one moves
+the note to that section's folder, its name kept, and rewrites every link to
+it; the panel follows the note to its new path ("Saved to the note, now in
+Scienza."). A section the board does not have is refused (400
+`unknown-section`), and so is a section that already holds an idea of the
+same title at any stage (409 `name-collision`, "An idea named "X" is already
+in Scienza: nothing was changed.").
 
 Below the fields, **Posts** lists the posts the idea is linked to and links
 one more: the choices are the profile's post folders on the calendar (with
@@ -1209,8 +1218,61 @@ All note writing goes through one module, the vault writer
 version }`, `write(path, markdown, version)` writes by a temporary file
 renamed over the note, one write at a time, or refuses with
 `changed-outside-studio` or `not-found`; `create(path, markdown)` makes a
-new note (see [Capture a new idea](#capture-a-new-idea)). The frontmatter edit itself is
-`server/ideas/noteEdit.ts`.
+new note (see [Capture a new idea](#capture-a-new-idea)); `change(operations)`
+applies a planned change (see [Renames and moves](#renames-and-moves)). The
+frontmatter edit itself is `server/ideas/noteEdit.ts`.
+
+### Renames and moves
+
+Two changes rename or move an idea note, following the vault's rules:
+**Idea → Outline** renames `Idea - X` to `Bozza - X` in the same section, and a
+**section change** in the details panel moves the note to that section's
+folder. Every other change keeps the note's name and folder.
+
+Each one is a planned change of the vault writer, `change(operations, {
+vault? })` (the vault root given per change, since one writer is shared by
+the Idea Lake routes and the follow-Publishing sync), with operations on
+absolute file paths: `{ kind: 'write', file, markdown, version }`
+and `{ kind: 'move', from, to, version, markdown? }` (`VaultOperation`). The
+whole plan is checked before any file is touched: every note is still at the
+version read (else `changed-outside-studio`), no file is at a new path
+(`name-collision`), every path is inside the link root, and every folder and
+note to write is writable (`not-writable`, "Studio cannot write
+Spati/Redazione/Selezioni/…: nothing was changed."). A refused check leaves
+every file as it was. It answers the notes written with their new versions
+and the paths of the notes whose links were rewritten, or the refusal.
+
+The plan also rewrites every wikilink to a moved note, as Obsidian would, in
+every note of the **link root**: the profile's **Vault** when it holds the
+ideas folder, else only the ideas folder (without a Vault, links in notes
+elsewhere in the vault are not rewritten). The forms rewritten, case and `.md`
+ignored as Obsidian ignores them, are:
+
+- the full path below the vault root, `[[Spati/Idee/Modelli/Idea - X]]`,
+  with or without `.md`, with `|alias` (or `\|alias` inside a table),
+  `#heading` or both, and as an embed `![[…]]`;
+- the name alone, `[[Idea - X]]`, when no other note of the link root has
+  that name; it stays short when the new name is unique too, else it becomes
+  the full path;
+- the end of the path, `[[Modelli/Idea - X]]`, when no other note's path ends
+  that way, rewritten as the full path;
+- without a Vault, a path ending with the note's path below the ideas folder
+  (`[[Spati/Idee/Modelli/Idea - X]]`): only that end is rewritten.
+
+Only the target changes: the alias, the heading and every other byte of the
+note stay as they are, frontmatter links included. Links in fenced code blocks
+and inline code are not links and stay as written; Markdown links
+(`[x](path.md)`) are not rewritten. Hidden folders (`.obsidian`, `.trash`) are
+not read.
+
+The plan is applied in an order that can be undone: each moved note is first
+created at its new path (a link of a temporary file, so never over an existing
+file), then each written and relinked note is replaced through a temporary
+file, and the old paths are removed last. Each note is checked again just
+before it is replaced or removed. If any step fails, the steps done are undone
+in reverse order (new files removed, replaced notes written back, removed
+notes created again) and the change answers 500 `failed`, "The change failed
+(…): nothing was changed.".
 
 ### Capture a new idea
 
@@ -1267,7 +1329,11 @@ the Stage control in the panel:
 Leaving On hold or Discarded removes the field that stage wrote, so bringing
 an idea back undoes it. A change rewrites only `stato`, those fields and
 `updated` (the profile's today), the same way a save does. The note keeps its
-name and folder (later changes, such as Idea to Outline, will rename it).
+name and folder, except Idea → Outline, which renames `Idea - X` to
+`Bozza - X` in the same section and rewrites every link to it (see
+[Renames and moves](#renames-and-moves)); a note of that name already in the
+section refuses the change (409 `name-collision`, "A note named "Bozza - X"
+is already in Modelli: nothing was changed.").
 
 A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
 version, stage, answers? }` (`IdeaStageChange` in `shared/ideaLake.ts`;
@@ -1276,12 +1342,15 @@ version, stage, answers? }` (`IdeaStageChange` in `shared/ideaLake.ts`;
 like a save: 409 `changed-outside-studio` when the note changed since it was
 read (the board, or the panel, reloads it and says so), 400 `invalid` for an
 unknown stage, the stage the idea already has, or a missing answer ("Moving
-to On hold asks: Pick it up again if"), 404 for a note that is not an idea.
+to On hold asks: Pick it up again if"), 404 for a note that is not an idea,
+and for a rename 409 `name-collision`, 500 `not-writable` or `failed`.
 
 What a change asks lives in `stageQuestions(to, from)`
 (`shared/ideaStages.ts`), shared with the web app; what it writes lives in
-`planStageChange(from, to, answers)` (`server/ideas/stageChange.ts`), the one
-module that knows the transitions.
+`planStageChange(from, to, answers, path)` (`server/ideas/stageChange.ts`),
+the one module that knows the transitions: `{ ok: true, fields, move? }`,
+`move` being the note's new path below the ideas folder when the change
+renames it; `sectionMove(path, section)` gives the path of a section change.
 
 The board reads the profile's **Ideas** folder, one of its Idea Lake paths
 (set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by
@@ -1796,9 +1865,11 @@ POSIX shell (Git Bash on Windows).
   (`IdeaDetails`; a field the note lacks is `""`, `priority` is `"subito"` or `""`;
   `posts`, on a card too, are the post ids the note's `reelforge` links, a
   `[[wikilink]]` read as the folder it names, absent when none).
-  `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"? }, "body"? }`
-  (`IdeaUpdate`; a field left out is kept, an empty one removed) saves the
-  note and answers its new `IdeaDetails`. Refusals are
+  `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"?, "section"? }, "body"? }`
+  (`IdeaUpdate`; a field left out is kept, an empty one removed; a new
+  `section` moves the note, 400 `unknown-section`, 409 `name-collision`, 500
+  `not-writable` or `failed`) saves the note and answers its new
+  `IdeaDetails`, whose `path` is the new one after a move. Refusals are
   `{ "code", "error" }` (`IdeaRefusal`): 409 `changed-outside-studio` when
   the note no longer has `version`, 404 `not-found` for no idea note at the
   path inside the ideas folder, 404 `not-configured` without an ideas
