@@ -1224,10 +1224,14 @@ frontmatter edit itself is `server/ideas/noteEdit.ts`.
 
 ### Renames and moves
 
-Two changes rename or move an idea note, following the vault's rules:
-**Idea → Outline** renames `Idea - X` to `Bozza - X` in the same section, and a
-**section change** in the details panel moves the note to that section's
-folder. Every other change keeps the note's name and folder.
+Two changes rename or move an idea note, following the vault's rules: a
+**stage change** renames the note after its stage, in the same section
+(`Idea - X` at Idea; `Bozza - X` at Outline and every later stage of the flow,
+Script, To shoot, Scheduled and Published; On hold and Discarded keep the
+name), so Idea → Outline (or straight to Script or later) renames `Idea - X`
+to `Bozza - X` and Outline → Idea renames it back; and a **section change**
+in the details panel moves the note to that section's folder. Every other
+change keeps the note's name and folder.
 
 A rename or a move (a stage that renames the note, a section move, a script
 note that moves) needs the profile's **Vault**, a folder that holds its ideas
@@ -1346,10 +1350,10 @@ the Stage control in the panel:
 Leaving On hold or Discarded removes the field that stage wrote, so bringing
 an idea back undoes it. A change rewrites only `stato`, those fields and
 `updated` (the profile's today), the same way a save does. The note keeps its
-name and folder, except Idea → Outline, which renames `Idea - X` to
-`Bozza - X` in the same section and rewrites every link to it (see
-[Renames and moves](#renames-and-moves)); a note of that name already in the
-section refuses the change (409 `name-collision`, "A note named "Bozza - X"
+folder; its name follows its stage, `Idea - X` at Idea and `Bozza - X` from
+Outline on (On hold and Discarded keep it), renamed in the same section with
+every link to it rewritten (see [Renames and moves](#renames-and-moves)); a
+note of that name already in the section refuses the change (409 `name-collision`, "A note named "Bozza - X"
 is already in Modelli: nothing was changed.").
 
 A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
@@ -1392,7 +1396,8 @@ in that format's scripts folder, both set in the profile's Settings (see
 | Reel | `Reel - Copione - X` | Reel scripts | Reel template |
 | Carousel | `Carosello - Copione - X` | Carousel scripts | Carousel template |
 
-`X` is the idea's title. The idea note does not move: it gets `formato`,
+`X` is the idea's title. The idea note stays in its folder (an `Idea - X`
+note is renamed `Bozza - X`, as every stage past Idea names it): it gets `formato`,
 `stato: Copione` and `copione: "[[<path of the script below the vault,
 without .md>]]"`, the form the vault's own ideas use. The script note is the
 template as it is, with `{{title}}` replaced by the idea's title and the empty
@@ -1500,7 +1505,8 @@ on the calendar is not followed.
 
 The idea moves only from an earlier stage of the flow: Idea, Outline, Script
 or To shoot (and Scheduled, for a published post). The move is a stage change
-like one made by hand (`applyStageChange`), so the idea's script note moves to
+like one made by hand (`applyStageChange`), so an `Idea - X` note is renamed
+`Bozza - X` and the idea's script note moves to
 the scheduled or published folder too (see
 [Moving the script note](#moving-the-script-note)), written through the vault
 writer with the note's version and `updated` set to the profile's today. An

@@ -171,8 +171,31 @@ describe('Idea → Outline renames the note, with every link to it', () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  it('keeps the name for other stage changes', async () => {
-    expect((await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Pubblicato' })).body.path).toBe(SEED)
+  it('renames Idea - X to Bozza - X for every later stage of the flow too, with its links', async () => {
+    const { status, body } = await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Programmato' })
+
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ path: BOZZA, stage: 'Programmato' })
+    expect((await readdir(ideas('Modelli'))).sort()).toEqual(['Bozza - Seed round.md'])
+    expect(await onDisk(vault(SELECTION))).toBe(SELECTION_NOTE.replaceAll('Modelli/Idea - Seed round', 'Modelli/Bozza - Seed round'))
+  })
+
+  it('renames Bozza - X back to Idea - X when the idea goes back to Idea, with its links', async () => {
+    const outline = await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Bozza' })
+
+    const { status, body } = await send('POST', '/api/ideas/stage', { path: BOZZA, version: outline.body.version, stage: 'Idea' })
+
+    expect(status).toBe(200)
+    expect(body).toMatchObject({ path: SEED, stage: 'Idea' })
+    expect((await readdir(ideas('Modelli'))).sort()).toEqual(['Idea - Seed round.md'])
+    expect(await onDisk(vault(SELECTION))).toBe(SELECTION_NOTE)
+  })
+
+  it('keeps the name On hold and Discarded', async () => {
+    const held = await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'In attesa di novità', answers: { resumeIf: 'esce GPT-6' } })
+    expect(held.body.path).toBe(SEED)
+    const discarded = await send('POST', '/api/ideas/stage', { path: SEED, version: held.body.version, stage: 'Scartata', answers: { reason: 'già fatto' } })
+    expect(discarded.body.path).toBe(SEED)
     expect(await onDisk(vault(INDEX))).toBe(INDEX_NOTE)
   })
 })

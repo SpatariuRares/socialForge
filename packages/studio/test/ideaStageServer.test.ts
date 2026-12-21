@@ -11,6 +11,7 @@ let server: Server
 let url: string
 
 const SEED = 'Modelli/Idea - Seed round.md'
+const BOZZA = 'Modelli/Bozza - Seed round.md'
 const SEED_NOTE = ['---', 'tipo: idea', 'stato: Idea', 'formato_proposto: Carosello', 'umore: curioso', 'updated: 2026-11-02', '---', '# Seed round', '', 'Research.', ''].join('\n')
 
 const ideasFolder = (path = '') => join(scratch, 'Vault', 'Idee', path)
@@ -20,7 +21,7 @@ beforeEach(async () => {
   scratch = await realpath(await mkdtemp(join(tmpdir(), 'studio-idea-stage-')))
   await mkdir(ideasFolder('Modelli'), { recursive: true })
   await writeFile(ideasFolder(SEED), SEED_NOTE)
-  server = createStudioServer({ staticDir: join(scratch, 'public'), ideaLake: { ideas: ideasFolder() }, today: () => '2030-01-02' })
+  server = createStudioServer({ staticDir: join(scratch, 'public'), ideaLake: { vault: join(scratch, 'Vault'), ideas: ideasFolder() }, today: () => '2030-01-02' })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
 })
@@ -46,9 +47,10 @@ describe('POST /api/ideas/stage', () => {
     const { status, body } = await change({ path: SEED, version: await version(SEED), stage: 'Pubblicato' })
 
     expect(status).toBe(200)
-    expect(body).toMatchObject({ path: SEED, stage: 'Pubblicato', version: expect.stringMatching(/^[0-9a-f]{64}$/) })
-    expect(await onDisk(SEED)).toBe(seedWith('stato: Pubblicato'))
-    expect(await readdir(ideasFolder('Modelli'))).toEqual(['Idea - Seed round.md'])
+    // Past Idea the note is named Bozza - X (see ideaRenameServer.test.ts).
+    expect(body).toMatchObject({ path: BOZZA, stage: 'Pubblicato', version: expect.stringMatching(/^[0-9a-f]{64}$/) })
+    expect(await onDisk(BOZZA)).toBe(seedWith('stato: Pubblicato'))
+    expect(await readdir(ideasFolder('Modelli'))).toEqual(['Bozza - Seed round.md'])
   })
 
   it('asks when to pick an idea On hold up again, writes riprendere_se, and clears it when the idea comes back', async () => {
@@ -63,7 +65,7 @@ describe('POST /api/ideas/stage', () => {
     expect(await onDisk(SEED)).toBe(seedWith('stato: In attesa di novità', 'riprendere_se: esce GPT-6'))
 
     expect((await change({ path: SEED, version: held.body.version, stage: 'Bozza' })).status).toBe(200)
-    expect(await onDisk(SEED)).toBe(seedWith('stato: Bozza'))
+    expect(await onDisk(BOZZA)).toBe(seedWith('stato: Bozza'))
   })
 
   it('asks why an idea is discarded, writes motivo and Scartata keeping the note, and brings it back', async () => {

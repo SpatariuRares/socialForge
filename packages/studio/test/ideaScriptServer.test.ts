@@ -252,10 +252,11 @@ describe('moving an idea to Script', () => {
     await mkdir(ideas('Scienza'))
     await writeFile(ideas(plain), ['---', 'tipo: idea', 'stato: Idea', '---', '# Neutrini', ''].join('\n'))
 
-    expect((await toScript('Reel', plain)).status).toBe(200)
+    // An Idea - X note moving on to Script is renamed Bozza - X, and the script links it there.
+    expect(await toScript('Reel', plain)).toMatchObject({ status: 200, body: { path: 'Scienza/Bozza - Neutrini.md' } })
 
     expect(await onDisk(vault('Spati/Reel/Copioni/Reel - Copione - Neutrini.md'))).toBe(
-      ['---', 'tipo: copione', 'idea: "[[Spati/Idee/Scienza/Idea - Neutrini]]"', 'formato: Reel', 'stato: Copione', 'created: 2030-01-02', 'updated: 2030-01-02', '---', ''].join('\n') +
+      ['---', 'tipo: copione', 'idea: "[[Spati/Idee/Scienza/Bozza - Neutrini]]"', 'formato: Reel', 'stato: Copione', 'created: 2030-01-02', 'updated: 2030-01-02', '---', ''].join('\n') +
         REEL_TEMPLATE.split('---\n').slice(2).join('---\n').replace('{{title}}', 'Neutrini'),
     )
   })

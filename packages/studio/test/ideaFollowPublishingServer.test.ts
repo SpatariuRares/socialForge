@@ -38,7 +38,7 @@ const queued = (id: string, cf: string) => ({
 })
 
 const ARIA = 'Modelli/Bozza - Mazda Aria.md'
-const SEED = 'Startup/Idea - Seed round.md'
+const SEED = 'Startup/Bozza - Seed round.md'
 const ORBIT = 'Spazio/Idea - Orbit.md'
 const PIER = 'Modelli/Idea - New pier.md'
 const LATER = 'Modelli/Idea - Mazda later.md'
@@ -95,8 +95,21 @@ describe('the Idea Lake follows Publishing', () => {
     expect(await onDisk(SEED)).toContain(`updated: ${TODAY}`)
   })
 
+  it('renames an idea still at Idea to Bozza - X as it moves on, rewriting the links to it', async () => {
+    const SPARK = 'Modelli/Idea - Spark.md'
+    await file(ideasFolder(SPARK), note(['stato: Idea', 'reelforge: mazda-aria'], 'Spark'))
+    await file(join(scratch, 'Vault', 'Indice.md'), 'Vedi [[Idee/Modelli/Idea - Spark]].\n')
+    await listen()
+
+    await get('/api/calendar')
+
+    expect(await onDisk('Modelli/Bozza - Spark.md')).toContain('stato: Programmato')
+    await expect(onDisk(SPARK)).rejects.toThrow()
+    expect(await readFile(join(scratch, 'Vault', 'Indice.md'), 'utf8')).toBe('Vedi [[Idee/Modelli/Bozza - Spark]].\n')
+  })
+
   it('moves an idea at Programmato whose post is now Published to Pubblicato', async () => {
-    const AGAIN = 'Startup/Idea - Seed again.md'
+    const AGAIN = 'Startup/Bozza - Seed again.md'
     await file(ideasFolder(AGAIN), note(['stato: Programmato', 'reelforge: seed-round'], 'Seed again'))
     await listen()
 
@@ -164,7 +177,7 @@ describe('the Idea Lake follows Publishing', () => {
   })
 
   describe('a Failed post', () => {
-    const FERRY = 'Modelli/Idea - River ferry.md'
+    const FERRY = 'Modelli/Bozza - River ferry.md'
     const FERRY_ITEM = '2026-12-28-river-ferry-reel'
     /** A round report of now saying the publisher could not post `id`. */
     const failedRound = (id: string) => {
