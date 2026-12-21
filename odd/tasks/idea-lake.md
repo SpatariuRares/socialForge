@@ -18,7 +18,9 @@ S12 · #65 · Follow Publishing and report in Needs attention. Blocked by S7, S1
 
 ## Tasks
 - T1 · S1 · #54 · delegated (parallel units, worktree) · done `552a245`, merged `6fbf812`
-- T3 · S3 · #56 · delegated (worktree, parallel with T2) · in progress
+- T3 · S3 · #56 · delegated (worktree, parallel with T2) · done `49fd70c`, merged
+- T4 · S4 · #57 · delegated (worktree, parallel with T5) · in progress
+- T5 · S5 · #58 · delegated (worktree, parallel with T4) · in progress
 - T2 · S2 · #55 · delegated (parallel units, worktree) · done `8814450`, merged `0328dfe`
 
 ## Log
@@ -26,3 +28,4 @@ L1 · 2026-12-21 · /mattpocock-skills:implement-spec 53
 L2 · Integration branch created from main bbc0092; glossary, ADR 0001 and this document committed first. Frontier: #54, #55.
 L3 · #54 merged: readIdeasSource(folder) → { notes, ideas, scripts, problems } in server/publishing/ideaNotes.ts; shared/ideaStages.ts holds IDEA_STAGES. An idea without a known stage is a problem. Studio 796/796.
 L4 · #55 merged: StudioProfile.ideaLake (IdeaLakePaths in shared/setup.ts), STUDIO_IDEAS_* env settings, GET /api/p/<id>/ideas/paths. Open: a Studio-kept profile has nothing to prefill from; a single-file STUDIO_IDEAS gives no ideas folder. Studio 807/807.
+L5 · #56 merged: GET /api/ideas (shared/ideaLake.ts types), src/ideas/IdeaLakeView, IdeaBoard, IdeaCard; readIdeasSource({ bodies: true }). Studio 819/819. Frontier: #57, #58.
