@@ -73,7 +73,8 @@ export function r2Client(config: R2Config, options: R2StoreOptions = {}): R2Clie
       if (!response.ok) throw await client.failure(response, 'GET', bucket, key)
       const etag = response.headers.get('etag')
       if (!etag) throw new Error(`R2 GET ${buckets[bucket].name}/${key} answered without an ETag`)
-      return { text: await response.text(), etag }
+      // R2 weakens the ETag of a body it compresses (W/"<md5>"); If-Match compares strong ETags, so the weak mark is dropped.
+      return { text: await response.text(), etag: etag.replace(/^W\//, '') }
     },
 
     async list(bucket, prefix, startAfter) {

@@ -146,6 +146,27 @@ describe('r2QueueStore', () => {
     expect(s3.object('queue/manifest.json')).toBeUndefined()
   })
 
+  it('writes after reading a weak ETag, as R2 answers a compressed manifest', async () => {
+    const first = await store().addItem(item, files(), null)
+    await store().addItem(reelItem, reelFiles(), first.revision)
+    // R2 compresses the JSON it sends and weakens its ETag: W/"<md5>".
+    const weak = (request: Request) =>
+      s3.fetch(request).then((response) => {
+        const etag = response.headers.get('etag')
+        if (request.method !== 'GET' || !etag) return response
+        const headers = new Headers(response.headers)
+        headers.set('etag', `W/${etag}`)
+        return new Response(response.body, { status: response.status, headers })
+      })
+    const weakStore = r2QueueStore(config, { fetch: weak })
+
+    const snapshot = await weakStore.readManifest()
+    expect(snapshot.revision).toBe(s3.object('queue/manifest.json')?.etag)
+    await weakStore.removeItem(item.id, snapshot.revision)
+
+    expect(manifest().items.map((entry: { id: string }) => entry.id)).toEqual([reelItem.id])
+  })
+
   it('removes an item with a conditional write, then its files', async () => {
     const first = await store().addItem(item, files(), null)
     const second = await store().addItem(reelItem, reelFiles(), first.revision)
