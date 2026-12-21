@@ -60,6 +60,24 @@ its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
 favicon are bundled with the app: Studio loads nothing from the network.
 
+Open a post or candidate and choose **Series** to assign or remove its
+editorial series. This also works for queued and published posts. The reset
+arrow restores the project's label. Series assignments and colors are local
+to this browser and profile. They leave the source files, queue and Instagram
+unchanged. The separate approval and scheduling controls still act on the
+project and only show actions the current state allows.
+
+Open **Colors** beside **Filters** to see the series palette. The month and
+agenda assign distinct presets to each group of ten series. Choosing an
+occupied color in the group swaps the two. **Automatic colors** restores the
+default palette. Cards without a series use the adjustable format colors.
+
+Studio reads series from posts and candidates. To offer the full list from
+day one, place a JSON array of series names in `catalogs/<profile-id>.json`
+under `packages/studio` and run `npm run build`. The catalog order sets the
+initial colors. These files are local to the installation and the build
+includes their names in the web app.
+
 On desktop, **Agenda** switches to the same list available on phones.
 **Month** restores the grid. **Filters** combines a title search, format and
 post state. **Clear filters** restores every post. The weekly totals and gap

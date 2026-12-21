@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, List, PanelsTopLeft, Search, SlidersHorizontal } from 'lucide-vue-next'
-import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
+import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, List, Palette, PanelsTopLeft, Search, SlidersHorizontal } from 'lucide-vue-next'
+import { FORMATS, type Candidate, type CalendarPost, type CalendarSignals, type DayCandidates, type Format, type SameThemePair } from '../../../shared/calendar'
 import { POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES, postState, shortDay, type PostState } from '../../../shared/postStates'
 import { follow as followPost } from '../../../shared/postIdentity'
 import { dayRefusal } from '../../../shared/postOffers'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
+import { seriesKey, useCardColors } from '../calendar/useCardColors'
+import { seriesContext, useEditorialSeries } from '../calendar/editorialSeries'
+import CardColors from './CardColors.vue'
 import CandidateDetails from './CandidateDetails.vue'
 import CandidatePool from './CandidatePool.vue'
 import DayCandidatesList from './DayCandidates.vue'
@@ -27,6 +30,7 @@ const props = withDefaults(
     /** ISO date of today, `YYYY-MM-DD`. */
     today: string
     posts?: CalendarPost[]
+    seriesCatalog?: string[]
     /** Planning signals from the server; none are shown without them. */
     signals?: CalendarSignals
     /** Same-theme pairs to flag on their posts. */
@@ -58,7 +62,14 @@ const emit = defineEmits<{
 
 const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
 const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-const formats: Format[] = ['reel', 'carousel', 'image']
+const colorsOpen = ref(false)
+const colorsButton = ref<HTMLButtonElement>()
+const editorial = useEditorialSeries(props)
+const series = editorial.names
+const { colors, assigned, setColor, saved: colorsSaved, resetSeries } = useCardColors(series)
+const seriesColor = (item: CalendarPost | Candidate) => assigned.value.get(editorial.current(item))
+provide(seriesContext, { ...editorial, color: seriesColor })
+const cardColor = (post: CalendarPost) => seriesColor(post) ?? colors.get(post.kind)
 const planError = ref('')
 const planSaving = ref(false)
 const activeDrag = ref('')
@@ -348,7 +359,12 @@ function close() {
 }
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && panelOpen.value) close()
+  if (event.key !== 'Escape') return
+  if (panelOpen.value) close()
+  else if (colorsOpen.value) {
+    colorsOpen.value = false
+    colorsButton.value?.focus()
+  }
 }
 onMounted(() => window.addEventListener('keydown', onKeydown))
 onBeforeUnmount(() => {
@@ -372,13 +388,21 @@ onBeforeUnmount(() => {
           <ChevronRight :size="18" aria-hidden="true" />
         </button>
       </div>
-      <button
-        type="button" class="button filters-toggle" aria-controls="post-filters"
-        :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen"
-      >
-        <SlidersHorizontal :size="16" aria-hidden="true" />Filters
-        <span v-if="filterCount" class="applied">{{ filterCount }}</span>
-      </button>
+      <div class="tools">
+        <button
+          type="button" class="button filters-toggle" aria-controls="post-filters"
+          :aria-expanded="filtersOpen" @click="filtersOpen = !filtersOpen"
+        >
+          <SlidersHorizontal :size="16" aria-hidden="true" />Filters
+          <span v-if="filterCount" class="applied">{{ filterCount }}</span>
+        </button>
+        <button
+          ref="colorsButton" type="button" class="button" aria-controls="card-colors" aria-label="Card colors"
+          title="Card colors" :aria-expanded="colorsOpen" @click="colorsOpen = !colorsOpen"
+        >
+          <Palette :size="16" aria-hidden="true" /><span>Colors</span>
+        </button>
+      </div>
       <div v-if="!narrow" class="views" role="group" aria-label="Calendar view">
         <button type="button" aria-label="Month view" title="Month view" :aria-pressed="!agenda" @click="agenda = false">
           <CalendarDays :size="16" aria-hidden="true" />Month
@@ -403,13 +427,14 @@ onBeforeUnmount(() => {
       </label>
       <select v-model="formatFilter" aria-label="Post format">
         <option value="">All formats</option>
-        <option v-for="format in formats" :key="format" :value="format">{{ formatLabels[format] }}</option>
+        <option v-for="format in FORMATS" :key="format" :value="format">{{ formatLabels[format] }}</option>
       </select>
       <select v-model="stateFilter" aria-label="Post state">
         <option value="">All states</option>
         <option v-for="state in POST_STATES" :key="state" :value="state">{{ POST_STATE_NAMES[state] }}</option>
       </select>
     </div>
+    <CardColors v-if="colorsOpen" :colors="colors" :series="editorial.available.value" :label="editorial.label" :assigned="assigned" :saved="colorsSaved" @change="setColor" @reset="resetSeries" />
     <div v-if="filterCount" class="results">
       <span role="status">
         {{ postsInMonth.length ? `${postsInMonth.length} of ${monthCount} posts` : 'No matching posts this month.' }}
@@ -458,6 +483,7 @@ onBeforeUnmount(() => {
                 <PostChip
                   v-for="post in postsByDate.get(day.date)"
                   :key="post.id"
+                  :style="{ '--fmt': cardColor(post) }"
                   :post="post"
                   :same-themes="sameThemeFlags.get(post.id)?.themes"
                   :slot-time="(scheduling?.times ?? slotTimes)?.[0]"
@@ -519,6 +545,7 @@ onBeforeUnmount(() => {
               <PostChip
                 v-for="post in postsByDate.get(day.date)"
                 :key="post.id"
+                :style="{ '--fmt': cardColor(post) }"
                 :post="post"
                 :same-themes="sameThemeFlags.get(post.id)?.themes"
                 :slot-time="(scheduling?.times ?? slotTimes)?.[0]"
@@ -540,8 +567,11 @@ onBeforeUnmount(() => {
     <section class="state-key" aria-labelledby="state-key-title">
       <h2 id="state-key-title">From draft to published</h2>
       <ul class="legend" aria-label="Legend">
-        <li v-for="format in formats" :key="format" :class="format">
+        <li v-for="format in FORMATS" :key="format" :class="format" :style="{ '--fmt': colors.get(format) }">
           <FormatIcon :kind="format" :size="14" />{{ formatLabels[format] }}
+        </li>
+        <li v-for="name in series" :key="seriesKey(name)" :style="{ '--fmt': assigned.get(name) }">
+          {{ editorial.label(name) }}
         </li>
       </ul>
       <ol aria-label="States">
@@ -632,8 +662,8 @@ h1 {
   gap: 0.45rem;
   font-weight: 570;
 }
-.filters-toggle { margin-left: auto; }
-.filters-toggle[aria-expanded='true'], .filters-toggle:has(.applied) {
+.tools { display: flex; gap: 0.4rem; margin-left: auto; }
+.tools [aria-expanded='true'], .filters-toggle:has(.applied) {
   border-color: var(--brand);
   color: var(--brand-strong);
 }
@@ -792,10 +822,19 @@ select { cursor: pointer; }
   list-style: none;
 }
 .legend { display: flex; gap: 1rem; flex-wrap: wrap; margin-left: auto; }
-.legend li { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8125rem; }
-.legend .reel { color: var(--format-reel); }
-.legend .carousel { color: var(--format-carousel); }
-.legend .image { color: var(--format-image); }
+.legend li { display: flex; align-items: center; gap: 0.35rem; font-size: 0.8125rem; overflow-wrap: anywhere; }
+.legend .reel { --fmt: var(--format-reel); }
+.legend .carousel { --fmt: var(--format-carousel); }
+.legend .image { --fmt: var(--format-image); }
+.legend li::before {
+  content: '';
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: var(--fmt);
+  border: 1px solid rgb(0 0 0 / 15%);
+  border-radius: 3px;
+}
 .state-key ol {
   width: 100%;
   display: grid;
@@ -867,16 +906,19 @@ select { cursor: pointer; }
   transition: transform var(--duration) var(--ease), opacity var(--duration) var(--ease);
 }
 .panel-enter-from, .panel-leave-to { transform: translateX(1rem); opacity: 0; }
-@container (max-width: 53rem) {
-  .day:not(.agenda-day) { padding: 0.25rem; }
+@container (max-width: 57rem) {
   .toolbar { gap: 0.45rem; }
   .views button { padding: 0 0.45rem; }
+  .tools .button, .toolbar .open-pool { padding-inline: 0.5rem; }
+}
+@container (max-width: 53rem) {
+  .day:not(.agenda-day) { padding: 0.25rem; }
   .empty-note { font-size: 0.6875rem; }
 }
 @container (max-width: 41rem) {
   .toolbar { justify-content: space-between; gap: 0.5rem; }
   .nav { gap: 0; margin-left: auto; }
-  .filters-toggle { margin-left: 0; }
+  .tools { margin-left: 0; }
   h1 { margin-right: 0; font-size: clamp(1.125rem, 5.7cqw, 1.45rem); }
   .legend { margin-left: 0; }
   .search { flex-basis: 100%; }
@@ -884,10 +926,12 @@ select { cursor: pointer; }
 }
 @container (max-width: 35rem) {
   .toolbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
-  .filters-toggle { justify-self: start; }
+  .tools { justify-self: start; }
   .open-pool { justify-self: end; }
 }
 @container (max-width: 21rem) {
+  .tools [aria-controls="card-colors"] span { display: none; }
+  .tools .button, .toolbar .open-pool { gap: 0.3rem; padding-inline: 0.35rem; }
   h1 { font-size: 1.075rem; }
   .nav .button { padding-inline: 0.4rem; }
 }

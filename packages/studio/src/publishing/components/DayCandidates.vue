@@ -44,7 +44,7 @@ function startDrag(event: DragEvent, candidate: Candidate) {
           <GripVertical v-if="draggable(candidate)" class="grip" :size="12" aria-hidden="true" />
           <CandidateBadge :candidate="candidate" />
           <span class="name">{{ candidate.name }}</span>
-          <SeriesTag :series="candidate.series" />
+          <SeriesTag :item="candidate" />
           <span class="meta">{{ candidateMeta(candidate) }}</span>
           <span v-if="candidate.themes?.length" class="themes">{{ candidate.themes.join(', ') }}</span>
           <span v-for="conflict in candidate.sameTheme" :key="`${conflict.post} ${conflict.theme}`" class="same-theme">{{ sameThemeNote(conflict) }}</span>

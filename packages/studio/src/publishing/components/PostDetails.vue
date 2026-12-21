@@ -6,7 +6,7 @@ import { dateSourceLabels, formatDay, formatLabels } from '../calendar/labels'
 import { nextStep, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
 import StateBadge from './StateBadge.vue'
-import SeriesTag from './SeriesTag.vue'
+import SeriesEditor from './SeriesEditor.vue'
 import ScheduleControl from './ScheduleControl.vue'
 import PublishingOptionsSummary from './PublishingOptionsSummary.vue'
 import RecordPublication from './RecordPublication.vue'
@@ -89,7 +89,7 @@ const alsoIn = computed(() =>
       </button>
     </header>
     <h2>{{ post.name }}</h2>
-    <SeriesTag :series="post.series" />
+    <SeriesEditor :item="post" />
     <p v-if="post.hook" class="hook">{{ post.hook }}</p>
     <section class="next-step" :class="`is-${state}`" aria-label="Next step">
       <div class="next-head"><StateBadge :state="state" :size="13" /><span class="next-label">Next step</span></div>

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { Tag } from 'lucide-vue-next'
+import { computed, inject } from 'vue'
+import type { CalendarPost, Candidate } from '../../../shared/calendar'
+import { seriesContext } from '../calendar/editorialSeries'
 
-defineProps<{ series?: string }>()
+const props = defineProps<{ item: CalendarPost | Candidate }>()
+const editorial = inject(seriesContext, undefined)
+const series = computed(() => editorial?.current(props.item) ?? props.item.series)
 </script>
 
 <template>
   <span v-if="series" class="series">
     <Tag :size="13" aria-hidden="true" />
-    <span><span class="sr-only">Series · </span>{{ series }}</span>
+    <span><span class="sr-only">Series · </span>{{ editorial?.label(series) ?? series }}</span>
   </span>
 </template>
 

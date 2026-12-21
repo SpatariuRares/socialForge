@@ -5,7 +5,7 @@ import type { Candidate } from '../../../shared/calendar'
 import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
 import { usePostMedia } from '../calendar/usePostMedia'
 import PlanControls from './PlanControls.vue'
-import SeriesTag from './SeriesTag.vue'
+import SeriesEditor from './SeriesEditor.vue'
 import SlideViewer from './SlideViewer.vue'
 
 /** `day`: the day the candidate was opened from, the date it is added on unless changed. */
@@ -33,7 +33,8 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
       </button>
     </header>
     <h2>{{ candidate.name }}</h2>
-    <SeriesTag :series="candidate.series" />
+    <SeriesEditor :item="candidate" />
+    <PlanControls :id="candidate.id" :suggested="day" :today="today" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :offers="candidate.offers" @changed="$emit('changed', $event)" />
     <div v-if="slides?.length" class="carousel">
       <SlideViewer :slides="slides" :name="candidate.name" />
     </div>
@@ -60,7 +61,6 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <dd><code>{{ candidate.plan }}</code></dd>
       </template>
     </dl>
-    <PlanControls :id="candidate.id" :suggested="day" :today="today" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :offers="candidate.offers" @changed="$emit('changed', $event)" />
   </aside>
 </template>
 

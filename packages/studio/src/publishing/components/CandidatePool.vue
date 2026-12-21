@@ -52,7 +52,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
           <span class="text">
             <CandidateBadge :candidate="candidate" />
             <span class="name">{{ candidate.name }}</span>
-            <SeriesTag :series="candidate.series" />
+            <SeriesTag :item="candidate" />
             <span v-if="candidate.hook" class="hook">{{ candidate.hook }}</span>
             <span class="meta">{{ candidateMeta(candidate) }}</span>
             <span v-if="candidate.themes?.length" class="themes">{{ candidate.themes.join(', ') }}</span>

@@ -39,7 +39,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
       :aria-expanded="selected ? 'true' : 'false'"
       @click="$emit('select', post, $event.currentTarget as HTMLElement)"
     >
-      <SeriesTag :series="post.series" />
+      <SeriesTag :item="post" />
       <img
         v-if="post.preview && !coverFailed"
         class="cover"
@@ -88,7 +88,9 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
   padding: 0.5rem;
   border: 1px solid color-mix(in srgb, var(--fmt) 19%, var(--sheet));
   border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--fmt) 5%, var(--sheet));
+  background: color-mix(in srgb, var(--fmt) 10%, var(--sheet));
+  box-shadow: inset 4px 0 var(--fmt);
+  padding-inline-start: calc(0.5rem + 4px);
   text-align: left;
   line-height: 1.25;
   transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
@@ -97,9 +99,9 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
 .movable .chip:active { cursor: grabbing; }
 .chip:hover, .selected .chip {
   border-color: var(--fmt);
-  background: color-mix(in srgb, var(--fmt) 10%, var(--sheet));
+  background: color-mix(in srgb, var(--fmt) 16%, var(--sheet));
 }
-.selected .chip { box-shadow: 0 0 0 1px var(--fmt); }
+.selected .chip { box-shadow: inset 4px 0 var(--fmt), 0 0 0 2px var(--brand); }
 .with-cover .chip {
   grid-template-columns: 2rem minmax(0, 1fr);
   align-items: center;
@@ -131,10 +133,8 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
   min-width: 0;
   font-size: 0.75rem;
 }
-.format {
-  display: inline-flex;
-  color: var(--fmt);
-}
+.format { display: inline-flex; }
+.format, .chip .series { color: color-mix(in srgb, var(--fmt) 33%, var(--ink)); }
 .time {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
@@ -154,7 +154,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
 }
 .marks .overdue, .marks .over-slides { color: var(--alert-ink); }
 @container (max-width: 8.5rem) {
-  .chip { padding: 0.35rem; }
+  .chip { padding: 0.35rem 0.35rem 0.35rem calc(0.35rem + 4px); }
   .with-cover .chip { grid-template-columns: 1.55rem minmax(0, 1fr); }
   .name { font-size: 0.75rem; }
   .badge { margin-left: 0; padding-inline: 0.25rem; }

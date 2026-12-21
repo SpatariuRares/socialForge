@@ -92,6 +92,18 @@ describe('CalendarMonth candidates', () => {
     expect(wrapper.get('[aria-label="Candidate details"]').text()).toContain(item.series)
   })
 
+  it('keeps the selected series as a candidate becomes a planned post', async () => {
+    const item = { ...draft, id: 'moss', cf: 'drafts/moss' }
+    const view = mountWith([{ date: '2026-12-20', candidates: [item] }], [item])
+    await view.setProps({ seriesCatalog: ['Tour'] })
+    await view.get('[data-date="2026-12-20"] .candidates li button').trigger('click')
+    await view.get('select[aria-label="Editorial series"]').setValue('Tour')
+    expect(view.get('.candidates li .series').text()).toContain('Tour')
+    await view.setProps({ posts: [{ id: 'day#moss', name: 'Moss', cf: 'planned/2026-12-21-moss', date: '2026-12-21', kind: 'carousel', state: 'planned' }] })
+    expect(view.get('.post .series').text()).toContain('Tour')
+    view.unmount()
+  })
+
   it('finds rendered slides by id when a brief has no folder, format or still', async () => {
     const item: Candidate = { id: 'moss', name: 'Moss walls', origin: 'brief' }
     const slides = [
