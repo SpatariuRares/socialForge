@@ -16,6 +16,7 @@ export class InsightsError extends Error {
     readonly status?: number,
     readonly code?: number,
     readonly subcode?: number,
+    readonly usage?: Usage,
   ) {
     super(message)
   }
@@ -30,6 +31,41 @@ export function redact(text: string, token: string): string {
   return safe
 }
 
+/**
+ * The rate-limit usage Instagram reports in the answer's headers
+ * (X-App-Usage, X-Business-Use-Case-Usage): the highest percentage of any
+ * limit, and Meta's estimate of the minutes until access is regained.
+ * https://developers.facebook.com/docs/graph-api/overview/rate-limiting/
+ */
+export interface Usage {
+  percent: number
+  regainMinutes?: number
+}
+
+/** The usage of `headers`, undefined when Instagram sent none. */
+export function readUsage(headers: Headers): Usage | undefined {
+  const parse = (name: string): unknown => {
+    const value = headers.get(name)
+    if (value === null) return undefined
+    try {
+      return JSON.parse(value)
+    } catch {
+      return undefined
+    }
+  }
+  const entries: Record<string, unknown>[] = []
+  const app = parse('x-app-usage')
+  if (typeof app === 'object' && app !== null) entries.push(app as Record<string, unknown>)
+  const business = parse('x-business-use-case-usage')
+  if (typeof business === 'object' && business !== null)
+    for (const list of Object.values(business)) if (Array.isArray(list)) entries.push(...list.filter((item) => typeof item === 'object' && item !== null))
+  if (entries.length === 0) return undefined
+  const numbers = (field: string) => entries.map((entry) => entry[field]).filter((value): value is number => typeof value === 'number' && Number.isFinite(value))
+  const percent = Math.max(0, ...['call_count', 'total_time', 'total_cputime'].flatMap(numbers))
+  const regain = numbers('estimated_time_to_regain_access')
+  return { percent, ...(regain.length > 0 && { regainMinutes: Math.max(...regain) }) }
+}
+
 type MetaError = { message?: unknown; code?: unknown; error_subcode?: unknown }
 type InsightsBody = { data?: unknown; error?: MetaError }
 
@@ -39,9 +75,11 @@ export type MetricValues = Record<string, number>
 export type InsightsClient = ReturnType<typeof insightsClient>
 
 export function insightsClient(token: string, fetcher: typeof fetch) {
-  const fail = (message: string, status?: number, code?: number, subcode?: number): never => {
-    throw new InsightsError(redact(message, token), status, code, subcode)
+  const fail = (message: string, status?: number, code?: number, subcode?: number, usage?: Usage): never => {
+    throw new InsightsError(redact(message, token), status, code, subcode, usage)
   }
+  /** The usage reported by the last answer. */
+  let lastUsage: Usage | undefined
 
   /** The lifetime totals of `metrics` for the media `mediaId`. */
   async function media(mediaId: string, metrics: readonly string[]): Promise<MetricValues> {
@@ -50,11 +88,13 @@ export function insightsClient(token: string, fetcher: typeof fetch) {
     url.searchParams.set('metric', metrics.join(','))
     url.searchParams.set('access_token', token)
     let response: Response
+    lastUsage = undefined
     try {
       response = await fetcher(url, { method: 'GET' })
     } catch (error) {
       return fail(`network: ${error instanceof Error ? error.message : String(error)}`)
     }
+    lastUsage = readUsage(response.headers)
     const body = (await response.json().catch(() => null)) as InsightsBody | null
     if (!response.ok || body === null || body.error !== undefined) {
       const { message, code, error_subcode } = body?.error ?? {}
@@ -64,7 +104,7 @@ export function insightsClient(token: string, fetcher: typeof fetch) {
         numeric(code) === undefined ? '' : `code ${code}`,
         numeric(error_subcode) === undefined ? '' : `subcode ${error_subcode}`,
       ]
-      return fail(parts.filter(Boolean).join(', '), response.status, numeric(code), numeric(error_subcode))
+      return fail(parts.filter(Boolean).join(', '), response.status, numeric(code), numeric(error_subcode), lastUsage)
     }
     const values: MetricValues = {}
     for (const entry of Array.isArray(body.data) ? body.data : []) {
@@ -75,5 +115,5 @@ export function insightsClient(token: string, fetcher: typeof fetch) {
     return values
   }
 
-  return { media }
+  return { media, usage: () => lastUsage }
 }

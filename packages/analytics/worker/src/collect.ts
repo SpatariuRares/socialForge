@@ -13,7 +13,8 @@ import {
   type ReadingsFile,
 } from '../../../../contracts/analytics/readings'
 import { readText, type AnalyticsBucket } from './bucket'
-import { InsightsError, type InsightsClient, type MetricValues } from './graph'
+import { InsightsError, redact, type InsightsClient, type MetricValues } from './graph'
+import { pausedUntil, previousStatus, recordStatus, stopOf, tokenStop, usageStop, type Stop } from './status'
 import { readToken } from './token'
 
 export interface RunSummary {
@@ -29,6 +30,10 @@ export interface RunSummary {
   failed: number
   /** What stopped the run or a media, never with the token. */
   problems: string[]
+  /** The account-level stop that ended the run early (analytics/status.json). */
+  stopped?: Stop['state']
+  /** A rate-limit pause still running: no call was made, the collection resumes after this moment. */
+  paused?: string
 }
 
 /** A metric Meta refuses for the media's product type, named in its code 100 message. */
@@ -68,19 +73,39 @@ export async function collectProfile(bucket: AnalyticsBucket, now: Date, client:
   })
   if (due.length === 0) return summary
 
+  // A rate limit pauses the whole profile until the time it gave (status.ts).
+  const previous = await previousStatus(bucket)
+  const paused = pausedUntil(previous, now)
+  if (paused !== undefined) return { ...summary, paused }
+
   const token = await readToken(bucket, now)
-  if (!token.ok) return { ...summary, problems: [...summary.problems, token.problem] }
+  if (!token.ok) {
+    await recordStatus(bucket, previous, { stop: tokenStop(token.problem), answered: false, now, safe: (text) => text })
+    return { ...summary, problems: [...summary.problems, token.problem], stopped: 'token' }
+  }
   const insights = client(token.token)
+  let stop: Stop | undefined
+  let answered = false
   for (const { post, day } of due) {
     try {
       const outcome = await readCheckpoint(bucket, insights, post, day, now)
       summary[outcome]++
+      if (outcome !== 'already') answered = true
+      stop = usageStop(insights.usage(), now)
     } catch (error) {
       summary.failed++
       summary.problems.push(`media ${post.id} day ${day}: ${error instanceof Error ? error.message : String(error)}`)
+      stop = stopOf(error, now)
     }
+    // A refused permission or token, or a rate limit, would refuse every other media too.
+    if (stop !== undefined) break
   }
-  return { ...summary, token: token.token }
+  try {
+    await recordStatus(bucket, previous, { stop, answered, now, safe: (text) => redact(text, token.token) })
+  } catch (error) {
+    summary.problems.push(`analytics/status.json was not written: ${error instanceof Error ? error.message : String(error)}`)
+  }
+  return { ...summary, ...(stop !== undefined && { stopped: stop.state }), token: token.token }
 }
 
 async function readCheckpoint(bucket: AnalyticsBucket, client: InsightsClient, post: FollowedPost, day: number, now: Date): Promise<'read' | 'already' | 'empty'> {
