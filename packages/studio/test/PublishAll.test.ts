@@ -76,7 +76,13 @@ describe('Publish all', () => {
     await flushPromises()
 
     expect(calls.filter((call) => call.path === '/api/schedule/batch').map((call) => call.body)).toEqual([
-      { posts: [{ post: 'scheduled/2026-12-21-first#carousel' }, { post: 'scheduled/2026-12-21-second#carousel' }], revision: 'r1' },
+      {
+        posts: [
+          { post: 'scheduled/2026-12-21-first#carousel', at: '2026-12-21T12:30:00+01:00' },
+          { post: 'scheduled/2026-12-21-second#carousel', at: '2026-12-21T18:30:00+01:00' },
+        ],
+        revision: 'r1',
+      },
     ])
     expect(wrapper.get('[role="status"]').text()).toBe('Queued 2 posts.')
     expect(wrapper.emitted('changed')).toHaveLength(1)

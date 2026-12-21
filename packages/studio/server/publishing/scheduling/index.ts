@@ -80,9 +80,11 @@ export interface BatchPlan {
   revision: Revision
 }
 
-/** A post to queue in a batch, with the publishing options the owner set. */
+/** A post to queue in a batch, at the slot the preview showed, with the publishing options the owner set. */
 export interface BatchRequest {
   post: string
+  /** The slot of the post's preview entry, an ISO 8601 moment. */
+  at: string
   options?: unknown
 }
 
@@ -115,8 +117,10 @@ export interface Scheduler {
   previewBatch(postIds: string[]): Promise<BatchPlan>
   /**
    * Plan the batch again on the manifest the preview read (`revision`) and
-   * queue every post in one conditional manifest write; when one post is
-   * refused, or the queue changed since the preview, nothing is queued.
+   * queue every post at the slot its preview showed (`at`) in one conditional
+   * manifest write. Nothing is queued when one post is refused, when a
+   * previewed slot is now in the past, when the plan gives a post another
+   * slot, or when the queue changed since the preview.
    */
   scheduleBatch(posts: BatchRequest[], revision: Revision): Promise<BatchOutcome>
   /** Move a queued item to a day at the time it is queued at, with the profile time zone's offset on that day. */
@@ -362,6 +366,15 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const { planned, snapshot } = await planBatch(posts.map((entry) => entry.post))
     if (snapshot.revision !== revision) return refused(['The queue changed since the preview: preview the batch again.'])
     const entries = planned.map((plan) => plan.entry)
+    // The owner confirmed the slots the preview showed: a slot gone by, or one the plan no longer gives, is not what they confirmed.
+    const past = planned.flatMap(({ entry }, index) =>
+      Date.parse(posts[index].at) <= now().getTime() ? [`${entry.name}: the slot the preview showed, ${posts[index].at}, is in the past: preview the batch again.`] : [])
+    if (past.length > 0) return refused(past, entries)
+    const moved = planned.flatMap(({ entry }, index) =>
+      entry.at !== undefined && entry.at !== posts[index].at
+        ? [`${entry.name}: the preview showed it at ${posts[index].at}, the plan now gives ${entry.at}: preview the batch again.`]
+        : [])
+    if (moved.length > 0) return refused(moved, entries)
     const blocked = planned.filter((plan) => !plan.queued)
     if (blocked.length > 0) return refused(blocked.map(({ entry }) => `${entry.name}: ${entry.problems.join(' ')}`), entries)
     const additions: NewQueueEntry[] = []

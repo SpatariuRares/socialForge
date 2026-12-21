@@ -224,7 +224,7 @@ async function applyWrite(
   if (url.pathname === '/api/schedule/batch') {
     const posts = batchRequests(body.posts)
     const revision = body.revision
-    if (!posts) return sendJson(response, 400, { error: 'posts must be a list of { post, options? }' })
+    if (!posts) return sendJson(response, 400, { error: 'posts must be a list of { post, at, options? }' })
     if (typeof revision !== 'string' && revision !== null) return sendJson(response, 400, { error: 'revision must be the one the preview answered' })
     const outcome = await scheduler.scheduleBatch(posts, revision)
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
@@ -290,14 +290,15 @@ async function offerRefusal(pathname: string, body: Record<string, unknown>, off
   return offer && !offer.ok ? offer.reason : undefined
 }
 
-/** The posts of `POST /api/schedule/batch`, undefined when they are not a list of `{ post, options? }`. */
+/** The posts of `POST /api/schedule/batch`, undefined when they are not a list of `{ post, at, options? }`. */
 function batchRequests(value: unknown): BatchRequest[] | undefined {
   if (!Array.isArray(value)) return undefined
   const requests: BatchRequest[] = []
   for (const entry of value) {
-    if (typeof entry !== 'object' || entry === null || typeof (entry as { post?: unknown }).post !== 'string') return undefined
-    const { post, options } = entry as { post: string; options?: unknown }
-    requests.push({ post, ...(options !== undefined && { options }) })
+    if (typeof entry !== 'object' || entry === null) return undefined
+    const { post, at, options } = entry as { post?: unknown; at?: unknown; options?: unknown }
+    if (typeof post !== 'string' || typeof at !== 'string') return undefined
+    requests.push({ post, at, ...(options !== undefined && { options }) })
   }
   return requests
 }
