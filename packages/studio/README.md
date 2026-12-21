@@ -1196,8 +1196,14 @@ once on the server (`server/publishing/offers.ts`): `approve`,
 queue item), `unplan`, `publish`, `unschedule`, `markPublished` and
 `export`, each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
 candidate carries `approve`, `returnToDraft` and `move`. The page shows only
-what is offered, and `POST /api/plan` refuses a change the post does not
-offer with the same reason. When enabled, the calendar also returns
+what is offered, and the server refuses an action the post does not offer
+with the same reason: `POST /api/plan` with 409 and `error`;
+`POST /api/schedule` (`publish`), `/api/schedule/move` (`move`),
+`/api/unschedule` (`unschedule`), `/api/publication/record` and
+`/api/publication/post/record` (`markPublished`) with 422 and
+`{ "status": "refused", "problems": [reason], "warnings": [] }`. What the
+calendar does not read, such as an item `containers.json` lists, is still
+checked when the action writes. When enabled, the calendar also returns
 `planning: true`. Send a local JSON
 `POST /api/plan` with `post` and its original date `from`, or `candidate`,
 using the ID in the calendar. Include `current` (draft or approved) and

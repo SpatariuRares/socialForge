@@ -107,11 +107,13 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
     return { id: contentId, readiness: 'draft' as const }
   }
 
-  const load = () => run(async () => {
+  /** The calendar with its offers, outside the lane: for a write already running in it. */
+  const offered = async () => {
     const plan = await snapshot()
     return withOffers(plan.calendar, { today: today(), plan })
-  })
-  return { load, save, run }
+  }
+  const load = () => run(offered)
+  return { load, offered, save, run }
 }
 
 export type Planner = ReturnType<typeof createPlanner>

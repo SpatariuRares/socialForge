@@ -61,7 +61,9 @@ beforeEach(async () => {
   await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
 
   const project = { contentDir }
-  const loadCalendar = createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
+  // As compose.ts wires them: the scheduler checks its view, the routes refuse what the page's calendar does not offer.
+  const calendar = createProfileCalendar({ project, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+  const loadCalendar = calendar.forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,
@@ -69,7 +71,7 @@ beforeEach(async () => {
     config: { times: ['12:30', '18:30'], spacingMinutes: 120, mediaRoots },
     now: () => now,
   })
-  server = createStudioServer({ staticDir: root, loadCalendar, scheduler })
+  server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, scheduler })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
@@ -130,14 +132,15 @@ describe('POST /api/schedule', () => {
     const response = await post('/api/schedule', { post: draft, at: '2027-03-06T12:30:00Z' })
 
     expect(response.status).toBe(422)
-    expect(await response.json()).toEqual({ status: 'refused', problems: ['The post is not approved: its content is a draft.'], warnings: [] })
+    // The publish offer refuses it first, with its reason.
+    expect(await response.json()).toEqual({ status: 'refused', problems: ['Approve it first.'], warnings: [] })
     expect(await manifest()).toEqual({ version: 1, items: [] })
   })
 
   it('refuses the same post and format a second time', async () => {
     await post('/api/schedule', { post: reel, at: '2027-03-05T12:30:00Z' })
     const again = await (await post('/api/schedule', { post: reel, at: '2027-03-06T12:30:00Z' })).json()
-    expect(again.problems).toEqual(['Already queued as a reel: item 2027-03-05-harbour-lights-reel.'])
+    expect(again.problems).toEqual(['It is already in the queue.'])
   })
 
   it('refuses an `at` without an offset', async () => {
@@ -318,7 +321,7 @@ describe('POST /api/unschedule', () => {
     const response = await post('/api/unschedule', { item: item.id })
 
     expect(response.status).toBe(422)
-    expect((await response.json()).problems).toEqual([`Item ${item.id} is already published: it stays in the queue.`])
+    expect((await response.json()).problems).toEqual(['It is already published: it stays in the queue.'])
     expect((await manifest()).items).toHaveLength(1)
   })
 })

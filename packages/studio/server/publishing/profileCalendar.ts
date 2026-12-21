@@ -135,6 +135,8 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
 export interface PlanningView {
   /** The calendar the page shows, each post with what it offers. */
   load: CalendarSource
+  /** The same calendar for a write that already runs in the planner's lane, where `load` would wait on it. */
+  offered: CalendarSource
   planner?: Planner
 }
 
@@ -144,7 +146,10 @@ export interface PlanningView {
  * then what each post offers. `today` is the profile's day.
  */
 export function forPlanning(display: CalendarSource, planning: PlanningConfig | undefined, today: () => string = localToday): PlanningView {
-  if (!planning) return { load: async () => withOffers(await display(), { today: today() }) }
+  if (!planning) {
+    const load = async () => withOffers(await display(), { today: today() })
+    return { load, offered: load }
+  }
   const planner = createPlanner(planning, display)
-  return { load: planner.load, planner }
+  return { load: planner.load, offered: planner.offered, planner }
 }

@@ -152,7 +152,9 @@ describe('moving a queued item in the local queue', () => {
 
   it('answers POST /api/schedule/move with the outcome: 200 when moved, 422 when refused', async () => {
     const item = await queued()
-    server = createStudioServer({ staticDir: root, loadCalendar: loadCalendar(), scheduler })
+    // The routes refuse what the page's calendar does not offer, as compose.ts wires them.
+    const display = createProfileCalendar({ project: { contentDir }, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+    server = createStudioServer({ staticDir: root, loadCalendar: display.forDisplay, scheduler })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const move = (body: unknown) =>

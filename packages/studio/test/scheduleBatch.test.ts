@@ -197,7 +197,9 @@ describe('the batch and day routes', () => {
   let base: string
 
   beforeEach(async () => {
-    server = createStudioServer({ staticDir: root, loadCalendar: loadCalendar(), scheduler: schedulerWith(localQueueStore(queueDir)) })
+    // The routes refuse what the page's calendar does not offer, as compose.ts wires them.
+    const display = createProfileCalendar({ project: { contentDir }, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+    server = createStudioServer({ staticDir: root, loadCalendar: display.forDisplay, scheduler: schedulerWith(localQueueStore(queueDir)) })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   })

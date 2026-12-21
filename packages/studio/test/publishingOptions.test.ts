@@ -42,7 +42,9 @@ beforeEach(async () => {
   await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
 
   const project = { contentDir }
-  const loadCalendar = createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
+  // As compose.ts wires them: the scheduler checks its view, the routes refuse what the page's calendar does not offer.
+  const calendar = createProfileCalendar({ project, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+  const loadCalendar = calendar.forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,
@@ -50,7 +52,7 @@ beforeEach(async () => {
     config: { times: ['12:30', '18:30'], spacingMinutes: 120, mediaRoots: [] },
     now: () => new Date('2027-03-01T10:00:00Z'),
   })
-  server = createStudioServer({ staticDir: root, loadCalendar, scheduler })
+  server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, scheduler })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
