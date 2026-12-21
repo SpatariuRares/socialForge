@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer, type StudioProfile } from '../server/app'
+import { startStudio } from '../server/studio'
+import type { OpenedStore } from '../server/credentials/store'
 
 let scratch: string
 let server: Server
@@ -15,10 +17,22 @@ async function note(vault: string, path: string, lines: string[]) {
   await writeFile(join(scratch, vault, path), lines.join('\n'))
 }
 
-async function listen(profiles?: StudioProfile[], ideaLake?: { source?: string }) {
-  server = createStudioServer({ staticDir: join(scratch, 'public'), ...(profiles ? { profiles } : {}), ...(ideaLake && { ideaLake }) })
+async function listen(profiles?: StudioProfile[], ideaLake?: { ideas?: string }) {
+  await listening(createStudioServer({ staticDir: join(scratch, 'public'), ...(profiles ? { profiles } : {}), ...(ideaLake && { ideaLake }) }))
+}
+
+async function listening(next: Server) {
+  server = next
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+}
+
+const openStore = async (): Promise<OpenedStore> => ({ available: false, name: 'Test store', reason: 'not in tests' })
+/** Studio as it starts, from `env`, in the scratch folder. */
+const start = async (env: NodeJS.ProcessEnv) => listening((await startStudio({ env, cwd: scratch, staticDir: scratch, openStore, home: scratch })).server)
+const NO_FOLDER = {
+  configured: false,
+  reason: "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables).",
 }
 
 const ideas = async (path = '/api/ideas') => {
@@ -27,7 +41,7 @@ const ideas = async (path = '/api/ideas') => {
 }
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), 'studio-idea-lake-'))
+  scratch = await realpath(await mkdtemp(join(tmpdir(), 'studio-idea-lake-')))
   await note('spati', 'Modelli/Idea - Seed round.md', [
     '---',
     'tipo: idea',
@@ -68,7 +82,7 @@ afterEach(async () => {
 
 describe('GET /api/ideas', () => {
   it('lists the ideas of the source with their stage, section, proposed format, priority and hook, and the notes it cannot read', async () => {
-    await listen(undefined, { source: join(scratch, 'spati') })
+    await listen(undefined, { ideas: join(scratch, 'spati') })
 
     const { status, body } = await ideas()
 
@@ -96,7 +110,7 @@ describe('GET /api/ideas', () => {
   })
 
   it('serves each profile its own ideas', async () => {
-    const profile = (id: string) => ({ id, label: id, publishing: { ideaLake: { source: join(scratch, id) } } })
+    const profile = (id: string) => ({ id, label: id, publishing: {}, ideaLake: { ideas: join(scratch, id) } })
     await listen([profile('spati'), profile('auxio')])
 
     expect((await ideas('/api/p/spati/ideas')).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Seed round', 'Phishing kits', 'Deepfake calls'])
@@ -105,23 +119,37 @@ describe('GET /api/ideas', () => {
     ])
   })
 
-  it('says what to set when the profile has no ideas source', async () => {
-    await listen()
+  it('reads the ideas folder of STUDIO_IDEAS', async () => {
+    await mkdir(join(scratch, 'content'))
+    await start({ STUDIO_CONTENT: 'content', STUDIO_IDEAS: 'auxio' })
 
-    expect(await ideas()).toEqual({
-      status: 200,
-      body: { configured: false, setting: 'STUDIO_IDEAS', reason: 'No ideas source: set STUDIO_IDEAS to the folder of the idea notes in your vault, then restart Studio.' },
-    })
+    expect((await ideas()).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Pricing'])
   })
 
-  it('says the ideas source must be a folder when it is an ideas file', async () => {
-    await writeFile(join(scratch, 'Ideas.md'), '## Theme\n- [[seed-round]]\n')
-    await listen(undefined, { source: join(scratch, 'Ideas.md') })
-
-    expect((await ideas()).body).toEqual({
-      configured: false,
-      setting: 'STUDIO_IDEAS',
-      reason: `The ideas source ${join(scratch, 'Ideas.md')} is a file: the Idea Lake reads a folder of idea notes. Set STUDIO_IDEAS to that folder, then restart Studio.`,
+  it("reads the ideas folder set in a profile's Settings", async () => {
+    await mkdir(join(scratch, 'page/content'), { recursive: true })
+    await start({ STUDIO_APP_DATA: join(scratch, 'app-data') })
+    const saved = await fetch(url + '/api/setup/profiles', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ handle: 'auxio.it', timeZone: 'Europe/Rome', project: join(scratch, 'page'), folders: { content: join(scratch, 'page/content') }, ideaLake: { ideas: join(scratch, 'auxio') } }),
     })
+    expect(saved.status).toBe(200)
+
+    expect((await ideas('/api/p/auxio-it/ideas')).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Pricing'])
+  })
+
+  it('says what to set, and where, when the profile has no ideas folder', async () => {
+    await listen()
+
+    expect(await ideas()).toEqual({ status: 200, body: NO_FOLDER })
+  })
+
+  it('takes an ideas file for no ideas folder', async () => {
+    await writeFile(join(scratch, 'Ideas.md'), '## Theme\n- [[seed-round]]\n')
+    await mkdir(join(scratch, 'content'))
+    await start({ STUDIO_CONTENT: 'content', STUDIO_IDEAS: 'Ideas.md' })
+
+    expect(await ideas()).toEqual({ status: 200, body: NO_FOLDER })
   })
 })

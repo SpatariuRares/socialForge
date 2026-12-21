@@ -1144,10 +1144,13 @@ unknown stage) are listed above the board with the reason. Switching
 profile shows the other profile's ideas. The board is read only for now:
 nothing is written to the vault.
 
-The ideas source is `STUDIO_IDEAS`, the folder of the idea notes (the same
-one the [same-theme signal](#themes-and-the-same-theme-signal) reads).
-Without it, or when it is an ideas file rather than a folder, the area says
-what to set instead of showing an empty board.
+The board reads the profile's **Ideas** folder, one of its Idea Lake paths
+(set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by
+environment variables; the same folder the
+[same-theme signal](#themes-and-the-same-theme-signal) reads). Without it,
+or when `STUDIO_IDEAS` is an ideas file rather than a folder, the area says
+what to set and links the profile's Settings instead of showing an empty
+board.
 
 ## Instagram published media
 
@@ -1437,6 +1440,40 @@ handle opens its calendar. With more than five profiles the masthead's
 A profile whose folder moved still opens, empty, with a notice: fix its
 folders in Settings.
 
+### Idea Lake paths
+
+The **Idea Lake** section of a profile's form holds the paths of the page's
+Obsidian vault that the Idea Lake reads and writes, all absolute and all
+optional (leave them empty until you use it):
+
+| Field | What it is | Environment setting |
+| --- | --- | --- |
+| Vault folder | The vault root: links to a renamed note are rewritten across it | `STUDIO_IDEAS_VAULT` |
+| Ideas folder | The idea notes, one subfolder per section | `STUDIO_IDEAS` |
+| Reel scripts folder | The reel scripts being written | `STUDIO_IDEAS_REEL_SCRIPTS` |
+| Scheduled reel scripts folder | The scripts of scheduled reels | `STUDIO_IDEAS_REEL_SCHEDULED` |
+| Published reel scripts folder | The scripts of published reels | `STUDIO_IDEAS_REEL_PUBLISHED` |
+| Carousel scripts folder | The carousel scripts being written | `STUDIO_IDEAS_CAROUSEL_SCRIPTS` |
+| Scheduled carousel scripts folder | The scripts of scheduled carousels | `STUDIO_IDEAS_CAROUSEL_SCHEDULED` |
+| Published carousel scripts folder | The scripts of published carousels | `STUDIO_IDEAS_CAROUSEL_PUBLISHED` |
+| Reel template file | The note a new reel script is made from | `STUDIO_IDEAS_REEL_TEMPLATE` |
+| Carousel template file | The note a new carousel script is made from | `STUDIO_IDEAS_CAROUSEL_TEMPLATE` |
+
+Saving checks each path given: a folder or a file that is not there is
+refused under its own field ("Reel scripts folder not found: ...",
+"Reel template file not found: ..."), and nothing is saved. The ideas folder
+is also the profile's [ideas source](#themes-and-the-same-theme-signal), so it
+gives the posts their themes, as `STUDIO_IDEAS` does.
+
+An [environment setup](#environment-settings) gives the same paths with the
+settings of the third column (relative paths resolve like the others). A
+setup that had only `STUDIO_IDEAS` set to a folder already has its ideas
+folder and keeps working as before; an ideas file (one Markdown note) still
+gives the themes but is no ideas folder. `GET /api/p/<id>/ideas/paths`
+(`/api/ideas/paths` with a single profile) answers a profile's paths,
+`{ "paths": { "vault": "...", "ideas": "...", ... } }`, with only the paths
+set.
+
 ### Environment settings
 
 Environment settings override the profiles kept by Studio: with
@@ -1580,10 +1617,9 @@ POSIX shell (Git Bash on Windows).
   source through `readIdeasSource` and returns
   `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"? }], "problems": [{ "path", "reason" }] }`
   (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
-  idea's id), or `{ "configured": false, "setting": "STUDIO_IDEAS", "reason" }`
-  without a folder to read. Its options travel with Publishing's
-  (`ideaLake` of `PublishingOptions`, set by `compose.ts` from
-  `STUDIO_IDEAS`). Publishing has its routes in `server/publishing/routes.ts`: it serves
+  idea's id), or `{ "configured": false, "reason" }`
+  without a folder to read. It reads the `ideas` path of the profile's
+  Idea Lake paths (`ideaLake` of `StudioProfile`, `server/setup/ideaLake.ts`). Publishing has its routes in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
   `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is

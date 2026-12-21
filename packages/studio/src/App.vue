@@ -82,7 +82,7 @@ function openFromSettings(id: string) {
     </p>
     <!-- Keyed by the profile's API: switching profile reloads that profile's ideas, or its calendar and queue, only. -->
     <template v-if="ready">
-      <IdeaLakeView v-if="area.id === 'ideas'" :key="activeProfile.apiBase" />
+      <IdeaLakeView v-if="area.id === 'ideas'" :key="activeProfile.apiBase" @settings="goSettings" />
       <PublishingView v-else :key="activeProfile.apiBase" />
     </template>
   </template>

@@ -38,6 +38,51 @@ export const FOLDER_ROLES: readonly FolderRoleInfo[] = [
 /** A profile's folders: absolute paths, a role left out when the project has none. */
 export type ProfileFolders = Partial<Record<FolderRole, string>>
 
+/** The paths the Idea Lake reads and writes, by what they are. */
+export type IdeaLakePath =
+  | 'vault'
+  | 'ideas'
+  | 'reelScripts'
+  | 'reelScheduled'
+  | 'reelPublished'
+  | 'carouselScripts'
+  | 'carouselScheduled'
+  | 'carouselPublished'
+  | 'reelTemplate'
+  | 'carouselTemplate'
+
+export interface IdeaLakePathInfo {
+  key: IdeaLakePath
+  /** What the path holds, as Settings names it; a refusal starts with it. */
+  label: string
+  /** A folder or a Markdown file. */
+  kind: 'folder' | 'file'
+  /** The environment setting that gives it in an environment setup, and that a profile made in Studio is read with. */
+  variable: string
+}
+
+/** Every Idea Lake path, in the order Settings lists them. */
+export const IDEA_LAKE_PATHS: readonly IdeaLakePathInfo[] = [
+  { key: 'vault', label: 'Vault', kind: 'folder', variable: 'STUDIO_IDEAS_VAULT' },
+  { key: 'ideas', label: 'Ideas', kind: 'folder', variable: 'STUDIO_IDEAS' },
+  { key: 'reelScripts', label: 'Reel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_REEL_SCRIPTS' },
+  { key: 'reelScheduled', label: 'Scheduled reel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_REEL_SCHEDULED' },
+  { key: 'reelPublished', label: 'Published reel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_REEL_PUBLISHED' },
+  { key: 'carouselScripts', label: 'Carousel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_CAROUSEL_SCRIPTS' },
+  { key: 'carouselScheduled', label: 'Scheduled carousel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_CAROUSEL_SCHEDULED' },
+  { key: 'carouselPublished', label: 'Published carousel scripts', kind: 'folder', variable: 'STUDIO_IDEAS_CAROUSEL_PUBLISHED' },
+  { key: 'reelTemplate', label: 'Reel template', kind: 'file', variable: 'STUDIO_IDEAS_REEL_TEMPLATE' },
+  { key: 'carouselTemplate', label: 'Carousel template', kind: 'file', variable: 'STUDIO_IDEAS_CAROUSEL_TEMPLATE' },
+]
+
+/** A profile's Idea Lake paths: absolute, a path left out when it is not set. */
+export type IdeaLakePaths = Partial<Record<IdeaLakePath, string>>
+
+/** What `GET /api/p/<profile>/ideas/paths` answers. */
+export interface IdeaLakePathsState {
+  paths: IdeaLakePaths
+}
+
 /** Where a profile's queue lives on Cloudflare R2. None of it is secret. */
 export interface ProfileQueue {
   /** The Cloudflare account id, 32 hexadecimal characters. */
@@ -67,6 +112,8 @@ export interface ProfileInput {
    * without them (one saved before they existed) gets `DEFAULT_PUBLISH_TIMES`.
    */
   publishTimes?: string[]
+  /** The paths the Idea Lake reads and writes; absent or empty until they are set. */
+  ideaLake?: IdeaLakePaths
 }
 
 /** The publish times of a new profile, and of one saved before they existed. */

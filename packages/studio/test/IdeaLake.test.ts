@@ -88,12 +88,15 @@ describe('the Idea Lake', () => {
     wrapper.unmount()
   })
 
-  it('says what to set when the profile has no ideas source, instead of an empty board', async () => {
-    stubFetch({ '/api/ideas': { configured: false, setting: 'STUDIO_IDEAS', reason: 'No ideas source: set STUDIO_IDEAS to the folder of the idea notes in your vault, then restart Studio.' } })
+  it('says what to set, and opens Settings, when the profile has no ideas folder, instead of an empty board', async () => {
+    const reason = "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables)."
+    stubFetch({ '/api/ideas': { configured: false, reason }, '/api/setup': { managed: 'env', profiles: [] } })
     const wrapper = await mountAt('/ideas')
 
     expect(wrapper.find('.idea-column').exists()).toBe(false)
-    expect(wrapper.get('.idea-unconfigured').text()).toContain('No ideas source: set STUDIO_IDEAS to the folder of the idea notes in your vault, then restart Studio.')
+    expect(wrapper.get('.idea-unconfigured').text()).toContain(reason)
+    await wrapper.get('.idea-unconfigured a').trigger('click', { button: 0 })
+    expect(window.location.pathname).toBe('/settings')
     wrapper.unmount()
   })
 

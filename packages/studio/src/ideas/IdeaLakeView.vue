@@ -10,8 +10,17 @@ import IdeaBoard from './IdeaBoard.vue'
  * stage of the flow, read from `GET /api/ideas`. Read only for now. Keyed
  * by the profile's API in the shell, so switching profile loads anew.
  */
+const emit = defineEmits<{ settings: [] }>()
+
 const lake = ref<IdeaLakeData>()
 const failed = ref<string>()
+
+/** A plain click opens Settings in this page; a modified click is left to the browser. */
+function openSettings(event: MouseEvent) {
+  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+  event.preventDefault()
+  emit('settings')
+}
 
 onMounted(async () => {
   try {
@@ -37,10 +46,7 @@ onMounted(async () => {
     <section v-else-if="lake && !lake.configured" class="idea-unconfigured" aria-labelledby="idea-unconfigured-title">
       <h2 id="idea-unconfigured-title">No ideas source yet</h2>
       <p>{{ lake.reason }}</p>
-      <p class="where">
-        <code>{{ lake.setting }}</code> is set where this profile's other <code>STUDIO_*</code> settings are; the profile's
-        <a :href="profileSettingsUrl()">Settings</a> will hold the ideas paths too.
-      </p>
+      <p class="where"><a :href="profileSettingsUrl()" @click="openSettings">Open this profile's Settings</a></p>
     </section>
     <template v-else-if="lake?.configured">
       <section v-if="lake.problems.length" class="notice warn idea-problems" aria-labelledby="idea-problems-title">

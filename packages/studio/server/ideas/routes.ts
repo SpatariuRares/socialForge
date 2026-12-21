@@ -1,27 +1,26 @@
 /**
  * The routes of the Idea Lake area: the ideas of a profile, read from the
- * notes of its ideas source (ADR 0001) through the shared reader
+ * notes of its ideas folder (ADR 0001; the `ideas` path of the profile's
+ * Idea Lake paths, `server/setup/ideaLake.ts`) through the shared reader
  * (`readIdeasSource`). Read only for now: nothing here writes the vault.
  */
 import { stat } from 'node:fs/promises'
 import { IDEA_STAGES } from '../../shared/ideaStages'
 import type { IdeaCard, IdeaLakeData } from '../../shared/ideaLake'
+import type { IdeaLakePaths } from '../../shared/setup'
 import { sendJson, type AreaRoutes } from '../http'
 import { readIdeasSource, type Idea } from '../publishing/ideaNotes'
 import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
 
-export interface IdeaLakeOptions {
-  /** The ideas source: the folder of the profile's idea notes (`STUDIO_IDEAS`). Without it the area says what to set. */
-  source?: string
-}
+export const NO_IDEAS_FOLDER =
+  "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables)."
 
-const NOT_SET = 'No ideas source: set STUDIO_IDEAS to the folder of the idea notes in your vault, then restart Studio.'
-
-export function ideaLakeRoutes(options: IdeaLakeOptions): AreaRoutes {
+/** `GET /api/ideas`: the profile's ideas, from the `ideas` folder of its Idea Lake `paths`. */
+export function ideaLakeRoutes(paths: IdeaLakePaths): AreaRoutes {
   return async (request, response, url) => {
     if (url.pathname !== '/api/ideas' || request.method !== 'GET') return false
     try {
-      sendJson(response, 200, await readLake(options.source))
+      sendJson(response, 200, await readLake(paths.ideas))
     } catch (error) {
       sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })
     }
@@ -30,14 +29,8 @@ export function ideaLakeRoutes(options: IdeaLakeOptions): AreaRoutes {
 }
 
 async function readLake(source: string | undefined): Promise<IdeaLakeData> {
-  if (!source) return { configured: false, setting: 'STUDIO_IDEAS', reason: NOT_SET }
-  if (!(await stat(source)).isDirectory()) {
-    return {
-      configured: false,
-      setting: 'STUDIO_IDEAS',
-      reason: `The ideas source ${source} is a file: the Idea Lake reads a folder of idea notes. Set STUDIO_IDEAS to that folder, then restart Studio.`,
-    }
-  }
+  // An ideas file (one Markdown note) gives posts their themes but is no ideas folder.
+  if (!source || !(await stat(source)).isDirectory()) return { configured: false, reason: NO_IDEAS_FOLDER }
   const read = await readIdeasSource(source, { bodies: true })
   const ideas = read.ideas.map(card)
   const sections = [...new Set(ideas.flatMap((idea) => (idea.section ? [idea.section] : [])))].sort((a, b) => a.localeCompare(b))

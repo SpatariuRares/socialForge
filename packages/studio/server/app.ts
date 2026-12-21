@@ -18,12 +18,16 @@ import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
 import { ideaLakeRoutes } from './ideas/routes'
+import { ideaLakePathsRoutes } from './setup/ideaLake'
+import type { IdeaLakePaths } from '../shared/setup'
 
 /** A profile the server serves, with the options of its areas. */
 export interface StudioProfile extends ProfileSummary {
   publishing: PublishingOptions
   /** Its R2 keys (`server/credentials/`): when they change, its Publishing is served anew. */
   credentials?: R2Connection
+  /** The paths its Idea Lake reads and writes (`server/setup/ideaLake.ts`); none set when absent. */
+  ideaLake?: IdeaLakePaths
 }
 
 /** Profiles that change while Studio runs: added, edited and removed in Settings (`server/setup/`). */
@@ -40,6 +44,8 @@ export interface StudioServerOptions extends PublishingOptions {
   profiles?: StudioProfile[] | ProfileSource
   /** Routes that belong to no profile (the setup of the profiles), tried before the profiles' own. */
   routes?: AreaRoutes[]
+  /** The Idea Lake paths of the `default` profile, without `profiles`. */
+  ideaLake?: IdeaLakePaths
 }
 
 interface ServedProfile {
@@ -51,7 +57,7 @@ const PROFILE_PATH = /^\/api\/p\/([^/]+)(\/.*)$/
 
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
-  const given = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options }]
+  const given = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options, ...(options.ideaLake && { ideaLake: options.ideaLake }) }]
   const source: ProfileSource = Array.isArray(given) ? { list: () => given, onChange: () => undefined } : given
   // A profile is served once: an edit gives a new profile object, served anew; the others keep theirs.
   const cache = new WeakMap<StudioProfile, ServedProfile>()
@@ -72,19 +78,15 @@ export function createStudioServer(options: StudioServerOptions): Server {
   })
 }
 
-function serve({ id, label, problem, publishing, credentials }: StudioProfile): ServedProfile {
+function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
   let routes = publishingRoutes(publishing)
-  let ideas = ideaLakeRoutes(publishing.ideaLake ?? {})
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
     routes = publishingRoutes(next)
-    ideas = ideaLakeRoutes(next.ideaLake ?? {})
   })
-  const areas: AreaRoutes[] = [
-    (request, response, url) => ideas(request, response, url),
-    (request, response, url) => routes(request, response, url),
-  ]
+  const areas: AreaRoutes[] = [ideaLakeRoutes(ideaLake ?? {}), (request, response, url) => routes(request, response, url)]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
+  areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }
 }
 

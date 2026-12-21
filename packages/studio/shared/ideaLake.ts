@@ -38,8 +38,6 @@ export interface IdeaLakeBoard {
 
 export interface IdeaLakeUnconfigured {
   configured: false
-  /** The setting to set. */
-  setting: 'STUDIO_IDEAS'
   /** What to set and where, for the owner. */
   reason: string
 }

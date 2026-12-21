@@ -112,5 +112,5 @@ export async function composePublishing(
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.
   const media = createMediaReader({ files, mediaRoots: scheduling.mediaRoots })
-  return { options: { loadCalendar, today, scheduler, recorder, planning, media, findPreview: (id: string) => findPreview(rendersDir, id), ideaLake: { source: sameTheme?.ideasFile } }, describe }
+  return { options: { loadCalendar, today, scheduler, recorder, planning, media, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
 }

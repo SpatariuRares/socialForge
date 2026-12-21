@@ -17,7 +17,6 @@ import type { BatchRequest, Scheduler } from './scheduling'
 import type { Planner, PlanningConfig } from './planning'
 import { forPlanning } from './profileCalendar'
 import type { PostRecorder } from './recordPost'
-import type { IdeaLakeOptions } from '../ideas/routes'
 
 export interface PublishingOptions {
   /** Today's ISO date in the profile's time zone, for the offers. Defaults to this machine's date. */
@@ -50,12 +49,6 @@ export interface PublishingOptions {
    * without scheduling. Without it those routes are 404.
    */
   recorder?: PostRecorder
-  /**
-   * The profile's Idea Lake (`server/ideas/`), carried here because it comes
-   * from the same profile settings: its ideas source is the one the same-theme
-   * signal reads (`STUDIO_IDEAS`). Served by `GET /api/ideas`.
-   */
-  ideaLake?: IdeaLakeOptions
 }
 
 /** The routes of the post recorder, served by `handleWrites` behind its checks. */
