@@ -14,7 +14,7 @@ S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifes
 - T2 · S2 · #51 · delegated after T1 · in progress
 - T3 · S3 · #49 · delegated (parallel units, worktree) · done `f1213b4`, merged `3ccb24b`
 - T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier PASS · `6fd8aaa` `cbcf95f`, merged `2b9c2e5`
-- T5 · S5 · #52 · delegated after T1 · in progress
+- T5 · S5 · #52 · delegated after T1 · `c0c8585` `bc30624`, merged `e47e398`
 
 ## Log
 L1 · 2026-12-21 · /mattpocock-skills:implement-spec tutte
@@ -25,3 +25,4 @@ L5 · #48 merged: shared/postIdentity owns calendar ids, folder rule, samePost, 
 L6 · Incident: the #49 record commit (1506f54, `git commit -a`) swept in uncommitted publisher carousel changes that belong to someone else's work in the main checkout. Taken out of history by a revert commit and put back in the working tree uncommitted, unchanged.
 L7 · Frontier after #48: #51 and #52 launched in parallel worktrees; #50 still running.
 L8 · #50 verified independently: no blockers; differential probe over every contract example plus 18 edge cases gave identical publisher output and identical Studio skips. Merged around the uncommitted publisher carousel work (stash, merge, pop). Studio 744/744, publisher 129/129 (includes the uncommitted carousel tests), typecheck clean. Follow-ups for the review fix: add `../../contracts/queue` to `scripts/start.mjs` BUILD_SOURCES; tests for both readers over invalid examples, skipped entry in slotChecks/queuedMoments, quiet-hours parity; README note that quiet hours default to UTC without STUDIO_TIMEZONE; "Studio writes version 1" store message changed to "reads".
+L9 · #52 merged: batch preview/record routes with one manifest write (addItems in store.ts), move to a day keeps time in the profile zone, localMoment deleted. The `at` body field still accepted on check/schedule/move. Studio 756/756, typecheck clean.
