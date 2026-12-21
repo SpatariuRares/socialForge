@@ -11,7 +11,7 @@ S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifes
 
 ## Tasks
 - T1 · S1 · #48 · delegated (parallel units, worktree) · done `f2630b5` `1af8051`, merged `c5a4304`
-- T2 · S2 · #51 · delegated after T1 · in progress
+- T2 · S2 · #51 · delegated after T1 · `a2f2ae4`, merged
 - T3 · S3 · #49 · delegated (parallel units, worktree) · done `f1213b4`, merged `3ccb24b`
 - T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier PASS · `6fd8aaa` `cbcf95f`, merged `2b9c2e5`
 - T5 · S5 · #52 · delegated after T1 · `c0c8585` `bc30624`, merged `e47e398`
@@ -26,3 +26,4 @@ L6 · Incident: the #49 record commit (1506f54, `git commit -a`) swept in uncomm
 L7 · Frontier after #48: #51 and #52 launched in parallel worktrees; #50 still running.
 L8 · #50 verified independently: no blockers; differential probe over every contract example plus 18 edge cases gave identical publisher output and identical Studio skips. Merged around the uncommitted publisher carousel work (stash, merge, pop). Studio 744/744, publisher 129/129 (includes the uncommitted carousel tests), typecheck clean. Follow-ups for the review fix: add `../../contracts/queue` to `scripts/start.mjs` BUILD_SOURCES; tests for both readers over invalid examples, skipped entry in slotChecks/queuedMoments, quiet-hours parity; README note that quiet hours default to UTC without STUDIO_TIMEZONE; "Studio writes version 1" store message changed to "reads".
 L9 · #52 merged: batch preview/record routes with one manifest write (addItems in store.ts), move to a day keeps time in the profile zone, localMoment deleted. The `at` body field still accepted on check/schedule/move. Studio 756/756, typecheck clean.
+L10 · #51 merged: server/publishing/offers.ts decides offers as the last calendar step; shared/postOffers.ts holds dayRefusal. Server refusal of non-offered actions covers POST /api/plan only; scheduler routes keep lockedProblem. Visible change: an approved post published elsewhere no longer shows the Publish form. POST /api/plan refuses a no-op status change with 409.
