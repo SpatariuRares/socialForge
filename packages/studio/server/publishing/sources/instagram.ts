@@ -17,7 +17,7 @@ import { parsePermalink } from '../permalink'
  */
 
 export const INSTAGRAM_API = 'https://graph.instagram.com/v27.0'
-const FIELDS = 'id,timestamp,media_type,media_product_type,permalink,caption'
+const FIELDS = 'id,timestamp,media_type,media_product_type,permalink,caption,username'
 
 /** One published media, with the fields Studio asks for. */
 export interface InstagramMedia {
@@ -31,6 +31,8 @@ export interface InstagramMedia {
   permalink?: string
   /** The caption as published, absent when it has none. */
   caption?: string
+  /** The username of the account that published it. */
+  username?: string
 }
 
 /** The part of `fetch` this source uses; tests pass a simulated API. */
@@ -143,8 +145,8 @@ export function placeInstagramMedia(
   const captions = options.captions ?? new Map<string, string>()
   const pairs = byDay.flatMap((c) =>
     posts
-      .filter((p) => free(p) && p.permalink === undefined && p.state !== 'queued' && !p.offPlan && p.date === c.date && p.kind === c.kind)
-      .filter((p) => sameCaption(captions.get(p.id), c.item.caption))
+      .filter((p) => free(p) && p.permalink === undefined && p.state !== 'queued' && !p.offPlan)
+      .filter((p) => publishedElsewhere(p, captions.get(p.id), c))
       .map((post) => ({ post, c })),
   )
   const once = <T>(value: T, list: T[]) => list.filter((entry) => entry === value).length === 1
@@ -174,7 +176,32 @@ export function placeInstagramMedia(
   return [...posts, ...offPlan]
 }
 
-function firstCaptionLine(caption: string | undefined): string | undefined {
+/** A media as the matching rules see it: its format and its day in the profile's time zone. */
+export interface DatedMedia {
+  item: InstagramMedia
+  kind: Format
+  date: string
+}
+
+/**
+ * The rule of a post published elsewhere: a media of the post's day and
+ * format whose caption opens with the first line of the post's caption,
+ * whole words. Shared by the calendar and the resolution of recorded posts.
+ */
+export function publishedElsewhere(post: Pick<CalendarPost, 'date' | 'kind'>, caption: string | undefined, media: DatedMedia): boolean {
+  return post.date === media.date && post.kind === media.kind && sameCaption(caption, media.item.caption)
+}
+
+/** The account's media with their format and day; stories, ads and unknown kinds left out. */
+export function datedMedia(media: InstagramMedia[], timeZone?: string): DatedMedia[] {
+  const day = dayIn(timeZone)
+  return media.flatMap((item) => {
+    const kind = formatOf(item)
+    return kind ? [{ item, kind, date: day(item.timestamp) }] : []
+  })
+}
+
+export function firstCaptionLine(caption: string | undefined): string | undefined {
   return caption?.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== '')
 }
 
@@ -191,7 +218,7 @@ function sameCaption(post: string | undefined, media: string | undefined): boole
 }
 
 /** The calendar format of a media; undefined for stories, ads and unknown kinds. */
-function formatOf(media: InstagramMedia): Format | undefined {
+export function formatOf(media: InstagramMedia): Format | undefined {
   const product = media.media_product_type
   if (product === 'REELS') return 'reel'
   if (product !== undefined && product !== 'FEED') return undefined
@@ -204,7 +231,7 @@ function shortcode(permalink: string | undefined): string | undefined {
 }
 
 /** Meta writes `+0000`; `Date.parse` wants `+00:00`. */
-function toIso(timestamp: string): string {
+export function toIso(timestamp: string): string {
   return timestamp.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')
 }
 

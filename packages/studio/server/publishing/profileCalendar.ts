@@ -22,6 +22,7 @@ import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from '.
 import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
 import { withOffers } from './offers'
+import { withMediaResolution } from './mediaResolution'
 import { localToday } from './signals/days'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
 
@@ -109,6 +110,8 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
     instagram && ((source) => withInstagram(source, { media: instagram, timeZone, captionOf })),
     project && ((source) => withReadiness(source, project)),
     (source) => withAttention(source, { ...attention, today }),
+    // Each recorded publication is resolved to its media, for its Insights (`mediaResolution.ts`).
+    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir, captionOf, timeZone })),
   ])
 
   const forDisplay = pipeline(forScheduling, [
