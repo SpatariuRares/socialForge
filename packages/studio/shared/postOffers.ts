@@ -44,6 +44,12 @@ export type CandidateOffers = Pick<PostOffers, 'approve' | 'returnToDraft' | 'mo
 /** The planning changes PlanControls renders. */
 export type PlanOffers = CandidateOffers & { unplan?: Offer }
 
+/** A post with nothing rendered: the next step and the refusals of what needs its files. */
+export const NOT_RENDERED = 'Not rendered: render it in ReelForge.'
+
+/** The start of every message about a missing queue: what the owner does first. */
+export const CONNECT_QUEUE = 'Connect the queue in Settings'
+
 /** Why a post cannot go on a day before today, on the calendar and in the planning routes. */
 export const PAST_DAY_REFUSAL = 'Choose today or a later day: a post cannot go on a day that has passed.'
 

@@ -41,10 +41,10 @@ import {
   type ManifestSnapshot,
   type NewQueueEntry,
   type QueueFile,
-  type QueueItemRecord,
   type QueueStore,
   type Revision,
 } from './store'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
 export interface SchedulerOptions {
   store: QueueStore
@@ -58,10 +58,10 @@ export interface SchedulerOptions {
 }
 
 export type ScheduleOutcome =
-  | ({ status: 'scheduled'; item: QueueItemRecord } & CheckResult)
+  | ({ status: 'scheduled'; item: QueueItem } & CheckResult)
   | ({ status: 'refused' } & CheckResult)
 
-export type MoveOutcome = ({ status: 'moved'; item: QueueItemRecord } & CheckResult) | ({ status: 'refused' } & CheckResult)
+export type MoveOutcome = ({ status: 'moved'; item: QueueItem } & CheckResult) | ({ status: 'refused' } & CheckResult)
 
 /** A post of a batch as the preview plans it: its slot, or why it gets none. */
 export interface BatchEntry {
@@ -89,10 +89,10 @@ export interface BatchRequest {
 }
 
 export type BatchOutcome =
-  | { status: 'scheduled'; items: QueueItemRecord[]; entries: BatchEntry[] }
+  | { status: 'scheduled'; items: QueueItem[]; entries: BatchEntry[] }
   | { status: 'refused'; problems: string[]; warnings: string[]; entries?: BatchEntry[] }
 
-export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItemRecord } | { status: 'refused'; problems: string[] }
+export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItem } | { status: 'refused'; problems: string[] }
 
 export type { CleanupEntry, CleanupOutcome, RecordOutcome } from './afterPublication'
 

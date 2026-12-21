@@ -1,11 +1,11 @@
 /**
  * What each post of a calendar offers, decided once from the calendar
  * snapshot (post state, queue, recording), the planning targets and today.
- * The page renders these offers; the planning routes refuse what a post does
- * not offer with the same reason.
+ * The page renders these offers; the server refuses what a post does not
+ * offer with the same reason.
  */
 import type { CalendarData, CalendarPost, Candidate } from '../../shared/calendar'
-import { dayRefusal, type CandidateOffers, type MarkPublishedOffer, type MoveOffer, type Offer, type PostOffers, type PublishOffer } from '../../shared/postOffers'
+import { CONNECT_QUEUE, dayRefusal, NOT_RENDERED, type CandidateOffers, type MarkPublishedOffer, type MoveOffer, type Offer, type Refusal, type PostOffers, type PublishOffer } from '../../shared/postOffers'
 import { postState } from '../../shared/postStates'
 import type { EditTarget } from './planning/targets'
 
@@ -29,19 +29,19 @@ const PLANNING_OFF = 'Local editorial changes are off for this profile.'
 const NOT_LOCAL = 'Studio cannot change this post: its folders are not only on the calendar.'
 const NOT_MOVABLE = 'This post has no movable delivery.'
 const NO_DRAFTS = 'This post has no drafts folder of its format to go back to.'
-const NO_QUEUE = 'Connect the queue in Settings to change it.'
-const NOT_RENDERED = 'Not rendered: render it in ReelForge.'
+const NO_QUEUE = `${CONNECT_QUEUE} to change it.`
 
 interface Facts {
   today: string
   queue: boolean
   recording: boolean
-  planning: boolean
+  /** The refusal of every planning change on a post that is not a planning target. */
+  locked: Refusal
 }
 
 /** Approve, return to draft and move by plan: what a planning target allows. */
 function planOffers(state: 'draft' | 'approved' | undefined, target: EditTarget | undefined, facts: Facts): CandidateOffers {
-  const locked = no(facts.planning ? NOT_LOCAL : PLANNING_OFF)
+  const { locked } = facts
   if (!target) return { approve: locked, returnToDraft: locked, move: locked }
   return {
     approve: state === 'draft' ? yes : no('It is already approved.'),
@@ -69,7 +69,7 @@ function publishOffer(post: CalendarPost, facts: Facts): PublishOffer {
       return no('It is already out on Instagram.')
   }
   if (post.overSlideLimit) return no('The Instagram API takes at most 10 slides: export it and post it by hand.')
-  if (!facts.queue) return { ...no('Connect the queue in Settings to publish it.'), prepare: true }
+  if (!facts.queue) return { ...no(`${CONNECT_QUEUE} to publish it.`), prepare: true }
   return { ok: true, onItsDay: dayRefusal(post.date, facts.today) === undefined }
 }
 
@@ -88,11 +88,10 @@ function markPublished(post: CalendarPost, facts: Facts): MarkPublishedOffer {
 export function postOffers(post: CalendarPost, target: EditTarget | undefined, facts: Facts): PostOffers {
   const queued = post.queueItem !== undefined
   const plan = planOffers(post.readiness === 'draft' || post.readiness === 'approved' ? post.readiness : undefined, target, facts)
-  const locked = no(facts.planning ? NOT_LOCAL : PLANNING_OFF)
   return {
     ...plan,
     move: queued ? queueMove(post, facts) : plan.move,
-    unplan: !target ? locked : target.date && target.delivery?.target && target.delivery.draft ? yes : no(NO_DRAFTS),
+    unplan: !target ? facts.locked : target.date && target.delivery?.target && target.delivery.draft ? yes : no(NO_DRAFTS),
     publish: publishOffer(post, facts),
     unschedule: !queued
       ? no('It is not in the queue.')
@@ -109,7 +108,7 @@ export function candidateOffers(candidate: Candidate, target: EditTarget | undef
 }
 
 function factsOf(data: CalendarData, context: OfferContext): Facts {
-  return { today: context.today, queue: Boolean(data.scheduling), recording: Boolean(data.recording), planning: Boolean(context.plan) }
+  return { today: context.today, queue: Boolean(data.scheduling), recording: Boolean(data.recording), locked: no(context.plan ? NOT_LOCAL : PLANNING_OFF) }
 }
 
 /** The offers of one post of the snapshot, for a route about to change it. */

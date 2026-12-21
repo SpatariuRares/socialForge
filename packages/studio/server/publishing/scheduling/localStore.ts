@@ -27,10 +27,10 @@ import {
   type ManifestSnapshot,
   type NewQueueItem,
   type QueueFile,
-  type QueueItemRecord,
   type QueueStore,
   type Revision,
 } from './store'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
 export function localQueueStore(dir: string): QueueStore {
   const manifestPath = join(dir, 'manifest.json')
@@ -92,7 +92,7 @@ export function localQueueStore(dir: string): QueueStore {
     async addItem(item: NewQueueItem, files, expected) {
       const uploaded = await upload(files)
       try {
-        const record: QueueItemRecord = { ...item, ...uploaded }
+        const record: QueueItem = { ...item, ...uploaded }
         const { items } = await read()
         const revision = await write([...items, record], expected)
         return { item: record, revision }
