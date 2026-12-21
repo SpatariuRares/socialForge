@@ -3,9 +3,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PublishAll from '../src/publishing/components/PublishAll.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const post = (folder: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
-  id: `scheduled/${folder}#carousel`, cf: `scheduled/${folder}`, name: folder, kind: 'carousel',
+  id: calendarId(`scheduled/${folder}`, 'carousel'), cf: `scheduled/${folder}`, name: folder, kind: 'carousel',
   date, state: 'planned', readiness: 'approved', dateSource: 'folder', ...extra,
 })
 

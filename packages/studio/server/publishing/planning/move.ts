@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { lstat, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import { readDatePrefix, undatedId } from '../checks'
+import { isFolderOf, readDatePrefix } from '../../../shared/postIdentity'
 import { POST_ID_PATTERN } from '../project'
 import { readRenderLink, replaceRenderLink } from './renderLink'
 
@@ -22,7 +22,7 @@ const METADATA = ['handoff.json', 'delivery.json'] as const
  */
 export async function moveDelivery(input: MoveDeliveryInput): Promise<void> {
   const { sourceRoot, sourceName, targetRoot, targetName, rendersDir, contentId } = input
-  const matches = sourceName === contentId || sourceName === 'senza-data-' + contentId || undatedId(sourceName) === contentId
+  const matches = isFolderOf(sourceName, contentId)
   const prefix = readDatePrefix(targetName)
   const undated = targetName === contentId
   if (!POST_ID_PATTERN.test(contentId) || !matches || (!undated && (prefix.status !== 'dated' || prefix.id !== contentId))) {

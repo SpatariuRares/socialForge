@@ -4,9 +4,10 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import App from '../src/App.vue'
 import WeekSummary from '../src/publishing/components/WeekSummary.vue'
 import type { CalendarPost, CalendarSignals } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const post = (date: string, state: CalendarPost['state'], kind: CalendarPost['kind'] = 'carousel'): CalendarPost => ({
-  id: `p/${date}-${state}-${kind}#${kind}`,
+  id: calendarId(`p/${date}-${state}-${kind}`, kind),
   cf: `p/${date}-${state}-${kind}`,
   name: 'A post',
   kind,

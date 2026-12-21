@@ -2,12 +2,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { lstat, mkdir, mkdtemp, readFile, readlink, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { mergeCalendars } from '../server/publishing/calendar'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readDatedFolders, type DatedFolder } from '../server/publishing/sources/datedFolders'
+import type { DatedFolder } from '../server/publishing/sources/datedFolders'
 import { createPostRecorder, type PostRecorderOptions } from '../server/publishing/recordPost'
 import type { InstagramMedia } from '../server/publishing/sources/instagram'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -15,7 +14,7 @@ let rendersDir: string
 let folders: DatedFolder[]
 
 const id = 'skill-github-dicembre'
-const postId = `programmati/2026-12-23-${id}#carousel`
+const postId = calendarId(`programmati/2026-12-23-${id}`, 'carousel')
 const scheduledDir = () => join(root, 'out/caroselli/programmati')
 const publishedDir = () => join(root, 'out/caroselli/pubblicati')
 const permalink = 'https://www.instagram.com/p/SKILL/'
@@ -48,7 +47,7 @@ afterEach(async () => {
 
 const calendar = () => {
   const project = { contentDir }
-  return withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)]), project)
+  return createProfileCalendar({ project, datedFolders: folders }).forScheduling
 }
 
 const recorder = (extra: Partial<PostRecorderOptions> = {}) =>

@@ -3,9 +3,10 @@ import type { CalendarPost } from '../shared/calendar'
 import { withSignals } from '../server/publishing/signals'
 import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir } from './contract'
+import { calendarId } from '../shared/postIdentity'
 
 const post = (date: string, kind: CalendarPost['kind']): CalendarPost => ({
-  id: `published/${date}#${kind}`,
+  id: calendarId(`published/${date}`, kind),
   cf: `published/${date}`,
   name: date,
   kind,

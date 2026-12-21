@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost, type CalendarProblem } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
-import { postFolder, undatedId } from '../checks'
+import { folderNames } from '../../../shared/postIdentity'
 import { POST_ID_PATTERN, type ProjectConfig } from '../project'
 import { handoffSeries } from '../handoff'
 import { readProjectFolders } from './folders'
@@ -183,7 +183,7 @@ function withoutScheduled(candidates: Candidate[], posts: CalendarPost[], ideaNo
   const placed = posts.flatMap((post) => [post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)])
   const cfs = new Set(placed)
   // Folders match when equal, or when one is `YYYY-MM-DD-<id>` and the other `<id>`.
-  const ids = new Set(placed.map(postFolder).flatMap((folder) => [folder, undatedId(folder) ?? folder]))
+  const ids = new Set(placed.flatMap(folderNames))
   // The newest version of each post on the calendar: `<id>` is version 1 of `<id>-v<N>`.
   const newest = new Map<string, number>()
   for (const id of ids) {

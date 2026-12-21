@@ -19,6 +19,7 @@ import { queueItems, readManifest } from '../scheduling/manifest'
 import { localReportNames, outcomesFromText, REPORT_VERSION } from '../scheduling/queueFiles'
 import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
+import { queueCalendarId } from '../../../shared/postIdentity'
 
 export {
   CONTAINERS_VERSION,
@@ -153,7 +154,7 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
   const posts: CalendarPost[] = []
   const { items, skipped } = queueItems(entries)
   for (const { index, id, at, problem } of skipped) {
-    console.warn(`Skipping queue item ${id ?? `#${index}`}: ${problem}`)
+    console.warn(`Skipping queue item ${id ?? `at index ${index}`}: ${problem}`)
     // The publisher skips it every round: it needs attention, never shows as Queued.
     problems.push({
       source: 'queue',
@@ -164,7 +165,7 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
   }
   for (const item of items) {
     const post: CalendarPost = {
-      id: `queue#${item.id}`,
+      id: queueCalendarId(item.id),
       cf: item.cf ?? '',
       name: item.name,
       kind: queueFormat(item.kind, item.files.length),

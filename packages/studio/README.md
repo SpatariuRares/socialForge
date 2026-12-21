@@ -318,6 +318,17 @@ keeps the date of its own source, so Instagram dates only off-plan posts.
 Planned posts (scheduled folders, queue items without a recorded media id)
 are never matched to a media by day alone.
 
+**The calendar id of a post.** Each entry of `GET /api/calendar` has an `id`
+unique on the calendar: `<cf>#<format>` for a post folder (a dated folder,
+a project post, an Instagram media), `queue#<item id>` for a queue item.
+`shared/postIdentity.ts` is the only code that builds or reads these ids,
+along with the folder rule above (`samePost`), the content id of a `cf` (its
+post folder without the `YYYY-MM-DD-` date) and the dated folder name
+`YYYY-MM-DD-<id>`. After a reload the open post is found again by the same
+rule in the browser and on the server: the post with the same id, else the
+post of the same format that lists the open one in `alsoIn`, or that the open
+one listed (the queue item of a scheduled post takes its place, and back).
+
 The kept entry takes the id, `cf`, name, state, date and time of the winning
 source, plus the media id and permalink another source knows (so the queue's
 `published.json` still matches its media). Each post says where its date
@@ -362,7 +373,8 @@ details say "no time set".
   queue: Connect the queue in Settings", a link to the profile's form
   (`/settings?edit=<profile id>`). The options prepared there are kept in
   this browser (localStorage, per profile and post) until the post is
-  scheduled: nothing is written in the project before Publish, and the queue
+  scheduled, and follow the post when it moves to another day or spends a
+  while in the queue, since they are kept by content id and format: nothing is written in the project before Publish, and the queue
   item holds them after. Another browser does not see them.
 - For a **carousel over 10 slides**, export the ZIP, copy the caption and post
   by hand. With Instagram connected, Studio checks for a matching post
@@ -841,7 +853,8 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | `POST /api/cleanup/preview` | `{}` | `{ "items": [{ "id", "name", "keys", "warnings" }] }`, writes nothing |
 | `POST /api/cleanup` | `{ "items": [id, ...] }` | 200 `{ "status": "cleaned", "items" }`, or 422 with `problems` |
 
-`post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`),
+`post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`, see
+[Date precedence](#date-precedence)),
 `at` an ISO 8601 moment with its offset. Every write names the revision of
 the manifest it was checked on: when the manifest changed in between, the
 write runs once more on fresh data, then is refused.
@@ -1455,7 +1468,11 @@ POSIX shell (Git Bash on Windows).
   `server/http.ts` holds the HTTP helpers the areas share.
   `server/profiles.ts` reads the [profiles](#several-profiles) and
   `server/publishing/compose.ts` builds Publishing for one profile from its
-  settings; `server/app.ts` serves each profile under `/api/p/<id>/` (and
+  settings. `server/publishing/profileCalendar.ts` owns that profile's calendar:
+  its sources and the order of the steps that add what Studio knows about the
+  posts, and the view each consumer takes (`forScheduling` for the scheduler and
+  the recorder, `forDisplay` for the page, `forPlanning` for the editorial
+  changes); no other code chains those steps. `server/app.ts` serves each profile under `/api/p/<id>/` (and
   without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:

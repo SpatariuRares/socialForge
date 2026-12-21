@@ -1,7 +1,8 @@
 import { stat } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { CalendarData, CalendarPost, CalendarProblem } from '../../shared/calendar'
-import { readDatePrefix, validFormats } from './checks'
+import { validFormats } from './checks'
+import { calendarId, readDatePrefix } from '../../shared/postIdentity'
 import { listNames, readJson } from '../fs'
 import { parsePublication } from './publication'
 
@@ -66,7 +67,7 @@ export async function readProjectCalendar(config: ProjectConfig): Promise<Calend
       }
       const name = nameOf(copy, cf)
       for (const kind of formats) {
-        posts.push({ id: `${cf}#${kind}`, cf, name, kind, date: prefix.date, state: 'planned', dateSource: 'folder' })
+        posts.push({ id: calendarId(cf, kind), cf, name, kind, date: prefix.date, state: 'planned', dateSource: 'folder' })
       }
     }
   }
@@ -88,7 +89,7 @@ async function readPublishedPost(contentDir: string, cf: string): Promise<Calend
 
   const name = nameOf(await readJson(join(folder, 'copy.json')), cf)
   const { date, formats, url } = result.publication
-  return formats.map((kind) => ({ id: `${cf}#${kind}`, cf, name, kind, date, state: 'published' as const, dateSource: 'publication' as const, permalink: url }))
+  return formats.map((kind) => ({ id: calendarId(cf, kind), cf, name, kind, date, state: 'published' as const, dateSource: 'publication' as const, permalink: url }))
 }
 
 /** The post's display name: `name` of copy.json when present, else the post id. */

@@ -1,7 +1,7 @@
 import { join } from 'node:path'
 import type { CalendarSource } from '../calendar'
 import { PAST_DAY_REFUSAL } from '../../../shared/postStates'
-import { isRealDay } from '../checks'
+import { calendarId, datedFolderName, isRealDay } from '../../../shared/postIdentity'
 import { localToday } from '../signals/days'
 import { moveDelivery } from './move'
 import { changeReadiness } from './readiness'
@@ -56,13 +56,13 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (typeof date === 'string') {
         const destination = delivery?.target
         if (!delivery || !destination) return refuse('This post has no movable delivery.')
-        const targetName = date + '-' + contentId
+        const targetName = datedFolderName(date, contentId)
         await moveDelivery({
           sourceRoot: delivery.folder.dir, sourceName: delivery.name,
           targetRoot: destination.dir, targetName,
           contentId, rendersDir: config.rendersDir,
         })
-        const id = destination.label + '/' + targetName + '#' + destination.kind
+        const id = calendarId(destination.label + '/' + targetName, destination.kind)
         return { status: 200, body: { id, date, readiness: state } }
       }
       if (readiness !== 'draft' && readiness !== 'approved') return refuse('Choose Draft or Approved.', 422)

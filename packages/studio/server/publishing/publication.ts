@@ -1,5 +1,6 @@
 import type { Format } from '../../shared/calendar'
-import { isFormat, isRealDay } from './checks'
+import { isFormat } from './checks'
+import { isRealDay } from '../../shared/postIdentity'
 import { parsePermalink } from './permalink'
 
 /**

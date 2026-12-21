@@ -7,13 +7,11 @@ import { join, relative } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/publishing/calendar'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { needsSymlinks } from './symlinks'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -63,7 +61,7 @@ beforeEach(async () => {
   await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
 
   const project = { contentDir }
-  const loadCalendar = withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project)
+  const loadCalendar = createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,
@@ -110,7 +108,7 @@ describe('POST /api/schedule', () => {
     expect({ content: await snapshot(contentDir), renders: await snapshot(rendersDir) }).toEqual(before)
 
     const calendar = await (await fetch(`${baseUrl}/api/calendar`)).json()
-    expect(calendar.posts.find((entry: { id: string }) => entry.id === `queue#${item.id}`)).toMatchObject({
+    expect(calendar.posts.find((entry: { id: string }) => entry.id === queueCalendarId(item.id))).toMatchObject({
       state: 'queued',
       queueItem: item.id,
       readiness: 'approved',
@@ -291,7 +289,7 @@ describe('GET /api/schedule/slots', () => {
     const project = { contentDir }
     const scheduler = createScheduler({
       store: localQueueStore(queueDir),
-      loadCalendar: withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project),
+      loadCalendar: createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling,
       files: { contentDir, rendersDir },
       config: { times: ['12:30'], spacingMinutes: 120, mediaRoots, timeZone: 'Europe/Rome' },
       now: () => now,

@@ -5,6 +5,7 @@ import App from '../src/App.vue'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import { activeProfile } from '../src/shell/profile'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -15,7 +16,7 @@ afterEach(() => {
 })
 
 const post = (cf: string, name: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
-  id: `${cf}#reel`,
+  id: calendarId(cf, 'reel'),
   cf,
   name,
   kind: 'reel',

@@ -1,4 +1,5 @@
 import type { CalendarPost, Format } from '../../../shared/calendar'
+import { calendarId } from '../../../shared/postIdentity'
 import type { CalendarSource } from '../calendar'
 import { parsePermalink } from '../permalink'
 
@@ -158,7 +159,7 @@ export function placeInstagramMedia(
     if (pairs.some((pair) => pair.c === c && pair.post.publishedElsewhere)) continue
     const cf = `instagram/${c.item.id}`
     offPlan.push({
-      id: `${cf}#${c.kind}`,
+      id: calendarId(cf, c.kind),
       cf,
       name: firstCaptionLine(c.item.caption) ?? c.code ?? c.item.id,
       kind: c.kind,

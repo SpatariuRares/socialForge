@@ -1,7 +1,7 @@
 import { lstat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 import type { CalendarData, CalendarPost, Candidate, PlanControls } from '../../../shared/calendar'
-import { postFolder, readDatePrefix, undatedId } from '../checks'
+import { contentId, isFolderOf, postFolder, readDatePrefix, undatedId } from '../../../shared/postIdentity'
 import { listPostIds, POST_ID_PATTERN, type PostState, type ProjectConfig } from '../project'
 import type { DatedFolder } from '../sources/datedFolders'
 import { readRenderLink } from './renderLink'
@@ -64,15 +64,13 @@ async function draftDelivery(id: string, config: PlanningConfig): Promise<Delive
   const path = await readRenderLink(join(rendersDir, id), draftFolders.map((f) => f.dir))
   if (path === undefined) return
   const name = basename(path)
-  if (name !== id && name !== 'senza-data-' + id && undatedId(name) !== id) return
+  if (!isFolderOf(name, id)) return
   const folders = draftFolders.filter((f) => f.dir === dirname(path))
   if (folders.length !== 1 || !(await entry(path))?.isDirectory()) return
   const folder = folders[0]
   const targets = datedFolders.filter((f) => f.kind === folder.kind && f.state !== 'published')
   return { folder, name, target: targets.length === 1 ? targets[0] : undefined }
 }
-
-const withoutDate = (name: string) => undatedId(name) ?? name
 
 /** Derive both the advertised controls and the server's allowed targets from a fresh calendar. */
 export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
@@ -87,11 +85,11 @@ export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
   }
 
   for (const post of data.posts) {
-    const id = withoutDate(postFolder(post.cf))
+    const id = contentId(post.cf)
     mark(id)
     if (post.state !== 'planned' || post.dateSource !== 'folder' || post.published || post.permalink ||
         post.queueItem || post.alsoIn?.length || post.readiness === 'published') ambiguous.add(id)
-    for (const other of post.alsoIn ?? []) ambiguous.add(withoutDate(postFolder(other.cf)))
+    for (const other of post.alsoIn ?? []) ambiguous.add(contentId(other.cf))
   }
   const states = new Map<string, EditorialState>()
   const roots = new Set<string>()
@@ -101,7 +99,7 @@ export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
     if (roots.has(root) || (stat && !stat.isDirectory())) throw new Error('Invalid local state folders')
     roots.add(root)
     for (const id of await listPostIds(root)) {
-      if (state === 'published' || states.has(id) || readDatePrefix(id).status !== 'undated') ambiguous.add(withoutDate(id))
+      if (state === 'published' || states.has(id) || readDatePrefix(id).status !== 'undated') ambiguous.add(contentId(id))
       else states.set(id, state === 'drafts' ? 'draft' : 'approved')
     }
   }

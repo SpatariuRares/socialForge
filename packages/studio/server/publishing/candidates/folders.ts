@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import type { CalendarProblem, Candidate } from '../../../shared/calendar'
-import { readDatePrefix, validFormats } from '../checks'
+import { validFormats } from '../checks'
+import { readDatePrefix } from '../../../shared/postIdentity'
 import { editorialSeries, type Copy } from '../details'
 import { readJson, readText } from '../../fs'
 import { listPostIds, type ProjectConfig } from '../project'

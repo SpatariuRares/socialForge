@@ -49,7 +49,11 @@ export type DateSource = (typeof DATE_SOURCES)[number]
  */
 export interface CalendarPost {
   editable?: PlanControls
-  /** Unique on the calendar: `<cf>#<kind>`. */
+  /**
+   * Unique on the calendar: `<cf>#<kind>` for a post folder (dated folders,
+   * the content folder, Instagram), `queue#<item id>` for a queue item. Built
+   * and read only by `shared/postIdentity`.
+   */
   id: string
   /**
    * The post folder, relative to the folder it comes from: `<state folder>/<post id>`

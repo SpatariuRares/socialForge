@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import { withPostDetails, type PostDetailsOptions } from '../server/publishing/details'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 
@@ -21,7 +22,7 @@ async function file(path: string, body: string | Buffer) {
 }
 
 const post = (cf: string, kind: CalendarPost['kind'] = 'carousel'): CalendarPost => ({
-  id: `${cf}#${kind}`,
+  id: calendarId(cf, kind),
   cf,
   name: cf.slice(cf.lastIndexOf('/') + 1),
   kind,

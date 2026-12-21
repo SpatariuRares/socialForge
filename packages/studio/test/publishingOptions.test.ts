@@ -5,13 +5,12 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/publishing/calendar'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
 import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { useQueueExample } from './queueContract'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -43,7 +42,7 @@ beforeEach(async () => {
   await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
 
   const project = { contentDir }
-  const loadCalendar = withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project)
+  const loadCalendar = createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,
@@ -128,7 +127,7 @@ describe('scheduling with publishing options', () => {
       collaborators: ['harbour.bakers', 'early.loaves'],
       location_id: '110123456789012',
     })
-    expect(await calendarPost(`queue#${item.id}`)).toMatchObject({ options: item.options })
+    expect(await calendarPost(queueCalendarId(item.id))).toMatchObject({ options: item.options })
   })
 
   it("gives a reel the cover frame of ReelForge's handoff.json when the request names none", async () => {
