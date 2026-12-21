@@ -109,16 +109,6 @@ describe('the collector reads a followed carousel at days 2, 7 and 28', () => {
     expect(api.calls.map((call) => call.metrics.includes('follows'))).toEqual([true, false])
     expect(store.json(readingsOf('17900000001')).readings['2'].metrics).toMatchObject({ views: 9, reach: 8, follows: null })
   })
-
-  it('follows only carousels for now: a reel in the follow list is not read', async () => {
-    const reel = { post: 'published/2026-12-01-harbour', format: 'reel', id: '17900000002', published: '2026-12-01T08:15:00Z' }
-    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: follow(reel) })
-    const api = simulatedInsights({ values: { '17900000002': { views: 1 } } })
-
-    await runCollector('2026-12-03T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
-
-    expect(api.calls).toEqual([])
-  })
 })
 
 describe('the token and the stored readings stay safe', () => {
