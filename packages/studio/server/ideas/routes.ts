@@ -9,12 +9,13 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { IDEA_STAGES } from '../../shared/ideaStages'
-import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
+import type { IdeaCapture, IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
 import type { IdeaLakePaths } from '../../shared/setup'
 import { todayIn } from '../../shared/timeZone'
 import { localWriteRefusal, readJsonBody, sendJson, type AreaRoutes } from '../http'
 import { readIdea, readIdeasSource, type Idea } from '../publishing/ideaNotes'
 import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
+import { captureRequest, captureNote } from './capture'
 import { editNote } from './noteEdit'
 import { createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
 
@@ -38,7 +39,8 @@ export interface IdeaLakeRouteOptions {
  * - `GET /api/ideas`: every idea, as the board shows them;
  * - `GET /api/ideas/note?path=<path>`: one idea, as the details panel edits it (`IdeaDetails`);
  * - `PUT /api/ideas/note` with an `IdeaUpdate`: saves fields and body to the note, if it is
- *   still at the version read; else 409 with the `changed-outside-studio` refusal.
+ *   still at the version read; else 409 with the `changed-outside-studio` refusal;
+ * - `POST /api/ideas` with an `IdeaCapture`: creates the new idea's note (`capture.ts`).
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
   const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
@@ -49,6 +51,11 @@ export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptio
       } catch (error) {
         sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })
       }
+      return true
+    }
+    if (url.pathname === '/api/ideas' && request.method === 'POST') {
+      if (!writer || !(await isFolder(paths.ideas))) refuse(response, 404, { code: 'not-configured', error: NO_IDEAS_FOLDER })
+      else await captureIdea(request, response, { writer, paths, today: options.today ?? (() => todayIn(undefined)) })
       return true
     }
     if (url.pathname !== '/api/ideas/note') return false
@@ -95,6 +102,33 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, {
   const written = await writer.write(update.path, markdown, update.version)
   if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
   sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
+}
+
+async function captureIdea(request: IncomingMessage, response: ServerResponse, { writer, paths, today }: NoteContext): Promise<void> {
+  const refused = localWriteRefusal(request, 'The Idea Lake')
+  if (refused) return sendJson(response, 403, { error: refused })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) return sendJson(response, 415, { error: 'Send application/json' })
+  const capture = captureRequest(await readJsonBody(request, MAX_BODY))
+  if (typeof capture === 'string') return refuse(response, 400, { code: 'invalid', error: capture })
+
+  const source = await readIdeasSource(paths.ideas!)
+  const sections = sectionsOf(source.ideas)
+  if (!sections.includes(capture.section)) {
+    return refuse(response, 400, { code: 'unknown-section', error: `Unknown section "${capture.section}": choose one of ${sections.join(', ')}.` })
+  }
+  const collision = { code: 'name-collision' as const, error: `An idea named "${capture.title}" already exists in ${capture.section}: nothing was written.` }
+  const same = (title: string) => title.localeCompare(capture.title, undefined, { sensitivity: 'accent' }) === 0
+  if (source.ideas.some((idea) => idea.section === capture.section && same(idea.title))) return refuse(response, 409, collision)
+
+  const { path, markdown } = captureNote(capture, today())
+  const written = await writer.create(path, markdown)
+  if (!written.ok) return written.code === 'exists' ? refuse(response, 409, collision) : refuse(response, 404, { code: 'not-found', error: written.error })
+  sendJson(response, 201, details(readIdea(path, markdown)!, written.note, paths))
+}
+
+/** The sections that hold at least one idea, in name order: the board's sections, as `readLake` gives them. */
+function sectionsOf(ideas: Idea[]): string[] {
+  return [...new Set(ideas.flatMap((idea) => (idea.section ? [idea.section] : [])))].sort((a, b) => a.localeCompare(b))
 }
 
 /** The update a save sends, or why it cannot be read. */

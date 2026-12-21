@@ -1185,8 +1185,49 @@ All note writing goes through one module, the vault writer
 (`server/ideas/vaultWriter.ts`): `read(path)` gives `{ path, markdown,
 version }`, `write(path, markdown, version)` writes by a temporary file
 renamed over the note, one write at a time, or refuses with
-`changed-outside-studio` or `not-found`. The frontmatter edit itself is
+`changed-outside-studio` or `not-found`; `create(path, markdown)` makes a
+new note (see [Capture a new idea](#capture-a-new-idea)). The frontmatter edit itself is
 `server/ideas/noteEdit.ts`.
+
+### Capture a new idea
+
+**New idea** above the board opens a quick form: **Title**, **Section** (one
+of the board's sections, the folders that hold at least one idea), **Proposed
+format**, **Source** and **Hook**. **Add idea** sends it to `POST /api/ideas`,
+which creates `Idea - <title>.md` in the section's folder, as it would be
+written by hand:
+
+```md
+---
+tipo: idea
+stato: Idea
+formato: Da decidere
+formato_proposto: Carosello
+fonte: https://example.com/source
+gancio: The hook
+created: 2026-12-21
+updated: 2026-12-21
+---
+# <title>
+```
+
+The fields left empty are left out; `created` and `updated` are the
+profile's today. It answers 201 with the idea's details, and the board loads
+anew, so the card shows in the Idea column without reloading the page. The
+capture is refused, and nothing is written, when:
+
+- an idea of that title is already in the section, at any stage (`Idea - `
+  or `Bozza - `), or a file already has the new note's name: 409
+  `name-collision`, "An idea named "<title>" already exists in <section>:
+  nothing was written.";
+- the section is not one of the board's: 400 `unknown-section`;
+- the title is empty, longer than 200 characters, starts with `.` or holds
+  one of `\ / : * ? " < > | # ^ [ ]`: 400 `invalid`.
+
+The note is created by the vault writer's `create(path, markdown)`, written
+whole to a temporary file then linked into place, so it never replaces a
+file. Ideas the skills write into the vault show on the board on their own:
+the board always reads the notes.
 
 The board reads the profile's **Ideas** folder, one of its Idea Lake paths
 (set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by
