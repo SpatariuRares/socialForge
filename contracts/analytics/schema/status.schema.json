@@ -8,7 +8,7 @@
     "version": { "const": 1 },
     "state": {
       "enum": ["ok", "permission", "token", "rate-limited"],
-      "description": "ok: collecting. permission: Instagram refused a permission (code 10 or 200-299). token: the token is missing, expired or revoked (token.json, or code 190). rate-limited: Instagram limits the calls (HTTP 429, codes 4, 17, 32, 341, 613, 80002, or usage headers at 95% or more)."
+      "description": "ok: collecting. permission: Instagram refused a permission (codes 200-299). token: the token is missing, expired or revoked (token.json, or code 190). rate-limited: Instagram limits the calls (HTTP 429, codes 4, 17, 32, 341, 613, 80002, or usage headers at 95% or more)."
     },
     "since": { "type": "string", "format": "date-time", "description": "When this state began: unchanged while it lasts." },
     "message": { "type": "string", "description": "What happened, with Meta's message; required unless ok." },
@@ -16,7 +16,20 @@
     "permission": { "type": "string", "description": "The missing permission (state permission)." },
     "code": { "type": "integer", "description": "Meta's error code." },
     "subcode": { "type": "integer", "description": "Meta's error subcode." },
-    "resume_after": { "type": "string", "format": "date-time", "description": "State rate-limited: no call before this moment; the first run after it resumes where the last one stopped." }
+    "resume_after": { "type": "string", "format": "date-time", "description": "State rate-limited: no call before this moment, at most one hour after the stop; the first run after it resumes where the last one stopped." },
+    "media": {
+      "type": "array",
+      "description": "The media Instagram refused on their own in the last run that wrote the file (code 10): skipped for that run while the others were collected. Absent when none.",
+      "items": {
+        "type": "object",
+        "required": ["id", "message"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[0-9]+$", "description": "The media id." },
+          "code": { "type": "integer", "description": "Meta's error code (10)." },
+          "message": { "type": "string", "description": "What happened, with Meta's message, without the token." }
+        }
+      }
+    }
   },
   "allOf": [
     { "if": { "properties": { "state": { "not": { "const": "ok" } } } }, "then": { "required": ["message", "action"] } },

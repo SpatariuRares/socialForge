@@ -1041,19 +1041,27 @@ with offset), `hook` (the caption's first line) and `readings: {}`:
 An existing entry is never overwritten: only the fields it lacks are added,
 its readings stay as they are, and a second load changes nothing. A missing
 match, more than one candidate, another account, another format, an entry
-that names another media or an `insights.json` that cannot be read changes
-no file: it is listed in [Needs attention](#needs-attention) as **Media not
-found**, with the reason. Studio reads the media with the same token and
+that names another media, an entry whose `published` is another moment than
+the media's timestamp (the actual publication time), or an `insights.json`
+that cannot be read changes no file: it is listed in
+[Needs attention](#needs-attention) as **Media not found**, with the reason.
+A post is written whole or not at all: when one format of a post published
+as both a carousel and a reel is not found, nothing is written for the
+other either, and no collected reading is merged into it, until every
+format resolves. Studio reads the media with the same token and
 cache as the calendar: the token never reaches a response or the log.
 
 With a connected queue, the `carousel` and `reel` entries of these
-`insights.json` files that hold an `id` and a `published` time become the
-follow list of the Insights collector (`packages/analytics`, the
-`analytics/follow.json` file of the private bucket,
-[`contracts/analytics`](../../contracts/analytics/README.md)). Studio writes
-it after each load only when it changed, with a conditional write, and
-creates none while nothing is followed. A write that fails is shown as a
-problem of the calendar and tried again at the next load.
+`insights.json` files whose `id` is a media of the connected account, of the
+entry's format, become the follow list of the Insights collector
+(`packages/analytics`, the `analytics/follow.json` file of the private
+bucket, [`contracts/analytics`](../../contracts/analytics/README.md)). Each
+is timed from the media's timestamp, never from a `published` written by
+hand. Studio writes it after each load only when it changed, with a
+conditional write, and creates none while nothing is followed; recording a
+publication runs that load at once, so a post recorded and never opened in
+Studio again is still read at its first checkpoint. A write that fails is
+shown as a problem of the calendar and tried again at the next load.
 
 The list carries the project's reading schedule, chosen under **Insights**
 in the profile's Settings (`STUDIO_READING_SCHEDULE` in an environment
@@ -1082,7 +1090,9 @@ the token lacks the instagram_business_manage_insights permission (...).
 What to do: seed a new token: log in again with the publisher ...`, or
 `Insights collection paused until <moment>: ...` for a rate limit, which
 needs nothing from you. The problem goes away at the load after the
-collector clears the stop. A status file that cannot be read or is refused
+collector clears the stop. A media Instagram refused on its own (code 10)
+does not stop the others: it is shown as `Insights of media <id> not read
+since <moment>: ...`, until a run reads it. A status file that cannot be read or is refused
 is a problem too. No token appears in these messages: any `access_token=`
 value is replaced by `[token]`.
 

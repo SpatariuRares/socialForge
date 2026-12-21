@@ -24,8 +24,8 @@ const metaError = (status: number, code: number, message: string, subcode?: numb
 
 describe('a permission Instagram refuses', () => {
   it.each([
-    ['code 10', metaError(403, 10, '(#10) Application does not have permission for this action')],
     ['code 200', metaError(403, 200, '(#200) Requires instagram_business_manage_insights permission')],
+    ['code 299', metaError(403, 299, '(#299) Requires extended permission')],
   ])('stops the run, names the missing permission in analytics/status.json and leaves the stored readings untouched (%s)', async (_case, refusal) => {
     const stored = storedDay2('17900000001')
     const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: follow(first, second), [readingsOf('17900000001')]: stored })
@@ -54,7 +54,7 @@ describe('a permission Instagram refuses', () => {
     let refuse = true
     const api = simulatedInsights({
       values: { '17900000001': { views: 70 } },
-      answer: () => (refuse ? metaError(403, 10, '(#10) Application does not have permission for this action') : undefined),
+      answer: () => (refuse ? metaError(403, 200, '(#200) Requires instagram_business_manage_insights permission') : undefined),
     })
     await runCollector('2026-11-29T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
 
@@ -63,6 +63,36 @@ describe('a permission Instagram refuses', () => {
 
     expect(store.json(STATUS)).toEqual({ version: 1, state: 'ok', since: '2026-11-29T10:00:00.000Z' })
     expect(store.json(readingsOf('17900000001')).readings['7'].metrics.views).toBe(70)
+  })
+
+  it('a code 10 on one media skips only that media, records it with its id and keeps collecting the others', async () => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: follow(first, second, third) })
+    const api = simulatedInsights({
+      values: { '17900000001': { views: 1 }, '17900000003': { views: 3 } },
+      answer: (call) =>
+        call.media === '17900000002' ? metaError(403, 10, `(#10) Application does not have permission for this action access_token=${call.token}`) : undefined,
+    })
+
+    const lines = await runCollector('2026-11-29T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+
+    expect(api.calls.map((call) => call.media)).toEqual(['17900000001', '17900000002', '17900000003'])
+    expect(store.json(readingsOf('17900000001')).readings['7'].metrics.views).toBe(1)
+    expect(store.json(readingsOf('17900000003')).readings['7'].metrics.views).toBe(3)
+    expect(store.objects.has(readingsOf('17900000002'))).toBe(false)
+    expect(store.json(STATUS)).toEqual({
+      version: 1,
+      state: 'ok',
+      since: '2026-11-29T09:00:00.000Z',
+      media: [{ id: '17900000002', code: 10, message: expect.stringContaining('(#10)') }],
+    })
+    expect(store.objects.get(STATUS)).not.toContain(TEST_TOKEN)
+    expect(JSON.parse(lines.at(-1)!)).not.toHaveProperty('stopped')
+
+    // The next run in the window tries it again; once it answers, the media problem is gone.
+    const answering = simulatedInsights({ values: { '17900000002': { views: 2 } } })
+    await runCollector('2026-11-29T10:00:00Z', { QUEUE: store.bucket }, answering.fetch)
+    expect(answering.calls.map((call) => call.media)).toEqual(['17900000002'])
+    expect(store.json(STATUS)).toEqual({ version: 1, state: 'ok', since: '2026-11-29T10:00:00.000Z' })
   })
 
   it('a metric refused for the media type (code 100) is not a permission failure', async () => {
@@ -108,7 +138,7 @@ describe('a token Instagram refuses', () => {
 
   it('an expired token.json is recorded the same way, without any call', async () => {
     const store = memoryBucket({
-      'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, expires_at: '2026-11-28T00:00:00Z' }),
+      'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, refreshed_at: '2026-09-29T00:00:00Z', expires_at: '2026-11-28T00:00:00Z' }),
       [FOLLOW]: follow(first),
     })
     const api = simulatedInsights()
@@ -150,18 +180,18 @@ describe('a rate limit', () => {
       values: { '17900000001': { views: 1 }, '17900000002': { views: 2 }, '17900000003': { views: 3 } },
       answer: (call) =>
         limited && call.media === '17900000002'
-          ? { status: 400, body: metaError(400, 4, '(#4) Application request limit reached').body, headers: usage(90) }
+          ? { status: 400, body: metaError(400, 4, '(#4) Application request limit reached').body, headers: usage(45) }
           : undefined,
     })
 
     await runCollector('2026-11-29T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
     expect(api.calls.map((call) => call.media)).toEqual(['17900000001', '17900000002'])
-    expect(store.json(STATUS)).toMatchObject({ state: 'rate-limited', resume_after: '2026-11-29T10:30:00.000Z' })
+    expect(store.json(STATUS)).toMatchObject({ state: 'rate-limited', resume_after: '2026-11-29T09:45:00.000Z' })
     const firstReading = store.objects.get(readingsOf('17900000001'))
 
-    // Still paused at the next hourly run: no call at all.
+    // Still paused before that time: no call at all.
     limited = false
-    await runCollector('2026-11-29T10:00:00Z', { QUEUE: store.bucket }, api.fetch)
+    await runCollector('2026-11-29T09:30:00Z', { QUEUE: store.bucket }, api.fetch)
     expect(api.calls).toHaveLength(2)
 
     await runCollector('2026-11-29T11:00:00Z', { QUEUE: store.bucket }, api.fetch)
@@ -170,6 +200,17 @@ describe('a rate limit', () => {
     expect(store.json(readingsOf('17900000002')).readings['7']).toMatchObject({ at: '2026-11-29T11:00:00.000Z', metrics: { views: 2 } })
     expect(store.json(readingsOf('17900000003')).readings['7']).toMatchObject({ at: '2026-11-29T11:00:00.000Z', metrics: { views: 3 } })
     expect(store.json(STATUS)).toEqual({ version: 1, state: 'ok', since: '2026-11-29T11:00:00.000Z' })
+  })
+
+  it('never pauses for more than an hour, whatever Instagram estimates, so a checkpoint is retried at least hourly', async () => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: follow(first) })
+    const api = simulatedInsights({
+      answer: () => ({ status: 400, body: metaError(400, 80002, 'There have been too many calls to this Instagram account').body, headers: usage(24 * 60) }),
+    })
+
+    await runCollector('2026-11-29T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+
+    expect(store.json(STATUS)).toMatchObject({ state: 'rate-limited', resume_after: '2026-11-29T10:00:00.000Z' })
   })
 
   it('pauses before Instagram refuses, once the usage headers reach the limit', async () => {
@@ -197,7 +238,7 @@ describe('the status file', () => {
     await runCollector('2026-11-29T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
     expect(store.puts).not.toContain(STATUS)
 
-    const refusing = simulatedInsights({ answer: () => metaError(403, 10, '(#10) Application does not have permission for this action') })
+    const refusing = simulatedInsights({ answer: () => metaError(403, 200, '(#200) Requires instagram_business_manage_insights permission') })
     const other = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: follow(first) })
     await runCollector('2026-11-29T09:00:00Z', { QUEUE: other.bucket }, refusing.fetch)
     await runCollector('2026-11-29T10:00:00Z', { QUEUE: other.bucket }, refusing.fetch)

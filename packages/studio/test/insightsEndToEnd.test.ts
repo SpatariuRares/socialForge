@@ -147,7 +147,7 @@ describe('a permission Instagram refuses, from the collector to Studio', () => {
     const insights = simulatedInsights({
       values: { '17900000001': { views: 900 } },
       answer: (call) =>
-        refuse ? { status: 403, body: { error: { message: `(#10) Application does not have permission for this action (access_token=${call.token})`, type: 'OAuthException', code: 10 } } } : undefined,
+        refuse ? { status: 403, body: { error: { message: `(#200) Requires instagram_business_manage_insights permission (access_token=${call.token})`, type: 'OAuthException', code: 200 } } } : undefined,
     })
     await sync()
     const before = await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')

@@ -7,7 +7,8 @@
  * After publication, two more actions, each previewed first
  * (`afterPublication.ts`): record a published item in its post folder, and
  * clean up the queue. Every write of the scheduler, those two included, runs
- * behind one in-process mutex.
+ * behind one in-process mutex. Once an item is recorded, the calendar is
+ * loaded again, so its Insights steps follow the new record right away.
  */
 import { join } from 'node:path'
 import type { CalendarPost, Format } from '../../../shared/calendar'
@@ -448,7 +449,13 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     unschedule: (itemId) => serially(() => onFreshData(() => tryToUnschedule(itemId))),
     previewRecord: afterPublication.previewRecord,
     // Recording writes project files only: the queue is read, never written.
-    record: (itemId) => serially(() => afterPublication.record(itemId)),
+    record: (itemId) =>
+      serially(async () => {
+        const outcome = await afterPublication.record(itemId)
+        // The calendar's Insights steps resolve the new record's media and write the follow list at once (`followList.ts`).
+        if (outcome.status === 'recorded') await options.loadCalendar().catch(() => undefined)
+        return outcome
+      }),
     previewCleanup: afterPublication.previewCleanup,
     cleanup: (itemIds) => serially(() => onFreshData(() => afterPublication.cleanup(itemIds))),
   }

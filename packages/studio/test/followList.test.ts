@@ -6,6 +6,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStudioServer } from '../server/app'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { createPostRecorder } from '../server/publishing/recordPost'
+import { createScheduler } from '../server/publishing/scheduling'
+import { queueStoreFromConfig } from '../server/publishing/scheduling/chooseStore'
+import { calendarId } from '../shared/postIdentity'
 import type { InstagramMedia } from '../server/publishing/sources/instagram'
 import type { R2Config } from '../server/publishing/scheduling/r2Store'
 import type { CalendarData } from '../shared/calendar'
@@ -113,7 +117,8 @@ describe('Studio hands the collector the posts to follow', () => {
     expect(followPuts()).toHaveLength(1)
   })
 
-  it('follows an entry already in insights.json and skips one with no id or publication time, or of a single image', async () => {
+  it('times an entry already in insights.json from the media timestamp, and skips one whose media is not of the account, or of a single image', async () => {
+    // The same instant, written by hand in another offset: the follow list takes Instagram's.
     await write(
       join(contentDir, carouselCf, 'insights.json'),
       JSON.stringify({ carousel: { id: '17900000001', permalink: carousel.permalink, published: '2026-12-20T09:15:00+01:00', readings: {} } }),
@@ -130,13 +135,13 @@ describe('Studio hands the collector the posts to follow', () => {
 
     const read = readFollow(s3.text(FOLLOW)!)
     expect(read.ok && read.posts.map(({ post, format, id, published }) => [post, format, id, published])).toEqual([
-      [elsewhere, 'carousel', '17900000007', '2026-11-02T10:00:00Z'],
       [reelCf, 'reel', '17900000002', '2026-12-18T17:30:00+00:00'],
-      [carouselCf, 'carousel', '17900000001', '2026-12-20T09:15:00+01:00'],
+      [carouselCf, 'carousel', '17900000001', '2026-12-20T08:15:00+00:00'],
     ])
   })
 
   it('replaces the list only at the version it read, and shows a failed write as a problem of the calendar', async () => {
+    media = [...media, { ...carousel, id: '17900000010', timestamp: '2026-12-21T08:00:00+0000', permalink: 'https://www.instagram.com/p/THIRD/' }]
     await start()
     await loadCalendar()
     const [{ etag }] = [s3.object(FOLLOW)!]
@@ -164,11 +169,98 @@ describe('Studio hands the collector the posts to follow', () => {
     expect(followPuts()).toEqual([])
   })
 
+  it('follows an entry from the media timestamp even when its hand-written publication time disagrees', async () => {
+    await write(join(contentDir, carouselCf, 'insights.json'), JSON.stringify({ carousel: { id: '17900000001', published: '2026-12-21T08:15:00Z', readings: {} } }))
+    await start()
+
+    await loadCalendar()
+
+    const read = readFollow(s3.text(FOLLOW)!)
+    expect(read.ok && read.posts.find((post) => post.id === '17900000001')?.published).toBe('2026-12-20T08:15:00+00:00')
+  })
+
   it('never touches R2 without a connected queue', async () => {
     await start(false)
 
     await loadCalendar()
 
     expect(s3.requests).toEqual([])
+  })
+})
+
+describe('a publication recorded in Studio', () => {
+  const draftCf = 'drafts/2026-12-21-third'
+  const third: InstagramMedia & { username: string } = {
+    id: '17900000020',
+    timestamp: '2026-12-21T09:00:00+0000',
+    media_type: 'CAROUSEL_ALBUM',
+    media_product_type: 'FEED',
+    permalink: 'https://www.instagram.com/p/THIRD/',
+    caption: 'A third post, published from the phone.',
+    username: 'example.page',
+  }
+
+  it('is followed as soon as it is recorded, before any calendar load', async () => {
+    media = [carousel, reel, third]
+    await write(join(contentDir, draftCf, 'copy.json'), JSON.stringify({ formats: ['carousel'], caption: third.caption }))
+    const instagram = async () => new Response(JSON.stringify({ data: media }))
+    const calendar = createProfileCalendar(
+      { project: { contentDir }, timeZone: 'UTC', r2, recording: true },
+      { r2: { fetch: s3.fetch }, instagram: { token: 'secret-token-123', fetch: instagram } },
+    )
+    const recorder = createPostRecorder({ loadCalendar: calendar.forScheduling, files: calendar.files, account: 'example.page', timeZone: 'UTC' })
+    server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, recorder })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+
+    const response = await fetch(`${baseUrl}/api/publication/post/record`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ post: calendarId(draftCf, 'carousel') }),
+    })
+
+    expect((await response.json()).status).toBe('recorded')
+    const read = readFollow(s3.text(FOLLOW)!)
+    expect(read.ok && read.posts.find((post) => post.id === '17900000020')).toEqual({
+      post: 'published/2026-12-21-third', format: 'carousel', id: '17900000020', published: '2026-12-21T09:00:00+00:00',
+    })
+  })
+
+  it('is followed as soon as a published queue item is recorded, before any calendar load', async () => {
+    const itemId = '2026-12-21-third-carousel'
+    const approvedCf = 'approved/2026-12-21-third'
+    media = [carousel, reel, third]
+    await write(join(contentDir, approvedCf, 'copy.json'), '{}')
+    s3.put('queue/manifest.json', JSON.stringify({ version: 1, items: [{
+      id: itemId, kind: 'post', at: '2026-12-21T10:00:00+01:00', name: 'Third', cf: approvedCf, caption: third.caption,
+      files: ['https://media.example.org/third-1.jpg', 'https://media.example.org/third-2.jpg'], keys: ['third-1.jpg', 'third-2.jpg'],
+    }] }))
+    s3.put('queue/published.json', JSON.stringify({ version: 1, items: { [itemId]: { media: third.id, permalink: third.permalink } } }))
+    const instagram = async () => new Response(JSON.stringify({ data: media }))
+    const calendar = createProfileCalendar(
+      { project: { contentDir }, timeZone: 'UTC', r2, scheduling: { times: [] } },
+      { r2: { fetch: s3.fetch }, instagram: { token: 'secret-token-123', fetch: instagram } },
+    )
+    const scheduler = createScheduler({
+      store: queueStoreFromConfig({ r2 }, { fetch: s3.fetch })!.store,
+      loadCalendar: calendar.forScheduling,
+      files: calendar.files,
+      config: { times: [], spacingMinutes: 120, account: 'example.page' },
+    })
+    server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, scheduler })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+
+    const response = await fetch(`${baseUrl}/api/publication/record`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ item: itemId }),
+    })
+
+    expect((await response.json()).status).toBe('recorded')
+    const read = readFollow(s3.text(FOLLOW)!)
+    expect(read.ok && read.posts.find((post) => post.id === third.id)).toEqual({
+      post: 'published/2026-12-21-third', format: 'carousel', id: third.id, published: '2026-12-21T09:00:00+00:00',
+    })
   })
 })

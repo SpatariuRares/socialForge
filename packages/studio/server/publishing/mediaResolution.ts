@@ -9,42 +9,32 @@
  * with the rule of a post published elsewhere (`publishedElsewhere`: same
  * day, then caption) among the account's media of that format, which must be
  * the only candidate. Either way the media is verified: published by the
- * record's `account`, of the format. A verified media is kept beside the post in `insights.json`, the
- * ReelForge inbound insights contract: one entry per format kind with `id`,
- * `permalink`, `published` (the media's time, ISO 8601 with offset), `hook`
- * (the caption's first line, when it has one) and `readings` (`{}` before
- * the first reading). An existing entry is never overwritten: only its
- * missing fields are added, and an entry that names another media is left
- * as it is and reported.
+ * record's `account`, of the format. The verified media are kept beside the
+ * post in `insights.json`, the ReelForge inbound insights contract: one entry
+ * per format kind with `id`, `permalink`, `published` (the media's time, ISO
+ * 8601 with offset), `hook` (the caption's first line, when it has one) and
+ * `readings` (`{}` before the first reading). An existing entry is never
+ * overwritten: only its missing fields are added.
  *
- * A missing match, more than one candidate, another account or another
- * format changes no file: it becomes a Needs attention item
- * (`media-unresolved`) with the reason. It runs on every load of the
- * calendar, after the media were read (`withInstagram`), with the same
- * cached media and no token of its own: when they cannot be read, nothing is
+ * A post is written whole or not at all: when any of its formats has no
+ * match, more than one candidate, another account or another format, or an
+ * existing entry names another media or another publication time, no file of
+ * the post changes, and each such format becomes a Needs attention item
+ * (`media-unresolved`) with the reason. The later Insights steps leave a
+ * flagged post untouched too (`flaggedPosts`). It runs on every load of the
+ * calendar, after the media were read (`withInstagram`), with the same cached
+ * media and no token of its own: when they cannot be read, nothing is
  * resolved.
- *
- * With a connected queue, the `carousel` and `reel` entries of the recorded
- * posts' `insights.json` that hold a media id and its time become the follow
- * list of the analytics collector (`followList.ts`), written after each
- * resolution when it changed; a failed write is a problem of the calendar.
- * The readings the collector stored for those entries are then merged into
- * the same `insights.json` (`collectedReadings.ts`): a day already there is
- * never replaced, so a second load writes nothing.
  */
-import { rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import type { FollowedPost } from '../../../../contracts/analytics/follow'
-import type { AttentionItem, CalendarPost, CalendarProblem, Format } from '../../shared/calendar'
-import { readJson, readText } from '../fs'
+import { isObject } from '../../../../contracts/analytics/follow'
+import type { AttentionItem, CalendarPost, Format } from '../../shared/calendar'
+import { readJson } from '../fs'
 import type { CalendarSource } from './calendar'
-import { mergeCollectedReadings, type ReadingsReader } from './collectedReadings'
-import { followedEntries, type FollowWriter } from './followList'
+import { INSIGHTS_FILE, readInsights, recordedPosts, updatingInsights, writeInsights } from './insightsFile'
 import { parsePermalink } from './permalink'
 import { parsePublication, type Publication } from './publication'
 import { datedMedia, firstCaptionLine, formatOf, publishedElsewhere, toIso, type InstagramMedia, type MediaRead } from './sources/instagram'
-
-export const INSIGHTS_FILE = 'insights.json'
 
 /** One entry of `insights.json`, as this step writes it. Other fields of an existing entry are kept. */
 export interface InsightsEntry {
@@ -64,10 +54,6 @@ export interface MediaResolutionOptions {
   captionOf?: (post: CalendarPost) => Promise<string | undefined>
   /** The profile's time zone, which gives a media its day. */
   timeZone?: string
-  /** Writes the collector's follow list, with where it is for a problem; none without a connected queue. */
-  follow?: { write: FollowWriter; path: string }
-  /** Reads the collector's readings of a media, with where they are for a problem; none without a connected queue. */
-  readings?: { read: ReadingsReader; path: (mediaId: string) => string }
 }
 
 type Verdict = { ok: true; entry: InsightsEntry } | { ok: false; reason: string }
@@ -111,86 +97,40 @@ function verified(publication: Publication, kind: Format, item: InstagramMedia):
 
 /** Add the calendar's unresolved publications to its Needs attention list, and keep the resolved ones. */
 export function withMediaResolution(source: CalendarSource, options: MediaResolutionOptions): CalendarSource {
-  let last: Promise<unknown> = Promise.resolve()
-  // Two loads at once never write the same insights.json together.
-  const serially = <T>(work: () => Promise<T>): Promise<T> => {
-    const run = last.then(work, work)
-    last = run.catch(() => undefined)
-    return run
-  }
-
   return async () => {
     const data = await source()
     const media = await options.media()
     if (!Array.isArray(media)) return data
-    const recorded = new Map<string, CalendarPost[]>()
-    for (const post of data.posts) {
-      if (post.dateSource !== 'publication') continue
-      recorded.set(post.cf, [...(recorded.get(post.cf) ?? []), post])
+    const items: AttentionItem[] = []
+    for (const [postPath, posts] of recordedPosts(data)) {
+      const folder = join(options.contentDir, postPath)
+      items.push(...(await updatingInsights(folder, () => resolvePost(folder, postPath, posts, media, options))))
     }
-    const { items, problems } = await serially(async () => {
-      const found: AttentionItem[] = []
-      const followed: FollowedPost[] = []
-      const problems: CalendarProblem[] = []
-      for (const [cf, posts] of recorded) {
-        const resolved = await resolvePost(join(options.contentDir, cf), cf, posts, media, options)
-        found.push(...resolved.items)
-        problems.push(...resolved.problems)
-        followed.push(...followedEntries(cf, resolved.insights))
-      }
-      if (options.follow) {
-        try {
-          await options.follow.write(followed)
-        } catch (error) {
-          problems.push({ source: 'analytics', path: options.follow.path, message: `the follow list of the Insights collector was not written: ${(error as Error).message}` })
-        }
-      }
-      return { items: found, problems }
-    })
-    if (items.length === 0 && problems.length === 0) return data
-    return {
-      ...data,
-      ...(items.length > 0 && { attention: [...(data.attention ?? []), ...items] }),
-      ...(problems.length > 0 && { problems: [...(data.problems ?? []), ...problems] }),
-    }
+    return items.length === 0 ? data : { ...data, attention: [...(data.attention ?? []), ...items] }
   }
 }
 
-/** The post's Needs attention items and problems, and its `insights.json` as it is after this step (`{}` when it cannot be read). */
-async function resolvePost(
-  folder: string,
-  cf: string,
-  posts: CalendarPost[],
-  media: InstagramMedia[],
-  options: MediaResolutionOptions,
-): Promise<{ items: AttentionItem[]; problems: CalendarProblem[]; insights: Record<string, unknown> }> {
+/** The post's Needs attention items; its `insights.json` is written only when every format resolves. */
+async function resolvePost(folder: string, postPath: string, posts: CalendarPost[], media: InstagramMedia[], options: MediaResolutionOptions): Promise<AttentionItem[]> {
   const parsed = parsePublication(await readJson(join(folder, 'publication.json')))
-  if (!parsed.ok) return { items: [], problems: [], insights: {} }
-  const path = `${cf}/${INSIGHTS_FILE}`
+  if (!parsed.ok) return []
   const flag = (post: CalendarPost, reason: string): AttentionItem => ({
     kind: 'media-unresolved',
     post: post.id,
     date: post.date,
-    path,
+    path: `${postPath}/${INSIGHTS_FILE}`,
     message: `${reason}: its Insights cannot be read; nothing was changed`,
   })
 
-  const text = await readText(join(folder, INSIGHTS_FILE))
-  let insights: Record<string, unknown> = {}
-  if (text !== undefined) {
-    try {
-      insights = JSON.parse(text)
-    } catch {
-      return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not valid JSON`)), problems: [], insights: {} }
-    }
-    if (!isObject(insights)) return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`)), problems: [], insights: {} }
-  }
+  const read = await readInsights(folder)
+  if (!read.ok) return posts.map((post) => flag(post, read.reason))
+  const { insights } = read
 
   // Read only for a post of several formats: the other formats are found by their caption.
   const caption = posts.length > 1 && options.captionOf ? await options.captionOf(posts[0]).catch(() => undefined) : undefined
   const items: AttentionItem[] = []
+  const next: Record<string, unknown> = { ...insights }
   let changed = false
-  let next: Record<string, unknown> = { ...insights }
   for (const post of posts) {
     const verdict = resolveMedia(parsed.publication, post, { media, caption, timeZone: options.timeZone })
     if (!verdict.ok) {
@@ -203,35 +143,28 @@ async function resolvePost(
       changed = true
       continue
     }
-    if (!isObject(existing)) {
-      items.push(flag(post, `the ${post.kind} entry of ${INSIGHTS_FILE} is not an object`))
-      continue
-    }
-    if (existing.id !== undefined && existing.id !== verdict.entry.id) {
-      items.push(flag(post, `${INSIGHTS_FILE} names media ${String(existing.id)} for the ${post.kind}, Instagram has ${verdict.entry.id} at ${parsed.publication.url}`))
+    const conflict = entryConflict(post.kind, existing, verdict.entry, parsed.publication.url)
+    if (conflict !== undefined) {
+      items.push(flag(post, conflict))
       continue
     }
     // Only the fields the entry lacks: its readings and every value it holds stay.
-    const missing = Object.entries(verdict.entry).filter(([field]) => !(field in existing))
+    const missing = Object.entries(verdict.entry).filter(([field]) => !(field in (existing as Record<string, unknown>)))
     if (missing.length === 0) continue
-    next[post.kind] = { ...existing, ...Object.fromEntries(missing) }
+    next[post.kind] = { ...(existing as Record<string, unknown>), ...Object.fromEntries(missing) }
     changed = true
   }
-  const problems: CalendarProblem[] = []
-  if (options.readings) {
-    const merged = await mergeCollectedReadings(next, options.readings.read)
-    next = merged.insights
-    changed ||= merged.changed
-    for (const { id, message } of merged.refused) problems.push({ source: 'analytics', path: options.readings.path(id), message: `${path}: ${message}` })
-  }
-  if (changed) {
-    const draft = join(folder, `.${INSIGHTS_FILE}.tmp`)
-    await writeFile(draft, `${JSON.stringify(next, null, 2)}\n`)
-    await rename(draft, join(folder, INSIGHTS_FILE))
-  }
-  return { items, problems, insights: next }
+  // All formats resolve or none is written.
+  if (changed && items.length === 0) await writeInsights(folder, next)
+  return items
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+/** Why an existing entry cannot take the verified media, or undefined when it can. */
+function entryConflict(kind: Format, existing: unknown, entry: InsightsEntry, url: string): string | undefined {
+  if (!isObject(existing)) return `the ${kind} entry of ${INSIGHTS_FILE} is not an object`
+  if (existing.id !== undefined && existing.id !== entry.id) return `${INSIGHTS_FILE} names media ${String(existing.id)} for the ${kind}, Instagram has ${entry.id} at ${url}`
+  // The actual publication time is the media's: a hand-written one that disagrees is not trusted.
+  if (existing.published !== undefined && !(typeof existing.published === 'string' && Date.parse(existing.published) === Date.parse(entry.published)))
+    return `${INSIGHTS_FILE} has ${String(existing.published)} as the publication time of the ${kind}, Instagram has ${entry.published} at ${url}`
+  return undefined
 }

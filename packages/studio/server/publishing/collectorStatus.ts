@@ -3,8 +3,9 @@
  * private bucket (contracts/analytics): when Instagram stopped the
  * collection (a missing permission, an expired or revoked token, a rate
  * limit), the calendar shows it as a problem saying what happened and what
- * to do. Nothing is shown while the collector is collecting or has written
- * no status. Studio only reads the file; the collector is its writer.
+ * to do, and each media the collector skipped on its own (code 10) as one
+ * problem naming it. Nothing is shown while the collector is collecting
+ * every media or has written no status. Studio only reads the file; the collector is its writer.
  *
  * The text shown never holds a token: any `access_token=` value is replaced
  * (`scrubToken`), and an R2 failure carries no credentials.
@@ -26,28 +27,42 @@ export function r2StatusReader(config: R2Config, options: R2StoreOptions = {}): 
 /** Where the status file is, as a problem of the calendar names it. */
 export const statusPath = (config: R2Config) => `${config.privateBucket}/${STATUS_KEY}`
 
-/** The problem the status in `text` makes, or undefined while collecting. */
-export function statusProblem(text: string | undefined, path: string): CalendarProblem | undefined {
-  if (text === undefined) return undefined
+/** The problems the status in `text` makes: the stop, if any, then each media skipped on its own; none while collecting every media. */
+export function statusProblems(text: string | undefined, path: string): CalendarProblem[] {
+  if (text === undefined) return []
   const read = readStatus(text)
-  if (!read.ok) return { source: 'analytics', path, message: `the status of the Insights collector is refused (${read.reason})` }
+  if (!read.ok) return [{ source: 'analytics', path, message: `the status of the Insights collector is refused (${read.reason})` }]
   const { status } = read
-  if (status.state === 'ok') return undefined
-  const when = status.state === 'rate-limited' ? `paused until ${status.resume_after}` : `stopped since ${status.since}`
-  const message = `Insights collection ${when}: ${status.message}. What to do: ${status.action}.`
-  return { source: 'analytics', path, message: scrubToken(message) }
+  const problems: CalendarProblem[] = []
+  if (status.state !== 'ok') {
+    const when = status.state === 'rate-limited' ? `paused until ${status.resume_after}` : `stopped since ${status.since}`
+    problems.push({ source: 'analytics', path, message: scrubToken(`Insights collection ${when}: ${status.message}. What to do: ${status.action}.`) })
+  }
+  for (const media of status.media ?? [])
+    problems.push({
+      source: 'analytics',
+      path,
+      message: scrubToken(`Insights of media ${media.id} not read since ${status.since}: ${media.message}. The collector tries it again at its next hourly run.`),
+    })
+  return problems
+}
+
+/** The status file, with where it is for a problem. */
+export interface StatusFile {
+  read: StatusReader
+  path: string
 }
 
 /** The calendar with the collector's status added to its problems. */
-export function withCollectorStatus(source: CalendarSource, options: { read: StatusReader; path: string }): CalendarSource {
+export function withCollectorStatus(source: CalendarSource, options: StatusFile): CalendarSource {
   return async () => {
     const data = await source()
-    let problem: CalendarProblem | undefined
+    let problems: CalendarProblem[]
     try {
-      problem = statusProblem(await options.read(), options.path)
+      problems = statusProblems(await options.read(), options.path)
     } catch (error) {
-      problem = { source: 'analytics', path: options.path, message: `the status of the Insights collector was not read: ${scrubToken((error as Error).message)}` }
+      problems = [{ source: 'analytics', path: options.path, message: `the status of the Insights collector was not read: ${scrubToken((error as Error).message)}` }]
     }
-    return problem === undefined ? data : { ...data, problems: [...(data.problems ?? []), problem] }
+    return problems.length === 0 ? data : { ...data, problems: [...(data.problems ?? []), ...problems] }
   }
 }

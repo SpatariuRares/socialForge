@@ -165,6 +165,19 @@ describe('resolve recorded publications to their Instagram media', () => {
     expect(await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')).toBe(other)
   })
 
+  it('leaves an entry whose publication time disagrees with the media timestamp as it is, and shows it in Needs attention', async () => {
+    const handWritten = JSON.stringify({ carousel: { id: '17900000001', published: '2026-12-20T12:00:00+00:00', readings: {} } })
+    await write(join(contentDir, carouselCf, 'insights.json'), handWritten)
+    await start()
+
+    const { attention } = await loadCalendar()
+
+    expect(unresolved(attention).map((item) => item.message)).toEqual([
+      'insights.json has 2026-12-20T12:00:00+00:00 as the publication time of the carousel, Instagram has 2026-12-20T08:15:00+00:00 at https://www.instagram.com/p/BITTER/: its Insights cannot be read; nothing was changed',
+    ])
+    expect(await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')).toBe(handWritten)
+  })
+
   it('leaves an insights.json that is not valid JSON untouched', async () => {
     await write(join(contentDir, carouselCf, 'insights.json'), '{ broken')
     await start()
@@ -220,7 +233,7 @@ describe('resolve recorded publications to their Instagram media', () => {
       })
     })
 
-    it('flags the other format when several media of its day carry the caption, and keeps the format of the permalink', async () => {
+    it('flags the other format when several media of its day carry the caption, and writes nothing for the post', async () => {
       media = [carousel, reel, orbitCarousel, orbitReel, { ...orbitReel, id: '17900000013', permalink: 'https://www.instagram.com/reel/TWIN/' }]
       await start()
 
@@ -235,7 +248,8 @@ describe('resolve recorded publications to their Instagram media', () => {
           message: '2 reels of 2026-12-22 carry the caption of the post: the reel is not guessed: its Insights cannot be read; nothing was changed',
         },
       ])
-      expect(Object.keys(await insightsOf(bothCf))).toEqual(['carousel'])
+      // All formats resolve or none is written: the carousel waits for its reel.
+      expect(await filesOf(bothCf)).not.toContain('insights.json')
     })
   })
 })

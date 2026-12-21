@@ -18,6 +18,13 @@ import statusOk from '../../../../contracts/analytics/examples/valid/status-ok.j
 import statusPermission from '../../../../contracts/analytics/examples/valid/status-permission.json'
 import statusToken from '../../../../contracts/analytics/examples/valid/status-token.json'
 import statusRateLimited from '../../../../contracts/analytics/examples/valid/status-rate-limited.json'
+import statusMedia from '../../../../contracts/analytics/examples/valid/status-media.json'
+import statusMediaWithoutId from '../../../../contracts/analytics/examples/invalid/status-media-without-id.json'
+import { readTokenFile } from '../../../../contracts/queue/token'
+import token from '../../../../contracts/queue/examples/valid/token.json'
+import tokenSeeded from '../../../../contracts/queue/examples/valid/token-seeded.json'
+import tokenNoToken from '../../../../contracts/queue/examples/invalid/token-no-token.json'
+import tokenUnknownVersion from '../../../../contracts/queue/examples/invalid/token-unknown-version.json'
 import statusUnknownState from '../../../../contracts/analytics/examples/invalid/status-unknown-state.json'
 import statusWithoutAction from '../../../../contracts/analytics/examples/invalid/status-without-action.json'
 import statusRateLimitedWithoutResume from '../../../../contracts/analytics/examples/invalid/status-rate-limited-without-resume.json'
@@ -70,6 +77,7 @@ describe('the analytics contract examples', () => {
     ['status-permission', statusPermission],
     ['status-token', statusToken],
     ['status-rate-limited', statusRateLimited],
+    ['status-media', statusMedia],
   ])('reads the valid status file %s', (_name, example) => {
     expect(readStatus(text(example))).toEqual({ ok: true, status: example })
   })
@@ -78,6 +86,7 @@ describe('the analytics contract examples', () => {
     ['status-unknown-state', statusUnknownState, '`state` is not one of ok, permission, token, rate-limited'],
     ['status-without-action', statusWithoutAction, 'state permission has no `message` and `action`'],
     ['status-rate-limited-without-resume', statusRateLimitedWithoutResume, 'state rate-limited has no `resume_after` moment'],
+    ['status-media-without-id', statusMediaWithoutId, 'media problem 1 has no media `id`'],
   ])('refuses %s', (_name, example, reason) => {
     expect(readStatus(text(example))).toEqual({ ok: false, reason })
   })
@@ -86,5 +95,25 @@ describe('the analytics contract examples', () => {
     expect(scrubToken('GET https://graph.instagram.com/v27.0/1/insights?metric=views&access_token=IGabc123 failed')).toBe(
       'GET https://graph.instagram.com/v27.0/1/insights?metric=views&access_token=[token] failed',
     )
+  })
+})
+
+describe('the queue contract token.json the collector reads', () => {
+  it.each([
+    ['token', token],
+    ['token-seeded', tokenSeeded],
+  ])('reads the valid example %s', (_name, example) => {
+    expect(readTokenFile(text(example))).toEqual({ ok: true, file: example })
+  })
+
+  it.each([
+    ['token-no-token', tokenNoToken, 'holds no token'],
+    ['token-unknown-version', tokenUnknownVersion, 'has an unknown version 2'],
+    ['no refreshed_at', { version: 1, token: 'IGexample-not-real', expires_at: null }, 'has no `refreshed_at` moment'],
+    ['no expires_at', { version: 1, token: 'IGexample-not-real', refreshed_at: '2027-01-02T09:00:00.000Z' }, 'has no `expires_at` moment or null'],
+    ['not JSON', '{oops', 'is not valid JSON'],
+  ])('refuses %s, without the token in the reason', (_name, example, reason) => {
+    const read = readTokenFile(typeof example === 'string' ? example : text(example))
+    expect(read).toEqual({ ok: false, reason })
   })
 })
