@@ -1,0 +1,101 @@
+/**
+ * An idea as the web app shows it: a card of the board (`IdeaCard`) and the
+ * details panel (`IdeaDetails`), mapped from the note the reader gives
+ * (`readIdeasSource`, `readIdea`). The hook, the priority and the
+ * `obsidian://` link are read here once, for both.
+ */
+import { basename, join, relative, sep } from 'node:path'
+import type { IdeaCard, IdeaDetails } from '../../shared/ideaLake'
+import type { IdeaLakePaths } from '../../shared/setup'
+import type { Idea } from '../publishing/ideaNotes'
+import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
+import { linkedPosts, POSTS_FIELD } from './postLinks'
+import type { VaultNote } from './vaultWriter'
+
+/** One idea, as the details panel edits it. */
+export function details(idea: Idea, note: VaultNote, paths: IdeaLakePaths): IdeaDetails {
+  const obsidian = obsidianLink(paths, idea.path)
+  const posts = linkedPosts(idea.fields[POSTS_FIELD])
+  return {
+    path: idea.path,
+    title: idea.title,
+    ...(idea.section && { section: idea.section }),
+    stage: idea.stage,
+    format: joined(idea.fields.formato_proposto),
+    source: joined(idea.fields.fonte),
+    priority: isSubito(idea) ? 'subito' : '',
+    hook: joined(idea.fields.gancio),
+    body: idea.body ?? '',
+    version: note.version,
+    ...(obsidian && { obsidian }),
+    ...(posts.length > 0 && { posts }),
+  }
+}
+
+/** One idea, as a card of the board shows it. */
+export function card(idea: Idea): IdeaCard {
+  const format = text(idea.fields.formato_proposto)
+  const hook = text(idea.fields.gancio) ?? boldLead(idea.body ?? '')
+  const resumeIf = text(idea.fields.riprendere_se)
+  const reason = text(idea.fields.motivo)
+  const posts = linkedPosts(idea.fields[POSTS_FIELD])
+  return {
+    path: idea.path,
+    title: idea.title,
+    ...(idea.section && { section: idea.section }),
+    stage: idea.stage,
+    ...(format && { format }),
+    ...(isSubito(idea) && { priority: 'subito' as const }),
+    ...(hook && { hook }),
+    ...(resumeIf && { resumeIf }),
+    ...(reason && { reason }),
+    ...(posts.length > 0 && { posts }),
+  }
+}
+
+/** The sections that hold at least one idea, in name order: the board's sections. */
+export function sectionsOf(ideas: Idea[]): string[] {
+  return [...new Set(ideas.flatMap((idea) => (idea.section ? [idea.section] : [])))].sort((a, b) => a.localeCompare(b))
+}
+
+/** Whether another idea than the one at `except` has `title` in `section`, titles compared without case: two notes would share a name. */
+export function hasTitleTwin(ideas: Idea[], section: string, title: string, except?: string): boolean {
+  return ideas.some((idea) => idea.section === section && idea.path !== except && idea.title.localeCompare(title, undefined, { sensitivity: 'accent' }) === 0)
+}
+
+function isSubito(idea: Idea): boolean {
+  return text(idea.fields['priorità'])?.toLowerCase() === 'subito'
+}
+
+/** `obsidian://open` on the note, when the vault root holds the ideas folder; the vault is named after its folder. */
+function obsidianLink({ vault, ideas }: IdeaLakePaths, path: string): string | undefined {
+  if (!vault || !ideas) return undefined
+  const file = relative(vault, join(ideas, ...path.split('/')))
+  if (file === '' || file.startsWith('..') || file.startsWith(sep)) return undefined
+  const name = file.split(sep).join('/').replace(/\.md$/, '')
+  return `obsidian://open?vault=${encodeURIComponent(basename(vault))}&file=${encodeURIComponent(name)}`
+}
+
+/** A field's text, a list joined by commas; empty when absent. */
+function joined(value: FrontmatterValue | undefined): string {
+  return Array.isArray(value) ? value.join(', ') : (value?.trim() ?? '')
+}
+
+/** A field's text, trimmed; none for a list or an empty value. */
+function text(value: FrontmatterValue | undefined): string | undefined {
+  return typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined
+}
+
+/**
+ * The hook a note writes below its title, as the vault's ideas do: the first
+ * paragraph after the `# ` heading, when it is all bold (`**…**`), before any
+ * other heading.
+ */
+function boldLead(body: string): string | undefined {
+  const lines = body.split(/\r?\n/)
+  const title = lines.findIndex((line) => /^#\s/.test(line))
+  const first = lines.slice(title + 1).find((line) => line.trim() !== '')
+  if (first === undefined || /^#/.test(first)) return undefined
+  const bold = /^\*\*(.+)\*\*$/.exec(first.trim())
+  return bold ? bold[1].trim() : undefined
+}

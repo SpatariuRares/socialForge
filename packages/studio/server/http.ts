@@ -131,6 +131,24 @@ export function localWriteRefusal(request: IncomingMessage, what: string): strin
   return undefined
 }
 
+/**
+ * Refuses a writing request that sends JSON, answering it: 403 when
+ * `localWriteRefusal` refuses it, 415 when it does not send
+ * `application/json`. True when it was refused and answered.
+ */
+export function refuseJsonWrite(request: IncomingMessage, response: ServerResponse, what: string): boolean {
+  const refused = localWriteRefusal(request, what)
+  if (refused) {
+    sendJson(response, 403, { error: refused })
+    return true
+  }
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) {
+    sendJson(response, 415, { error: 'Send application/json' })
+    return true
+  }
+  return false
+}
+
 /** The `host:port` of an http Origin, with the port written out. */
 export function hostOf(origin: string): string | undefined {
   try {

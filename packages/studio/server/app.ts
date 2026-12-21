@@ -85,12 +85,9 @@ export function createStudioServer(options: StudioServerOptions): Server {
 function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
   // The ideas follow the posts on every load of the calendar Publishing serves (`server/ideas/followPublishing.ts`).
   const writer = ideaLake?.ideas ? createVaultWriter(ideaLake.ideas, { vault: ideaLake.vault }) : undefined
-  const following: IdeasFollowing | undefined = writer && {
-    folder: ideaLake!.ideas!,
-    writer,
-    today: publishing.today ?? (() => todayIn(undefined)),
-    paths: ideaLake,
-  }
+  // The profile's today, for the Idea Lake's writes as for Publishing; this machine's date without one.
+  const today = publishing.today ?? (() => todayIn(undefined))
+  const following: IdeasFollowing | undefined = writer && { folder: ideaLake!.ideas!, writer, today, paths: ideaLake }
   const followed = (options: PublishingOptions): PublishingOptions =>
     options.loadCalendar ? { ...options, loadCalendar: withIdeasFollowing(options.loadCalendar, following) } : options
   let routes = publishingRoutes(followed(publishing))
@@ -108,7 +105,7 @@ function serve({ id, label, problem, publishing, credentials, ideaLake }: Studio
     if (load) await load()
   }
   const areas: AreaRoutes[] = [
-    ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today, postChoices: choices, follow, ...(writer && { writer }) }),
+    ideaLakeRoutes(ideaLake ?? {}, { today, postChoices: choices, follow, ...(writer && { writer }) }),
     (request, response, url) => routes(request, response, url),
   ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))

@@ -7,7 +7,7 @@
  *   several linked posts, the most advanced one counts.
  * - The idea moves there only from an earlier stage of the flow (Idea up to
  *   Da girare, or Programmato for a published post), through
- *   `planStageChange`, so whatever a transition does to the vault happens here
+ *   `applyStageChange`, so whatever a transition does to the vault happens here
  *   too, and through the vault writer with the note's version: a note changed
  *   meanwhile is skipped and tried again at the next load. `updated` is set to
  *   the profile's today. A second run finds nothing to move.
@@ -27,13 +27,11 @@ import { contentId } from '../../shared/postIdentity'
 import { POST_STATE_NAMES, postState } from '../../shared/postStates'
 import type { CalendarSource } from '../publishing/calendar'
 import { readIdea, readIdeasSource } from '../publishing/ideaNotes'
-import { editNote } from './noteEdit'
-import { linkedPosts, POSTS_FIELD } from './postLinks'
-import { scriptLink, scriptMoveOperation } from './scriptMove'
-import { planStageChange } from './stageChange'
-import type { VaultOperation, VaultWriter } from './vaultWriter'
 import type { IdeaLakePaths } from '../../shared/setup'
-import { join } from 'node:path'
+import { applyStageChange } from './applyStageChange'
+import type { NoteContext } from './noteSave'
+import { linkedPosts, POSTS_FIELD } from './postLinks'
+import type { VaultWriter } from './vaultWriter'
 
 export interface IdeasFollowing {
   /** The ideas folder of the profile. */
@@ -118,34 +116,16 @@ function mostAdvanced(posts: CalendarPost[]): CalendarPost {
 }
 
 /**
- * Moves the idea at `path` to `to`, as a stage change by hand would, from the
- * note as the writer reads it now. Nothing is written when the note changed
- * meanwhile or is no longer at an earlier stage; the reason, when the change
- * cannot be planned.
+ * Moves the idea at `path` to `to`, as a stage change by hand would
+ * (`applyStageChange`), from the note as the writer reads it now. Nothing is
+ * written when the note changed meanwhile (the next load tries again) or is
+ * no longer at an earlier stage; the reason, when the change cannot happen.
  */
-async function move(
-  path: string,
-  to: IdeaStage,
-  lead: CalendarPost,
-  { writer, today, paths }: Pick<IdeasFollowing, 'writer' | 'today'> & { paths: IdeaLakePaths },
-): Promise<string | undefined> {
-  const note = await writer.read(path)
+async function move(path: string, to: IdeaStage, lead: CalendarPost, context: NoteContext): Promise<string | undefined> {
+  const note = await context.writer.read(path)
   const idea = note && readIdea(path, note.markdown)
   if (!note || !idea || !FLOW.includes(idea.stage) || FLOW.indexOf(idea.stage) >= FLOW.indexOf(to)) return undefined
-  const cannot = (error: string) => `its post "${lead.name}" is ${POST_STATE_NAMES[postState(lead)]}, but the idea cannot move to ${stageLabel(to)}: ${error}`
-  const plan = planStageChange(idea.stage, to, {}, path, { scripted: scriptLink(idea.fields.copione) !== undefined })
-  if (!plan.ok) return cannot(plan.error)
-  // Its script note moves with it, as a change by hand moves it; one that cannot move leaves the idea as it is.
-  const script = plan.script && (await scriptMoveOperation(plan.script, idea, paths, today()))
-  if (script && !script.ok) return cannot(script.refusal.error)
-  const markdown = editNote(note.markdown, { fields: [...plan.fields, ['updated', today()]] })
-  if (markdown === undefined) return undefined
-  // A note changed since it was read is left as it is; the next load tries again.
-  if (!script?.operation) {
-    await writer.write(path, markdown, note.version)
-    return undefined
-  }
-  const own: VaultOperation = { kind: 'write', file: join(paths.ideas!, ...path.split('/')), markdown, version: note.version }
-  const changed = await writer.change([script.operation, own], { vault: paths.vault })
-  return changed.ok || changed.code === 'changed-outside-studio' ? undefined : cannot(changed.error)
+  const saved = await applyStageChange(context, note, idea, to)
+  if (saved.ok || saved.refusal.code === 'changed-outside-studio' || saved.refusal.code === 'not-found') return undefined
+  return `its post "${lead.name}" is ${POST_STATE_NAMES[postState(lead)]}, but the idea cannot move to ${stageLabel(to)}: ${saved.refusal.error}`
 }
