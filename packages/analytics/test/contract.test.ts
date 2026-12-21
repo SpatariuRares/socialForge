@@ -24,6 +24,21 @@ describe('every valid insights.json of the contract examples', () => {
   })
 })
 
+describe('the kinds of the contract examples', () => {
+  test('are the formats publication.json records, as Studio writes them', () => {
+    const page = join(examples, 'page', 'content')
+    const files = [
+      ...names('valid').map((name) => join(examples, 'valid', name)),
+      join(page, '2026-11-21-example-film', 'insights.json'),
+      join(page, 'published', '2026-11-20-example-reel', 'insights.json'),
+    ]
+    const kinds = new Set(files.flatMap((file) => Object.keys(JSON.parse(readFileSync(file, 'utf8')))))
+    expect([...kinds].sort()).toEqual(['carousel', 'reel'])
+    const report = JSON.parse(readFileSync(join(examples, 'valid', 'report.json'), 'utf8'))
+    expect(report.rows.map((row: { kind: string }) => row.kind).sort()).toEqual(['carousel', 'reel'])
+  })
+})
+
 describe('every invalid insights.json of the contract examples', () => {
   test.each(names('invalid'))('%s stops with one line naming the file', (name) => {
     const { content } = page()
