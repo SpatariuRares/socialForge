@@ -1,0 +1,13 @@
+{
+  "handoff_version": 1,
+  "post": "2026-11-20-example-reel",
+  "name": "Example reel",
+  "model": "explainer",
+  "language": "en",
+  "caption": "How does vesting work? Three facts.\n\n#example",
+  "caption_file": null,
+  "reel": null,
+  "carousel": null,
+  "image": null,
+  "creative": { "hook": "How does vesting work? Three facts.", "outfit": "base", "slides": ["cover", "point", "point", "closing"] }
+}
