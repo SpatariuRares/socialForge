@@ -861,7 +861,8 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 `day` (`YYYY-MM-DD`) and a `time` (`HH:MM`), and the server writes the moment
 with the offset of the profile's time zone (`STUDIO_TIMEZONE`, else this
 machine's) on that day: the web app sends only days and times. A move with a
-`day` alone keeps the time the item is queued at. Every write names the
+`day` alone keeps the time the item is queued at as the profile's time
+zone reads it, even when its `at` is written with another offset. Every write names the
 revision of the manifest it was checked on: when the manifest changed in
 between, the write runs once more on fresh data, then is refused.
 

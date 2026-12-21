@@ -219,6 +219,18 @@ describe('moving a queued item to a day', () => {
     ])
   })
 
+  it('keeps the time of an item written at another offset as the profile\'s time zone reads it', async () => {
+    const scheduler = schedulerWith(localQueueStore(queueDir), 'Europe/Rome')
+    // 17:30 UTC is 18:30 in Rome.
+    const scheduled = await scheduler.schedule(harbour, '2027-03-05T17:30:00Z')
+    if (scheduled.status !== 'scheduled') throw new Error(scheduled.problems.join(' '))
+
+    const outcome = await scheduler.moveToDay(scheduled.item.id, '2027-03-08')
+
+    expect(outcome).toMatchObject({ status: 'moved', problems: [] })
+    expect((await manifest()).items.map((item: { at: string }) => item.at)).toEqual(['2027-03-08T18:30:00+01:00'])
+  })
+
   it('refuses a day that is not a calendar day', async () => {
     const scheduler = schedulerWith(localQueueStore(queueDir))
     const scheduled = await scheduler.schedule(harbour, '2027-03-05T18:30:00+01:00')

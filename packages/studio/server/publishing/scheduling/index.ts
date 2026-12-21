@@ -19,7 +19,7 @@ import { parseItem, queueItems } from './manifest'
 import { ContainersUnreadableError } from './queueFiles'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
-import { offsetIn } from '../../../shared/timeZone'
+import { nowIn, offsetIn } from '../../../shared/timeZone'
 import { cleanOptions, optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
 import { coverMoment } from '../handoff'
 import {
@@ -123,7 +123,7 @@ export interface Scheduler {
    * slot, or when the queue changed since the preview.
    */
   scheduleBatch(posts: BatchRequest[], revision: Revision): Promise<BatchOutcome>
-  /** Move a queued item to a day at the time it is queued at, with the profile time zone's offset on that day. */
+  /** Move a queued item to a day at the wall time it is queued at in the profile's time zone, with that zone's offset on the new day. */
   moveToDay(itemId: string, day: string): Promise<MoveOutcome>
   /**
    * Give a queued item that has not gone out a new moment, as one action:
@@ -408,8 +408,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (entry === undefined) return { status: 'refused', problems: [`No queued item ${itemId}.`], warnings: [] }
     const item = parseItem(entry)
     if (typeof item === 'string') return { status: 'refused', problems: [`Item ${itemId} cannot be read (${item}): it stays where it is.`], warnings: [] }
-    // The time the item is queued at, as the calendar shows it: in the offset its `at` is written with.
-    return tryToMove(itemId, slotAt(day, item.at.slice(11, 16)) ?? '')
+    // The wall time the item is queued at in the profile's time zone, whatever offset its `at` is written with.
+    const time = nowIn(config.timeZone, new Date(item.at)).slice(11, 16)
+    return tryToMove(itemId, slotAt(day, time) ?? '')
   }
 
   async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {
