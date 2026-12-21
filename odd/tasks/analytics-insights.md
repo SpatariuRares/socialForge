@@ -16,7 +16,7 @@ Reference for the port: ReelForge at commit `5b1cc3a` (v0.14.0, `~/dev/instagram
 | ID | Issue | Spec | Route | Blocked by | Status | Commit |
 |---|---|---|---|---|---|---|
 | T1 | #67 analytics package, contract, versioned report | S1-S3 | delegated (parallel) | — | todo | |
-| T2 | #68 resolve recorded publications to media IDs | S1 | delegated (parallel) | — | todo | |
+| T2 | #68 resolve recorded publications to media IDs | S1 | delegated (parallel) | — | done | 1831c15, 5cb5fa4 (merge 3c01e79) |
 | T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | todo | |
 | T4 | #70 merge readings into insights.json | S1 | delegated | T3 | todo | |
 | T5 | #71 reels and reel metrics | S1 | delegated (parallel) | T3 | todo | |
@@ -29,3 +29,5 @@ Route evidence: `/implement-spec 66` asks for implementer subagents per ticket i
 
 - L1 (21 Dec 2026): "/mattpocock-skills:implement-spec 66"
 - L2: integration branch `feat/analytics` from `main` at `ebfc0f5`, worktree `../socialForge-analytics`. Shared notes for subagents: `/private/tmp/claude-501/s/933623370695/scratchpad/analytics-notes/`.
+- L3: T2 (#68) done. Studio resolves each recorded publication on calendar load and writes the `insights.json` skeleton (`id`, `permalink`, `published`, `hook`, `readings: {}`); unresolved shows as `media-unresolved` ("Media not found"). The media request also asks `username` for the account check; the #43 matching rule moved into shared helpers (`publishedElsewhere`, `datedMedia`) and resolves the other formats of a multi-format post. Checks: studio tests 950 passed, typecheck exit 0 (parent spot check: typecheck exit 0). Risk: item 3 (shared media fetch and matching helper) — independent verification deferred to the feature end.
+- L4: explorer notes in the shared notes dir (`insights-api.md`, `collector-architecture.md`): lifetime totals only, one metric list per format, collector as a separate cron Worker in `packages/analytics` reading `token.json` read-only, bucket files under `analytics/` (never `reports/`, 30-day lifecycle). Open: Node CLI (report) and Worker in one package need separate type setups; decide before T3.
