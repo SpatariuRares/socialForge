@@ -34,10 +34,10 @@ import {
   type NewQueueItem,
   type Outcome,
   type QueueFile,
-  type QueueItemRecord,
   type QueueStore,
   type Revision,
 } from './store'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
 /** The metadata header with the MD5 of an uploaded file's bytes. */
 const STORED_MD5 = 'x-amz-meta-md5'
@@ -213,7 +213,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
       if (revision !== expected) throw new QueueConflictError()
       const uploaded = await uploadAll(files, keys, types)
       try {
-        const record: QueueItemRecord = { ...item, ...uploaded }
+        const record: QueueItem = { ...item, ...uploaded }
         const next = await write([...items, record], expected)
         return { item: record, revision: next }
       } catch (error) {

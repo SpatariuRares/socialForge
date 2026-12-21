@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const post: CalendarPost = {
-  id: 'scheduled/2026-12-21-fern-care#carousel',
+  id: calendarId('scheduled/2026-12-21-fern-care', 'carousel'),
   cf: 'scheduled/2026-12-21-fern-care',
   name: 'Caring for ferns',
   kind: 'carousel',

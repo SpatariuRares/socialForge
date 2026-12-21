@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readDatedFolders } from '../server/publishing/sources/datedFolders'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 
@@ -31,7 +32,7 @@ describe('readDatedFolders', () => {
     expect(calendar).toEqual({
       posts: [
         {
-          id: 'out/reels/scheduled/2026-12-22-morning-tips#reel',
+          id: calendarId('out/reels/scheduled/2026-12-22-morning-tips', 'reel'),
           cf: 'out/reels/scheduled/2026-12-22-morning-tips',
           name: 'morning-tips',
           kind: 'reel',
@@ -40,7 +41,7 @@ describe('readDatedFolders', () => {
           dateSource: 'folder',
         },
         {
-          id: 'out/reels/scheduled/2027-01-03-new-year#reel',
+          id: calendarId('out/reels/scheduled/2027-01-03-new-year', 'reel'),
           cf: 'out/reels/scheduled/2027-01-03-new-year',
           name: 'new-year',
           kind: 'reel',

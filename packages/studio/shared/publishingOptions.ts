@@ -6,14 +6,8 @@
  * is the queue contract's rule (contracts/queue/options.ts), the publisher's
  * own; Studio does not write `cover_url` yet.
  */
-import { optionsProblem as contractProblem } from '../../../contracts/queue/options'
-
-export { MAX_ALT_TEXT, MAX_COLLABORATORS, type PublishingOptions } from '../../../contracts/queue/options'
-
-/** Why `options` are not valid for a `kind` item of `files` files, or undefined when they are or there are none. */
-export function optionsProblem(options: unknown, kind: 'reel' | 'post', files: number): string | undefined {
-  return contractProblem(options, kind, files) ?? undefined
-}
+// `optionsProblem`: why options are not valid for a `kind` item of `files` files, or null when they are or there are none.
+export { MAX_ALT_TEXT, MAX_COLLABORATORS, optionsProblem, type PublishingOptions } from '../../../contracts/queue/options'
 
 /**
  * Options as a person typed them, cleaned up: text trimmed, `@` dropped from

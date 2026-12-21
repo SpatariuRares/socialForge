@@ -5,9 +5,10 @@ import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { activeProfile } from '../src/shell/profile'
 import { offeredPost } from './offered'
+import { calendarId } from '../shared/postIdentity'
 
 const elsewhere: CalendarPost = {
-  id: 'drafts/2026-12-20-freehand-bitter-lesson#carousel',
+  id: calendarId('drafts/2026-12-20-freehand-bitter-lesson', 'carousel'),
   cf: 'drafts/2026-12-20-freehand-bitter-lesson',
   name: 'Freehand bitter lesson',
   kind: 'carousel',
@@ -18,7 +19,7 @@ const elsewhere: CalendarPost = {
   published: { media: '2001', permalink: 'https://www.instagram.com/p/FREEHAND/' },
 }
 const planned: CalendarPost = {
-  id: 'approved/2026-12-21-harbour-lights#reel',
+  id: calendarId('approved/2026-12-21-harbour-lights', 'reel'),
   cf: 'approved/2026-12-21-harbour-lights',
   name: 'Harbour lights',
   kind: 'reel',

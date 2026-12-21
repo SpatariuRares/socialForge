@@ -69,9 +69,10 @@ async function confirm() {
   busy.value = true
   const batch = queueable.value
   try {
-    const posts = batch.map(({ post }) => {
+    // Each post at the slot the preview showed: the scheduler refuses the batch when its plan changed since.
+    const posts = batch.map(({ post, at }) => {
       const options = loadDraftOptions(post)
-      return { post: post.id, ...(options && { options }) }
+      return { post: post.id, at, ...(options && { options }) }
     })
     const { ok, data } = await postJson('/api/schedule/batch', { posts, revision: revision.value })
     if (ok) {

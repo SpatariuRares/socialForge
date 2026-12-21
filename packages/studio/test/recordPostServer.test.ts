@@ -48,11 +48,14 @@ beforeEach(async () => {
   contentDir = join(root, 'content')
   await write(join(contentDir, cf, 'copy.json'), JSON.stringify({ formats: ['carousel'], caption: 'The bitter lesson, drawn freehand.' }))
   await write(join(contentDir, manualCf, 'copy.json'), JSON.stringify({ formats: ['reel'] }))
+  // Rendered, so it offers Mark as published.
+  await write(join(contentDir, manualCf, 'reel.mp4'), 'reel bytes')
   const project = { contentDir }
   const fetch = async () => new Response(JSON.stringify({ data: [media] }))
-  const loadCalendar = createProfileCalendar({ project, timeZone: 'UTC' }, { instagram: { token: 'secret', fetch } }).forScheduling
-  const recorder = createPostRecorder({ loadCalendar, files: { contentDir }, account: 'example.page' })
-  server = createStudioServer({ staticDir: root, loadCalendar, recorder })
+  // As compose.ts wires them: the recorder checks its view, the routes refuse what the page's calendar does not offer.
+  const calendar = createProfileCalendar({ project, timeZone: 'UTC', recording: true }, { instagram: { token: 'secret', fetch } })
+  const recorder = createPostRecorder({ loadCalendar: calendar.forScheduling, files: { contentDir }, account: 'example.page' })
+  server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, recorder })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
@@ -107,7 +110,7 @@ describe('record a post published elsewhere', () => {
   })
 
   it('refuses a post that is not on the calendar', async () => {
-    const unknown = await post('/api/publication/post/preview', { post: 'drafts/nothing#reel' })
+    const unknown = await post('/api/publication/post/preview', { post: calendarId('drafts/nothing', 'reel') })
 
     expect(unknown).toEqual({ status: 422, body: { status: 'refused', problems: ['No post drafts/nothing#reel on the calendar.'] } })
   })

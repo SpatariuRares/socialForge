@@ -12,11 +12,8 @@
 import { randomBytes } from 'node:crypto'
 import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
-/** A manifest item, as the queue contract writes it (contracts/queue/manifest.ts). */
-export type QueueItemRecord = QueueItem
-
 /** An item to add: the store gives its `files` and `keys`. */
-export type NewQueueItem = Omit<QueueItemRecord, 'files' | 'keys'>
+export type NewQueueItem = Omit<QueueItem, 'files' | 'keys'>
 
 /** An item to add and the local files it publishes. */
 export interface NewQueueEntry {
@@ -62,18 +59,18 @@ export interface QueueStore {
    * manifest, if it is still at `expected`. When the manifest write fails the
    * uploaded files are removed.
    */
-  addItem(item: NewQueueItem, files: QueueFile[], expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  addItem(item: NewQueueItem, files: QueueFile[], expected: Revision): Promise<{ item: QueueItem; revision: Revision }>
   /**
    * Upload the files of several items, each under its own new random key
    * segment, then add them all to the manifest in one write, if it is still
    * at `expected`. When an upload or the write fails, nothing is added and
    * every uploaded file is removed.
    */
-  addItems(entries: NewQueueEntry[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }>
+  addItems(entries: NewQueueEntry[], expected: Revision): Promise<{ items: QueueItem[]; revision: Revision }>
   /** Remove an item from the manifest, if it is still at `expected`, then its files. */
-  removeItem(id: string, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  removeItem(id: string, expected: Revision): Promise<{ item: QueueItem; revision: Revision }>
   /** Remove several items from the manifest in one write, if it is still at `expected`, then their files. */
-  removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItemRecord[]; revision: Revision }>
+  removeItems(ids: string[], expected: Revision): Promise<{ items: QueueItem[]; revision: Revision }>
   /**
    * Give an item a new `at` in one manifest write, if it is still at
    * `expected`; the item keeps its id and its place in the manifest. Without
@@ -81,7 +78,7 @@ export interface QueueStore {
    * new random key segment first, and the old files are removed only after
    * the write (the new ones when the write fails).
    */
-  moveItem(id: string, at: string, files: QueueFile[] | undefined, expected: Revision): Promise<{ item: QueueItemRecord; revision: Revision }>
+  moveItem(id: string, at: string, files: QueueFile[] | undefined, expected: Revision): Promise<{ item: QueueItem; revision: Revision }>
   /** Whether the stored files of these keys hold, in order, the same names and bytes as these local files. */
   sameFiles(keys: string[], files: QueueFile[]): Promise<boolean>
 }
@@ -143,16 +140,16 @@ export async function removeItems(
   access: ManifestAccess,
   ids: string[],
   expected: Revision,
-): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+): Promise<{ items: QueueItem[]; revision: Revision }> {
   const snapshot = await access.read()
   if (snapshot.revision !== expected) throw new QueueConflictError()
   const removed = ids.map((id) => {
     const entry = findItem(snapshot, id)
     if (entry === undefined) throw new QueueItemNotFoundError(id)
-    return entry as QueueItemRecord
+    return entry as QueueItem
   })
   const next = await access.write(
-    snapshot.items.filter((entry) => !removed.includes(entry as QueueItemRecord)),
+    snapshot.items.filter((entry) => !removed.includes(entry as QueueItem)),
     expected,
   )
   const keys = removed.flatMap((record) => (Array.isArray(record.keys) ? record.keys.filter((key) => typeof key === 'string') : []))
@@ -173,14 +170,14 @@ export async function moveItem(
   at: string,
   files: QueueFile[] | undefined,
   expected: Revision,
-): Promise<{ item: QueueItemRecord; revision: Revision }> {
+): Promise<{ item: QueueItem; revision: Revision }> {
   const snapshot = await access.read()
   if (snapshot.revision !== expected) throw new QueueConflictError()
   const index = snapshot.items.findIndex((entry) => (entry as { id?: unknown } | null)?.id === id)
   if (index === -1) throw new QueueItemNotFoundError(id)
-  const old = snapshot.items[index] as QueueItemRecord
+  const old = snapshot.items[index] as QueueItem
   const uploaded = files ? await access.upload(files) : undefined
-  const record: QueueItemRecord = { ...old, at, ...uploaded }
+  const record: QueueItem = { ...old, at, ...uploaded }
   let revision: Revision
   try {
     revision = await access.write(
@@ -204,13 +201,13 @@ export async function addItems(
   access: MoveAccess,
   entries: NewQueueEntry[],
   expected: Revision,
-): Promise<{ items: QueueItemRecord[]; revision: Revision }> {
+): Promise<{ items: QueueItem[]; revision: Revision }> {
   // Fail fast on stale data, before uploading; the conditional write below is the real guard.
   const snapshot = await access.read()
   if (snapshot.revision !== expected) throw new QueueConflictError()
   const uploaded: string[] = []
   try {
-    const records: QueueItemRecord[] = []
+    const records: QueueItem[] = []
     for (const { item, files } of entries) {
       const stored = await access.upload(files)
       uploaded.push(...stored.keys)

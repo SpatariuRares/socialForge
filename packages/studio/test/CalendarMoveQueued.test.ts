@@ -5,9 +5,10 @@ import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import ScheduleControl from '../src/publishing/components/ScheduleControl.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { offered, offeredPost } from './offered'
+import { queueCalendarId } from '../shared/postIdentity'
 
 const queued: CalendarPost = {
-  id: 'queue#2026-12-21-harbour-lights-reel',
+  id: queueCalendarId('2026-12-21-harbour-lights-reel'),
   cf: 'approved/2026-12-21-harbour-lights',
   name: 'Harbour lights',
   kind: 'reel',

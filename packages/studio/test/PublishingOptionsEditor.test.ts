@@ -5,9 +5,10 @@ import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
 import { offeredPost } from './offered'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const carousel: CalendarPost = {
-  id: 'approved/2027-03-05-harbour-lights#carousel',
+  id: calendarId('approved/2027-03-05-harbour-lights', 'carousel'),
   cf: 'approved/2027-03-05-harbour-lights',
   name: 'Harbour lights',
   kind: 'carousel',
@@ -16,7 +17,7 @@ const carousel: CalendarPost = {
   dateSource: 'folder',
   readiness: 'approved',
 }
-const reel: CalendarPost = { ...carousel, id: 'approved/2027-03-05-harbour-lights#reel', kind: 'reel' }
+const reel: CalendarPost = { ...carousel, id: calendarId('approved/2027-03-05-harbour-lights', 'reel'), kind: 'reel' }
 
 const file = (name: string) => ({ file: name, url: `/api/media?file=${name}`, kind: name.endsWith('.mp4') ? ('video' as const) : ('image' as const) })
 const carouselMedia: PostMedia = {
@@ -109,7 +110,7 @@ describe('the publishing options of the post details', () => {
     stubFetch(carouselMedia)
     const queued: CalendarPost = {
       ...carousel,
-      id: 'queue#2027-03-05-harbour-lights-carousel',
+      id: queueCalendarId('2027-03-05-harbour-lights-carousel'),
       state: 'queued',
       dateSource: 'queue',
       time: '12:30',

@@ -7,7 +7,9 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
 import { isFormat } from './checks'
-import { postFolder } from '../../shared/postIdentity'
+import { follow, postFolder } from '../../shared/postIdentity'
+import type { CalendarPost } from '../../shared/calendar'
+import type { PostOffers } from '../../shared/postOffers'
 import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
@@ -62,7 +64,7 @@ const MAX_BODY = 16 * 1024
 
 export function publishingRoutes(options: PublishingOptions): AreaRoutes {
   // Planning is the last step of the profile calendar, over the calendar as served here.
-  const { load: loadCalendar, planner } = forPlanning(options.loadCalendar ?? emptyCalendar, options.planning, options.today)
+  const { load: loadCalendar, offered, planner } = forPlanning(options.loadCalendar ?? emptyCalendar, options.planning, options.today)
   const findPreview = options.findPreview ?? (async () => undefined)
   const scheduler = options.scheduler
   const recorder = options.recorder
@@ -73,7 +75,7 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
       (planner && url.pathname === '/api/plan') ||
       (recorder && POST_RECORD_ROUTES.includes(url.pathname))
     ) {
-      await handleWrites(request, response, url, scheduler, planner, recorder)
+      await handleWrites(request, response, url, offered, scheduler, planner, recorder)
       return true
     }
     if (url.pathname === '/api/calendar' && request.method === 'GET') {
@@ -156,6 +158,7 @@ async function handleWrites(
   request: IncomingMessage,
   response: ServerResponse,
   url: URL,
+  offered: CalendarSource,
   scheduler?: Scheduler,
   planner?: Planner,
   recorder?: PostRecorder,
@@ -175,7 +178,12 @@ async function handleWrites(
   }
   const body = await readJsonBody(request, MAX_BODY)
   if (body === undefined) return sendJson(response, 400, { error: 'The body is not a JSON object' })
-  const dispatch = () => applyWrite(response, url, body, scheduler, planner, recorder)
+  const dispatch = async () => {
+    // The post must offer the action: refused with the reason its offers give, before the scheduler or the recorder checks it.
+    const reason = await offerRefusal(url.pathname, body, offered)
+    if (reason) return sendJson(response, 422, { status: 'refused', problems: [reason], warnings: [] })
+    return applyWrite(response, url, body, scheduler, planner, recorder)
+  }
   return planner ? planner.run(dispatch) : dispatch()
 }
 
@@ -216,7 +224,7 @@ async function applyWrite(
   if (url.pathname === '/api/schedule/batch') {
     const posts = batchRequests(body.posts)
     const revision = body.revision
-    if (!posts) return sendJson(response, 400, { error: 'posts must be a list of { post, options? }' })
+    if (!posts) return sendJson(response, 400, { error: 'posts must be a list of { post, at, options? }' })
     if (typeof revision !== 'string' && revision !== null) return sendJson(response, 400, { error: 'revision must be the one the preview answered' })
     const outcome = await scheduler.scheduleBatch(posts, revision)
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
@@ -252,14 +260,45 @@ async function applyWrite(
   return sendJson(response, 404, { error: 'Not found' })
 }
 
-/** The posts of `POST /api/schedule/batch`, undefined when they are not a list of `{ post, options? }`. */
+type PostOfCalendar = (posts: CalendarPost[]) => CalendarPost | undefined
+
+/** The action each scheduling and recording write takes, and how it finds its post on the calendar. */
+function actionOf(pathname: string, body: Record<string, unknown>): { action: keyof PostOffers; find: PostOfCalendar } | undefined {
+  const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
+  const byPost: PostOfCalendar = (posts) => follow(text('post'), posts)
+  const byItem: PostOfCalendar = (posts) => posts.find((post) => post.queueItem !== undefined && post.queueItem === text('item'))
+  switch (pathname) {
+    case '/api/schedule': return { action: 'publish', find: byPost }
+    case '/api/schedule/move': return { action: 'move', find: byItem }
+    case '/api/unschedule': return { action: 'unschedule', find: byItem }
+    case '/api/publication/record': return { action: 'markPublished', find: byItem }
+    case '/api/publication/post/record': return { action: 'markPublished', find: byPost }
+  }
+  return undefined
+}
+
+/**
+ * Why the post does not offer the write's action, as its offers say; undefined
+ * when it does, or when the calendar does not hold it: the scheduler and the
+ * recorder then refuse it with their own reason. What the calendar cannot see
+ * (containers.json) they still check when they write.
+ */
+async function offerRefusal(pathname: string, body: Record<string, unknown>, offered: CalendarSource): Promise<string | undefined> {
+  const action = actionOf(pathname, body)
+  if (!action) return undefined
+  const offer = action.find((await offered()).posts)?.offers?.[action.action]
+  return offer && !offer.ok ? offer.reason : undefined
+}
+
+/** The posts of `POST /api/schedule/batch`, undefined when they are not a list of `{ post, at, options? }`. */
 function batchRequests(value: unknown): BatchRequest[] | undefined {
   if (!Array.isArray(value)) return undefined
   const requests: BatchRequest[] = []
   for (const entry of value) {
-    if (typeof entry !== 'object' || entry === null || typeof (entry as { post?: unknown }).post !== 'string') return undefined
-    const { post, options } = entry as { post: string; options?: unknown }
-    requests.push({ post, ...(options !== undefined && { options }) })
+    if (typeof entry !== 'object' || entry === null) return undefined
+    const { post, at, options } = entry as { post?: unknown; at?: unknown; options?: unknown }
+    if (typeof post !== 'string' || typeof at !== 'string') return undefined
+    requests.push({ post, at, ...(options !== undefined && { options }) })
   }
   return requests
 }

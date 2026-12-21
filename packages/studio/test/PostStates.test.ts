@@ -6,20 +6,21 @@ import NeedsAttention from '../src/publishing/components/NeedsAttention.vue'
 import { nextStep, postState, POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES } from '../shared/postStates'
 import type { CalendarPost } from '../shared/calendar'
 import { offered, type Local } from './offered'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const base: CalendarPost = {
-  id: 'next/2026-12-21-foggy#carousel', cf: 'next/2026-12-21-foggy', name: 'foggy', kind: 'carousel',
+  id: calendarId('next/2026-12-21-foggy', 'carousel'), cf: 'next/2026-12-21-foggy', name: 'foggy', kind: 'carousel',
   date: '2026-12-21', state: 'planned', dateSource: 'folder',
 }
 const draft: CalendarPost = { ...base, readiness: 'draft' }
 const draftSoon: CalendarPost = { ...draft, draftSoon: true }
 const ready: CalendarPost = { ...base, readiness: 'approved' }
 const queued: CalendarPost = {
-  ...base, id: 'queue#2026-12-21-foggy-post', state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-21-foggy-post',
+  ...base, id: queueCalendarId('2026-12-21-foggy-post'), state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-21-foggy-post',
 }
 const failed: CalendarPost = { ...queued, lastRound: { status: 'failed', error: '400: unsupported media', at: '2026-12-20T09:00:00.000Z' } }
 const published: CalendarPost = {
-  ...base, id: 'queue#2026-12-21-foggy-post', state: 'published', dateSource: 'queue', time: '18:30',
+  ...base, id: queueCalendarId('2026-12-21-foggy-post'), state: 'published', dateSource: 'queue', time: '18:30',
   published: { media: '17', permalink: 'https://www.instagram.com/p/X/' },
 }
 const elsewhere = { ...published, publishedElsewhere: true as const }

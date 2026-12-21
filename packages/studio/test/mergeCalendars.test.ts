@@ -95,7 +95,7 @@ describe('mergeCalendars date precedence', () => {
         from('folder', 'out/reels/scheduled/2026-12-25-weekly', '2026-12-25'),
       ],
       [from('queue', 'drafts/runway', '2026-12-18'), from('queue', '', '2026-12-18')],
-      [from('publication', 'published/seed-round', '2026-12-18', { id: 'published/seed-round#carousel', kind: 'carousel' })],
+      [from('publication', 'published/seed-round', '2026-12-18', { id: calendarId('published/seed-round', 'carousel'), kind: 'carousel' })],
       [from('publication', 'published/seed-round', '2026-12-20')],
     )
 

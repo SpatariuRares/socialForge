@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
 import { createStudioServer, type StudioProfile } from '../server/app'
 import { profilesFromEnv } from '../server/profiles'
 import { composePublishing } from '../server/publishing/compose'
+import { calendarId } from '../shared/postIdentity'
 
 // Two profiles hold a post with the same id, so a write that crossed profiles would show.
 let root: string
@@ -15,7 +16,7 @@ let server: Server
 let baseUrl: string
 const timeZone = process.env.TZ
 
-const reel = 'approved/2027-03-05-harbour-lights#reel'
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
 const published = '2027-02-01-old-reel-reel'
 
 async function write(path: string, content: string) {

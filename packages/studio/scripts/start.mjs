@@ -10,8 +10,8 @@ import { existsSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-/** The sources of the web app build, relative to the package folder. */
-const BUILD_SOURCES = ['src', 'shared', 'index.html', 'vite.config.ts', 'package.json']
+/** The sources of the web app build, relative to the package folder; the queue contract is imported from the repository root. */
+const BUILD_SOURCES = ['src', 'shared', '../../contracts/queue', 'index.html', 'vite.config.ts', 'package.json']
 
 /** The newest modification time under `path` (a file or a folder), 0 when it does not exist. */
 export function newest(path) {

@@ -28,6 +28,8 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
 
   async function save(body: Record<string, unknown>) {
     const { post, candidate, current, from, date, readiness } = body
+    // One day for the whole request: the past-day rule and the offers read the same today.
+    const day = today()
     const dated = typeof post === 'string'
     const keys = [dated ? 'post' : 'candidate', 'current', date === undefined ? 'readiness' : 'date']
     if (dated) keys.push('from')
@@ -40,7 +42,7 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRealDay(date)) {
         return refuse('Choose a valid calendar date.', 422)
       }
-      const past = dayRefusal(date, today())
+      const past = dayRefusal(date, day)
       if (past) return refuse(past, 422)
     } else if (readiness !== 'draft' && readiness !== 'approved') {
       return refuse('Choose Draft or Approved.', 422)
@@ -53,7 +55,7 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (!(await stillLocal(target, config))) return stale()
       const { contentId, state, delivery } = target
       // The post must offer the change: refused with the reason its offers give.
-      const context = { today: today(), plan }
+      const context = { today: day, plan }
       const dayOffers = dated ? offersOf(plan.calendar, plan.calendar.posts.find((item) => item.id === post)!, context) : undefined
       const offers = dayOffers ?? candidateOffersOf(plan.calendar, plan.calendar.candidatePool!.find((item) => item.id === candidate)!, context)
       if (date === null) {
@@ -107,11 +109,13 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
     return { id: contentId, readiness: 'draft' as const }
   }
 
-  const load = () => run(async () => {
+  /** The calendar with its offers, outside the lane: for a write already running in it. */
+  const offered = async () => {
     const plan = await snapshot()
     return withOffers(plan.calendar, { today: today(), plan })
-  })
-  return { load, save, run }
+  }
+  const load = () => run(offered)
+  return { load, offered, save, run }
 }
 
 export type Planner = ReturnType<typeof createPlanner>

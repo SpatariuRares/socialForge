@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readProjectCalendar } from '../server/publishing/project'
 import { exampleContentDir, readContract } from './contract'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 let content: string
@@ -19,7 +20,7 @@ afterEach(async () => {
 })
 
 const examplePublished = {
-  id: 'published/2026-12-20-example-image#image',
+  id: calendarId('published/2026-12-20-example-image', 'image'),
   cf: 'published/2026-12-20-example-image',
   name: 'Example image',
   kind: 'image',
@@ -30,7 +31,7 @@ const examplePublished = {
 }
 
 const exampleApproved = {
-  id: 'approved/2026-12-22-example-reel#reel',
+  id: calendarId('approved/2026-12-22-example-reel', 'reel'),
   cf: 'approved/2026-12-22-example-reel',
   name: 'Example reel',
   kind: 'reel',
@@ -40,7 +41,7 @@ const exampleApproved = {
 }
 
 const exampleDraft = {
-  id: 'drafts/2026-12-23-example-carousel#carousel',
+  id: calendarId('drafts/2026-12-23-example-carousel', 'carousel'),
   cf: 'drafts/2026-12-23-example-carousel',
   name: 'Example carousel',
   kind: 'carousel',
@@ -68,8 +69,8 @@ describe('readProjectCalendar', () => {
     const calendar = await readProjectCalendar({ contentDir: content })
 
     expect(calendar.posts.filter((p) => p.cf === 'drafts/2026-12-24-example-both').map((p) => [p.id, p.date])).toEqual([
-      ['drafts/2026-12-24-example-both#carousel', '2026-12-24'],
-      ['drafts/2026-12-24-example-both#reel', '2026-12-24'],
+      [calendarId('drafts/2026-12-24-example-both', 'carousel'), '2026-12-24'],
+      [calendarId('drafts/2026-12-24-example-both', 'reel'), '2026-12-24'],
     ])
   })
 
@@ -121,8 +122,8 @@ describe('readProjectCalendar', () => {
     const calendar = await readProjectCalendar({ contentDir: content })
 
     expect(calendar.posts.filter((p) => p.cf === 'published/2026-12-16-example-both')).toEqual([
-      { id: 'published/2026-12-16-example-both#carousel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'carousel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
-      { id: 'published/2026-12-16-example-both#reel', cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'reel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
+      { id: calendarId('published/2026-12-16-example-both', 'carousel'), cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'carousel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
+      { id: calendarId('published/2026-12-16-example-both', 'reel'), cf: 'published/2026-12-16-example-both', name: 'Both', kind: 'reel', date: '2026-12-16', state: 'published', dateSource: 'publication', permalink: 'https://www.instagram.com/p/EXAMPLE-3/' },
     ])
   })
 

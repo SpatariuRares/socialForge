@@ -8,6 +8,7 @@
  * goes out only once Publish puts it in the queue.
  */
 import type { CalendarPost } from './calendar'
+import { CONNECT_QUEUE, NOT_RENDERED } from './postOffers'
 
 export const POST_STATES = ['draft', 'ready', 'queued', 'published', 'published-elsewhere', 'failed'] as const
 export type PostState = (typeof POST_STATES)[number]
@@ -73,7 +74,7 @@ export interface StepContext {
 export function nextStep(post: StatedPost, context: StepContext = {}): NextStep {
   switch (postState(post)) {
     case 'draft':
-      if (post.unrendered) return { text: 'Not rendered: render it in ReelForge.' }
+      if (post.unrendered) return { text: NOT_RENDERED }
       return {
         text: post.draftSoon ? `${approveBy(post.date)}: it is planned for that day.` : 'Approve it when the content is done.',
       }
@@ -90,7 +91,7 @@ export function nextStep(post: StatedPost, context: StepContext = {}): NextStep 
         }
       }
       if (context.queue === false) {
-        return { text: 'Connect the queue in Settings to publish it: until then nothing goes out.' }
+        return { text: `${CONNECT_QUEUE} to publish it: until then nothing goes out.` }
       }
       return { text: 'Publish it to put it in the queue: until then nothing goes out.' }
     case 'queued':

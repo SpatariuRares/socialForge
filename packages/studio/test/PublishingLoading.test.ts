@@ -6,6 +6,7 @@ import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import { activeProfile } from '../src/shell/profile'
 import { served } from './offered'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 afterEach(() => {
   activeProfile.apiBase = '/api'
@@ -19,7 +20,7 @@ afterEach(() => {
 function instagramCalendar(name: string) {
   return {
     instagramRefreshMs: 300_000,
-    posts: [{ id: 'instagram/1#image', cf: 'instagram/1', name, kind: 'image', date: '2026-12-20', state: 'published', offPlan: true }],
+    posts: [{ id: calendarId('instagram/1', 'image'), cf: 'instagram/1', name, kind: 'image', date: '2026-12-20', state: 'published', offPlan: true }],
   }
 }
 
@@ -27,7 +28,7 @@ describe('the calendar while it loads', () => {
   it('updates the open post and shows new Instagram posts without a manual publication request', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-20T12:00Z'), toFake: ['Date', 'setTimeout', 'clearTimeout'] })
     const planned = {
-      id: 'drafts/seed#carousel', cf: 'drafts/seed', name: 'Seed', kind: 'carousel',
+      id: calendarId('drafts/seed', 'carousel'), cf: 'drafts/seed', name: 'Seed', kind: 'carousel',
       date: '2026-12-20', state: 'planned', readiness: 'approved',
     }
     const permalink = 'https://www.instagram.com/p/SEED/'
@@ -45,7 +46,7 @@ describe('the calendar while it loads', () => {
 
     posts = [
       { ...planned, state: 'published', publishedElsewhere: true, published: { media: '1', permalink } },
-      { id: 'instagram/2#image', cf: 'instagram/2', name: 'A new photo', kind: 'image', date: planned.date, state: 'published', offPlan: true },
+      { id: calendarId('instagram/2', 'image'), cf: 'instagram/2', name: 'A new photo', kind: 'image', date: planned.date, state: 'published', offPlan: true },
     ]
     await vi.advanceTimersByTimeAsync(300_000)
     await flushPromises()

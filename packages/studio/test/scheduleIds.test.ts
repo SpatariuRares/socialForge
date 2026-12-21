@@ -7,11 +7,12 @@ import { join } from 'node:path'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 let root: string
 let queueDir: string
 let scheduler: Scheduler
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
 const ID = '2027-03-05-harbour-lights-carousel'
 
 async function write(path: string, content: string) {

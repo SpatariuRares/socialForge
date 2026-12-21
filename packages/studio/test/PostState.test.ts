@@ -5,13 +5,14 @@ import App from '../src/App.vue'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import NeedsAttention from '../src/publishing/components/NeedsAttention.vue'
 import type { AttentionItem, CalendarPost } from '../shared/calendar'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const scheduledDraft: CalendarPost = {
-  id: 'next/2026-12-21-foggy#carousel', cf: 'next/2026-12-21-foggy', name: 'foggy', kind: 'carousel',
+  id: calendarId('next/2026-12-21-foggy', 'carousel'), cf: 'next/2026-12-21-foggy', name: 'foggy', kind: 'carousel',
   date: '2026-12-21', state: 'planned', dateSource: 'folder', readiness: 'draft', draftSoon: true,
 }
 const late: CalendarPost = {
-  id: 'next/2026-12-18-late#reel', cf: 'next/2026-12-18-late', name: 'late', kind: 'reel',
+  id: calendarId('next/2026-12-18-late', 'reel'), cf: 'next/2026-12-18-late', name: 'late', kind: 'reel',
   date: '2026-12-18', state: 'planned', dateSource: 'folder', readiness: 'approved', overdue: true,
 }
 
@@ -61,7 +62,7 @@ describe('post state on the calendar', () => {
 
 describe('publisher rounds on the calendar', () => {
   const queued: CalendarPost = {
-    id: 'queue#2026-12-21-harbour-post', cf: 'harbour', name: 'harbour', kind: 'carousel', date: '2026-12-21', time: '18:30',
+    id: queueCalendarId('2026-12-21-harbour-post'), cf: 'harbour', name: 'harbour', kind: 'carousel', date: '2026-12-21', time: '18:30',
     state: 'queued', dateSource: 'queue', queueItem: '2026-12-21-harbour-post',
   }
 

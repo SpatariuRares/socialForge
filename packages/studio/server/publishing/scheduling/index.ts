@@ -19,7 +19,7 @@ import { parseItem, queueItems } from './manifest'
 import { ContainersUnreadableError } from './queueFiles'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
-import { offsetIn } from '../../../shared/timeZone'
+import { nowIn, offsetIn } from '../../../shared/timeZone'
 import { cleanOptions, optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
 import { coverMoment } from '../handoff'
 import {
@@ -41,10 +41,10 @@ import {
   type ManifestSnapshot,
   type NewQueueEntry,
   type QueueFile,
-  type QueueItemRecord,
   type QueueStore,
   type Revision,
 } from './store'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
 export interface SchedulerOptions {
   store: QueueStore
@@ -58,10 +58,10 @@ export interface SchedulerOptions {
 }
 
 export type ScheduleOutcome =
-  | ({ status: 'scheduled'; item: QueueItemRecord } & CheckResult)
+  | ({ status: 'scheduled'; item: QueueItem } & CheckResult)
   | ({ status: 'refused' } & CheckResult)
 
-export type MoveOutcome = ({ status: 'moved'; item: QueueItemRecord } & CheckResult) | ({ status: 'refused' } & CheckResult)
+export type MoveOutcome = ({ status: 'moved'; item: QueueItem } & CheckResult) | ({ status: 'refused' } & CheckResult)
 
 /** A post of a batch as the preview plans it: its slot, or why it gets none. */
 export interface BatchEntry {
@@ -80,17 +80,19 @@ export interface BatchPlan {
   revision: Revision
 }
 
-/** A post to queue in a batch, with the publishing options the owner set. */
+/** A post to queue in a batch, at the slot the preview showed, with the publishing options the owner set. */
 export interface BatchRequest {
   post: string
+  /** The slot of the post's preview entry, an ISO 8601 moment. */
+  at: string
   options?: unknown
 }
 
 export type BatchOutcome =
-  | { status: 'scheduled'; items: QueueItemRecord[]; entries: BatchEntry[] }
+  | { status: 'scheduled'; items: QueueItem[]; entries: BatchEntry[] }
   | { status: 'refused'; problems: string[]; warnings: string[]; entries?: BatchEntry[] }
 
-export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItemRecord } | { status: 'refused'; problems: string[] }
+export type UnscheduleOutcome = { status: 'unscheduled'; item: QueueItem } | { status: 'refused'; problems: string[] }
 
 export type { CleanupEntry, CleanupOutcome, RecordOutcome } from './afterPublication'
 
@@ -115,11 +117,13 @@ export interface Scheduler {
   previewBatch(postIds: string[]): Promise<BatchPlan>
   /**
    * Plan the batch again on the manifest the preview read (`revision`) and
-   * queue every post in one conditional manifest write; when one post is
-   * refused, or the queue changed since the preview, nothing is queued.
+   * queue every post at the slot its preview showed (`at`) in one conditional
+   * manifest write. Nothing is queued when one post is refused, when a
+   * previewed slot is now in the past, when the plan gives a post another
+   * slot, or when the queue changed since the preview.
    */
   scheduleBatch(posts: BatchRequest[], revision: Revision): Promise<BatchOutcome>
-  /** Move a queued item to a day at the time it is queued at, with the profile time zone's offset on that day. */
+  /** Move a queued item to a day at the wall time it is queued at in the profile's time zone, with that zone's offset on the new day. */
   moveToDay(itemId: string, day: string): Promise<MoveOutcome>
   /**
    * Give a queued item that has not gone out a new moment, as one action:
@@ -362,6 +366,15 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     const { planned, snapshot } = await planBatch(posts.map((entry) => entry.post))
     if (snapshot.revision !== revision) return refused(['The queue changed since the preview: preview the batch again.'])
     const entries = planned.map((plan) => plan.entry)
+    // The owner confirmed the slots the preview showed: a slot gone by, or one the plan no longer gives, is not what they confirmed.
+    const past = planned.flatMap(({ entry }, index) =>
+      Date.parse(posts[index].at) <= now().getTime() ? [`${entry.name}: the slot the preview showed, ${posts[index].at}, is in the past: preview the batch again.`] : [])
+    if (past.length > 0) return refused(past, entries)
+    const moved = planned.flatMap(({ entry }, index) =>
+      entry.at !== undefined && entry.at !== posts[index].at
+        ? [`${entry.name}: the preview showed it at ${posts[index].at}, the plan now gives ${entry.at}: preview the batch again.`]
+        : [])
+    if (moved.length > 0) return refused(moved, entries)
     const blocked = planned.filter((plan) => !plan.queued)
     if (blocked.length > 0) return refused(blocked.map(({ entry }) => `${entry.name}: ${entry.problems.join(' ')}`), entries)
     const additions: NewQueueEntry[] = []
@@ -395,8 +408,9 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
     if (entry === undefined) return { status: 'refused', problems: [`No queued item ${itemId}.`], warnings: [] }
     const item = parseItem(entry)
     if (typeof item === 'string') return { status: 'refused', problems: [`Item ${itemId} cannot be read (${item}): it stays where it is.`], warnings: [] }
-    // The time the item is queued at, as the calendar shows it: in the offset its `at` is written with.
-    return tryToMove(itemId, slotAt(day, item.at.slice(11, 16)) ?? '')
+    // The wall time the item is queued at in the profile's time zone, whatever offset its `at` is written with.
+    const time = nowIn(config.timeZone, new Date(item.at)).slice(11, 16)
+    return tryToMove(itemId, slotAt(day, time) ?? '')
   }
 
   async function tryToUnschedule(itemId: string): Promise<UnscheduleOutcome> {

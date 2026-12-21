@@ -10,10 +10,11 @@ import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { r2QueueStore, type R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 const now = new Date('2027-03-01T10:00:00Z')
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
-const reel = 'approved/2027-03-05-harbour-lights#reel'
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
 const first = '2027-03-05T18:30:00+01:00'
 const later = '2027-03-08T12:30:00+01:00'
 
@@ -152,7 +153,9 @@ describe('moving a queued item in the local queue', () => {
 
   it('answers POST /api/schedule/move with the outcome: 200 when moved, 422 when refused', async () => {
     const item = await queued()
-    server = createStudioServer({ staticDir: root, loadCalendar: loadCalendar(), scheduler })
+    // The routes refuse what the page's calendar does not offer, as compose.ts wires them.
+    const display = createProfileCalendar({ project: { contentDir }, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+    server = createStudioServer({ staticDir: root, loadCalendar: display.forDisplay, scheduler })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const move = (body: unknown) =>

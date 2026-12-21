@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { CalendarPost, CalendarSignals } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -11,8 +12,8 @@ function narrowScreen(matches: boolean) {
 }
 
 const posts: CalendarPost[] = [
-  { id: 'published/a#reel', cf: 'published/a', name: 'Seed round', kind: 'reel', date: '2026-12-02', state: 'published' },
-  { id: 'published/b#image', cf: 'published/b', name: 'Next month', kind: 'image', date: '2027-01-02', state: 'published' },
+  { id: calendarId('published/a', 'reel'), cf: 'published/a', name: 'Seed round', kind: 'reel', date: '2026-12-02', state: 'published' },
+  { id: calendarId('published/b', 'image'), cf: 'published/b', name: 'Next month', kind: 'image', date: '2027-01-02', state: 'published' },
 ]
 const signals: CalendarSignals = { postsPerDay: 1, emptyDays: [{ date: '2026-12-20', count: 0 }], reelQuota: 2, weeklyReels: [{ week: '2026-11-30', reels: 1 }] }
 

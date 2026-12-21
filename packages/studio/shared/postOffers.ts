@@ -18,6 +18,13 @@ export type MoveOffer = { ok: true; by: 'plan' | 'queue' } | Refusal
  */
 export type PublishOffer = { ok: true; onItsDay: boolean } | (Refusal & { prepare?: true })
 
+/**
+ * Record a publication: of a queue item the publisher published (`queue`),
+ * of an Instagram post matched to it (`detected`), or of a link the owner
+ * pastes (`manual`).
+ */
+export type MarkPublishedOffer = { ok: true; by: 'queue' | 'detected' | 'manual' } | Refusal
+
 export interface PostOffers {
   approve: Offer
   returnToDraft: Offer
@@ -26,7 +33,7 @@ export interface PostOffers {
   unplan: Offer
   publish: PublishOffer
   unschedule: Offer
-  markPublished: Offer
+  markPublished: MarkPublishedOffer
   /** Export the slides to post by hand. */
   export: Offer
 }
@@ -36,6 +43,12 @@ export type CandidateOffers = Pick<PostOffers, 'approve' | 'returnToDraft' | 'mo
 
 /** The planning changes PlanControls renders. */
 export type PlanOffers = CandidateOffers & { unplan?: Offer }
+
+/** A post with nothing rendered: the next step and the refusals of what needs its files. */
+export const NOT_RENDERED = 'Not rendered: render it in ReelForge.'
+
+/** The start of every message about a missing queue: what the owner does first. */
+export const CONNECT_QUEUE = 'Connect the queue in Settings'
 
 /** Why a post cannot go on a day before today, on the calendar and in the planning routes. */
 export const PAST_DAY_REFUSAL = 'Choose today or a later day: a post cannot go on a day that has passed.'

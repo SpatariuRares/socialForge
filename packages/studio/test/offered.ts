@@ -6,6 +6,7 @@
 import type { CalendarData, CalendarPost, Candidate } from '../shared/calendar'
 import { withOffers, type PlanTargets } from '../server/publishing/offers'
 import type { EditTarget } from '../server/publishing/planning/targets'
+import { calendarId } from '../shared/postIdentity'
 
 /** What planning can change on a local post: its readiness always, its day (`move`), taking it off the calendar (`unplan`). */
 export type Local = 'status' | 'move' | 'unplan'
@@ -55,6 +56,6 @@ export function offeredCandidate(candidate: Candidate, local: Local[] = ['move']
 
 /** The planning offers of one local post, for PlanControls on its own. */
 export function localOffers(current: 'draft' | 'approved', local: Local[], date = '2026-12-20') {
-  const post: CalendarPost = { id: 'local#reel', cf: 'planned/local', name: 'Local', kind: 'reel', date, state: 'planned', readiness: current }
+  const post: CalendarPost = { id: calendarId('local', 'reel'), cf: 'planned/local', name: 'Local', kind: 'reel', date, state: 'planned', readiness: current }
   return offeredPost(post, { local: { [post.id]: local } }).offers
 }

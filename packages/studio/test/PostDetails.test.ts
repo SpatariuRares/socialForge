@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const recorded: CalendarPost = {
-  id: 'published/2026-12-20-seed#reel',
+  id: calendarId('published/2026-12-20-seed', 'reel'),
   cf: 'published/2026-12-20-seed',
   name: 'Seed round',
   kind: 'reel',
@@ -16,7 +17,7 @@ const recorded: CalendarPost = {
   alsoIn: [{ dateSource: 'queue', cf: '2026-12-20-seed' }],
   published: { media: '1789', permalink: 'https://www.instagram.com/reel/DAbc/' },
 }
-const planned: CalendarPost = { id: 'drafts/2026-12-21-x#image', cf: 'drafts/2026-12-21-x', name: 'Planned', kind: 'image', date: '2026-12-21', state: 'planned', dateSource: 'folder' }
+const planned: CalendarPost = { id: calendarId('drafts/2026-12-21-x', 'image'), cf: 'drafts/2026-12-21-x', name: 'Planned', kind: 'image', date: '2026-12-21', state: 'planned', dateSource: 'folder' }
 
 const mountWith = (posts: CalendarPost[]) =>
   mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts }, attachTo: document.body })

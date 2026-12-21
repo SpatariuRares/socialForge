@@ -9,11 +9,12 @@ import { createScheduler, type Scheduler } from '../server/publishing/scheduling
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import type { QueueStore } from '../server/publishing/scheduling/store'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 const now = new Date('2027-03-01T10:00:00Z')
-const harbour = 'approved/2027-03-05-harbour-lights#carousel'
-const docks = 'approved/2027-03-05-quiet-docks#carousel'
-const ferry = 'approved/2027-03-06-ferry-crossing#carousel'
+const harbour = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
+const docks = calendarId('approved/2027-03-05-quiet-docks', 'carousel')
+const ferry = calendarId('approved/2027-03-06-ferry-crossing', 'carousel')
 
 let root: string
 let contentDir: string
@@ -70,13 +71,13 @@ function countingStore(): { store: QueueStore; adds: () => number } {
   }
 }
 
-function schedulerWith(store: QueueStore, timeZone = 'Europe/Rome'): Scheduler {
+function schedulerWith(store: QueueStore, timeZone = 'Europe/Rome', clock = () => now): Scheduler {
   return createScheduler({
     store,
     loadCalendar: loadCalendar(),
     files: { contentDir, rendersDir },
     config: { times: ['12:30', '18:30'], spacingMinutes: 120, timeZone },
-    now: () => now,
+    now: clock,
   })
 }
 
@@ -98,10 +99,10 @@ describe('publishing a batch of posts', () => {
     await carouselPost('2027-03-05-third-pier', 'Third pier')
     const scheduler = schedulerWith(localQueueStore(queueDir))
 
-    const plan = await scheduler.previewBatch([harbour, docks, 'approved/2027-03-05-third-pier#carousel'])
+    const plan = await scheduler.previewBatch([harbour, docks, calendarId('approved/2027-03-05-third-pier', 'carousel')])
 
     expect(plan.entries[2]).toEqual({
-      post: 'approved/2027-03-05-third-pier#carousel',
+      post: calendarId('approved/2027-03-05-third-pier', 'carousel'),
       name: 'Third pier',
       problems: ['No free slot on its day: open the post to pick one.'],
       warnings: [],
@@ -126,7 +127,7 @@ describe('publishing a batch of posts', () => {
     const plan = await scheduler.previewBatch([harbour, docks])
 
     const outcome = await scheduler.scheduleBatch(
-      [{ post: harbour, options: { alt_text: ['Harbour at dusk', null] } }, { post: docks }],
+      [{ post: harbour, at: plan.entries[0].at!, options: { alt_text: ['Harbour at dusk', null] } }, { post: docks, at: plan.entries[1].at! }],
       plan.revision,
     )
 
@@ -149,7 +150,7 @@ describe('publishing a batch of posts', () => {
     const plan = await scheduler.previewBatch([harbour, docks])
     await carouselPost('2027-03-05-quiet-docks', 'Quiet docks', ' ')
 
-    const outcome = await scheduler.scheduleBatch([{ post: harbour }, { post: docks }], plan.revision)
+    const outcome = await scheduler.scheduleBatch(plan.entries.map((entry) => ({ post: entry.post, at: entry.at! })), plan.revision)
 
     expect(outcome).toMatchObject({ status: 'refused', problems: ['Quiet docks: The caption is empty.'] })
     expect((await manifest()).items).toEqual([])
@@ -161,10 +162,46 @@ describe('publishing a batch of posts', () => {
     const plan = await scheduler.previewBatch([harbour, docks])
     await scheduler.schedule(ferry, '2027-03-06T12:30:00+01:00')
 
-    const outcome = await scheduler.scheduleBatch([{ post: harbour }, { post: docks }], plan.revision)
+    const outcome = await scheduler.scheduleBatch(plan.entries.map((entry) => ({ post: entry.post, at: entry.at! })), plan.revision)
 
     expect(outcome).toMatchObject({ status: 'refused', problems: ['The queue changed since the preview: preview the batch again.'] })
     expect((await manifest()).items.map((item: { id: string }) => item.id)).toEqual(['2027-03-06-ferry-crossing-carousel'])
+  })
+})
+
+describe('confirming a batch at the previewed slots', () => {
+  it('queues nothing when the plan made again gives a post another slot than the preview showed', async () => {
+    const scheduler = schedulerWith(localQueueStore(queueDir))
+    const plan = await scheduler.previewBatch([harbour, docks])
+    const before = await readFile(join(queueDir, 'manifest.json'), 'utf8')
+
+    // Docks alone gets 12:30 now: the preview showed it at 18:30.
+    const outcome = await scheduler.scheduleBatch([{ post: docks, at: plan.entries[1].at! }], plan.revision)
+
+    expect(outcome).toMatchObject({
+      status: 'refused',
+      problems: ['Quiet docks: the preview showed it at 2027-03-05T18:30:00+01:00, the plan now gives 2027-03-05T12:30:00+01:00: preview the batch again.'],
+    })
+    expect(await readFile(join(queueDir, 'manifest.json'), 'utf8')).toBe(before)
+  })
+
+  it('queues nothing when a previewed slot is now in the past', async () => {
+    let clock = now
+    const scheduler = schedulerWith(localQueueStore(queueDir), 'Europe/Rome', () => clock)
+    const plan = await scheduler.previewBatch([harbour, docks])
+    const before = await readFile(join(queueDir, 'manifest.json'), 'utf8')
+    clock = new Date('2027-03-05T12:00:00Z')
+
+    const outcome = await scheduler.scheduleBatch(
+      plan.entries.map((entry) => ({ post: entry.post, at: entry.at! })),
+      plan.revision,
+    )
+
+    expect(outcome).toMatchObject({
+      status: 'refused',
+      problems: ['Harbour lights: the slot the preview showed, 2027-03-05T12:30:00+01:00, is in the past: preview the batch again.'],
+    })
+    expect(await readFile(join(queueDir, 'manifest.json'), 'utf8')).toBe(before)
   })
 })
 
@@ -183,6 +220,18 @@ describe('moving a queued item to a day', () => {
     ])
   })
 
+  it('keeps the time of an item written at another offset as the profile\'s time zone reads it', async () => {
+    const scheduler = schedulerWith(localQueueStore(queueDir), 'Europe/Rome')
+    // 17:30 UTC is 18:30 in Rome.
+    const scheduled = await scheduler.schedule(harbour, '2027-03-05T17:30:00Z')
+    if (scheduled.status !== 'scheduled') throw new Error(scheduled.problems.join(' '))
+
+    const outcome = await scheduler.moveToDay(scheduled.item.id, '2027-03-08')
+
+    expect(outcome).toMatchObject({ status: 'moved', problems: [] })
+    expect((await manifest()).items.map((item: { at: string }) => item.at)).toEqual(['2027-03-08T18:30:00+01:00'])
+  })
+
   it('refuses a day that is not a calendar day', async () => {
     const scheduler = schedulerWith(localQueueStore(queueDir))
     const scheduled = await scheduler.schedule(harbour, '2027-03-05T18:30:00+01:00')
@@ -197,7 +246,9 @@ describe('the batch and day routes', () => {
   let base: string
 
   beforeEach(async () => {
-    server = createStudioServer({ staticDir: root, loadCalendar: loadCalendar(), scheduler: schedulerWith(localQueueStore(queueDir)) })
+    // The routes refuse what the page's calendar does not offer, as compose.ts wires them.
+    const display = createProfileCalendar({ project: { contentDir }, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+    server = createStudioServer({ staticDir: root, loadCalendar: display.forDisplay, scheduler: schedulerWith(localQueueStore(queueDir)) })
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve))
     base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   })
@@ -216,17 +267,19 @@ describe('the batch and day routes', () => {
     const plan = await preview.json()
     expect(plan.entries.map((entry: { at?: string }) => entry.at)).toEqual(['2027-03-05T12:30:00+01:00', '2027-03-05T18:30:00+01:00'])
 
-    const queued = await post('/api/schedule/batch', { posts: [{ post: harbour }, { post: docks }], revision: plan.revision })
+    const confirmed = plan.entries.map((entry: { post: string; at: string }) => ({ post: entry.post, at: entry.at }))
+    const queued = await post('/api/schedule/batch', { posts: confirmed, revision: plan.revision })
     expect(queued.status).toBe(200)
     expect((await manifest()).items).toHaveLength(2)
 
-    const again = await post('/api/schedule/batch', { posts: [{ post: harbour }], revision: plan.revision })
+    const again = await post('/api/schedule/batch', { posts: confirmed.slice(0, 1), revision: plan.revision })
     expect(again.status).toBe(422)
   })
 
   it('refuses a batch without a list of posts or a revision', async () => {
     expect((await post('/api/schedule/batch/preview', { posts: 'all' })).status).toBe(400)
-    expect((await post('/api/schedule/batch', { posts: [{ post: harbour }] })).status).toBe(400)
+    expect((await post('/api/schedule/batch', { posts: [{ post: harbour, at: '2027-03-05T12:30:00+01:00' }] })).status).toBe(400)
+    expect((await post('/api/schedule/batch', { posts: [{ post: harbour }], revision: null })).status).toBe(400)
   })
 
   it('takes a day and a time instead of an ISO moment, and a day alone to move a queued item', async () => {

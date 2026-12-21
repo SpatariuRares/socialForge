@@ -6,6 +6,9 @@ import invalidItems from '../../../contracts/queue/examples/invalid/manifest-inv
 import invalidOptions from '../../../contracts/queue/examples/invalid/manifest-invalid-options.json'
 import withOptions from '../../../contracts/queue/examples/valid/manifest-options.json'
 import { parseManifest } from '../src/manifest'
+import { readdirSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { queueItems, readManifest } from '../../studio/server/publishing/scheduling/manifest'
 
 const [, CAROUSEL, IMAGE] = withOptions.items
 const read = (item: unknown) => parseManifest(JSON.stringify({ version: 1, items: [item] }))
@@ -57,5 +60,27 @@ describe('the invalid items of the contract examples', () => {
 
     expect(items).toMatchObject({ ok: true, items: [{ id: 'valid-reel' }] })
     expect(items.ok && items.warnings).toHaveLength(invalidOptions.items.length - 1)
+  })
+})
+
+describe('every invalid manifest of the contract examples', () => {
+  const dir = fileURLToPath(new URL('../../../contracts/queue/examples/invalid/', import.meta.url).href)
+  const names = readdirSync(dir).filter((name) => /^manifest-.*\.json$/.test(name)).sort()
+
+  /** The items Studio's reader skips, by their position, or `refused` when it reads none of them. */
+  function studioSkips(text: string): string[] | 'refused' {
+    try {
+      return queueItems(readManifest(text, 'manifest.json')).skipped.map(({ index, problem }) => `item ${index + 1} skipped, ${problem}`)
+    } catch {
+      return 'refused'
+    }
+  }
+
+  it.each(names)('%s is skipped by the publisher with the problems Studio skips it with', (name) => {
+    const text = readFileSync(`${dir}${name}`, 'utf8')
+    const read = parseManifest(text)
+
+    const publisher = read.ok ? read.warnings.map((warning) => warning.replace(/^manifest\.json: /, '')) : 'refused'
+    expect(publisher).toEqual(studioSkips(text))
   })
 })

@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 import type { CalendarData, CalendarPost, Candidate } from '../shared/calendar'
 import { dayRefusal, PAST_DAY_REFUSAL } from '../shared/postOffers'
 import { withOffers, type PlanTargets } from '../server/publishing/offers'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 /** Every offer of a post decided over one calendar snapshot, as the server serves it. */
 const today = '2026-12-21'
 const base: CalendarPost = {
-  id: 'next/2026-12-22-foggy#carousel', cf: 'next/2026-12-22-foggy', name: 'foggy', kind: 'carousel',
+  id: calendarId('next/2026-12-22-foggy', 'carousel'), cf: 'next/2026-12-22-foggy', name: 'foggy', kind: 'carousel',
   date: '2026-12-22', state: 'planned', dateSource: 'folder',
 }
 const draft: CalendarPost = { ...base, readiness: 'draft' }
 const ready: CalendarPost = { ...base, readiness: 'approved' }
 const queued: CalendarPost = {
-  ...base, id: 'queue#2026-12-22-foggy-post', state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-22-foggy-post', readiness: 'approved',
+  ...base, id: queueCalendarId('2026-12-22-foggy-post'), state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-22-foggy-post', readiness: 'approved',
 }
 const published: CalendarPost = { ...queued, state: 'published', published: { media: '17' } }
 
@@ -74,7 +75,7 @@ describe('what a post offers', () => {
     const offers = offersOf(snapshot([long], { scheduling: { times: [] }, recording: true }))
     expect(offers?.export).toEqual({ ok: true })
     expect(offers?.publish).toEqual({ ok: false, reason: 'The Instagram API takes at most 10 slides: export it and post it by hand.' })
-    expect(offers?.markPublished).toEqual({ ok: true })
+    expect(offers?.markPublished).toEqual({ ok: true, by: 'manual' })
   })
 
   it('moves and unschedules a queued item only with the queue', () => {
@@ -87,7 +88,7 @@ describe('what a post offers', () => {
     expect(offersOf(snapshot([published], queue))).toMatchObject({
       move: { ok: false, reason: 'It is already published: it stays where it is.' },
       unschedule: { ok: false, reason: 'It is already published: it stays in the queue.' },
-      markPublished: { ok: true },
+      markPublished: { ok: true, by: 'queue' },
     })
     const failed = { ...queued, lastRound: { status: 'failed' as const, error: 'x', at: '2026-12-21T09:00:00Z' } }
     expect(offersOf(snapshot([failed], queue))).toMatchObject({ move: { ok: true, by: 'queue' }, unschedule: { ok: true } })
@@ -95,8 +96,8 @@ describe('what a post offers', () => {
 
   it('marks as published a rendered project post nothing published, or one published elsewhere', () => {
     const recording = { recording: true as const }
-    expect(offersOf(snapshot([ready], recording))?.markPublished).toEqual({ ok: true })
-    expect(offersOf(snapshot([{ ...published, queueItem: undefined, publishedElsewhere: true }], recording))?.markPublished).toEqual({ ok: true })
+    expect(offersOf(snapshot([ready], recording))?.markPublished).toEqual({ ok: true, by: 'manual' })
+    expect(offersOf(snapshot([{ ...published, queueItem: undefined, publishedElsewhere: true }], recording))?.markPublished).toEqual({ ok: true, by: 'detected' })
     expect(offersOf(snapshot([{ ...ready, unrendered: true }], recording))?.markPublished).toEqual({ ok: false, reason: 'Not rendered: render it in ReelForge.' })
     expect(offersOf(snapshot([queued], recording))?.markPublished).toEqual({ ok: false, reason: 'It is in the queue: the publisher records it.' })
     expect(offersOf(snapshot([{ ...base, offPlan: true }], recording))?.markPublished).toEqual({ ok: false, reason: 'No project post matches it.' })

@@ -6,6 +6,7 @@ import type { Server } from 'node:http'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createStudioServer } from '../server/app'
 import { findPreview } from '../server/publishing/preview'
+import { calendarId } from '../shared/postIdentity'
 
 let root: string
 let server: Server
@@ -48,9 +49,9 @@ describe('GET /api/preview', () => {
   })
 
   it('finds the preview of a calendar post by its id, its folder with or without the date', async () => {
-    const dated = await fetch(`${baseUrl}/api/preview?id=${encodeURIComponent('scheduled/2026-12-21-evergreen#carousel')}`)
+    const dated = await fetch(`${baseUrl}/api/preview?id=${encodeURIComponent(calendarId('scheduled/2026-12-21-evergreen', 'carousel'))}`)
     expect(await dated.text()).toBe('first slide')
-    const project = await fetch(`${baseUrl}/api/preview?id=${encodeURIComponent('drafts/one-image#image')}`)
+    const project = await fetch(`${baseUrl}/api/preview?id=${encodeURIComponent(calendarId('drafts/one-image', 'image'))}`)
     expect(project.headers.get('content-type')).toBe('image/jpeg')
     expect(await project.text()).toBe('only image')
   })

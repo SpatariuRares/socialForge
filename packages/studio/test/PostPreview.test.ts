@@ -6,6 +6,7 @@ import CaptionPreview from '../src/publishing/components/CaptionPreview.vue'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
+import { calendarId } from '../shared/postIdentity'
 
 const slide = (number: number, kind: 'image' | 'video' = 'image') => ({
   number,
@@ -122,7 +123,7 @@ describe('the details panel', () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(both)))
     vi.stubGlobal('fetch', fetchMock)
     const post: CalendarPost = {
-      id: 'scheduled/2026-12-21-moss#carousel',
+      id: calendarId('scheduled/2026-12-21-moss', 'carousel'),
       cf: 'scheduled/2026-12-21-moss',
       alsoIn: [{ dateSource: 'queue', cf: 'approved/moss' }],
       name: 'Moss walls',
@@ -146,7 +147,7 @@ describe('the details panel', () => {
 
   it('keeps the still and says so when the whole post cannot be loaded', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 500 })))
-    const post: CalendarPost = { id: 'drafts/x#image', cf: 'drafts/x', name: 'X', kind: 'image', date: '2026-12-21', state: 'planned', preview: '/api/preview?id=x' }
+    const post: CalendarPost = { id: calendarId('drafts/x', 'image'), cf: 'drafts/x', name: 'X', kind: 'image', date: '2026-12-21', state: 'planned', preview: '/api/preview?id=x' }
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [post] }, attachTo: document.body })
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
     await flushPromises()

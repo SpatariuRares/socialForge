@@ -21,19 +21,6 @@ import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
 import { queueCalendarId } from '../../../shared/postIdentity'
 
-export {
-  CONTAINERS_VERSION,
-  containerIdsFromText,
-  ContainersUnreadableError,
-  firstPublishedRound,
-  localReportNames,
-  outcomesFromText,
-  PUBLISHED_VERSION,
-  readOutcomes,
-  REPORT_VERSION,
-} from '../scheduling/queueFiles'
-export { MANIFEST_VERSION, parseItem, type ParsedQueueItem } from '../scheduling/manifest'
-
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
   dir: string

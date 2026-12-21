@@ -25,9 +25,9 @@ const posts: CalendarPost[] = offered([
 
 /** The plan the scheduler answers for the batch preview. */
 const entries = [
-  { post: 'scheduled/2026-12-21-first#carousel', name: '2026-12-21-first', at: '2026-12-21T12:30:00+01:00', problems: [], warnings: [] },
-  { post: 'scheduled/2026-12-21-second#carousel', name: '2026-12-21-second', at: '2026-12-21T18:30:00+01:00', problems: [], warnings: [] },
-  { post: 'scheduled/2026-12-25-full#carousel', name: '2026-12-25-full', problems: ['No free slot on its day: open the post to pick one.'], warnings: [] },
+  { post: calendarId('scheduled/2026-12-21-first', 'carousel'), name: '2026-12-21-first', at: '2026-12-21T12:30:00+01:00', problems: [], warnings: [] },
+  { post: calendarId('scheduled/2026-12-21-second', 'carousel'), name: '2026-12-21-second', at: '2026-12-21T18:30:00+01:00', problems: [], warnings: [] },
+  { post: calendarId('scheduled/2026-12-25-full', 'carousel'), name: '2026-12-25-full', problems: ['No free slot on its day: open the post to pick one.'], warnings: [] },
 ]
 
 function stubFetch(refuse?: string[]) {
@@ -62,7 +62,7 @@ describe('Publish all', () => {
     await flushPromises()
 
     expect(calls.map((call) => call.body)).toEqual([
-      { posts: ['scheduled/2026-12-21-first#carousel', 'scheduled/2026-12-21-second#carousel', 'scheduled/2026-12-25-full#carousel'] },
+      { posts: [calendarId('scheduled/2026-12-21-first', 'carousel'), calendarId('scheduled/2026-12-21-second', 'carousel'), calendarId('scheduled/2026-12-25-full', 'carousel')] },
     ])
     const rows = wrapper.findAll('[aria-label="Posts to queue"] li').map((row) => row.text())
     expect(rows).toEqual([
@@ -76,7 +76,13 @@ describe('Publish all', () => {
     await flushPromises()
 
     expect(calls.filter((call) => call.path === '/api/schedule/batch').map((call) => call.body)).toEqual([
-      { posts: [{ post: 'scheduled/2026-12-21-first#carousel' }, { post: 'scheduled/2026-12-21-second#carousel' }], revision: 'r1' },
+      {
+        posts: [
+          { post: calendarId('scheduled/2026-12-21-first', 'carousel'), at: '2026-12-21T12:30:00+01:00' },
+          { post: calendarId('scheduled/2026-12-21-second', 'carousel'), at: '2026-12-21T18:30:00+01:00' },
+        ],
+        revision: 'r1',
+      },
     ])
     expect(wrapper.get('[role="status"]').text()).toBe('Queued 2 posts.')
     expect(wrapper.emitted('changed')).toHaveLength(1)

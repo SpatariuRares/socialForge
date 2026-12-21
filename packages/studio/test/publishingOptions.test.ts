@@ -10,7 +10,7 @@ import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { useQueueExample } from './queueContract'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
-import { queueCalendarId } from '../shared/postIdentity'
+import { queueCalendarId, calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -19,8 +19,8 @@ let queueDir: string
 let server: Server
 let baseUrl: string
 
-const reel = 'approved/2027-03-05-harbour-lights#reel'
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
 
 async function write(path: string, content: string) {
   await mkdir(join(path, '..'), { recursive: true })
@@ -42,7 +42,9 @@ beforeEach(async () => {
   await write(join(queueDir, 'manifest.json'), '{ "version": 1, "items": [] }\n')
 
   const project = { contentDir }
-  const loadCalendar = createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
+  // As compose.ts wires them: the scheduler checks its view, the routes refuse what the page's calendar does not offer.
+  const calendar = createProfileCalendar({ project, queue: { dir: queueDir }, candidates: { rendersDir }, scheduling: { times: ['12:30', '18:30'] } })
+  const loadCalendar = calendar.forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,
@@ -50,7 +52,7 @@ beforeEach(async () => {
     config: { times: ['12:30', '18:30'], spacingMinutes: 120, mediaRoots: [] },
     now: () => new Date('2027-03-01T10:00:00Z'),
   })
-  server = createStudioServer({ staticDir: root, loadCalendar, scheduler })
+  server = createStudioServer({ staticDir: root, loadCalendar: calendar.forDisplay, scheduler })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
 })
@@ -216,7 +218,7 @@ describe('the length of an alt text', () => {
   it('is counted in code points, as the schema counts it: 1,000 emoji fit, 1,001 do not', async () => {
     const { optionsProblem } = await import('../shared/publishingOptions')
 
-    expect(optionsProblem({ alt_text: ['😀'.repeat(1000), null] }, 'post', 2)).toBeUndefined()
+    expect(optionsProblem({ alt_text: ['😀'.repeat(1000), null] }, 'post', 2)).toBeNull()
     expect(optionsProblem({ alt_text: ['😀'.repeat(1001), null] }, 'post', 2)).toBe(
       'options.alt_text has an entry that is not text of 1 to 1000 characters or null',
     )

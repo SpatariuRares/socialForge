@@ -9,7 +9,7 @@ import { withSignals } from '../server/publishing/signals'
 import { withSameThemeSignal } from '../server/publishing/signals/sameTheme'
 import { exampleContentDir } from './contract'
 import { needsSymlinks } from './symlinks'
-import { calendarId } from '../shared/postIdentity'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const exampleCalendar = (today: string, contentDir = exampleContentDir) =>
   withSignals(() => readProjectCalendar({ contentDir }), {
@@ -230,7 +230,7 @@ None.
   })
 
   it('leaves out a candidate that another source already places on the calendar', async () => {
-    const queued = { id: 'drafts/example-undated#reel', cf: 'drafts/example-undated', name: 'q', kind: 'reel', date: '2026-12-22', state: 'planned' } as const
+    const queued = { id: calendarId('drafts/example-undated', 'reel'), cf: 'drafts/example-undated', name: 'q', kind: 'reel', date: '2026-12-22', state: 'planned' } as const
     const load = withCandidates(
       withSignals(async () => ({ posts: [queued] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
       { contentDir: exampleContentDir },
@@ -241,8 +241,8 @@ None.
 
   it('leaves out a candidate that a source placed, even when another source has its date', async () => {
     // The queue names the folder `example-undated`; its publication.json date wins the merge.
-    const recorded = { id: 'published/2026-12-22-example-undated#reel', cf: 'published/2026-12-22-example-undated', name: 'p', kind: 'reel', date: '2026-12-22', state: 'published', dateSource: 'publication' } as const
-    const queued = { id: 'queue#q1', cf: 'example-undated', name: 'q', kind: 'reel', date: '2026-12-23', state: 'queued', dateSource: 'queue' } as const
+    const recorded = { id: calendarId('published/2026-12-22-example-undated', 'reel'), cf: 'published/2026-12-22-example-undated', name: 'p', kind: 'reel', date: '2026-12-22', state: 'published', dateSource: 'publication' } as const
+    const queued = { id: queueCalendarId('q1'), cf: 'example-undated', name: 'q', kind: 'reel', date: '2026-12-23', state: 'queued', dateSource: 'queue' } as const
     const merged = mergeCalendars([async () => ({ posts: [recorded] }), async () => ({ posts: [queued] })])
     const load = withCandidates(withSignals(merged, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }), {
       contentDir: exampleContentDir,
@@ -253,7 +253,7 @@ None.
 
   it('leaves out a draft whose <id> a scheduled folder YYYY-MM-DD-<id> already places', async () => {
     const scheduled = {
-      id: 'scheduled/reels/2026-12-22-example-undated#reel',
+      id: calendarId('scheduled/reels/2026-12-22-example-undated', 'reel'),
       cf: 'scheduled/reels/2026-12-22-example-undated',
       name: 'example-undated',
       kind: 'reel',
@@ -294,7 +294,7 @@ None.
       'ideas/rent.md': '---\nthemes: [housing]\nposts: ["[[rent-or-buy]]", "[[renting-math]]"]\n---\n\nOne idea, two folders.\n',
     })
     const ideas = join(dirname(dirs.contentDir), 'ideas')
-    const scheduled = { id: 'scheduled/reels/2026-12-22-renting-math#reel', cf: 'scheduled/reels/2026-12-22-renting-math', name: 'm', kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' } as const
+    const scheduled = { id: calendarId('scheduled/reels/2026-12-22-renting-math', 'reel'), cf: 'scheduled/reels/2026-12-22-renting-math', name: 'm', kind: 'reel', date: '2026-12-22', state: 'planned', dateSource: 'folder' } as const
     const load = withCandidates(
       withSignals(async () => ({ posts: [scheduled] }), { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-21' }),
       { ...dirs, ideas },
@@ -332,7 +332,7 @@ None.
     })
     const ideas = join(dirname(dirs.contentDir), 'ideas')
     const scheduled = {
-      id: 'scheduled/reels/2026-12-23-index-funds#reel',
+      id: calendarId('scheduled/reels/2026-12-23-index-funds', 'reel'),
       cf: 'scheduled/reels/2026-12-23-index-funds',
       name: 'Index funds',
       kind: 'reel',

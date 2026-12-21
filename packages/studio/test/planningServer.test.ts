@@ -9,12 +9,13 @@ import type { CalendarSource } from '../server/publishing/calendar'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import type { CalendarData } from '../shared/calendar'
 import { needsSymlinks } from './symlinks'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 let server: Server
 let url: string
 let calendar: CalendarSource
-const post = 'carousels/planned/2026-12-20-orbit#carousel'
+const post = calendarId('carousels/planned/2026-12-20-orbit', 'carousel')
 const current = { post, from: '2026-12-20', current: 'draft' }
 const day = '2026-12-23'
 const path = (...parts: string[]) => join(scratch, ...parts)
@@ -81,7 +82,7 @@ describe('Studio editorial planning', () => {
     expect(await load()).toMatchObject({ planning: true, posts: [{ id: post, offers: { move: { ok: true, by: 'plan' }, approve: { ok: true } } }] })
     const response = await save({ ...current, date: day })
     expect(response.status).toBe(200)
-    const id = 'carousels/planned/2026-12-23-orbit#carousel'
+    const id = calendarId('carousels/planned/2026-12-23-orbit', 'carousel')
     expect(await response.json()).toEqual({ id, date: day, readiness: 'draft' })
     expect((await load()).posts).toMatchObject([{ id, date: day, readiness: 'draft', state: 'planned' }])
     expect(await readlink(path('renders/orbit'))).toEqual(join('..', 'planned', '2026-12-23-orbit'))
@@ -116,7 +117,7 @@ describe('Studio editorial planning', () => {
     expect(await readlink(path('renders/orbit'))).toBe(join('..', 'drafts', 'orbit'))
     // Back on the calendar from the pool, as any candidate.
     expect((await save({ candidate: 'orbit', current: 'draft', date: day })).status).toBe(200)
-    expect((await load()).posts).toMatchObject([{ id: 'carousels/planned/2026-12-23-orbit#carousel', readiness: 'draft' }])
+    expect((await load()).posts).toMatchObject([{ id: calendarId('carousels/planned/2026-12-23-orbit', 'carousel'), readiness: 'draft' }])
   })
 
   it('refuses to take a post off the calendar with no drafts folder of its format, or a stale one', async () => {
@@ -201,7 +202,7 @@ describe('Studio editorial planning', () => {
       const view = await original()
       const item = view.posts[0]
       if (state === 'unknown-queue') view.problems = [{ source: 'queue', path: 'manifest.json', message: 'Unavailable' }]
-      else if (state === 'queued-alias') view.posts.push({ ...item, id: 'queue#carousel', cf: 'queue/orbit', state: 'queued', dateSource: 'queue' })
+      else if (state === 'queued-alias') view.posts.push({ ...item, id: calendarId('queue', 'carousel'), cf: 'queue/orbit', state: 'queued', dateSource: 'queue' })
       else item.state = state
       return view
     }

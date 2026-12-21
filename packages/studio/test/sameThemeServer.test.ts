@@ -61,7 +61,7 @@ describe('calendar with the same-theme signal', () => {
       ['published/untitled', undefined],
     ])
     expect(calendar.signals?.sameTheme).toEqual([
-      { theme: 'Glossary', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
+      { theme: 'Glossary', posts: [calendarId('published/2026-12-01-seed-round', 'reel'), calendarId('approved/2026-12-03-runway', 'reel')], days: 2 },
     ])
   })
 
@@ -85,7 +85,7 @@ describe('calendar with the same-theme signal', () => {
 
     expect(calendar.posts.map((p) => p.themes)).toEqual([['funding'], ['funding'], undefined])
     expect(calendar.signals?.sameTheme).toEqual([
-      { theme: 'funding', posts: ['published/2026-12-01-seed-round#reel', 'approved/2026-12-03-runway#reel'], days: 2 },
+      { theme: 'funding', posts: [calendarId('published/2026-12-01-seed-round', 'reel'), calendarId('approved/2026-12-03-runway', 'reel')], days: 2 },
     ])
   })
 
@@ -95,21 +95,21 @@ describe('calendar with the same-theme signal', () => {
     const source: CalendarSource = async () => ({
       posts: [
         post('published/2026-12-20-valuation', '2026-12-20'),
-        { ...post('published/2026-12-01-seed-round', '2026-12-01'), id: 'published/2026-12-01-seed-round#carousel', kind: 'carousel' },
+        { ...post('published/2026-12-01-seed-round', '2026-12-01'), id: calendarId('published/2026-12-01-seed-round', 'carousel'), kind: 'carousel' },
         post('published/2026-12-01-seed-round', '2026-12-01'),
         post('approved/2026-11-03-runway', '2026-11-03'),
       ],
     })
 
     const calendar = await fetchCalendar(withSameThemeSignal(withPlanningSignals(source), { ideasFile, days: 3 }))
-    const seed = calendar.posts.find((p) => p.id === 'published/2026-12-01-seed-round#reel')
+    const seed = calendar.posts.find((p) => p.id === calendarId('published/2026-12-01-seed-round', 'reel'))
 
     expect(seed?.themeHistory).toEqual([
       {
         theme: 'Funding',
         posts: [
-          { id: 'approved/2026-11-03-runway#reel', name: 'approved/2026-11-03-runway', kind: 'reel', date: '2026-11-03', state: 'published' },
-          { id: 'published/2026-12-20-valuation#reel', name: 'published/2026-12-20-valuation', kind: 'reel', date: '2026-12-20', state: 'published' },
+          { id: calendarId('approved/2026-11-03-runway', 'reel'), name: 'approved/2026-11-03-runway', kind: 'reel', date: '2026-11-03', state: 'published' },
+          { id: calendarId('published/2026-12-20-valuation', 'reel'), name: 'published/2026-12-20-valuation', kind: 'reel', date: '2026-12-20', state: 'published' },
         ],
       },
     ])
@@ -145,17 +145,17 @@ describe('calendar with the same-theme signal', () => {
         post('published/2026-11-01-runway', '2026-11-01'),
         planned('scheduled/2026-11-30-far', '2026-11-30'),
       ],
-      attention: [{ kind: 'overdue', post: 'x#reel', date: '2026-10-01', message: 'dated 2026-10-01 and not published' }],
+      attention: [{ kind: 'overdue', post: calendarId('x', 'reel'), date: '2026-10-01', message: 'dated 2026-10-01 and not published' }],
     })
     const signals = withSignals(source, { postsPerDay: 1, reelQuota: 2, horizonDays: 5, today: () => '2026-11-01' })
 
     const calendar = await fetchCalendar(withSameThemeSignal(signals, { ideasFile: file, days: 3, today: () => '2026-11-01' }))
 
     expect(calendar.attention).toEqual([
-      { kind: 'overdue', post: 'x#reel', date: '2026-10-01', message: 'dated 2026-10-01 and not published' },
-      { kind: 'no-theme', post: 'published/2026-11-01-runway#reel', date: '2026-11-01', message: 'no theme in the ideas source' },
-      { kind: 'no-theme', post: 'scheduled/2026-11-03-hiring#carousel', date: '2026-11-03', message: 'no theme in the ideas source' },
-      { kind: 'no-theme', post: 'scheduled/2026-11-30-far#reel', date: '2026-11-30', message: 'no theme in the ideas source' },
+      { kind: 'overdue', post: calendarId('x', 'reel'), date: '2026-10-01', message: 'dated 2026-10-01 and not published' },
+      { kind: 'no-theme', post: calendarId('published/2026-11-01-runway', 'reel'), date: '2026-11-01', message: 'no theme in the ideas source' },
+      { kind: 'no-theme', post: calendarId('scheduled/2026-11-03-hiring', 'carousel'), date: '2026-11-03', message: 'no theme in the ideas source' },
+      { kind: 'no-theme', post: calendarId('scheduled/2026-11-30-far', 'reel'), date: '2026-11-30', message: 'no theme in the ideas source' },
     ])
   })
 })

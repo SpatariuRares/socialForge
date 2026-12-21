@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const CAPTION = 'Twelve skills from GitHub.\n\nSave it for later. #github #skills'
 
@@ -19,7 +20,7 @@ const carouselMedia = (count = 12): PostMedia => ({
 })
 
 const big: CalendarPost = {
-  id: 'approved/2026-12-21-skill-github-dicembre#carousel', cf: 'approved/2026-12-21-skill-github-dicembre', name: 'Skill GitHub',
+  id: calendarId('approved/2026-12-21-skill-github-dicembre', 'carousel'), cf: 'approved/2026-12-21-skill-github-dicembre', name: 'Skill GitHub',
   kind: 'carousel', date: '2026-12-21', state: 'planned', readiness: 'approved', slides: 12, overSlideLimit: true,
 }
 
@@ -66,7 +67,7 @@ describe('the plan B export in the details', () => {
   it('offers the reel of a queued item that failed, next to its reason', async () => {
     serve({ formats: [{ format: 'reel', video: { file: 'reel.mp4', url: '/api/media?file=reel.mp4', kind: 'video' } }] })
     const failed: CalendarPost = {
-      id: 'queue#2026-12-21-harbour-post', cf: 'approved/2026-12-21-harbour', name: 'harbour', kind: 'reel', date: '2026-12-21',
+      id: queueCalendarId('2026-12-21-harbour-post'), cf: 'approved/2026-12-21-harbour', name: 'harbour', kind: 'reel', date: '2026-12-21',
       state: 'queued', dateSource: 'queue', queueItem: '2026-12-21-harbour-post',
       lastRound: { status: 'failed', error: '400: unsupported media', at: '2026-12-19T09:00:00.000Z' },
     }

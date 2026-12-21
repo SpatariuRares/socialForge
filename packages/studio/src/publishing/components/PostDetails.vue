@@ -48,8 +48,13 @@ const schedules = computed(() => {
   const publish = offers.value?.publish
   return Boolean(publish && (publish.ok || publish.prepare)) || offers.value?.unschedule.ok === true
 })
-/** A queue item the publisher published: its publication is recorded from the queue. */
-const fromQueue = computed(() => Boolean(props.post.queueItem && props.post.state === 'published'))
+/** How the publication is recorded, when the post offers it: from the queue, as Instagram detected it, or by a pasted link. */
+const recordBy = computed(() => (offers.value?.markPublished.ok ? offers.value.markPublished.by : undefined))
+/** The planning changes the post offers; PlanControls shows only those. */
+const plans = computed(() => {
+  const offer = offers.value
+  return Boolean(offer && ((offer.move.ok && offer.move.by === 'plan') || offer.approve.ok || offer.returnToDraft.ok || offer.unplan.ok))
+})
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
 const step = computed(() => nextStep(props.post, { queue: Boolean(props.scheduling), instagramSync: props.instagramSync }))
@@ -90,8 +95,8 @@ const alsoIn = computed(() =>
       <div class="next-head"><StateBadge :state="state" :size="13" /><span class="next-label">Next step</span></div>
       <p class="next-text">{{ step.text }}</p>
       <PlanControls
-        v-if="post.readiness === 'draft' || post.readiness === 'approved'"
-        :id="post.id" :date="post.date" :current="post.readiness" :offers="offers" :today="today" :unrendered="post.unrendered"
+        v-if="plans"
+        :id="post.id" :date="post.date" :current="post.readiness === 'approved' ? 'approved' : 'draft'" :offers="offers" :today="today" :unrendered="post.unrendered"
         @changed="$emit('changed', $event)"
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />
@@ -105,17 +110,17 @@ const alsoIn = computed(() =>
         @changed="$emit('changed')"
       />
       <RecordPublication
-        v-if="offers?.markPublished.ok && fromQueue"
+        v-if="recordBy === 'queue'"
         :key="`record-${post.id}`"
         :post="post"
         @changed="$emit('changed')"
       />
-      <template v-else-if="offers?.markPublished.ok && !fromQueue">
-        <details v-if="instagramSync" :key="post.publishedElsewhere ? 'save' : 'link'" class="record-option">
-          <summary>{{ post.publishedElsewhere ? 'Save publication to project (optional)' : 'Link a post manually' }}</summary>
-          <RecordPublication :post="post" :manual="!post.publishedElsewhere" @changed="$emit('changed')" />
+      <template v-else-if="recordBy">
+        <details v-if="instagramSync" :key="recordBy === 'detected' ? 'save' : 'link'" class="record-option">
+          <summary>{{ recordBy === 'detected' ? 'Save publication to project (optional)' : 'Link a post manually' }}</summary>
+          <RecordPublication :post="post" :manual="recordBy === 'manual'" @changed="$emit('changed')" />
         </details>
-        <RecordPublication v-else :post="post" :manual="!post.publishedElsewhere" @changed="$emit('changed')" />
+        <RecordPublication v-else :post="post" :manual="recordBy === 'manual'" @changed="$emit('changed')" />
       </template>
       <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
         Open on Instagram<ExternalLink :size="14" aria-hidden="true" />

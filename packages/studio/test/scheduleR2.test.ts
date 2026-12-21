@@ -6,6 +6,7 @@ import { createScheduler, type Scheduler } from '../server/publishing/scheduling
 import { r2QueueStore, type R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 const config: R2Config = {
   accountId: 'testaccount',
@@ -16,7 +17,7 @@ const config: R2Config = {
   publicUrl: 'https://media.example.org',
 }
 const now = new Date('2027-03-01T10:00:00Z')
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
 const at = '2027-03-05T18:30:00+01:00'
 
 let root: string

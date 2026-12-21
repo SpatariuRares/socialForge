@@ -35,7 +35,8 @@ or with the launcher of your system, which runs the same command:
 | Windows | double-click `start.cmd`, or run `start.cmd` in Command Prompt or PowerShell |
 
 The launcher (`scripts/start.mjs`) builds the web app when `dist/` is
-missing or older than its sources, then starts the Studio server. It needs
+missing or older than its sources (the queue contract in `contracts/queue/`
+included), then starts the Studio server. It needs
 no settings and passes your environment to the server unchanged. Open
 http://127.0.0.1:4321: the first time, Studio shows its setup (see
 [Set Studio up](#set-studio-up)); after that, the calendar. Stop it with `Ctrl+C`; on
@@ -845,7 +846,7 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | `POST /api/schedule/check` | `{ "post", "at" }` or `{ "post", "day", "time" }` | `{ "problems", "warnings" }`, writes nothing |
 | `POST /api/schedule` | `{ "post", "at", "options"? }` or `{ "post", "day", "time", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
 | `POST /api/schedule/batch/preview` | `{ "posts": [post, ...] }` | `{ "entries": [{ "post", "name", "at"?, "problems", "warnings" }], "revision" }`, writes nothing |
-| `POST /api/schedule/batch` | `{ "posts": [{ "post", "options"? }, ...], "revision" }` | 200 `{ "status": "scheduled", "items", "entries" }`, or 422 `{ "status": "refused", "problems", "entries"? }` (nothing queued) |
+| `POST /api/schedule/batch` | `{ "posts": [{ "post", "at", "options"? }, ...], "revision" }` | 200 `{ "status": "scheduled", "items", "entries" }`, or 422 `{ "status": "refused", "problems", "entries"? }` (nothing queued) |
 | `POST /api/schedule/move` | `{ "item", "at" }`, `{ "item", "day", "time" }` or `{ "item", "day" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
@@ -861,7 +862,8 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 `day` (`YYYY-MM-DD`) and a `time` (`HH:MM`), and the server writes the moment
 with the offset of the profile's time zone (`STUDIO_TIMEZONE`, else this
 machine's) on that day: the web app sends only days and times. A move with a
-`day` alone keeps the time the item is queued at. Every write names the
+`day` alone keeps the time the item is queued at as the profile's time
+zone reads it, even when its `at` is written with another offset. Every write names the
 revision of the manifest it was checked on: when the manifest changed in
 between, the write runs once more on fresh data, then is refused.
 
@@ -869,11 +871,12 @@ between, the write runs once more on fresh data, then is refused.
 order sent, at the first free slot of its own day (`STUDIO_SCHEDULE_TIMES`)
 that passes its checks, the slots picked for the posts before it counting as
 taken; a post with no free slot, or one the checks block, gets no `at` and its
-`problems`. Confirming sends the posts that got a slot and the preview's
-`revision`: the scheduler plans them again on that manifest and queues them
-all in one conditional write of `manifest.json`, or none of them, naming each
-post refused. A queue changed since the preview refuses the batch: preview it
-again.
+`problems`. Confirming sends the posts that got a slot, each with the `at`
+the preview showed, and the preview's `revision`: the scheduler plans them
+again on that manifest and queues them all at those slots in one conditional
+write of `manifest.json`, or none of them, naming each post refused. A queue
+changed since the preview, a previewed slot now in the past, or a plan that
+now gives a post another slot refuses the batch: preview it again.
 
 ```sh
 curl -s -X POST http://127.0.0.1:4321/api/schedule -H 'content-type: application/json' \
@@ -1105,7 +1108,7 @@ source.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
-| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) of the profile. It gives a media its day, today's date of the signals and attention, and the offset of the slots Studio suggests and schedules |
+| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) of the profile. It gives a media its day, today's date of the signals and attention, and the offset of the slots Studio suggests and schedules. The quiet hours (`STUDIO_QUIET_HOURS`) are read in it; without it they are read in UTC, as the publisher's |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_INSTAGRAM_TOKEN=... npm start
@@ -1193,11 +1196,19 @@ problem blocks edits. Reload after an external change or conflict.
 Every post of `GET /api/calendar` carries `offers`, what it offers, decided
 once on the server (`server/publishing/offers.ts`): `approve`,
 `returnToDraft`, `move` (`by: "plan"` for its folder, `"queue"` for its
-queue item), `unplan`, `publish`, `unschedule`, `markPublished` and
-`export`, each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
+queue item), `unplan`, `publish`, `unschedule`, `markPublished` (`by:
+"queue"` for a queue item the publisher published, `"detected"` for a post
+matched on Instagram, `"manual"` for a link pasted by hand) and `export`,
+each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
 candidate carries `approve`, `returnToDraft` and `move`. The page shows only
-what is offered, and `POST /api/plan` refuses a change the post does not
-offer with the same reason. When enabled, the calendar also returns
+what is offered, and the server refuses an action the post does not offer
+with the same reason: `POST /api/plan` with 409 and `error`;
+`POST /api/schedule` (`publish`), `/api/schedule/move` (`move`),
+`/api/unschedule` (`unschedule`), `/api/publication/record` and
+`/api/publication/post/record` (`markPublished`) with 422 and
+`{ "status": "refused", "problems": [reason], "warnings": [] }`. What the
+calendar does not read, such as an item `containers.json` lists, is still
+checked when the action writes. When enabled, the calendar also returns
 `planning: true`. Send a local JSON
 `POST /api/plan` with `post` and its original date `from`, or `candidate`,
 using the ID in the calendar. Include `current` (draft or approved) and

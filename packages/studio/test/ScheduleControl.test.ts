@@ -4,9 +4,10 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { offeredPost } from './offered'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 const approved: CalendarPost = {
-  id: 'approved/2027-03-05-harbour-lights#reel',
+  id: calendarId('approved/2027-03-05-harbour-lights', 'reel'),
   cf: 'approved/2027-03-05-harbour-lights',
   name: 'Harbour lights',
   kind: 'reel',
@@ -15,7 +16,7 @@ const approved: CalendarPost = {
   dateSource: 'folder',
   readiness: 'approved',
 }
-const queued: CalendarPost = { ...approved, id: 'queue#2027-03-05-harbour-lights-reel', state: 'queued', dateSource: 'queue', time: '12:30', queueItem: '2027-03-05-harbour-lights-reel' }
+const queued: CalendarPost = { ...approved, id: queueCalendarId('2027-03-05-harbour-lights-reel'), state: 'queued', dateSource: 'queue', time: '12:30', queueItem: '2027-03-05-harbour-lights-reel' }
 
 type Reply = { status?: number; body: unknown }
 /** A fetch that answers each path with its reply and records the requests. */
