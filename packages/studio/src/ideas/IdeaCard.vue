@@ -1,18 +1,26 @@
 <script setup lang="ts">
 import { Ban, Folder, Hourglass, Zap } from 'lucide-vue-next'
 import type { IdeaCard } from '../../shared/ideaLake'
+import { IDEA_DRAG_TYPE } from './stageMove'
 
 /**
  * One idea on the board: its title, section, proposed format, priority and
  * hook; when to pick it up again when On hold, why it was discarded when
  * Discarded. Its title is a button that opens the idea's details: the Idea
  * Lake view listens for it (`button.idea-open`), so the board passes nothing on.
+ * The card drags onto a column or shelf to change its stage.
  */
-defineProps<{ idea: IdeaCard }>()
+const props = defineProps<{ idea: IdeaCard }>()
+
+function beginDrag(event: DragEvent) {
+  if (!event.dataTransfer) return
+  event.dataTransfer.setData(IDEA_DRAG_TYPE, props.idea.path)
+  event.dataTransfer.effectAllowed = 'move'
+}
 </script>
 
 <template>
-  <article class="idea-card" :data-path="idea.path">
+  <article class="idea-card" :data-path="idea.path" draggable="true" @dragstart="beginDrag">
     <h3><button type="button" class="idea-open" :data-path="idea.path">{{ idea.title }}</button></h3>
     <p v-if="idea.hook" class="hook">{{ idea.hook }}</p>
     <p v-if="idea.stage === 'In attesa di novità' && idea.resumeIf" class="resume-if">
@@ -32,6 +40,7 @@ defineProps<{ idea: IdeaCard }>()
 <style scoped>
 .idea-card {
   position: relative;
+  cursor: grab;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);

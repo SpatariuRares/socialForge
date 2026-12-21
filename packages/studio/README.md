@@ -1229,6 +1229,37 @@ whole to a temporary file then linked into place, so it never replaces a
 file. Ideas the skills write into the vault show on the board on their own:
 the board always reads the notes.
 
+### Changing an idea's stage
+
+Drag a card onto another column, or onto the On hold or Discarded shelf, to
+change its stage. Without a mouse, open the idea and pick its **Stage** in the
+panel, then **Move**. Any stage can be set by hand, Scheduled and Published
+included. Some changes ask something first, in a dialog after a drop or below
+the Stage control in the panel:
+
+- **On hold** asks "Pick it up again if" and writes it in `riprendere_se`;
+- **Discarded** asks "Why discard it" and writes it in `motivo`, with
+  `stato: Scartata`. The note is kept, never deleted.
+
+Leaving On hold or Discarded removes the field that stage wrote, so bringing
+an idea back undoes it. A change rewrites only `stato`, those fields and
+`updated` (the profile's today), the same way a save does. The note keeps its
+name and folder (later changes, such as Idea to Outline, will rename it).
+
+A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
+version, stage, answers? }` (`IdeaStageChange` in `shared/ideaLake.ts`;
+`stage` is the vault value, `answers` maps each question id, `resumeIf` or
+`reason`, to its text). It answers the moved idea (`IdeaDetails`), or refuses
+like a save: 409 `changed-outside-studio` when the note changed since it was
+read (the board, or the panel, reloads it and says so), 400 `invalid` for an
+unknown stage, the stage the idea already has, or a missing answer ("Moving
+to On hold asks: Pick it up again if"), 404 for a note that is not an idea.
+
+What a change asks lives in `stageQuestions(to, from)`
+(`shared/ideaStages.ts`), shared with the web app; what it writes lives in
+`planStageChange(from, to, answers)` (`server/ideas/stageChange.ts`), the one
+module that knows the transitions.
+
 The board reads the profile's **Ideas** folder, one of its Idea Lake paths
 (set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by
 environment variables; the same folder the

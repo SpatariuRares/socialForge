@@ -92,6 +92,21 @@ export interface IdeaRefusal {
 }
 
 /**
+ * What `POST /api/ideas/stage` sends to move an idea to another stage; it
+ * answers the moved `IdeaDetails`, or an `IdeaRefusal` (409 when the note
+ * changed outside Studio, 400 when an answer the change asks is missing).
+ */
+export interface IdeaStageChange {
+  path: string
+  /** The version of the note as read. */
+  version: string
+  /** The stage to move to, as the vault writes it (`IdeaStage`). */
+  stage: string
+  /** The answers to what the change asks (`stageQuestions`), by question id. */
+  answers?: Record<string, string>
+}
+
+/**
  * What `POST /api/ideas` sends to capture a new idea: it creates
  * `Idea - <title>.md` in the section's folder, at stage Idea with its format
  * still to decide, and answers 201 with its `IdeaDetails`, or an `IdeaRefusal`.

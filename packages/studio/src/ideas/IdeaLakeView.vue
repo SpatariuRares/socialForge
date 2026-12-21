@@ -1,19 +1,25 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { CircleAlert, FileWarning, Plus } from 'lucide-vue-next'
-import type { IdeaDetails, IdeaLakeData } from '../../shared/ideaLake'
+import type { IdeaCard, IdeaDetails, IdeaLakeData } from '../../shared/ideaLake'
+import { stageLabel, stageQuestions, type IdeaStage, type StageQuestion } from '../../shared/ideaStages'
 import { api, profileSettingsUrl } from '../shell/profile'
 import IdeaBoard from './IdeaBoard.vue'
 import IdeaCaptureForm from './IdeaCaptureForm.vue'
 import IdeaDetailsPanel from './IdeaDetailsPanel.vue'
 import IdeaFilters from './IdeaFilters.vue'
 import IdeaShelf from './IdeaShelf.vue'
+import StageChangeDialog from './StageChangeDialog.vue'
+import { moveIdea } from './stageMove'
 import { filterIdeas, formatsOf, noFilter } from './ideaFilter'
 
 /**
  * The Idea Lake of the open profile: its ideas on a board, one column per
  * stage of the flow, read from `GET /api/ideas`. A card's title opens the
- * idea's details in a side panel; a save there loads the board anew. Keyed
+ * idea's details in a side panel; a save there loads the board anew. A card
+ * dragged onto another column or shelf changes its stage, asking first what
+ * the change needs (`stageQuestions`); the panel does the same from the
+ * keyboard. Keyed
  * by the profile's API in the shell, so switching profile loads anew.
  */
 const emit = defineEmits<{ settings: [] }>()
@@ -79,6 +85,49 @@ async function loadLake() {
   }
 }
 
+/** A dropped card waiting for the answers its stage change asks. */
+const pending = ref<{ idea: IdeaCard; stage: IdeaStage; questions: StageQuestion[] }>()
+const moveNotice = ref<string>()
+const moveFailed = ref<string>()
+
+/** A card dropped on the column or shelf of `stage`. */
+function dropIdea(path: string, stage: IdeaStage) {
+  const idea = ideas.value.find((entry) => entry.path === path)
+  if (!idea || idea.stage === stage) return
+  const questions = stageQuestions(stage, idea.stage)
+  if (questions.length) pending.value = { idea, stage, questions }
+  else void changeStage(idea, stage, {})
+}
+
+function confirmPending(answers: Record<string, string>) {
+  const move = pending.value
+  pending.value = undefined
+  if (move) void changeStage(move.idea, move.stage, answers)
+}
+
+/** Moves an idea as the board shows it: a note no longer at that stage changed outside Studio. */
+async function changeStage(idea: IdeaCard, stage: IdeaStage, answers: Record<string, string>) {
+  moveNotice.value = undefined
+  moveFailed.value = undefined
+  const conflict = () => `${idea.title} changed outside Studio, so its stage was not changed. The board has been reloaded.`
+  try {
+    const response = await fetch(api(`/api/ideas/note?path=${encodeURIComponent(idea.path)}`))
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `status ${response.status}`)
+    const note = (await response.json()) as IdeaDetails
+    if (note.stage !== idea.stage) {
+      moveFailed.value = conflict()
+      return
+    }
+    const moved = await moveIdea({ path: idea.path, version: note.version, stage, ...(Object.keys(answers).length && { answers }) })
+    if (moved.ok) moveNotice.value = `${idea.title} moved to ${stageLabel(stage)}.`
+    else moveFailed.value = moved.conflict ? conflict() : `${idea.title} cannot be moved: ${moved.error}.`
+  } catch (error) {
+    moveFailed.value = `${idea.title} cannot be moved: ${(error as Error).message}.`
+  } finally {
+    await loadLake()
+  }
+}
+
 onMounted(loadLake)
 </script>
 
@@ -88,6 +137,9 @@ onMounted(loadLake)
       <h1>Idea Lake</h1>
       <p class="summary">Every idea of the profile, from the first spark to the post out.</p>
     </header>
+
+    <p v-if="moveFailed" role="alert" class="notice alert"><CircleAlert :size="16" aria-hidden="true" />{{ moveFailed }}</p>
+    <p v-if="moveNotice" role="status" class="notice ok">{{ moveNotice }}</p>
 
     <p v-if="failed" role="alert" class="notice alert">
       <CircleAlert :size="16" aria-hidden="true" />The ideas cannot be loaded: {{ failed }}.
@@ -113,10 +165,11 @@ onMounted(loadLake)
       <IdeaCaptureForm v-if="capturing" :sections="lake.sections" @captured="onCaptured" @close="closeCapture" />
       <IdeaFilters v-model="filter" v-model:discarded="showDiscarded" :sections="lake.sections" :formats="formatsOf(ideas)" />
       <div class="board-area" @click="openIdea">
-        <IdeaBoard :stages="lake.stages" :ideas="shown" />
-        <IdeaShelf id="stage-on-hold" class="idea-on-hold" label="On hold" :ideas="onHold" />
-        <IdeaShelf v-if="showDiscarded" id="stage-discarded" class="idea-discarded" label="Discarded" :ideas="discarded" />
+        <IdeaBoard :stages="lake.stages" :ideas="shown" @move="dropIdea" />
+        <IdeaShelf id="stage-on-hold" class="idea-on-hold" label="On hold" stage="In attesa di novità" :ideas="onHold" @move="dropIdea" />
+        <IdeaShelf v-if="showDiscarded" id="stage-discarded" class="idea-discarded" label="Discarded" stage="Scartata" :ideas="discarded" @move="dropIdea" />
       </div>
+      <StageChangeDialog v-if="pending" :title="pending.idea.title" :stage="pending.stage" :questions="pending.questions" @confirm="confirmPending" @cancel="pending = undefined" />
       <IdeaDetailsPanel v-if="opened" :key="opened" :path="opened" @close="closeIdea" @saved="loadLake" />
     </template>
     <p v-else class="loading" aria-live="polite">Loading the ideas…</p>
@@ -155,6 +208,12 @@ h1 {
   border-color: var(--alert);
   background: var(--alert-soft);
   color: var(--alert-ink);
+  font-weight: 650;
+}
+.notice.ok {
+  border-color: var(--state-published);
+  background: var(--published-soft);
+  color: var(--state-published);
   font-weight: 650;
 }
 .notice.warn {
