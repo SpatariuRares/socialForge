@@ -18,10 +18,10 @@ Reference for the port: ReelForge at commit `5b1cc3a` (v0.14.0, `~/dev/instagram
 | T1 | #67 analytics package, contract, versioned report | S1-S3 | delegated (parallel) | — | done | 5969996, 9bdd9e3 (merge 0a24326) |
 | T2 | #68 resolve recorded publications to media IDs | S1 | delegated (parallel) | — | done | 1831c15, 5cb5fa4 (merge 3c01e79) |
 | T3 | #69 collect carousel Insights 2/7/28 | S1 | delegated | T1, T2 | done | 964940b, 7b42475 (merge 0ff3f47) |
-| T4 | #70 merge readings into insights.json | S1 | delegated | T3 | todo | |
+| T4 | #70 merge readings into insights.json | S1 | delegated | T3 | done | ad83a15, 6041ae3 |
 | T5 | #71 reels and reel metrics | S1 | delegated (parallel) | T3 | done | 23f8df8 (merge below) |
 | T6 | #72 reading schedule per project | S1 | delegated (parallel) | T3 | todo | |
-| T7 | #73 permission failures and rate limits | S1 | delegated | T3, T4 | todo | |
+| T7 | #73 permission failures and rate limits | S1 | delegated | T3, T4 | in progress | |
 
 Route evidence: `/implement-spec 66` asks for implementer subagents per ticket in worktrees; T1/T2 and T4/T5/T6 are independent units with disjoint surfaces.
 
@@ -35,3 +35,4 @@ Route evidence: `/implement-spec 66` asks for implementer subagents per ticket i
 - L6: layout decision for T3: the collector Worker lives in `packages/analytics/worker/` with its own tsconfig (Cloudflare Worker types) and wrangler config; the report keeps the Node tsconfig. The package's typecheck runs both.
 - L7: T3 (#69) done. Collector Worker in `packages/analytics/worker/` (hourly cron, binds the private buckets, reads `token.json` read-only); contract `contracts/analytics/` (`analytics/follow.json` by Studio, `analytics/readings/<media id>.json` by the collector); Studio writes the follow list after media resolution. Checks: analytics 77 passed, both typechecks exit 0, studio 956 passed, deploy:check exit 0 (parent spot check: analytics 77 passed). Risk: items 3 and 5 (new shared contract, new deployable Worker and CI step) — covered by the feature-end verifier. Open for T4: `contracts/insights/README.md` names kinds `reel`/`post`, Studio writes `carousel`.
 - L8: T5 (#71) done, commit 23f8df8: reels follow the carousel path with `METRICS[format]` in contracts/analytics; raw values, units assumed ms and 0-100 (to confirm on a real reel). Checks: analytics 80 passed, typechecks and deploy:check exit 0 (parent spot check: tests passed). Risk: item 3.
+- L9: T4 (#70) done (ad83a15, 6041ae3): Studio copies missing days from `analytics/readings/<id>.json` into insights.json on calendar load, never replaces a day, writes nothing when unchanged; end-to-end test Studio → collector → Studio → `forge-analytics report 7 --json`. Kind names aligned to publication.json formats (`reel`/`carousel`/`image`; was `post` in the contract README). Checks: studio 964 passed, analytics 81 passed, typechecks exit 0 (parent spot check: studio tests passed). Risk: item 3 (documented kind key, shared `resolvePost` return type). Note: one R2 GET per followed entry per calendar load, no caching.
