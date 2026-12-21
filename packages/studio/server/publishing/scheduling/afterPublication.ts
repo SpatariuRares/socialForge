@@ -9,7 +9,7 @@
  */
 import type { Publication } from '../publication'
 import type { PostDetailsOptions } from '../details'
-import { parseItem } from '../sources/queue'
+import { parseItem } from './manifest'
 import { queueFormat } from './checks'
 import type { SchedulingConfig } from './config'
 import { applyRecord, planRecord, type PlanResult } from './record'

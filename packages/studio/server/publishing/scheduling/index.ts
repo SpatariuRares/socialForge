@@ -14,7 +14,9 @@ import type { CalendarPost, Format } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { calendarId, contentId, follow } from '../../../shared/postIdentity'
 import { readPostFiles, type PostDetailsOptions } from '../details'
-import { ContainersUnreadableError, parseItem } from '../sources/queue'
+import { isMoment } from '../../../../../contracts/queue/manifest'
+import { parseItem, queueItems } from './manifest'
+import { ContainersUnreadableError } from './queueFiles'
 import { listNames, readText, realPathInside } from '../../fs'
 import { createAfterPublication, type CleanupEntry, type CleanupOutcome, type RecordOutcome } from './afterPublication'
 import { offsetIn } from '../../../shared/timeZone'
@@ -92,9 +94,6 @@ export interface Scheduler {
   cleanup(itemIds: string[]): Promise<CleanupOutcome>
 }
 
-/** `at`: an ISO 8601 moment with its offset, as the queue contract writes it. */
-const AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/
-
 interface Prepared {
   post: CalendarPost
   candidate: ScheduleCandidate
@@ -159,7 +158,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   async function check(postId: string, at: string): Promise<CheckResult> {
-    if (!AT.test(at) || Number.isNaN(Date.parse(at))) {
+    if (!isMoment(at)) {
       return { problems: ['The slot is not an ISO 8601 moment with its offset.'], warnings: [] }
     }
     const prepared = await prepare(postId, at)
@@ -183,7 +182,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
   }
 
   async function tryToSchedule(postId: string, at: string, input?: unknown): Promise<ScheduleOutcome> {
-    if (!AT.test(at) || Number.isNaN(Date.parse(at))) {
+    if (!isMoment(at)) {
       return { status: 'refused', problems: ['The slot is not an ISO 8601 moment with its offset.'], warnings: [] }
     }
     const prepared = await prepare(postId, at)
@@ -228,7 +227,7 @@ export function createScheduler(options: SchedulerOptions): Scheduler {
 
   async function tryToMove(itemId: string, at: string): Promise<MoveOutcome> {
     const refused = (problems: string[], warnings: string[] = []): MoveOutcome => ({ status: 'refused', problems, warnings })
-    if (!AT.test(at) || Number.isNaN(Date.parse(at))) return refused(['The slot is not an ISO 8601 moment with its offset.'])
+    if (!isMoment(at)) return refused(['The slot is not an ISO 8601 moment with its offset.'])
     const [snapshot, outcomes] = await Promise.all([store.readManifest(), store.readOutcomes()])
     const entry = findItem(snapshot, itemId)
     if (entry === undefined) return refused([`No queued item ${itemId}.`])
@@ -349,14 +348,15 @@ function freeId(base: string, snapshot: ManifestSnapshot, outcomes: ReadonlyMap<
   return `${base}-${suffix}`
 }
 
-/** The items of the manifest the checks can read; the others are skipped. */
+/** The items of the manifest the publisher will publish: the entries it skips take no slot. */
 function queuedMoments(snapshot: ManifestSnapshot, outcomes: ReadonlyMap<string, unknown>): QueuedMoment[] {
-  return snapshot.items.flatMap((entry) => {
-    const { id, kind, at, cf, files } = (entry ?? {}) as Record<string, unknown>
-    if (typeof id !== 'string' || (kind !== 'reel' && kind !== 'post') || typeof at !== 'string' || Number.isNaN(Date.parse(at))) return []
-    const count = Array.isArray(files) ? files.length : 0
-    return [{ id, cf: typeof cf === 'string' ? cf : '', format: queueFormat(kind, count), at, published: outcomes.has(id) }]
-  })
+  return queueItems(snapshot.items).items.map(({ id, kind, at, cf, files }) => ({
+    id,
+    cf: cf ?? '',
+    format: queueFormat(kind, files.length),
+    at,
+    published: outcomes.has(id),
+  }))
 }
 
 /** The first folder that holds a rendered file of the format, else the first that exists. */

@@ -426,9 +426,13 @@ changes nothing.
   Studio cannot publish it automatically; export it from its details and
   publish it by hand (see [Plan B export](#plan-b-export)).
 
+- **Skipped**: a queue manifest entry the publisher skips every round (see
+  [the queue](#point-studio-at-the-publishing-queue)), with its id, its day when its `at`
+  can be read, and the reason. Listed first.
+
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
-`overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
+`queue-skipped`, `overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
 `over-10-slides` and `post` the id of the post concerned. Today is this
 machine's date.
 
@@ -502,8 +506,12 @@ The manifest is `{ "version": 1, "items": [...] }`. Each item has `id`,
   files and as an image with one.
 - `cf` is the post folder; it is empty on the calendar when the item has
   none (`null`).
-- An item that breaks these rules is skipped with a warning in the server
-  log.
+- An item is read with the queue contract's own parser and item rules
+  (`contracts/queue/manifest.ts`), the ones the publisher uses: an empty
+  caption or one over 2,200 characters, too many files or keys, or invalid
+  options make an item invalid for both. An invalid item is skipped with a
+  warning in the server log, never shows as Queued, and is listed in
+  [Needs attention](#needs-attention) as **Skipped**, with the reason.
 
 `published.json` maps an item id to its outcome,
 `{ "version": 1, "items": { "<id>": { "media": "<media id>", "permalink": "<url>" } } }`
@@ -812,7 +820,12 @@ Day and time are those of this machine; the item's `at` carries its offset
 | --- | --- |
 | `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested). For an environment setup; a profile made in Settings uses its Publish times |
 | `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
-| `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`) |
+| `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`). It is read in the profile's time zone (`STUDIO_TIMEZONE`), UTC without one, as the publisher reads `PUBLISH_QUIET_HOURS` in `PUBLISH_TIME_ZONE` |
+
+The spacing and quiet-hours warnings use the publisher's own rules
+(`contracts/queue/pacing.ts`): set the same window and time zone on both
+sides and a slot Studio does not warn about is one the publisher does not
+postpone for them.
 
 Studio stops at startup if any of these values cannot be read.
 
