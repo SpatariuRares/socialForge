@@ -100,9 +100,16 @@ export interface IdeaUpdate {
 
 /** Why the server did not save: the code says what kind, the error says it for the owner. */
 export interface IdeaRefusal {
-  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured' | IdeaCaptureRefusal | IdeaMoveRefusal
+  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured' | IdeaCaptureRefusal | IdeaMoveRefusal | IdeaScriptRefusal
   error: string
 }
+
+/**
+ * Why moving an idea to Script was refused: its format's template, or its
+ * scripts folder, is not set, not there, or (the folder) outside the vault.
+ * Nothing changed on disk.
+ */
+export type IdeaScriptRefusal = 'missing-template' | 'missing-folder'
 
 /**
  * Why a rename or a move of a note was refused (`name-collision` too): a note

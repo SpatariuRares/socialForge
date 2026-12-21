@@ -63,10 +63,12 @@ export interface VaultWriter {
 
 /**
  * One operation of a planned change, on files given by absolute path inside
- * the link root. `#62` adds creating a note from a template, `#63` moves of
- * script notes: both fit `create` and `move`.
+ * the link root. Moving an idea to Script creates its script note (`create`);
+ * later stages move script notes (`move`).
  */
 export type VaultOperation =
+  /** Creates the note `file`, in a folder the link root already holds, where no file may be. */
+  | { kind: 'create'; file: string; markdown: string }
   /** Writes `markdown` over the note at `file`, if it is still at `version`. */
   | { kind: 'write'; file: string; markdown: string; version: string }
   /**
@@ -199,7 +201,7 @@ async function readExisting(file: string): Promise<string | undefined> {
 }
 
 /** The folder links are rewritten in: the vault root when it holds the ideas folder, else the ideas folder. */
-async function linkRoot(folder: string, vault: string | undefined): Promise<{ root: string; tails: boolean }> {
+export async function linkRoot(folder: string, vault: string | undefined): Promise<{ root: string; tails: boolean }> {
   const ideas = await realpath(folder)
   if (vault) {
     const root = await realpath(vault).catch(() => undefined)
@@ -287,8 +289,8 @@ interface Planned {
 
 /**
  * Checks every operation and the link rewrites they cause, then applies them
- * in an order that can be undone: moved notes are first created at their new
- * paths (never over a file), then every write and link rewrite replaces its
+ * in an order that can be undone: new notes and moved notes are first created
+ * at their paths (never over a file), then every write and link rewrite replaces its
  * note, and the old paths of the moved notes are removed last. Each note is
  * checked again just before it is replaced or removed. When any step fails,
  * the steps done are undone in reverse order (created notes removed, replaced
@@ -301,9 +303,23 @@ async function applyChange(folder: string, vault: string | undefined, operations
   // 1. Check every operation.
   const writes: Planned[] = []
   const moves: (Planned & { to: string; toPath: string })[] = []
-  const written: (Planned | (Planned & { to: string }))[] = []
+  const creates: { file: string; path: string; markdown: string }[] = []
+  const written: ({ file: string; markdown: string } | { to: string; markdown: string })[] = []
   const targets = new Set<string>()
+  const taken = async (path: string, file: string) =>
+    targets.has(path.toLowerCase()) || (await lstat(file).then(() => true, (error) => (isMissing(error) ? false : Promise.reject(error))))
   for (const operation of operations) {
+    if (operation.kind === 'create') {
+      const path = await belowRoot(root, operation.file)
+      if (path === undefined) return refuse('not-found', `No folder for ${operation.file} in the vault`)
+      const file = join(root, ...path.split('/'))
+      if (await taken(path, file)) return refuse('name-collision', `A file is already at ${path}: ${NOTHING_CHANGED}`)
+      targets.add(path.toLowerCase())
+      if (!(await writable(dirname(file)))) return refuse('not-writable', `Studio cannot write ${path}: ${NOTHING_CHANGED}`)
+      creates.push({ file, path, markdown: operation.markdown })
+      written.push(creates[creates.length - 1])
+      continue
+    }
     const file = operation.kind === 'write' ? operation.file : operation.from
     const path = await belowRoot(root, file)
     const original = path === undefined ? undefined : await readExisting(join(root, ...path.split('/')))
@@ -319,8 +335,7 @@ async function applyChange(folder: string, vault: string | undefined, operations
     const toPath = await belowRoot(root, operation.to)
     if (toPath === undefined) return refuse('not-found', `No folder for ${operation.to} in the vault`)
     const to = join(root, ...toPath.split('/'))
-    const taken = targets.has(toPath.toLowerCase()) || (await lstat(to).then(() => true, (error) => (isMissing(error) ? false : Promise.reject(error))))
-    if (taken) return refuse('name-collision', `A file is already at ${toPath}: ${NOTHING_CHANGED}`)
+    if (await taken(toPath, to)) return refuse('name-collision', `A file is already at ${toPath}: ${NOTHING_CHANGED}`)
     targets.add(toPath.toLowerCase())
     if (!(await writable(dirname(real), dirname(to)))) return refuse('not-writable', `Studio cannot write ${toPath}: ${NOTHING_CHANGED}`)
     moves.push({ file: real, path, original, markdown: operation.markdown ?? original, to, toPath })
@@ -331,8 +346,8 @@ async function applyChange(folder: string, vault: string | undefined, operations
   const linkMoves: LinkMove[] = moves.map(({ path, toPath }) => ({ from: path, to: toPath }))
   const before = await notesBelow(root)
   const gone = new Set(linkMoves.map((move) => move.from))
-  const context = { before, after: [...before.filter((path) => !gone.has(path)), ...linkMoves.map((move) => move.to)], tails }
-  for (const planned of [...writes, ...moves]) planned.markdown = rewriteLinks(planned.markdown, linkMoves, context)
+  const context = { before, after: [...before.filter((path) => !gone.has(path)), ...linkMoves.map((move) => move.to), ...creates.map((create) => create.path)], tails }
+  for (const planned of [...creates, ...writes, ...moves]) planned.markdown = rewriteLinks(planned.markdown, linkMoves, context)
   const own = new Set([...writes, ...moves].map((planned) => planned.path))
   const relinks: Planned[] = []
   for (const path of before) {
@@ -353,14 +368,14 @@ async function applyChange(folder: string, vault: string | undefined, operations
     if (now !== original) throw new Refused({ code: 'changed-outside-studio', error: CHANGED_OUTSIDE_STUDIO })
   }
   try {
-    for (const move of moves) {
+    for (const { file, path, markdown } of [...creates, ...moves.map((move) => ({ file: move.to, path: move.toPath, markdown: move.markdown }))]) {
       try {
-        await createFile(move.to, move.markdown)
+        await createFile(file, markdown)
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Refused({ code: 'name-collision', error: `A file is already at ${move.toPath}: ${NOTHING_CHANGED}` })
+        if ((error as NodeJS.ErrnoException).code === 'EEXIST') throw new Refused({ code: 'name-collision', error: `A file is already at ${path}: ${NOTHING_CHANGED}` })
         throw error
       }
-      undo.push(() => rm(move.to, { force: true }))
+      undo.push(() => rm(file, { force: true }))
     }
     for (const planned of [...writes, ...relinks]) {
       await unchanged(planned)

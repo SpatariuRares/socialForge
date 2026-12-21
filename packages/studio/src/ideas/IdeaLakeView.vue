@@ -120,7 +120,7 @@ async function changeStage(idea: IdeaCard, stage: IdeaStage, answers: Record<str
     }
     const moved = await moveIdea({ path: idea.path, version: note.version, stage, ...(Object.keys(answers).length && { answers }) })
     if (moved.ok) moveNotice.value = `${idea.title} moved to ${stageLabel(stage)}.`
-    else moveFailed.value = moved.conflict ? conflict() : `${idea.title} cannot be moved: ${moved.error}.`
+    else moveFailed.value = moved.conflict ? conflict() : `${idea.title} cannot be moved: ${moved.error.replace(/\.$/, '')}.`
   } catch (error) {
     moveFailed.value = `${idea.title} cannot be moved: ${(error as Error).message}.`
   } finally {

@@ -71,7 +71,7 @@ async function changeStage() {
   } else if (moved.conflict) {
     failed.value = 'This note changed outside Studio, so its stage was not changed. It has been reloaded: try again.'
     await load()
-  } else failed.value = `The stage cannot be changed: ${moved.error}.`
+  } else failed.value = `The stage cannot be changed: ${moved.error.replace(/\.$/, '')}.`
 }
 
 function show(details: IdeaDetails) {
