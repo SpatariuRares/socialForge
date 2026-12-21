@@ -1,0 +1,250 @@
+<script setup lang="ts">
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { CircleAlert, ExternalLink, Save, X } from 'lucide-vue-next'
+import type { IdeaDetails, IdeaFields, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
+import { IDEA_STAGES } from '../../shared/ideaStages'
+import { api } from '../shell/profile'
+
+/**
+ * The details of one idea in a side panel: its proposed format, source,
+ * priority and hook, and the note's Markdown body in a plain text editor,
+ * read from `GET /api/ideas/note` and saved with `PUT /api/ideas/note`. A
+ * save sends the version read; when the note changed outside Studio the
+ * save is refused and the panel reloads the note.
+ */
+const props = defineProps<{ path: string }>()
+const emit = defineEmits<{ close: []; saved: [] }>()
+
+type Draft = Required<IdeaFields> & { body: string }
+
+const idea = ref<IdeaDetails>()
+const draft = ref<Draft>({ format: '', source: '', priority: '', hook: '', body: '' })
+const failed = ref<string>()
+const notice = ref<string>()
+const saving = ref(false)
+const closeButton = ref<HTMLButtonElement>()
+
+const where = computed(() => {
+  if (!idea.value) return ''
+  const stage = IDEA_STAGES.find((entry) => entry.value === idea.value!.stage)?.label ?? idea.value.stage
+  return idea.value.section ? `${idea.value.section} · ${stage}` : stage
+})
+
+/** The fields that differ from the note as read: only those are sent. */
+const changedFields = computed(() => {
+  const read = idea.value
+  if (!read) return {}
+  return Object.fromEntries((['format', 'source', 'priority', 'hook'] as const).filter((key) => draft.value[key] !== read[key]).map((key) => [key, draft.value[key]])) as IdeaFields
+})
+const bodyChanged = computed(() => idea.value !== undefined && draft.value.body !== idea.value.body)
+const changed = computed(() => Object.keys(changedFields.value).length > 0 || bodyChanged.value)
+
+function show(details: IdeaDetails) {
+  idea.value = details
+  draft.value = { format: details.format, source: details.source, priority: details.priority, hook: details.hook, body: details.body }
+}
+
+async function load() {
+  try {
+    const response = await fetch(api(`/api/ideas/note?path=${encodeURIComponent(props.path)}`))
+    const body = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error((body as IdeaRefusal).error ?? `status ${response.status}`)
+    show(body as IdeaDetails)
+  } catch (error) {
+    failed.value = `The idea cannot be loaded: ${(error as Error).message}.`
+  }
+}
+
+async function save() {
+  if (!idea.value || !changed.value || saving.value) return
+  saving.value = true
+  failed.value = undefined
+  notice.value = undefined
+  const update: IdeaUpdate = {
+    path: idea.value.path,
+    version: idea.value.version,
+    fields: changedFields.value,
+    ...(bodyChanged.value && { body: draft.value.body }),
+  }
+  try {
+    const response = await fetch(api('/api/ideas/note'), { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(update) })
+    const body = await response.json().catch(() => ({}))
+    if ((body as IdeaRefusal).code === 'changed-outside-studio') {
+      failed.value = 'This note changed outside Studio, so it was not saved. It has been reloaded: make your changes again.'
+      await load()
+      return
+    }
+    if (!response.ok) throw new Error((body as IdeaRefusal).error ?? `status ${response.status}`)
+    show(body as IdeaDetails)
+    notice.value = 'Saved to the note.'
+    emit('saved')
+  } catch (error) {
+    failed.value = `The idea cannot be saved: ${(error as Error).message}.`
+  } finally {
+    saving.value = false
+  }
+}
+
+watch(
+  () => props.path,
+  () => {
+    idea.value = undefined
+    failed.value = undefined
+    notice.value = undefined
+    void load()
+  },
+)
+onMounted(() => {
+  void load()
+  void nextTick(() => closeButton.value?.focus())
+})
+</script>
+
+<template>
+  <aside class="idea-details" aria-labelledby="idea-details-title" @keydown.esc="emit('close')">
+    <header>
+      <h2 id="idea-details-title">{{ idea?.title ?? 'Idea' }}</h2>
+      <button ref="closeButton" type="button" class="button icon-only" aria-label="Close details" @click="emit('close')">
+        <X :size="18" aria-hidden="true" />
+      </button>
+    </header>
+    <p v-if="where" class="where">{{ where }}</p>
+
+    <p v-if="failed" role="alert" class="notice alert"><CircleAlert :size="16" aria-hidden="true" />{{ failed }}</p>
+    <p v-if="notice" role="status" class="notice ok">{{ notice }}</p>
+
+    <form v-if="idea" @submit.prevent="save">
+      <label>
+        <span>Proposed format</span>
+        <input v-model="draft.format" name="format" list="idea-formats" autocomplete="off" />
+        <datalist id="idea-formats">
+          <option value="Reel" />
+          <option value="Carosello" />
+        </datalist>
+      </label>
+      <label>
+        <span>Source</span>
+        <input v-model="draft.source" name="source" autocomplete="off" />
+      </label>
+      <label class="check">
+        <input v-model="draft.priority" type="checkbox" name="priority" true-value="subito" false-value="" />
+        <span>Subito: work on it first</span>
+      </label>
+      <label>
+        <span>Hook</span>
+        <textarea v-model="draft.hook" name="hook" rows="2" />
+      </label>
+      <label class="body">
+        <span>Note</span>
+        <textarea v-model="draft.body" name="body" rows="14" spellcheck="true" />
+      </label>
+      <div class="actions">
+        <button type="submit" class="button primary" :disabled="!changed || saving"><Save :size="16" aria-hidden="true" />{{ saving ? 'Saving…' : 'Save' }}</button>
+        <a v-if="idea.obsidian" class="button obsidian" :href="idea.obsidian"><ExternalLink :size="16" aria-hidden="true" />Open in Obsidian</a>
+      </div>
+      <p v-if="!idea.obsidian" class="no-obsidian">Set the Vault in this profile's Settings to open the note in Obsidian.</p>
+    </form>
+    <p v-else-if="!failed" class="loading" aria-live="polite">Loading the idea…</p>
+  </aside>
+</template>
+
+<style scoped>
+.idea-details {
+  position: fixed;
+  inset: 0 0 0 auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(32rem, 100%);
+  padding: 1.25rem;
+  background: var(--sheet);
+  box-shadow: var(--shadow-panel);
+  overflow-y: auto;
+}
+header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.where {
+  margin: -0.5rem 0 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+form {
+  display: grid;
+  gap: 0.85rem;
+}
+label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+input:not([type='checkbox']),
+textarea {
+  width: 100%;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius-sm);
+  background: var(--sheet);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+}
+.body textarea {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.obsidian {
+  text-decoration: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border: 1.5px solid;
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.notice.alert {
+  border-color: var(--alert);
+  background: var(--alert-soft);
+  color: var(--alert-ink);
+}
+.notice.ok {
+  border-color: var(--state-published);
+  background: var(--published-soft);
+  color: var(--state-published);
+}
+.no-obsidian,
+.loading {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+}
+</style>

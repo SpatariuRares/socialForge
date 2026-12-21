@@ -2,30 +2,159 @@
  * The routes of the Idea Lake area: the ideas of a profile, read from the
  * notes of its ideas folder (ADR 0001; the `ideas` path of the profile's
  * Idea Lake paths, `server/setup/ideaLake.ts`) through the shared reader
- * (`readIdeasSource`). Read only for now: nothing here writes the vault.
+ * (`readIdeasSource`). One idea is read and saved through the vault writer
+ * (`vaultWriter.ts`), the one place that writes the notes.
  */
+import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stat } from 'node:fs/promises'
+import { basename, join, relative, sep } from 'node:path'
 import { IDEA_STAGES } from '../../shared/ideaStages'
-import type { IdeaCard, IdeaLakeData } from '../../shared/ideaLake'
+import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
 import type { IdeaLakePaths } from '../../shared/setup'
-import { sendJson, type AreaRoutes } from '../http'
-import { readIdeasSource, type Idea } from '../publishing/ideaNotes'
+import { todayIn } from '../../shared/timeZone'
+import { localWriteRefusal, readJsonBody, sendJson, type AreaRoutes } from '../http'
+import { readIdea, readIdeasSource, type Idea } from '../publishing/ideaNotes'
 import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
+import { editNote } from './noteEdit'
+import { createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
 
 export const NO_IDEAS_FOLDER =
   "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables)."
 
-/** `GET /api/ideas`: the profile's ideas, from the `ideas` folder of its Idea Lake `paths`. */
-export function ideaLakeRoutes(paths: IdeaLakePaths): AreaRoutes {
+/** The largest save Studio takes: a note's body and fields. */
+const MAX_BODY = 2 * 1024 * 1024
+
+/** The idea fields Studio edits, and the frontmatter key each one writes. */
+const FIELD_KEYS: Record<keyof IdeaFields, string> = { format: 'formato_proposto', source: 'fonte', priority: 'priorità', hook: 'gancio' }
+
+export interface IdeaLakeRouteOptions {
+  /** The profile's time zone: a save sets `updated` to its today. This machine's without one. */
+  timeZone?: string
+}
+
+/**
+ * The Idea Lake routes of a profile, on the `ideas` folder of its Idea Lake `paths`:
+ *
+ * - `GET /api/ideas`: every idea, as the board shows them;
+ * - `GET /api/ideas/note?path=<path>`: one idea, as the details panel edits it (`IdeaDetails`);
+ * - `PUT /api/ideas/note` with an `IdeaUpdate`: saves fields and body to the note, if it is
+ *   still at the version read; else 409 with the `changed-outside-studio` refusal.
+ */
+export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
+  const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
   return async (request, response, url) => {
-    if (url.pathname !== '/api/ideas' || request.method !== 'GET') return false
-    try {
-      sendJson(response, 200, await readLake(paths.ideas))
-    } catch (error) {
-      sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })
+    if (url.pathname === '/api/ideas' && request.method === 'GET') {
+      try {
+        sendJson(response, 200, await readLake(paths.ideas))
+      } catch (error) {
+        sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })
+      }
+      return true
     }
+    if (url.pathname !== '/api/ideas/note') return false
+    if (request.method !== 'GET' && request.method !== 'PUT') return false
+    if (!writer || !(await isFolder(paths.ideas))) {
+      refuse(response, 404, { code: 'not-configured', error: NO_IDEAS_FOLDER })
+      return true
+    }
+    const context = { writer, paths, timeZone: options.timeZone }
+    if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
+    else await saveDetails(request, response, context)
     return true
   }
+}
+
+interface NoteContext {
+  writer: VaultWriter
+  paths: IdeaLakePaths
+  timeZone?: string
+}
+
+async function readDetails(response: ServerResponse, path: string, { writer, paths }: NoteContext): Promise<void> {
+  const note = await writer.read(path)
+  const idea = note && readIdea(path, note.markdown)
+  if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${path}` })
+  sendJson(response, 200, details(idea, note, paths))
+}
+
+async function saveDetails(request: IncomingMessage, response: ServerResponse, { writer, paths, timeZone }: NoteContext): Promise<void> {
+  const refused = localWriteRefusal(request, 'The Idea Lake')
+  if (refused) return sendJson(response, 403, { error: refused })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) return sendJson(response, 415, { error: 'Send application/json' })
+  const update = ideaUpdate(await readJsonBody(request, MAX_BODY))
+  if (typeof update === 'string') return refuse(response, 400, { code: 'invalid', error: update })
+
+  const note = await writer.read(update.path)
+  if (!note || !readIdea(update.path, note.markdown)) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
+  const fields = (Object.keys(FIELD_KEYS) as (keyof IdeaFields)[]).flatMap((field): [string, string][] =>
+    update.fields?.[field] === undefined ? [] : [[FIELD_KEYS[field], update.fields[field]!]],
+  )
+  const markdown = editNote(note.markdown, { fields: [...fields, ['updated', todayIn(timeZone)]], ...(update.body !== undefined && { body: update.body }) })
+  if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
+
+  const written = await writer.write(update.path, markdown, update.version)
+  if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
+  sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
+}
+
+/** The update a save sends, or why it cannot be read. */
+function ideaUpdate(body: Record<string, unknown> | undefined): IdeaUpdate | string {
+  if (!body) return 'The body is not a JSON object'
+  const { path, version, fields, body: markdown } = body
+  if (typeof path !== 'string' || typeof version !== 'string') return 'Send the path and the version of the note'
+  if (markdown !== undefined && typeof markdown !== 'string') return 'The body must be text'
+  if (fields !== undefined && (typeof fields !== 'object' || fields === null || Array.isArray(fields))) return 'The fields must be an object'
+  const given = (fields ?? {}) as Record<string, unknown>
+  for (const [key, value] of Object.entries(given)) {
+    if (!(key in FIELD_KEYS)) return `Unknown field "${key}"`
+    if (typeof value !== 'string') return `The field "${key}" must be text`
+  }
+  if (given.priority !== undefined && given.priority !== 'subito' && given.priority !== '') return 'The priority is "subito" or empty'
+  return { path, version, fields: given as IdeaFields, ...(markdown !== undefined && { body: markdown }) }
+}
+
+function details(idea: Idea, note: VaultNote, paths: IdeaLakePaths): IdeaDetails {
+  const obsidian = obsidianLink(paths, idea.path)
+  return {
+    path: idea.path,
+    title: idea.title,
+    ...(idea.section && { section: idea.section }),
+    stage: idea.stage,
+    format: joined(idea.fields.formato_proposto),
+    source: joined(idea.fields.fonte),
+    priority: text(idea.fields['priorità'])?.toLowerCase() === 'subito' ? 'subito' : '',
+    hook: joined(idea.fields.gancio),
+    body: idea.body ?? '',
+    version: note.version,
+    ...(obsidian && { obsidian }),
+  }
+}
+
+/** `obsidian://open` on the note, when the vault root holds the ideas folder; the vault is named after its folder. */
+function obsidianLink({ vault, ideas }: IdeaLakePaths, path: string): string | undefined {
+  if (!vault || !ideas) return undefined
+  const file = relative(vault, join(ideas, ...path.split('/')))
+  if (file === '' || file.startsWith('..') || file.startsWith(sep)) return undefined
+  const name = file.split(sep).join('/').replace(/\.md$/, '')
+  return `obsidian://open?vault=${encodeURIComponent(basename(vault))}&file=${encodeURIComponent(name)}`
+}
+
+function refuse(response: ServerResponse, status: number, refusal: IdeaRefusal): void {
+  sendJson(response, status, refusal)
+}
+
+async function isFolder(path: string | undefined): Promise<boolean> {
+  if (!path) return false
+  try {
+    return (await stat(path)).isDirectory()
+  } catch {
+    return false
+  }
+}
+
+/** A field's text, a list joined by commas; empty when absent. */
+function joined(value: FrontmatterValue | undefined): string {
+  return Array.isArray(value) ? value.join(', ') : (value?.trim() ?? '')
 }
 
 async function readLake(source: string | undefined): Promise<IdeaLakeData> {

@@ -45,3 +45,48 @@ export interface IdeaLakeUnconfigured {
   /** What to set and where, for the owner. */
   reason: string
 }
+
+/**
+ * One idea as the details panel edits it, from `GET /api/ideas/note?path=`:
+ * the fields Studio edits (empty when the note has none), its Markdown body
+ * and the version a save sends back.
+ */
+export interface IdeaDetails {
+  path: string
+  title: string
+  section?: string
+  stage: IdeaStage
+  /** `formato_proposto`. */
+  format: string
+  /** `fonte`; a list is shown joined by commas. */
+  source: string
+  /** `priorità` (or `priorita`): `subito`, or empty. */
+  priority: 'subito' | ''
+  /** `gancio`. */
+  hook: string
+  /** The Markdown below the frontmatter, as written. */
+  body: string
+  /** The note's version: a save is refused when the note no longer has it. */
+  version: string
+  /** The `obsidian://` link that opens the note, when the profile's vault root holds its ideas folder. */
+  obsidian?: string
+}
+
+/** The fields of an idea a save may change; a field left out is kept, an empty one removed. */
+export type IdeaFields = Partial<Pick<IdeaDetails, 'format' | 'source' | 'priority' | 'hook'>>
+
+/** What `PUT /api/ideas/note` sends; it answers the saved `IdeaDetails`, or an `IdeaRefusal`. */
+export interface IdeaUpdate {
+  path: string
+  /** The version the panel read. */
+  version: string
+  fields?: IdeaFields
+  /** The new Markdown body; the note's own when absent. */
+  body?: string
+}
+
+/** Why the server did not save: the code says what kind, the error says it for the owner. */
+export interface IdeaRefusal {
+  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured'
+  error: string
+}
