@@ -20,7 +20,7 @@ const saving = ref(false)
 const error = ref('')
 const targetDate = ref(props.date ?? props.suggested ?? '')
 
-async function save(change: { date: string } | { readiness: 'draft' | 'approved' }) {
+async function save(change: { date: string | null } | { readiness: 'draft' | 'approved' }) {
   if (saving.value) return
   saving.value = true
   error.value = ''
@@ -48,6 +48,10 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
       <button type="button" :class="['button', { primary: current === 'draft' }]" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
         {{ current === 'draft' ? 'Approve' : unrendered ? 'Move content back to drafts' : 'Return to draft' }}
       </button>
+    </div>
+    <div v-if="editable?.unplan && date" class="status-control unplan-control">
+      <span>Not for this day after all</span>
+      <button type="button" class="button unplan" :disabled="saving" @click="save({ date: null })">Remove from calendar</button>
     </div>
     <p v-if="saving" class="plan-message" role="status">Saving…</p>
     <p v-if="error" class="plan-error" role="alert">{{ error }}</p>
@@ -79,7 +83,7 @@ async function save(change: { date: string } | { readiness: 'draft' | 'approved'
   justify-content: space-between;
   gap: 0.5rem;
 }
-.date-control + .status-control {
+.date-control + .status-control, .status-control + .unplan-control {
   padding-top: 0.875rem;
   border-top: 1px solid var(--rule);
 }

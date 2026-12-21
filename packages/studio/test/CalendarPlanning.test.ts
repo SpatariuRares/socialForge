@@ -20,6 +20,20 @@ describe('planning controls', () => {
     expect(wrapper.get('input[type=date]').attributes('min')).toBe('2026-12-19')
   })
 
+  it('takes a dated post off the calendar, back to the drafts', async () => {
+    vi.mocked(postJson).mockClear().mockResolvedValueOnce({ ok: true, data: { id: 'post', readiness: 'draft' } })
+    const wrapper = mount(PlanControls, { props: { id: 'folder#reel', date: '2026-12-19', current: 'approved', editable: { move: true, status: true, unplan: true } } })
+    await wrapper.get('button.unplan').trigger('click')
+    expect(postJson).toHaveBeenCalledWith('/api/plan', { post: 'folder#reel', from: '2026-12-19', current: 'approved', date: null })
+    await new Promise((resolve) => setTimeout(resolve))
+    expect(wrapper.emitted('changed')?.[0]?.[0]).toEqual({ id: 'post', readiness: 'draft', removed: true })
+  })
+
+  it('offers Remove from calendar only where the server allows it', () => {
+    const wrapper = mount(PlanControls, { props: { id: 'folder#reel', date: '2026-12-19', current: 'draft', editable: { move: true, status: true } } })
+    expect(wrapper.find('button.unplan').exists()).toBe(false)
+  })
+
   it('shows only actions authorized by editable flags', () => {
     const wrapper = mount(PlanControls, { props: { id: 'draft', current: 'draft' } })
     expect(wrapper.find('input').exists()).toBe(false)
@@ -47,6 +61,19 @@ describe('calendar planning interactions', () => {
     await wrapper.get('[data-date="2026-12-18"]').trigger('drop', { dataTransfer: transfer })
     expect(postJson).not.toHaveBeenCalled()
     expect(wrapper.get('[role="alert"]').text()).toContain('Choose today or a later day: a post cannot go on a day that has passed.')
+  })
+
+  it('closes the details of a post taken off the calendar and says it is back in the drafts', async () => {
+    vi.mocked(postJson).mockClear().mockResolvedValueOnce({ ok: true, data: { id: 'old', readiness: 'draft' } })
+    const post = { id: 'out/2026-12-20-old#reel', cf: 'out/2026-12-20-old', name: 'Planned post', kind: 'reel', date: '2026-12-20', state: 'planned', readiness: 'draft', editable: { move: true, status: true, unplan: true } } as const
+    const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', planning: true, posts: [post] } })
+    await wrapper.get('.chip').trigger('click')
+    await wrapper.get('button.unplan').trigger('click')
+    await new Promise((resolve) => setTimeout(resolve))
+    await wrapper.setProps({ posts: [] })
+    expect(wrapper.find('#post-details').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Back in the drafts, off the calendar')
+    expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 
   it('does not send a request for a foreign drag', async () => {

@@ -28,6 +28,8 @@ export type Readiness = 'draft' | 'approved' | 'published'
 export interface PlanControls {
   move?: true
   status?: true
+  /** A dated post can go back to the drafts, off the calendar: its format has one drafts folder. */
+  unplan?: true
 }
 
 /**

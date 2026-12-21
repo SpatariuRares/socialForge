@@ -32,7 +32,9 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
     if (Object.keys(body).some((key) => !keys.includes(key)) ||
         (dated ? typeof from !== 'string' : typeof candidate !== 'string') ||
         (current !== 'draft' && current !== 'approved')) return refuse('Invalid plan edit.', 400)
-    if (date !== undefined) {
+    if (date === null) {
+      if (!dated) return refuse('Only a post on the calendar can be taken off it.', 400)
+    } else if (date !== undefined) {
       if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRealDay(date)) {
         return refuse('Choose a valid calendar date.', 422)
       }
@@ -47,6 +49,10 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (!target || target.date !== from || target.state !== current) return stale()
       if (!(await stillLocal(target, config))) return stale()
       const { contentId, state, delivery } = target
+      if (date === null) {
+        if (!delivery?.draft) return refuse('This post has no drafts folder of its format to go back to.')
+        return { status: 200, body: await unplan(target) }
+      }
       if (typeof date === 'string') {
         const destination = delivery?.target
         if (!delivery || !destination) return refuse('This post has no movable delivery.')
@@ -65,6 +71,27 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
     } catch {
       return refuse('Edit not saved. Check the post folders and reload before retrying.')
     }
+  }
+
+  /** Off the calendar: the delivery goes back to its drafts folder, undated, and the content back to the drafts. */
+  async function unplan(target: EditTarget) {
+    const { contentId, state, delivery } = target
+    const draft = delivery?.draft
+    if (!delivery || !draft) throw new Error('No drafts folder')
+    const there = { sourceRoot: delivery.folder.dir, sourceName: delivery.name, targetRoot: draft.dir, targetName: contentId }
+    await moveDelivery({ ...there, contentId, rendersDir: config.rendersDir })
+    if (state === 'approved') {
+      try {
+        await changeReadiness(config, { ...target, delivery: { folder: draft, name: contentId } }, 'draft')
+      } catch (error) {
+        await moveDelivery({
+          sourceRoot: there.targetRoot, sourceName: there.targetName, targetRoot: there.sourceRoot, targetName: there.sourceName,
+          contentId, rendersDir: config.rendersDir,
+        })
+        throw error
+      }
+    }
+    return { id: contentId, readiness: 'draft' as const }
   }
 
   return { load: () => run(async () => (await snapshot()).calendar), save, run }

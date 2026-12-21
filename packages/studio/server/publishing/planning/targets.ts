@@ -20,6 +20,8 @@ export interface Delivery {
   folder: DatedFolder
   name: string
   target?: DatedFolder
+  /** The drafts folder of its format, where it goes when it leaves the calendar. */
+  draft?: DatedFolder
 }
 
 export interface EditTarget {
@@ -45,12 +47,13 @@ export function entry(file: string) {
   })
 }
 
-function plannedDelivery(post: CalendarPost, folders: DatedFolder[]): Delivery | undefined {
+function plannedDelivery(post: CalendarPost, config: PlanningConfig): Delivery | undefined {
   const name = postFolder(post.cf)
-  const matches = folders.filter((f) =>
+  const matches = config.datedFolders.filter((f) =>
     f.state !== 'published' && f.kind === post.kind && f.label + '/' + name === post.cf)
   if (matches.length !== 1 || name.slice(0, 10) !== post.date) return
-  return { folder: matches[0], name, target: matches[0] }
+  const drafts = config.draftFolders.filter((f) => f.kind === post.kind)
+  return { folder: matches[0], name, target: matches[0], ...(drafts.length === 1 ? { draft: drafts[0] } : {}) }
 }
 
 /** Resolve from the project's own render link, never a path from the browser. */
@@ -106,7 +109,7 @@ export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
   const uncertain = data.problems?.some((p) => p.source === 'queue' || p.source === 'dated-folders')
   if (!uncertain) {
     for (const post of data.posts) {
-      const delivery = plannedDelivery(post, config.datedFolders)
+      const delivery = plannedDelivery(post, config)
       const id = delivery && undatedId(delivery.name)
       if (!id || !POST_ID_PATTERN.test(id) || ambiguous.has(id)) continue
       const state = states.get(id)
@@ -122,7 +125,10 @@ export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
     }
   }
 
-  const controls = (target: EditTarget): PlanControls => target.delivery?.target ? { move: true, status: true } : { status: true }
+  const controls = (target: EditTarget): PlanControls => {
+    if (!target.delivery?.target) return { status: true }
+    return target.date && target.delivery.draft ? { move: true, status: true, unplan: true } : { move: true, status: true }
+  }
   const decorate = <T extends CalendarPost | Candidate>(item: T, targets: Map<string, EditTarget>): T => {
     const target = targets.get(item.id)
     return target ? { ...item, editable: controls(target) } : item

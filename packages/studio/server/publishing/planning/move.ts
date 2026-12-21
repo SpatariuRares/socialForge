@@ -16,12 +16,16 @@ export interface MoveDeliveryInput {
 
 const METADATA = ['handoff.json', 'delivery.json'] as const
 
-/** Moves one local delivery and rebases only exact path values in its metadata. */
+/**
+ * Moves one local delivery and rebases only exact path values in its metadata.
+ * The target name is dated (`YYYY-MM-DD-<id>`), or the bare id for a delivery going back to its drafts folder.
+ */
 export async function moveDelivery(input: MoveDeliveryInput): Promise<void> {
   const { sourceRoot, sourceName, targetRoot, targetName, rendersDir, contentId } = input
   const matches = sourceName === contentId || sourceName === 'senza-data-' + contentId || undatedId(sourceName) === contentId
   const prefix = readDatePrefix(targetName)
-  if (!POST_ID_PATTERN.test(contentId) || !matches || prefix.status !== 'dated' || prefix.id !== contentId) {
+  const undated = targetName === contentId
+  if (!POST_ID_PATTERN.test(contentId) || !matches || (!undated && (prefix.status !== 'dated' || prefix.id !== contentId))) {
     throw new Error('Invalid delivery identity or folder name')
   }
   for (const root of [sourceRoot, targetRoot, ...(rendersDir ? [rendersDir] : [])]) await requireDirectory(root)

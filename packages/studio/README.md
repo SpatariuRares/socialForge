@@ -336,8 +336,8 @@ intent: nothing goes out until **Publish** puts the post in the queue.
 
 | State | Meaning | Next step on the post |
 | --- | --- | --- |
-| Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon) |
-| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), or **Return to draft**; "Connect the queue in Settings" without a queue; **Publish by hand** for a carousel over 10 slides |
+| Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon); **Remove from calendar** |
+| Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), **Return to draft** or **Remove from calendar**; "Connect the queue in Settings" without a queue; **Publish by hand** for a carousel over 10 slides |
 | Queued | In the queue: the publisher posts it at its time. | **Move** or **Unschedule** |
 | Published | Out on Instagram, through the queue or recorded. | **Open on Instagram** |
 | Published elsewhere | Out on Instagram, published outside Studio. | **Open on Instagram** |
@@ -1132,6 +1132,12 @@ npm start
   hidden. This requires a render link to a delivery
   under a separate `STUDIO_DRAFT_FOLDERS` directory and one planned destination
   of the same format. Media roots separately control upload access.
+- **Remove from calendar** takes a planned post (not queued: unschedule it
+  first) off its day: its delivery directory goes back, without the date, to
+  the `STUDIO_DRAFT_FOLDERS` directory of its format (`<id>`), the render link
+  follows it, and approved content goes back to `drafts`. The post is a
+  candidate again, to put on another day later. The action is offered only
+  when the format has one drafts folder.
 - **Approve** and **Return to draft** move the source content between
   `drafts` and `approved`, preserving the editorial date. Neither approval
   nor a date change queues or publishes a post. **Publish** is a separate
@@ -1143,11 +1149,13 @@ ambiguous and stale items are protected. A queue or dated-folder read
 problem blocks edits. Reload after an external change or conflict.
 
 When enabled, `GET /api/calendar` returns `planning: true` and optional
-`editable.move` and `editable.status` flags per item. Send a local JSON
+`editable.move`, `editable.status` and `editable.unplan` flags per item. Send a local JSON
 `POST /api/plan` with `post` and its original date `from`, or `candidate`,
 using the ID in the calendar. Include `current` (draft or approved) and
-exactly one change, `date` (YYYY-MM-DD) or `readiness` (draft or approved).
-Success returns the new ID, date if present and readiness. A conflict
+exactly one change, `date` (YYYY-MM-DD, or `null` to take a `post` off the
+calendar) or `readiness` (draft or approved).
+Success returns the new ID, date if present and readiness; after `date: null`
+the ID is the candidate's and the readiness `draft`. A conflict
 returns HTTP 409 with `error`. Refresh the calendar to get the new paths.
 
 ## Candidates for empty days
@@ -1163,8 +1171,11 @@ changes and keeps the pool available even when all days are filled.
   days do not all repeat the same posts.
 - "Show all (N)" opens the whole ranked list in the side panel, once for the
   whole month, with a filter by format.
-- Click a candidate to open its details: its preview image and hook when the
-  post has them, its formats, folder, Batch plan and what blocks it.
+- Click a candidate in either list to open its details. For a rendered
+  carousel, swipe or use the on-screen arrows or arrow keys to browse every
+  slide. If the slides are unavailable, the panel keeps the preview image
+  when available. It also shows the hook, formats, folder, Batch plan and
+  anything blocking the candidate.
 - Each card carries a badge with how far the post has come: `approved`
   (a folder in `approved`), `brief ready` (a Post brief with status `ready`),
   `brief draft` (any other brief, or a Batch plan entry) or `draft` (a plain

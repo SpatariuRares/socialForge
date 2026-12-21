@@ -8,7 +8,7 @@ import { api } from '../../shell/profile'
  * another post opens. `failed` when the server could not answer; nothing is
  * loaded for a post without a folder (an off-plan Instagram post).
  */
-export function usePostMedia(post: () => CalendarPost) {
+export function usePostMedia(post: () => Pick<CalendarPost, 'id' | 'cf' | 'alsoIn' | 'kind'>) {
   const media = ref<PostMedia>()
   const failed = ref(false)
   const loading = ref(false)

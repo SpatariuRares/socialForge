@@ -301,13 +301,15 @@ const panelOpen = computed(() => Boolean(selected.value || selectedCandidate.val
 function planChanged(result?: PlanResult, follow = true) {
   if (result) {
     planError.value = ''
-    if (result.date) {
+    if (result.removed) {
+      if (follow) close()
+    } else if (result.date) {
       if (follow) followId = result.id
       const [targetYear, targetMonth] = result.date.split('-').map(Number)
       const delta = (targetYear - props.year) * 12 + targetMonth - props.month
       if (delta) emit('navigate', delta)
     }
-    savedNotice.value = result.date ? `Saved for ${shortDay(result.date)}` : 'Status updated'
+    savedNotice.value = result.removed ? 'Back in the drafts, off the calendar' : result.date ? `Saved for ${shortDay(result.date)}` : 'Status updated'
     clearTimeout(noticeTimer)
     noticeTimer = setTimeout(() => { savedNotice.value = '' }, 3000)
   }

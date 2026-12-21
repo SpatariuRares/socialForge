@@ -102,6 +102,38 @@ describe('Studio editorial planning', () => {
     }
   })
 
+  it('takes a planned post off the calendar and back to the drafts, approved or not', async () => {
+    await listen()
+    expect((await load()).posts[0].editable).toEqual({ move: true, status: true, unplan: true })
+    expect((await save({ ...current, readiness: 'approved' })).status).toBe(200)
+    const response = await save({ ...current, current: 'approved', date: null })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ id: 'orbit', readiness: 'draft' })
+    const after = await load()
+    expect(after.posts).toEqual([])
+    expect(after.candidatePool).toMatchObject([{ id: 'orbit', state: 'drafts', editable: { status: true, move: true } }])
+    expect(await readFile(join(content('drafts'), 'copy.json'), 'utf8')).toContain('Orbit')
+    expect(JSON.parse(await readFile(path('drafts/orbit/delivery.json'), 'utf8'))).toEqual({ state: 'drafts', custom: 3 })
+    expect(await readlink(path('renders/orbit'))).toBe(join('..', 'drafts', 'orbit'))
+    // Back on the calendar from the pool, as any candidate.
+    expect((await save({ candidate: 'orbit', current: 'draft', date: day })).status).toBe(200)
+    expect((await load()).posts).toMatchObject([{ id: 'carousels/planned/2026-12-23-orbit#carousel', readiness: 'draft' }])
+  })
+
+  it('refuses to take a post off the calendar with no drafts folder of its format, or a stale one', async () => {
+    const planning = setup()
+    server = createStudioServer({ staticDir: path('public'), loadCalendar: () => calendar(), planning: { ...planning, draftFolders: [] } })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+    expect((await load()).posts[0].editable).toEqual({ move: true, status: true })
+    const refused = await save({ ...current, date: null })
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ error: 'This post has no drafts folder of its format to go back to.' })
+    expect((await save({ candidate: 'orbit', current: 'draft', date: null })).status).toBe(400)
+    expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', '2026-12-20-orbit'))
+    expect((await load()).posts).toMatchObject([{ id: post, date: current.from }])
+  })
+
   it('places an approved pool candidate without queueing it or retaining a second candidate', async () => {
     await mkdir(content('drafts', 'cloud'))
     await writeFile(join(content('drafts', 'cloud'), 'copy.json'), '{"formats":["carousel"]}')

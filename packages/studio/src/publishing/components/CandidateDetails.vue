@@ -1,14 +1,24 @@
 <script setup lang="ts">
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import type { Candidate } from '../../../shared/calendar'
 import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
+import { usePostMedia } from '../calendar/usePostMedia'
 import PlanControls from './PlanControls.vue'
 import SeriesTag from './SeriesTag.vue'
+import SlideViewer from './SlideViewer.vue'
 
 /** `day`: the day the candidate was opened from, the date it is added on unless changed. */
-defineProps<{ candidate: Candidate; day?: string; today?: string }>()
+const props = defineProps<{ candidate: Candidate; day?: string; today?: string }>()
 defineEmits<{ close: []; changed: [result?: { id: string; date?: string; readiness: 'draft' | 'approved' }] }>()
+
+const { media } = usePostMedia(() => {
+  const { id, cf, formats } = props.candidate
+  const mayHaveSlides = !formats?.length || formats.includes('carousel')
+  // Briefs and plans can have renders under their id before they have a content folder.
+  return { id, cf: mayHaveSlides ? cf ?? id : '', kind: 'carousel' }
+})
+const slides = computed(() => media.value?.formats.find((entry) => entry.format === 'carousel')?.slides)
 
 const closeButton = ref<HTMLButtonElement>()
 onMounted(() => nextTick(() => closeButton.value?.focus()))
@@ -24,7 +34,10 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
     </header>
     <h2>{{ candidate.name }}</h2>
     <SeriesTag :series="candidate.series" />
-    <img v-if="candidate.preview" class="preview" :src="candidate.preview" alt="Preview" loading="lazy" />
+    <div v-if="slides?.length" class="carousel">
+      <SlideViewer :slides="slides" :name="candidate.name" />
+    </div>
+    <img v-else-if="candidate.preview" class="preview" :src="candidate.preview" alt="Preview" loading="lazy" />
     <p v-if="candidate.hook" class="hook">{{ candidate.hook }}</p>
     <p v-for="conflict in candidate.sameTheme" :key="`${conflict.post} ${conflict.theme}`" class="same-theme">{{ sameThemeNote(conflict) }} ({{ conflict.theme }})</p>
     <dl>
@@ -87,6 +100,12 @@ h2 {
   line-height: 1.12;
   text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.carousel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  flex: none;
 }
 .preview {
   width: 100%;

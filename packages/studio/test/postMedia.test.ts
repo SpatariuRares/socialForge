@@ -61,6 +61,15 @@ async function postMedia(cfs: string[], format: 'reel' | 'carousel' | 'image'): 
 }
 
 describe('GET /api/post-media', () => {
+  it('resolves a candidate by its bare id before it has a content folder', async () => {
+    const [carousel] = (await postMedia(['moss'], 'carousel')).formats
+    if (carousel.format !== 'carousel') throw new Error('unexpected format')
+    expect(carousel.slides).toHaveLength(4)
+    const last = await fetch(`${baseUrl}${carousel.slides[3].media?.url}`)
+    expect(last.status).toBe(200)
+    expect(await last.text()).toBe('slide four')
+  })
+
   it('lists every slide in order, the gaps as problems, the other format and the caption with its counts', async () => {
     const media = await postMedia([MOSS], 'carousel')
 

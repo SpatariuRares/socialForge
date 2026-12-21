@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { mount } from '@vue/test-utils'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { flushPromises, mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { Candidate, CalendarSignals, DayCandidates } from '../shared/calendar'
 
@@ -39,6 +39,46 @@ const mountWith = (candidates?: DayCandidates[], candidatePool?: Candidate[]) =>
   mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', signals, candidates, candidatePool } })
 
 describe('CalendarMonth candidates', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('lets you browse the whole carousel after choosing a candidate from the sidebar', async () => {
+    const item: Candidate = { ...draft, formats: ['reel', 'carousel'], preview: '/api/preview?id=example-undated' }
+    const slides = [
+      { number: 1, media: { file: 'post-1.jpg', url: '/first.jpg', kind: 'image' } },
+      { number: 2, media: { file: 'post-2.mp4', url: '/second.mp4', kind: 'video' } },
+      { number: 3, problem: 'post-3 is missing.' },
+      { number: 4, media: { file: 'post-4.jpg', url: '/last.jpg', kind: 'image' } },
+    ]
+    const fetchMedia = vi.fn(async () => Response.json({ formats: [{ format: 'carousel', slides }] }))
+    vi.stubGlobal('fetch', fetchMedia)
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [item] }], [item])
+    await wrapper.get('.show-all').trigger('click')
+    const entry = wrapper.get('[aria-label="All candidates"] li button')
+    expect(entry.get('img').attributes('src')).toBe(item.preview)
+    expect(fetchMedia).not.toHaveBeenCalled()
+    await entry.trigger('click')
+    await flushPromises()
+
+    expect(fetchMedia).toHaveBeenCalledWith('/api/post-media?cf=drafts%2Fexample-undated&format=carousel')
+    const panel = wrapper.get('[aria-label="Candidate details"]')
+    const viewer = panel.get('[aria-roledescription="carousel"]')
+    expect(panel.findAll('img, video').map((file) => file.attributes('src'))).toEqual(['/first.jpg', '/second.mp4', '/last.jpg'])
+    expect(viewer.get('[aria-label="Previous slide"]').attributes('disabled')).toBeDefined()
+    expect(viewer.text()).toContain('1/4')
+    await viewer.get('[aria-label="Next slide"]').trigger('click')
+    expect(viewer.text()).toContain('2/4')
+    await viewer.trigger('keydown', { key: 'ArrowRight' })
+    expect(viewer.text()).toContain('3/4')
+    expect(viewer.get('[aria-label="Slide 3 of 4"]').text()).toContain('post-3 is missing.')
+    await viewer.trigger('keydown', { key: 'ArrowRight' })
+    expect(viewer.text()).toContain('4/4')
+    expect(viewer.get('[aria-label="Next slide"]').attributes('disabled')).toBeDefined()
+    await viewer.trigger('keydown', { key: 'ArrowLeft' })
+    expect(viewer.text()).toContain('3/4')
+  })
+
   it('shows the same series before a draft has a date, including its details', async () => {
     const item = { ...draft, series: 'GitHub da salvare' }
     const wrapper = mountWith([{ date: '2026-12-20', candidates: [item] }], [item])
@@ -49,6 +89,36 @@ describe('CalendarMonth candidates', () => {
     expect(entry.text()).toContain(item.series)
     await entry.trigger('click')
     expect(wrapper.get('[aria-label="Candidate details"]').text()).toContain(item.series)
+  })
+
+  it('finds rendered slides by id when a brief has no folder, format or still', async () => {
+    const item: Candidate = { id: 'moss', name: 'Moss walls', origin: 'brief' }
+    const slides = [
+      { number: 1, media: { file: 'post-1.mp4', url: '/cover.mp4', kind: 'video' } },
+      { number: 2, media: { file: 'post-2.jpg', url: '/last.jpg', kind: 'image' } },
+    ]
+    const fetchMedia = vi.fn(async () => Response.json({ formats: [{ format: 'carousel', slides }] }))
+    vi.stubGlobal('fetch', fetchMedia)
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [item] }])
+    await wrapper.get('.candidates li button').trigger('click')
+    await flushPromises()
+
+    expect(fetchMedia).toHaveBeenCalledWith('/api/post-media?cf=moss&format=carousel')
+    const panel = wrapper.get('[aria-label="Candidate details"]')
+    expect(panel.get('video').attributes('src')).toBe('/cover.mp4')
+    expect(panel.get('img').attributes('src')).toBe('/last.jpg')
+  })
+
+  it.each(['empty', 'error'])('keeps the preview for an %s carousel response', async (mode) => {
+    const item: Candidate = { ...draft, formats: ['carousel'], preview: '/api/preview?id=example-undated' }
+    vi.stubGlobal('fetch', vi.fn(async () => mode === 'error' ? new Response(null, { status: 500 }) : Response.json({ formats: [] })))
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [item] }])
+    await wrapper.get('.candidates li button').trigger('click')
+    await flushPromises()
+
+    const panel = wrapper.get('[aria-label="Candidate details"]')
+    expect(panel.get('img').attributes('src')).toBe(item.preview)
+    expect(panel.find('[aria-roledescription="carousel"]').exists()).toBe(false)
   })
 
   it('lists the candidates of each empty day', () => {
@@ -73,6 +143,8 @@ describe('CalendarMonth candidates', () => {
   })
 
   it('opens a candidate in the details panel, with its hook and preview', async () => {
+    const fetchMedia = vi.fn()
+    vi.stubGlobal('fetch', fetchMedia)
     const wrapper = mountWith([{ date: '2026-12-20', candidates: [reel, draft] }], [reel, draft])
 
     await wrapper.get('[data-date="2026-12-20"] .candidates li button').trigger('click')
@@ -82,6 +154,7 @@ describe('CalendarMonth candidates', () => {
     expect(panel.get('.hook').text()).toBe('Nobody tells you this')
     expect(panel.get('img').attributes('src')).toBe('/api/preview?id=evergreen')
     expect(panel.text()).toContain('approved/evergreen')
+    expect(fetchMedia).not.toHaveBeenCalled()
   })
 
   it('shows every candidate once in a shared list, filtered by format', async () => {
