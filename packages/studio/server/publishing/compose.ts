@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs'
 import { todayIn } from '../../shared/timeZone'
 import { planningConfigFromEnv } from './planning/config'
-import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
+import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, readingScheduleFromEnv, sameThemeConfigFromEnv } from './config'
 import { type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
 import { readQueueCalendar } from './sources/queue'
@@ -22,7 +22,7 @@ import { r2ConfigFromEnv, type R2StoreOptions } from './scheduling/r2Store'
 import type { PublishingOptions } from './routes'
 import { createPostRecorder } from './recordPost'
 import { createProfileCalendar } from './profileCalendar'
-import { followPath, readingScheduleFromEnv } from './followList'
+import { followPath } from './followList'
 import { readingScheduleLabel } from '../../shared/setup'
 
 export interface ComposedPublishing {

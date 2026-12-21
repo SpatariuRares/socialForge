@@ -10,9 +10,17 @@
  * readings file that is refused, names another media or format, or an entry
  * whose `readings` is not an object, changes nothing and is reported, so the
  * file stays readable by `forge-analytics report` (`loadInsights`).
+ *
+ * It is a step of the calendar, after media resolution: every recorded post
+ * is merged, except one media resolution flagged on this load, which stays
+ * untouched. A second load writes nothing.
  */
-import { FOLLOW_FORMATS, isMediaId } from '../../../../contracts/analytics/follow'
+import { join } from 'node:path'
+import { FOLLOW_FORMATS, isMediaId, isObject } from '../../../../contracts/analytics/follow'
 import { readingsKey, readReadings } from '../../../../contracts/analytics/readings'
+import type { CalendarProblem } from '../../shared/calendar'
+import type { CalendarSource } from './calendar'
+import { flaggedPosts, INSIGHTS_FILE, readInsights, recordedPosts, updatingInsights, writeInsights } from './insightsFile'
 import { r2Client } from './scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
 
@@ -74,6 +82,31 @@ export async function mergeCollectedReadings(insights: Record<string, unknown>, 
   return { insights: next, changed, refused }
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
+/** The collector's readings of a media, with where they are for a problem. */
+export interface CollectedReadings {
+  read: ReadingsReader
+  path: (mediaId: string) => string
+}
+
+/** The calendar with the collected readings merged into the recorded posts' `insights.json`, and what could not be merged in its problems. */
+export function withCollectedReadings(source: CalendarSource, options: { contentDir: string; readings: CollectedReadings }): CalendarSource {
+  return async () => {
+    const data = await source()
+    const flagged = flaggedPosts(data)
+    const problems: CalendarProblem[] = []
+    for (const postPath of recordedPosts(data).keys()) {
+      if (flagged.has(postPath)) continue
+      const folder = join(options.contentDir, postPath)
+      const refused = await updatingInsights(folder, async () => {
+        const current = await readInsights(folder)
+        if (!current.ok) return []
+        const merged = await mergeCollectedReadings(current.insights, options.readings.read)
+        if (merged.changed) await writeInsights(folder, merged.insights)
+        return merged.refused
+      })
+      for (const { id, message } of refused)
+        problems.push({ source: 'analytics', path: options.readings.path(id), message: `${postPath}/${INSIGHTS_FILE}: ${message}` })
+    }
+    return problems.length === 0 ? data : { ...data, problems: [...(data.problems ?? []), ...problems] }
+  }
 }

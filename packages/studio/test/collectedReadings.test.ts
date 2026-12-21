@@ -166,4 +166,20 @@ describe('Studio brings the collected readings into insights.json', () => {
     await loadCalendar()
     expect((await insights()).carousel.readings).toEqual({ '2': day2 })
   })
+
+  it('merges nothing into a post whose other format is not found, and shows it in Needs attention', async () => {
+    const kept = JSON.stringify({ carousel: { id: '17900000001', permalink: carousel.permalink, published: '2026-12-10T08:15:00+00:00', readings: {} } })
+    await write(insightsPath(), kept)
+    await write(
+      join(contentDir, carouselCf, 'publication.json'),
+      JSON.stringify({ url: carousel.permalink, date: '2026-12-10', account: 'example.page', formats: ['carousel', 'reel'] }),
+    )
+    s3.put(READINGS, readingsFile({ '2': day2 }))
+    await start()
+
+    const data = await loadCalendar()
+
+    expect(await readFile(insightsPath(), 'utf8')).toBe(kept)
+    expect((data.attention ?? []).filter((item) => item.kind === 'media-unresolved').map((item) => item.post)).toEqual([`${carouselCf}#reel`])
+  })
 })

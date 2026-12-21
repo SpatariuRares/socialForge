@@ -1,16 +1,25 @@
 /**
  * The follow list the analytics collector reads, `analytics/follow.json` in
  * the profile's private bucket (contracts/analytics). Studio is its only
- * writer: it builds it from the resolved `carousel` and `reel` entries of the
- * posts' `insights.json` and writes it only when it changes.
+ * writer: it builds it from the `carousel` and `reel` entries of the
+ * recorded posts' `insights.json` that name a media of the account, and
+ * writes it only when it changes. Each entry is timed from that media's
+ * timestamp, the actual publication time, never from a `published` written
+ * by hand. It is a step of the calendar, after media resolution, so a
+ * publication is followed at the first load after its record (the recorder
+ * runs that load as soon as it records one, `recordPost.ts`).
  *
  * Every write is conditional, like the manifest's: `If-Match` with the ETag
  * Studio read, or `If-None-Match: *` when there is none yet. A refused or
  * failed write changes nothing and is tried again at the next load.
  */
-import { DEFAULT_SCHEDULE, FOLLOW_KEY, followProblem, followText, isReadingSchedule, type FollowedPost, type ReadingSchedule } from '../../../../contracts/analytics/follow'
+import { join } from 'node:path'
+import { DEFAULT_SCHEDULE, FOLLOW_FORMATS, FOLLOW_KEY, followProblem, followText, isObject, type FollowedPost, type ReadingSchedule } from '../../../../contracts/analytics/follow'
+import type { CalendarSource } from './calendar'
+import { readInsights, recordedPosts } from './insightsFile'
 import { r2Client } from './scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
+import { formatOf, toIso, type InstagramMedia, type MediaRead } from './sources/instagram'
 
 /** Writes the follow list; throws, with a message free of credentials, when it cannot. */
 export type FollowWriter = (posts: FollowedPost[]) => Promise<void>
@@ -18,29 +27,54 @@ export type FollowWriter = (posts: FollowedPost[]) => Promise<void>
 /** Where the follow list is, as a problem of the calendar names it. */
 export const followPath = (config: R2Config) => `${config.privateBucket}/${FOLLOW_KEY}`
 
-/** The entries of one post's `insights.json` the collector can follow. */
-export function followedEntries(post: string, insights: Record<string, unknown>): FollowedPost[] {
+/** The entries of one post's `insights.json` the collector can follow: each names a media of the account, of its format, and takes its time. */
+export function followedEntries(post: string, insights: Record<string, unknown>, media: InstagramMedia[]): FollowedPost[] {
   const posts: FollowedPost[] = []
-  for (const format of ['carousel', 'reel'] as const) {
+  for (const format of FOLLOW_FORMATS) {
     const entry = insights[format]
-    if (typeof entry !== 'object' || entry === null) continue
-    const { id, published } = entry as Record<string, unknown>
-    const candidate = { post, format, id, published }
-    if (followProblem(candidate) === undefined) posts.push(candidate as FollowedPost)
+    if (!isObject(entry)) continue
+    const item = media.find((candidate) => candidate.id === entry.id && formatOf(candidate) === format)
+    if (item === undefined) continue
+    const candidate = { post, format, id: item.id, published: toIso(item.timestamp) }
+    if (followProblem(candidate) === undefined) posts.push(candidate)
   }
   return posts
 }
 
-/**
- * `STUDIO_READING_SCHEDULE`: when the collector reads the followed posts,
- * `2-7-28` (the default) or `1-3-7` (24 hours, 72 hours and 7 days). Throws
- * on another value.
- */
-export function readingScheduleFromEnv(env: NodeJS.ProcessEnv): ReadingSchedule {
-  const value = env.STUDIO_READING_SCHEDULE?.trim()
-  if (!value) return DEFAULT_SCHEDULE
-  if (!isReadingSchedule(value)) throw new Error(`STUDIO_READING_SCHEDULE: "${value}" is neither 2-7-28 nor 1-3-7`)
-  return value
+/** Where the follow list is written, and how. */
+export interface FollowList {
+  write: FollowWriter
+  path: string
+}
+
+/** The calendar, once the follow list holds its recorded posts; a failed write is a problem of the calendar. */
+export function withFollowList(source: CalendarSource, options: { media: MediaRead; contentDir: string; follow: FollowList }): CalendarSource {
+  let last: Promise<unknown> = Promise.resolve()
+  // Two loads at once never write the list together.
+  const serially = <T>(work: () => Promise<T>): Promise<T> => {
+    const run = last.then(work, work)
+    last = run.catch(() => undefined)
+    return run
+  }
+
+  return async () => {
+    const data = await source()
+    const media = await options.media()
+    // Without the media, nothing is verified: the list stays as it is.
+    if (!Array.isArray(media)) return data
+    const followed: FollowedPost[] = []
+    for (const postPath of recordedPosts(data).keys()) {
+      const read = await readInsights(join(options.contentDir, postPath))
+      if (read.ok) followed.push(...followedEntries(postPath, read.insights, media))
+    }
+    try {
+      await serially(() => options.follow.write(followed))
+      return data
+    } catch (error) {
+      const problem = { source: 'analytics', path: options.follow.path, message: `the follow list of the Insights collector was not written: ${(error as Error).message}` }
+      return { ...data, problems: [...(data.problems ?? []), problem] }
+    }
+  }
 }
 
 /** The follow list's writer; it names `schedule`, the project's reading schedule, in the list. */

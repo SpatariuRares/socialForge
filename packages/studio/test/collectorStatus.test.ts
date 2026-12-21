@@ -81,6 +81,22 @@ describe('Studio shows why the Insights collector stopped, with what to do', () 
     )
   })
 
+  it('names each media the collector skipped on its own, while it collects the others', async () => {
+    s3.put(STATUS, JSON.stringify({
+      version: 1, state: 'ok', since: '2026-12-03T09:00:00.000Z',
+      media: [{ id: '17900000002', code: 10, message: 'media 17900000002 day 7: 403: (#10) Application does not have permission for this action, code 10' }],
+    }))
+    await start()
+
+    const data = await loadCalendar()
+
+    expect(analyticsProblems(data)).toEqual([{
+      source: 'analytics',
+      path: STATUS,
+      message: 'Insights of media 17900000002 not read since 2026-12-03T09:00:00.000Z: media 17900000002 day 7: 403: (#10) Application does not have permission for this action, code 10. The collector tries it again at its next hourly run.',
+    }])
+  })
+
   it('shows nothing while the collector is collecting, or has written no status', async () => {
     await start()
     expect(analyticsProblems(await loadCalendar())).toEqual([])
