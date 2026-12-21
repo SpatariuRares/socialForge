@@ -12,7 +12,8 @@ import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
 import type { Scheduler } from './scheduling'
-import { createPlanner, type Planner, type PlanningConfig } from './planning'
+import type { Planner, PlanningConfig } from './planning'
+import { forPlanning } from './profileCalendar'
 import type { PostRecorder } from './recordPost'
 
 export interface PublishingOptions {
@@ -58,9 +59,8 @@ const SLOT_DAYS = 7
 const MAX_BODY = 16 * 1024
 
 export function publishingRoutes(options: PublishingOptions): AreaRoutes {
-  const baseCalendar = options.loadCalendar ?? emptyCalendar
-  const planner = options.planning && createPlanner(options.planning, baseCalendar)
-  const loadCalendar = planner?.load ?? baseCalendar
+  // Planning is the last step of the profile calendar, over the calendar as served here.
+  const { load: loadCalendar, planner } = forPlanning(options.loadCalendar ?? emptyCalendar, options.planning)
   const findPreview = options.findPreview ?? (async () => undefined)
   const scheduler = options.scheduler
   const recorder = options.recorder

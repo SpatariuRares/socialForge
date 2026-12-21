@@ -1455,7 +1455,11 @@ POSIX shell (Git Bash on Windows).
   `server/http.ts` holds the HTTP helpers the areas share.
   `server/profiles.ts` reads the [profiles](#several-profiles) and
   `server/publishing/compose.ts` builds Publishing for one profile from its
-  settings; `server/app.ts` serves each profile under `/api/p/<id>/` (and
+  settings. `server/publishing/profileCalendar.ts` owns that profile's calendar:
+  its sources and the order of the steps that add what Studio knows about the
+  posts, and the view each consumer takes (`forScheduling` for the scheduler and
+  the recorder, `forDisplay` for the page, `forPlanning` for the editorial
+  changes); no other code chains those steps. `server/app.ts` serves each profile under `/api/p/<id>/` (and
   without the prefix when there is only one). Only Publishing
   has routes so far, in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:

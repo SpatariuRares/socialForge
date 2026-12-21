@@ -5,11 +5,8 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStudioServer } from '../server/app'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
 import { createPostRecorder } from '../server/publishing/recordPost'
-import { withInstagram } from '../server/publishing/sources/instagram'
-import { readCaption } from '../server/publishing/details'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import { calendarId } from '../shared/postIdentity'
 
 let root: string
@@ -53,10 +50,7 @@ beforeEach(async () => {
   await write(join(contentDir, manualCf, 'copy.json'), JSON.stringify({ formats: ['reel'] }))
   const project = { contentDir }
   const fetch = async () => new Response(JSON.stringify({ data: [media] }))
-  const loadCalendar = withReadiness(
-    withInstagram(() => readProjectCalendar(project), { token: 'secret', fetch, timeZone: 'UTC', captionOf: (p) => readCaption(p, { contentDir }) }),
-    project,
-  )
+  const loadCalendar = createProfileCalendar({ project, timeZone: 'UTC' }, { instagram: { token: 'secret', fetch } }).forScheduling
   const recorder = createPostRecorder({ loadCalendar, files: { contentDir }, account: 'example.page' })
   server = createStudioServer({ staticDir: root, loadCalendar, recorder })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
