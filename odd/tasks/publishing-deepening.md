@@ -13,7 +13,7 @@ S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifes
 - T1 · S1 · #48 · delegated (parallel units, worktree) · done `f2630b5` `1af8051`, merged `c5a4304`
 - T2 · S2 · #51 · delegated after T1 · in progress
 - T3 · S3 · #49 · delegated (parallel units, worktree) · done `f1213b4`, merged `3ccb24b`
-- T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier · pending
+- T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier PASS · `6fd8aaa` `cbcf95f`, merged `2b9c2e5`
 - T5 · S5 · #52 · delegated after T1 · in progress
 
 ## Log
@@ -24,3 +24,4 @@ L4 · #49 merged: createProfileCalendar owns the order; planner and scheduler vi
 L5 · #48 merged: shared/postIdentity owns calendar ids, folder rule, samePost, follow and browserKey; draft options now survive a move or a queue round trip (CalendarDraftOptions.test, RED first). About 150 plain id literals in tests kept as fixtures. Studio 741/741, typecheck clean.
 L6 · Incident: the #49 record commit (1506f54, `git commit -a`) swept in uncommitted publisher carousel changes that belong to someone else's work in the main checkout. Taken out of history by a revert commit and put back in the working tree uncommitted, unchanged.
 L7 · Frontier after #48: #51 and #52 launched in parallel worktrees; #50 still running.
+L8 · #50 verified independently: no blockers; differential probe over every contract example plus 18 edge cases gave identical publisher output and identical Studio skips. Merged around the uncommitted publisher carousel work (stash, merge, pop). Studio 744/744, publisher 129/129 (includes the uncommitted carousel tests), typecheck clean. Follow-ups for the review fix: add `../../contracts/queue` to `scripts/start.mjs` BUILD_SOURCES; tests for both readers over invalid examples, skipped entry in slotChecks/queuedMoments, quiet-hours parity; README note that quiet hours default to UTC without STUDIO_TIMEZONE; "Studio writes version 1" store message changed to "reads".

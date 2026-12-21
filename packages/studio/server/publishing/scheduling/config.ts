@@ -1,6 +1,9 @@
 import { delimiter, isAbsolute } from 'node:path'
 import { isTimeZone } from '../../../shared/timeZone'
 import { wholeNumberFromEnv } from '../../env'
+import { DEFAULT_SPACING_MINUTES, quietWindow } from '../../../../../contracts/queue/pacing'
+
+export { DEFAULT_SPACING_MINUTES }
 
 /** The rules of scheduling, from `STUDIO_*` environment variables. No time of day is built in. */
 export interface SchedulingConfig {
@@ -8,24 +11,22 @@ export interface SchedulingConfig {
   times: string[]
   /** Another item closer than this, in minutes, gives a warning. */
   spacingMinutes: number
-  /** A window of the day, `HH:MM` to `HH:MM` (it can run past midnight), that gives a warning. */
+  /** A window of the day, `HH:MM` to `HH:MM` (it can run past midnight), read in `timeZone` (UTC without one), that gives a warning. */
   quietHours?: { from: string; to: string }
   /** The Instagram account a recorded publication.json names, without `@`. */
   account?: string
   /** Explicit additional trusted roots for scheduling media only. */
   mediaRoots?: string[]
-  /** The profile's IANA time zone: slots are written with its offset. This machine's without it. */
+  /** The profile's IANA time zone: slots are written with its offset (this machine's without it) and the quiet hours read in it (UTC without it, as the publisher). */
   timeZone?: string
 }
-
-export const DEFAULT_SPACING_MINUTES = 120
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
 /**
  * - `STUDIO_SCHEDULE_TIMES`: the suggested times, a comma-separated list of `HH:MM`;
  * - `STUDIO_SCHEDULE_SPACING_MINUTES`: the spacing, default 120;
- * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default;
+ * - `STUDIO_QUIET_HOURS`: `HH:MM-HH:MM`, none by default, read in `STUDIO_TIMEZONE` (UTC without it), as the publisher reads `PUBLISH_QUIET_HOURS` in `PUBLISH_TIME_ZONE`;
  * - `STUDIO_INSTAGRAM_ACCOUNT`: the account recorded in publication.json, `@` optional;
  * - `STUDIO_MEDIA_ROOTS`: additional absolute scheduling media roots, separated by the OS path delimiter;
  * - `STUDIO_TIMEZONE`: the IANA time zone of the profile, this machine's by default.
@@ -49,11 +50,9 @@ export function schedulingConfigFromEnv(env: NodeJS.ProcessEnv): SchedulingConfi
   }
   const quiet = env.STUDIO_QUIET_HOURS?.trim()
   if (quiet) {
-    const [from, to, ...rest] = quiet.split('-').map((part) => part.trim())
-    if (rest.length > 0 || !TIME.test(from ?? '') || !TIME.test(to ?? '') || from === to) {
-      throw new Error(`STUDIO_QUIET_HOURS: "${quiet}" must be HH:MM-HH:MM, two different times`)
-    }
-    config.quietHours = { from, to }
+    const window = quietWindow(quiet)
+    if (!window) throw new Error(`STUDIO_QUIET_HOURS: "${quiet}" must be HH:MM-HH:MM, two different times`)
+    config.quietHours = window
   }
   const account = env.STUDIO_INSTAGRAM_ACCOUNT?.trim().replace(/^@/, '')
   if (account) {

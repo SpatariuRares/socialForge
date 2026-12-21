@@ -19,7 +19,8 @@ import { readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { publicUrlProblem } from '../../../shared/setup'
 import { r2Client } from './r2Client'
-import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, outcomesFromText } from '../sources/queue'
+import { MANIFEST_VERSION, readManifest } from './manifest'
+import { containerIdsFromText, firstPublishedRound, outcomesFromText } from './queueFiles'
 import {
   keyFileName,
   MAX_ROUNDS_READ,
@@ -83,20 +84,7 @@ export function r2QueueStore(config: R2Config, options: R2StoreOptions = {}): Qu
   async function read(): Promise<ManifestSnapshot> {
     const object = await getPrivate(MANIFEST)
     if (!object) return { items: [], revision: null }
-    const where = `${config.privateBucket}/${MANIFEST}`
-    let manifest: { version?: unknown; items?: unknown }
-    try {
-      manifest = JSON.parse(object.text)
-    } catch {
-      throw new Error(`queue manifest.json is not valid JSON: ${where}`)
-    }
-    if (typeof manifest !== 'object' || manifest === null || manifest.version !== MANIFEST_VERSION) {
-      throw new Error(
-        `queue manifest.json: version ${JSON.stringify(manifest?.version ?? null)} is not supported, Studio writes version ${MANIFEST_VERSION}`,
-      )
-    }
-    if (!Array.isArray(manifest.items)) throw new Error(`queue manifest.json: items is not a list: ${where}`)
-    return { items: manifest.items, revision: object.etag }
+    return { items: readManifest(object.text, `${config.privateBucket}/${MANIFEST}`), revision: object.etag }
   }
 
   /** Write the manifest if it is still at `expected`; returns its new ETag. */

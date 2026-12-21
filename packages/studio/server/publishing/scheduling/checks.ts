@@ -6,6 +6,7 @@
 import type { Format, Readiness } from '../../../shared/calendar'
 import { samePost } from '../../../shared/postIdentity'
 import type { SchedulingConfig } from './config'
+import { DEFAULT_TIME_ZONE, inQuietHours, tooClose } from '../../../../../contracts/queue/pacing'
 
 /** The post to schedule, in one format, at one moment, with what its files say. */
 export interface ScheduleCandidate {
@@ -154,28 +155,22 @@ export function slotChecks(candidate: ScheduleCandidate, queue: QueuedMoment[], 
   const taken = queue.filter((item) => Date.parse(item.at) === at)
   if (taken.length > 0) problems.push(`The slot is taken by item ${taken.map((item) => item.id).join(', ')}.`)
 
-  const spacing = config.spacingMinutes * 60_000
+  // The publisher's rules (contracts/queue/pacing.ts): the quiet hours are read in the profile's time zone, UTC without one.
   for (const item of queue) {
-    const apart = Math.abs(Date.parse(item.at) - at)
-    if (apart > 0 && apart < spacing) warnings.push(`Within ${spacingText(config.spacingMinutes)} of item ${item.id} (${item.at}).`)
+    const other = Date.parse(item.at)
+    if (other !== at && tooClose(config, new Date(Math.max(at, other)), Math.min(at, other))) {
+      warnings.push(`Within ${spacingText(config.spacingMinutes)} of item ${item.id} (${item.at}).`)
+    }
   }
-  if (config.quietHours && inWindow(localTime(candidate.at), config.quietHours)) {
-    warnings.push(`In the quiet hours (${config.quietHours.from} to ${config.quietHours.to}).`)
+  const quietHours = config.quietHours && { ...config.quietHours, timeZone: config.timeZone ?? DEFAULT_TIME_ZONE }
+  if (quietHours && inQuietHours({ quietHours }, new Date(at))) {
+    warnings.push(`In the quiet hours (${quietHours.from} to ${quietHours.to}).`)
   }
   return { problems, warnings }
 }
 
 function spacingText(minutes: number): string {
   return minutes % 60 === 0 ? `${minutes / 60} hour${minutes === 60 ? '' : 's'}` : `${minutes} minutes`
-}
-
-/** The `HH:MM` an ISO moment is written with, in its own offset. */
-function localTime(at: string): string {
-  return at.slice(11, 16)
-}
-
-function inWindow(time: string, window: { from: string; to: string }): boolean {
-  return window.from < window.to ? time >= window.from && time < window.to : time >= window.from || time < window.to
 }
 
 export interface SlotOptions {

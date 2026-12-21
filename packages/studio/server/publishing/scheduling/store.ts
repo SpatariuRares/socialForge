@@ -10,24 +10,10 @@
  * it with an ETag match, the local store by comparing a hash of the file.
  */
 import { randomBytes } from 'node:crypto'
-import type { PublishingOptions } from '../../../shared/publishingOptions'
+import type { QueueItem } from '../../../../../contracts/queue/manifest'
 
-/** A manifest item, as the queue contract writes it. */
-export interface QueueItemRecord {
-  id: string
-  kind: 'reel' | 'post'
-  /** ISO 8601 moment with its offset. */
-  at: string
-  name: string
-  cf: string | null
-  caption: string
-  /** Public URLs, in publishing order. */
-  files: string[]
-  /** The store keys of `files`, same order, `<random>/<file>`. */
-  keys: string[]
-  /** The publishing options; absent when there are none, as on items queued before them. */
-  options?: PublishingOptions
-}
+/** A manifest item, as the queue contract writes it (contracts/queue/manifest.ts). */
+export type QueueItemRecord = QueueItem
 
 /** An item to add: the store gives its `files` and `keys`. */
 export type NewQueueItem = Omit<QueueItemRecord, 'files' | 'keys'>

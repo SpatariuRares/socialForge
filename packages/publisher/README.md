@@ -13,6 +13,9 @@ Each round:
    [queue contract](../../contracts/queue/README.md). A manifest that is not
    JSON, has no version or an unknown one, or has no item list stops the round
    with an `error` in the report. An invalid item is skipped with a warning.
+   The parser and the item rules are the contract's own
+   (`contracts/queue/manifest.ts`, `options.ts`), which Studio reads the
+   manifest with too.
    No manifest at all means nothing is queued yet;
 3. takes the items **due**: `at` at or before the round's instant and no
    outcome in `published.json`, in order of `at`. An unreadable
@@ -87,14 +90,16 @@ Set in the `vars` of `wrangler.jsonc` (change them there and deploy):
 A value the Worker cannot read is a warning in the report, and its default
 is used. A reel's container is created and processed in the quiet hours or
 within the spacing; only `media_publish` waits. Studio warns about the same
-rules when you schedule (`STUDIO_SCHEDULE_SPACING_MINUTES`,
-`STUDIO_QUIET_HOURS`); keep both sets in step.
+rules when you schedule, with the same code (`contracts/queue/pacing.ts`), from
+its own settings (`STUDIO_SCHEDULE_SPACING_MINUTES`, `STUDIO_QUIET_HOURS`
+read in the profile's `STUDIO_TIMEZONE`); keep both sets in step.
 
 ### Publishing options
 
 An item's optional `options` (contract: `contracts/queue/`), sent where the
 [IG User Media reference](https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/media)
-takes them (`src/options.ts`):
+takes them (`src/options.ts`; which options are valid is
+`contracts/queue/options.ts`):
 
 | Option | Sent on |
 | --- | --- |

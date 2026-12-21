@@ -182,6 +182,12 @@ export interface CalendarProblem {
   /** The folder or file concerned, as the configuration names it. */
   path: string
   message: string
+  /**
+   * A queue manifest entry the publisher skips (the queue contract's item
+   * rules): its id and day when they can be read, and why. Needs attention
+   * lists it; it is never on the calendar as Queued.
+   */
+  skippedItem?: { id?: string; date?: string; problem: string }
 }
 
 export interface CalendarData {
@@ -239,9 +245,11 @@ export interface ProfileSummary {
  * - `unreachable-media`: a queued item whose files Instagram cannot download, to unschedule and publish again;
  * - `not-rendered`: a planned post of the horizon with no rendered file, to render in ReelForge;
  * - `publish-failed`: a queued item the latest recent publisher round failed to publish;
- * - `publish-postponed`: a queued item the latest recent publisher round postponed.
+ * - `publish-postponed`: a queued item the latest recent publisher round postponed;
+ * - `queue-skipped`: a queue manifest entry the publisher skips every round, with the reason.
  */
 export type AttentionKind =
+  | 'queue-skipped'
   | 'publish-failed'
   | 'publish-postponed'
   | 'overdue'
