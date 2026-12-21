@@ -1331,7 +1331,12 @@ the board always reads the notes.
 ### Changing an idea's stage
 
 Drag a card onto another column, or onto the On hold or Discarded shelf, to
-change its stage. Without a mouse, open the idea and pick its **Stage** in the
+change its stage. Each card carries the version of its note as the board read
+it (`version` on `GET /api/ideas`), and a drop sends that version: when the
+note changed since the board loaded (in Obsidian, say), the change is refused,
+the board says "<title> changed outside Studio, so its stage was not
+changed. The board has been reloaded." and loads anew, so a drop never moves
+content Studio has not shown. Without a mouse, open the idea and pick its **Stage** in the
 panel, then **Move**. Any stage can be set by hand, Scheduled and Published
 included. Some changes ask something first, in a dialog after a drop or below
 the Stage control in the panel:

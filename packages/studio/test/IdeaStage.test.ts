@@ -14,8 +14,8 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const seed: IdeaCard = { path: 'Modelli/Idea - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Idea' }
-const old: IdeaCard = { path: 'Modelli/Idea - Old news.md', title: 'Old news', section: 'Modelli', stage: 'Scartata', reason: 'già fatto' }
+const seed: IdeaCard = { path: 'Modelli/Idea - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Idea', version: 'c1' }
+const old: IdeaCard = { path: 'Modelli/Idea - Old news.md', title: 'Old news', section: 'Modelli', stage: 'Scartata', reason: 'già fatto', version: 'c1' }
 const lake: IdeaLakeData & { configured: true } = { configured: true, stages: IDEA_STAGES.map(({ value, label }) => ({ value, label })), sections: ['Modelli'], ideas: [seed, old], problems: [] }
 const detailsOf = (card: IdeaCard, version = 'v1'): IdeaDetails => ({
   path: card.path,
@@ -81,14 +81,16 @@ async function drag(wrapper: VueWrapper, path: string, target: string) {
 const stagePosts = (calls: Call[]) => calls.filter((call) => call.url === '/api/ideas/stage').map((call) => call.body)
 
 describe('changing the stage of an idea', () => {
-  it('moves a card dragged to another column, with the version of the note, and loads the board anew', async () => {
+  it('moves a card dragged to another column, with the version of the note the card was read at, and loads the board anew', async () => {
     const calls = stubFetch(moved)
     const wrapper = await mountLake()
 
     expect(card(wrapper, seed.path).attributes('draggable')).toBe('true')
     await drag(wrapper, seed.path, '.idea-column[data-stage="Bozza"]')
 
-    expect(stagePosts(calls)).toEqual([{ path: seed.path, version: 'v1', stage: 'Bozza' }])
+    // The card's own version: the note is not read again, so a note changed since the board loaded is refused, never moved as it is now.
+    expect(stagePosts(calls)).toEqual([{ path: seed.path, version: 'c1', stage: 'Bozza' }])
+    expect(calls.filter((call) => call.url.startsWith('/api/ideas/note'))).toEqual([])
     expect(wrapper.get('.idea-lake [role="status"]').text()).toBe('Seed round moved to Outline.')
     expect(calls.filter((call) => call.url === '/api/ideas')).toHaveLength(2)
     wrapper.unmount()
@@ -111,7 +113,7 @@ describe('changing the stage of an idea', () => {
     await wrapper.get('[role="dialog"] form').trigger('submit')
     await flushPromises()
 
-    expect(stagePosts(calls)).toEqual([{ path: seed.path, version: 'v1', stage: 'In attesa di novità', answers: { resumeIf: 'esce GPT-6' } }])
+    expect(stagePosts(calls)).toEqual([{ path: seed.path, version: 'c1', stage: 'In attesa di novità', answers: { resumeIf: 'esce GPT-6' } }])
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
     wrapper.unmount()
   })

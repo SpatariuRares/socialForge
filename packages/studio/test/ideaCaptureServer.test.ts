@@ -77,7 +77,7 @@ describe('POST /api/ideas', () => {
       ['---', 'tipo: idea', 'stato: Idea', 'formato: Da decidere', 'created: 2030-01-02', 'updated: 2030-01-02', '---', '# Agenti', ''].join('\n'),
     )
     const lake = await (await fetch(`${url}/api/ideas`)).json()
-    expect(lake.ideas).toContainEqual({ path: 'Sicurezza/Idea - Agenti.md', title: 'Agenti', section: 'Sicurezza', stage: 'Idea' })
+    expect(lake.ideas).toContainEqual({ path: 'Sicurezza/Idea - Agenti.md', title: 'Agenti', section: 'Sicurezza', stage: 'Idea', version: expect.stringMatching(/^[0-9a-f]{64}$/) })
   })
 
   it('refuses a title whose note already exists, at any stage, and overwrites nothing', async () => {

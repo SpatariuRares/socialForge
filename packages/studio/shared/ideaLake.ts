@@ -28,6 +28,8 @@ export interface IdeaCard {
   reason?: string
   /** The ids of the posts the idea links, `reelforge` (see `IdeaDetails.posts`); absent when none. */
   posts?: string[]
+  /** The note's version as the board read it: a drop sends it back, refused when the note changed since. */
+  version?: string
 }
 
 export interface IdeaLakeBoard {

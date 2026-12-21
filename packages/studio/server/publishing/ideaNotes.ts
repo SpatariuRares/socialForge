@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { isIdeaStage, type IdeaStage } from '../../shared/ideaStages'
+import { versionOf } from '../ideas/vaultWriter'
 import { hasUnclosedFrontmatter, parseFrontmatter, type FrontmatterValue } from './ideasFrontmatter'
 
 /** One Markdown note of the ideas source, whatever its type. */
@@ -15,6 +16,8 @@ export interface IdeasSourceNote {
   fields: Record<string, FrontmatterValue>
   /** The Markdown below the frontmatter, only when the read asks for it (`{ bodies: true }`). */
   body?: string
+  /** The note's version, the hash of its bytes the vault writer checks, with `{ bodies: true }`. */
+  version?: string
 }
 
 /** A note with `tipo: idea` and a known stage (`stato`). */
@@ -47,7 +50,7 @@ const IDEA_PREFIXES = /^(?:Idea|Bozza) - /
  * out), once: the one parser of the notes that the Idea Lake and Publishing's
  * same-theme signal share. A note is an idea when its frontmatter has
  * `tipo: idea`, a script when it has `tipo: copione`. With `bodies`, each
- * note carries its Markdown below the frontmatter too. Throws when the folder
+ * note carries its Markdown below the frontmatter and its version too. Throws when the folder
  * itself cannot be read; a note that cannot be read is listed in `problems`.
  */
 export async function readIdeasSource(folder: string, options: { bodies?: boolean } = {}): Promise<IdeasSource> {
@@ -94,7 +97,10 @@ function readNote(path: string, markdown: string, options: { bodies?: boolean })
   const section = segments.length > 1 ? segments[0] : undefined
   const type = typeof fields.tipo === 'string' ? fields.tipo.trim().toLowerCase() : undefined
   const note: IdeasSourceNote = { path, section, title: type === 'idea' ? name.replace(IDEA_PREFIXES, '') : name, fields }
-  if (options.bodies) note.body = bodyOf(markdown)
+  if (options.bodies) {
+    note.body = bodyOf(markdown)
+    note.version = versionOf(markdown)
+  }
   if (type !== 'idea') return { note, type }
   const stage = typeof fields.stato === 'string' ? fields.stato.trim() : undefined
   if (stage === undefined) return { note, type, problem: { path, reason: 'no stage: the frontmatter has no "stato"' } }

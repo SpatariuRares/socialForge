@@ -35,6 +35,9 @@ const NO_FOLDER = {
   reason: "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables).",
 }
 
+/** Every card carries its note's version. */
+const VERSION = expect.stringMatching(/^[0-9a-f]{64}$/)
+
 const ideas = async (path = '/api/ideas') => {
   const response = await fetch(url + path)
   return { status: response.status, body: await response.json() }
@@ -103,14 +106,25 @@ describe('GET /api/ideas', () => {
       ],
       sections: ['Modelli', 'Sicurezza'],
       ideas: [
-        { path: 'Modelli/Idea - Crypto ETF.md', title: 'Crypto ETF', section: 'Modelli', stage: 'Scartata', reason: 'Già fatto da tutti' },
-        { path: 'Modelli/Idea - Quantum chips.md', title: 'Quantum chips', section: 'Modelli', stage: 'In attesa di novità', resumeIf: 'Google annuncia Willow 2' },
-        { path: 'Modelli/Idea - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Idea', format: 'Carosello', priority: 'subito', hook: 'Chi paga il seed?' },
-        { path: 'Sicurezza/Bozza - Phishing kits.md', title: 'Phishing kits', section: 'Sicurezza', stage: 'Bozza', format: 'Reel', priority: 'subito', hook: 'Quanto costa un kit di phishing?' },
-        { path: 'Sicurezza/Idea - Deepfake calls.md', title: 'Deepfake calls', section: 'Sicurezza', stage: 'Da girare' },
+        { path: 'Modelli/Idea - Crypto ETF.md', title: 'Crypto ETF', section: 'Modelli', stage: 'Scartata', reason: 'Già fatto da tutti', version: VERSION },
+        { path: 'Modelli/Idea - Quantum chips.md', title: 'Quantum chips', section: 'Modelli', stage: 'In attesa di novità', resumeIf: 'Google annuncia Willow 2', version: VERSION },
+        { path: 'Modelli/Idea - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Idea', format: 'Carosello', priority: 'subito', hook: 'Chi paga il seed?', version: VERSION },
+        { path: 'Sicurezza/Bozza - Phishing kits.md', title: 'Phishing kits', section: 'Sicurezza', stage: 'Bozza', format: 'Reel', priority: 'subito', hook: 'Quanto costa un kit di phishing?', version: VERSION },
+        { path: 'Sicurezza/Idea - Deepfake calls.md', title: 'Deepfake calls', section: 'Sicurezza', stage: 'Da girare', version: VERSION },
       ],
       problems: [{ path: 'Scienza/Idea - Broken.md', reason: 'unknown stage "Forse"' }],
     })
+  })
+
+  it("gives each card the note's version, the one a stage change sends back", async () => {
+    await listen(undefined, { ideas: join(scratch, 'spati') })
+    const path = 'Modelli/Idea - Seed round.md'
+
+    const card = (await ideas()).body.ideas.find((idea: { path: string }) => idea.path === path)
+    const note = await (await fetch(`${url}/api/ideas/note?path=${encodeURIComponent(path)}`)).json()
+
+    expect(card.version).toMatch(/^[0-9a-f]{64}$/)
+    expect(card.version).toBe(note.version)
   })
 
   it('serves each profile its own ideas', async () => {
@@ -119,7 +133,7 @@ describe('GET /api/ideas', () => {
 
     expect((await ideas('/api/p/spati/ideas')).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Crypto ETF', 'Quantum chips', 'Seed round', 'Phishing kits', 'Deepfake calls'])
     expect((await ideas('/api/p/auxio/ideas')).body.ideas).toEqual([
-      { path: 'Business/Idea - Pricing.md', title: 'Pricing', section: 'Business', stage: 'Pubblicato' },
+      { path: 'Business/Idea - Pricing.md', title: 'Pricing', section: 'Business', stage: 'Pubblicato', version: VERSION },
     ])
   })
 

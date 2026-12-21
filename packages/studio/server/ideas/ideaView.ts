@@ -50,6 +50,7 @@ export function card(idea: Idea): IdeaCard {
     ...(resumeIf && { resumeIf }),
     ...(reason && { reason }),
     ...(posts.length > 0 && { posts }),
+    ...(idea.version && { version: idea.version }),
   }
 }
 
