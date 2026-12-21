@@ -51,13 +51,19 @@ between areas does not reload the page, and the browser's back button
 works.
 
 The calendar opens on the current month; the arrows move to the previous or
-next month and "Today" comes back. Post chips are coloured by format (reel,
+next month. **Today** returns to the current month and focuses the current day. Post chips are coloured by format (reel,
 carousel, image) with a badge for their state (see [Post states](#post-states));
 click one to open its details (see [Post details](#post-details)). The details, a candidate and the list
 of candidates open in one side panel that lies over the grid: the grid keeps
 its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
 favicon are bundled with the app: Studio loads nothing from the network.
+
+On desktop, **Agenda** switches to the same list available on phones.
+**Month** restores the grid. **Filters** combines a title search, format and
+post state. **Clear filters** restores every post. The weekly totals and gap
+indicators always describe the whole calendar. Expand **Needs attention**
+to review warnings. A publication failure expands the list automatically.
 
 The strip above the month sums up the current week (Monday to Sunday): the posts done
 (published) and planned (every other state) this week, the target
