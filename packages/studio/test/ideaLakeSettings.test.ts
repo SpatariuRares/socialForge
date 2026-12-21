@@ -107,6 +107,21 @@ describe('the Idea Lake paths of a profile set up in Studio', () => {
   })
 })
 
+describe('the ideas variables Studio is started with, for profiles set up in Studio', () => {
+  it('are offered as the Idea Lake defaults of the setup, absolute, and leave the profiles to Studio', async () => {
+    const call = await listen({ STUDIO_APP_DATA: join(root, 'app-data'), STUDIO_IDEAS: 'vault/Page/Idee', STUDIO_IDEAS_VAULT: vault, STUDIO_IDEAS_REEL_SCRIPTS: join(vault, 'Page/Reel/Copioni') })
+
+    const setup = (await call('/api/setup')).body
+    expect(setup.managed).toBe('studio')
+    expect(setup.ideaLakeDefaults).toEqual({ vault, ideas: join(vault, 'Page/Idee'), reelScripts: join(vault, 'Page/Reel/Copioni') })
+  })
+
+  it('are none without them', async () => {
+    const call = await listen({ STUDIO_APP_DATA: join(root, 'app-data') })
+    expect((await call('/api/setup')).body.ideaLakeDefaults).toEqual({})
+  })
+})
+
 describe('the Idea Lake paths of an environment setup', () => {
   it('with only the ideas variables, has the ideas folder and keeps its themes', async () => {
     const call = await listen({ STUDIO_CONTENT: 'page/content', STUDIO_IDEAS: 'vault/Page/Idee' })

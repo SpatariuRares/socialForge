@@ -166,4 +166,10 @@ export interface SetupState {
   profiles: StoredProfile[]
   /** The time zone of this machine, the default of a new profile. */
   timeZone: string
+  /**
+   * The Idea Lake paths of the `STUDIO_IDEAS` / `STUDIO_IDEAS_*` settings
+   * Studio was started with, absolute: the form of a profile kept by Studio
+   * that has no Idea Lake paths is prefilled with them. `{}` without them.
+   */
+  ideaLakeDefaults?: IdeaLakePaths
 }

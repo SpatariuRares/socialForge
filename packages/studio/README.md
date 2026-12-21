@@ -1855,6 +1855,14 @@ refused under its own field ("Reel scripts folder not found: ...",
 is also the profile's [ideas source](#themes-and-the-same-theme-signal), so it
 gives the posts their themes, as `STUDIO_IDEAS` does.
 
+When Studio is started with the settings of the third column, and with no
+other `STUDIO_*` setting (they alone set no profile up), the form of a
+profile kept by Studio that has no Idea Lake paths, a new profile's
+included, starts prefilled with them (`ideaLakeDefaults` of `GET /api/setup`,
+absolute, relative paths resolved against the folder Studio starts in);
+saving stores them on the profile. A profile that keeps Idea Lake paths
+always shows its own.
+
 An [environment setup](#environment-settings) gives the same paths with the
 settings of the third column (relative paths resolve like the others). A
 setup that had only `STUDIO_IDEAS` set to a folder already has its ideas
@@ -1867,8 +1875,8 @@ set.
 ### Environment settings
 
 Environment settings override the profiles kept by Studio: with
-`STUDIO_PROFILES` or any other `STUDIO_*` setting (but `STUDIO_APP_DATA`
-and the session keys), Studio reads its profiles from the environment as
+`STUDIO_PROFILES` or any other `STUDIO_*` setting (but `STUDIO_APP_DATA`,
+the session keys and the Idea Lake paths, which only prefill Settings), Studio reads its profiles from the environment as
 described below, and Settings shows them without editing. Use this for
 tests, CI and the old launchers.
 

@@ -93,6 +93,36 @@ describe('the Idea Lake paths in Settings', () => {
     expect(value(wrapper, 'ideaLake.vault')).toBe('')
   })
 
+  it('prefills a profile saved without them from the ideas settings Studio was started with, and saves them with it', async () => {
+    const defaults = { vault: VAULT, ideas: lake.ideas }
+    const profile = stored()
+    const posts = stubFetch({
+      'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] },
+      'GET /api/setup': { ...state([profile]), ideaLakeDefaults: defaults },
+      'POST /api/setup/profiles/spat-i00': (body: StoredProfile) => ({ ...state([{ ...profile, ...body }]), saved: 'spat-i00' }),
+    })
+    const wrapper = await mountAt('/settings?edit=spat-i00')
+
+    expect(value(wrapper, 'ideaLake.vault')).toBe(VAULT)
+    expect(value(wrapper, 'ideaLake.ideas')).toBe(lake.ideas)
+    expect(value(wrapper, 'ideaLake.reelScripts')).toBe('')
+    await wrapper.get('form.profile-form').trigger('submit')
+    await flushPromises()
+
+    expect(posts.at(-1)).toEqual({ url: '/api/setup/profiles/spat-i00', body: expect.objectContaining({ ideaLake: defaults }) })
+  })
+
+  it('shows the stored paths, never the ideas settings, for a profile saved with them', async () => {
+    stubFetch({
+      'GET /api/profiles': { profiles: [{ id: 'spat-i00', label: '@spat.i00' }] },
+      'GET /api/setup': { ...state([stored({ ideaLake: { ideas: lake.ideas } })]), ideaLakeDefaults: { vault: '/Elsewhere', ideas: '/Elsewhere/Idee' } },
+    })
+    const wrapper = await mountAt('/settings?edit=spat-i00')
+
+    expect(value(wrapper, 'ideaLake.ideas')).toBe(lake.ideas)
+    expect(value(wrapper, 'ideaLake.vault')).toBe('')
+  })
+
   it('shows a refused path beside its own field, marked and in focus', async () => {
     const missing = `${VAULT}/Page/Reel/Gone`
     stubFetch({

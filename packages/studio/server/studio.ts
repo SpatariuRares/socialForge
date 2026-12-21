@@ -44,7 +44,8 @@ export async function startStudio(options: StudioStartOptions): Promise<StartedS
   const { env, cwd, staticDir } = options
   if (!envManaged(env)) {
     const file = join(appDataDir(env), 'profiles.json')
-    const registry = await openProfileRegistry({ file, openStore: options.openStore, env, r2: options.r2 })
+    // The ideas settings alone set no profile up: they prefill the Idea Lake paths in Settings.
+    const registry = await openProfileRegistry({ file, openStore: options.openStore, env, r2: options.r2, ideaLakeDefaults: await ideaLakeFromEnv(env, cwd) })
     const server = createStudioServer({ staticDir, profiles: registry, routes: [setupRoutes(registry, { home: options.home })] })
     return {
       server,

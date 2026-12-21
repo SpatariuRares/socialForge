@@ -152,7 +152,7 @@ function done() {
         <button v-if="edited" type="button" class="button" :aria-label="`Series for @${edited.handle}`" @click="seriesId = edited.id">Series</button>
       </div>
       <p v-if="edited && problemOf(edited.id)" role="alert" class="error"><CircleAlert :size="14" aria-hidden="true" />{{ problemOf(edited.id) }}</p>
-      <ProfileForm :key="editing" :profile="edited" :time-zone="setup.timeZone" @saved="saved" @done="done" @cancel="editing = undefined" />
+      <ProfileForm :key="editing" :profile="edited" :time-zone="setup.timeZone" :idea-lake-defaults="setup.ideaLakeDefaults" @saved="saved" @done="done" @cancel="editing = undefined" />
     </section>
   </main>
 </template>

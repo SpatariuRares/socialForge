@@ -13,7 +13,7 @@ import type { OpenedStore } from '../credentials/store'
 import { secretName } from '../profiles'
 import { composePublishing } from '../publishing/compose'
 import type { R2StoreOptions } from '../publishing/scheduling/r2Store'
-import type { SetupState, StoredProfile } from '../../shared/setup'
+import type { IdeaLakePaths, SetupState, StoredProfile } from '../../shared/setup'
 import { ideaLakeFromEnv } from './ideaLake'
 import { profileId, readProfileFile, settingsOf, validateProfile, writeProfileFile } from './profileFile'
 
@@ -42,6 +42,8 @@ export interface RegistryOptions {
   r2?: R2StoreOptions
   /** This machine's time zone, the default of a new profile. */
   timeZone?: string
+  /** The Idea Lake paths of the ideas settings Studio was started with, offered to prefill a profile's (`SetupState.ideaLakeDefaults`). */
+  ideaLakeDefaults?: IdeaLakePaths
 }
 
 const SESSION_SECRETS = ['STUDIO_R2_ACCESS_KEY_ID', 'STUDIO_R2_SECRET_ACCESS_KEY', 'STUDIO_INSTAGRAM_TOKEN']
@@ -93,7 +95,8 @@ export async function openProfileRegistry(options: RegistryOptions): Promise<Pro
 
   for (const profile of stored) runtimes.set(profile.id, await buildOrExplain(profile))
 
-  const state = (): SetupState => ({ managed: 'studio', file, profiles: stored.map((profile) => ({ ...profile })), timeZone })
+  const ideaLakeDefaults = { ...options.ideaLakeDefaults }
+  const state = (): SetupState => ({ managed: 'studio', file, profiles: stored.map((profile) => ({ ...profile })), timeZone, ideaLakeDefaults })
   const changed = () => {
     for (const listener of listeners) listener()
   }

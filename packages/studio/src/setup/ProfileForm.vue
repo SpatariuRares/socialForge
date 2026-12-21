@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
-import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, publicUrlProblem, type FolderRole, type IdeaLakePath, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, publicUrlProblem, type FolderRole, type IdeaLakePath, type IdeaLakePaths, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
 import KeysForm from '../publishing/components/KeysForm.vue'
 import { postTo } from '../publishing/components/api'
@@ -20,10 +20,15 @@ const props = defineProps<{
   timeZone: string
   /** The first-run setup has nothing to go back to. */
   first?: boolean
+  /** The Idea Lake paths of the ideas settings Studio was started with: a profile without Idea Lake paths starts with them. */
+  ideaLakeDefaults?: IdeaLakePaths
 }>()
 const emit = defineEmits<{ saved: [state: SetupState, id: string]; done: [id: string]; cancel: [] }>()
 
 const editing = props.profile !== undefined
+// The paths the profile keeps win; without any, the ideas settings Studio was started with, saved with the profile.
+const storedLake = props.profile?.ideaLake && Object.keys(props.profile.ideaLake).length > 0 ? props.profile.ideaLake : undefined
+const startLake: IdeaLakePaths = storedLake ?? props.ideaLakeDefaults ?? {}
 const form = reactive({
   handle: props.profile?.handle ?? '',
   timeZone: props.profile?.timeZone ?? props.timeZone,
@@ -34,7 +39,7 @@ const form = reactive({
   privateBucket: props.profile?.queue?.privateBucket ?? '',
   publicBucket: props.profile?.queue?.publicBucket ?? '',
   publicUrl: props.profile?.queue?.publicUrl ?? '',
-  ideaLake: Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, props.profile?.ideaLake?.[key] ?? ''])) as Record<IdeaLakePath, string>,
+  ideaLake: Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, startLake[key] ?? ''])) as Record<IdeaLakePath, string>,
 })
 const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
 
