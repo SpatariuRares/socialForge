@@ -214,17 +214,37 @@ describe('A section change moves the note to the section folder', () => {
   })
 })
 
-describe('Without a vault root', () => {
-  beforeEach(() => start({ ideas: ideas() }))
+const NO_VAULT = {
+  code: 'no-vault',
+  error: "Renaming or moving a note needs the vault, to rewrite the links to it: set Vault, the vault folder that holds the ideas folder, in this profile's Settings. Nothing was changed.",
+}
 
-  it('rewrites links only inside the ideas folder', async () => {
-    const inside = 'Scienza/Indice.md'
-    await writeFile(ideas(inside), 'Vedi [[Spati/Idee/Modelli/Idea - Seed round|seed]], [[Modelli/Idea - Seed round]] e [[Idea - Seed round]].\n')
+describe('Without a vault root holding the ideas folder', () => {
+  it('refuses a stage change that renames the note, and changes nothing', async () => {
+    await start({ ideas: ideas() })
+    const before = await snapshot()
 
-    expect((await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Bozza' })).status).toBe(200)
+    expect(await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Bozza' })).toEqual({ status: 400, body: NO_VAULT })
 
-    expect(await onDisk(ideas(inside))).toBe('Vedi [[Spati/Idee/Modelli/Bozza - Seed round|seed]], [[Modelli/Bozza - Seed round]] e [[Bozza - Seed round]].\n')
-    expect(await onDisk(vault(INDEX))).toBe(INDEX_NOTE)
-    expect(await onDisk(vault(SELECTION))).toBe(SELECTION_NOTE)
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('refuses a section move, and changes nothing', async () => {
+    await start({ vault: vault('Spati/Redazione'), ideas: ideas() })
+    const before = await snapshot()
+
+    expect(await send('PUT', '/api/ideas/note', { path: SEED, version: await version(SEED), fields: { section: 'Scienza' } })).toEqual({ status: 400, body: NO_VAULT })
+
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('still saves a change of the fields alone', async () => {
+    await start({ ideas: ideas() })
+
+    const saved = await send('PUT', '/api/ideas/note', { path: SEED, version: await version(SEED), fields: { format: 'Reel' } })
+
+    expect(saved.status).toBe(200)
+    expect(saved.body.path).toBe(SEED)
+    expect(await onDisk(ideas(SEED))).toContain('formato_proposto: Reel')
   })
 })

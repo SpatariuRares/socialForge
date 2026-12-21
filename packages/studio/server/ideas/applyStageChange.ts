@@ -8,7 +8,7 @@
  */
 import type { Idea } from '../publishing/ideaNotes'
 import { editNote } from './noteEdit'
-import { refused, saveNote, type NoteContext, type Saved } from './noteSave'
+import { refused, saveNote, vaultRefusal, type NoteContext, type Saved } from './noteSave'
 import { scriptCreateOperation } from './scriptCreate'
 import { scriptLink, scriptMoveOperation } from './scriptMove'
 import { planStageChange, type StageAnswers } from './stageChange'
@@ -19,6 +19,8 @@ export async function applyStageChange(context: NoteContext, note: VaultNote, id
   const { paths, today } = context
   const plan = planStageChange(idea.stage, to, answers, note.path, { scripted: scriptLink(idea.fields.copione) !== undefined })
   if (!plan.ok) return { ok: false, status: 400, refusal: { code: 'invalid', error: plan.error } }
+  const noVault = (plan.move !== undefined || plan.script !== undefined) && (await vaultRefusal(paths))
+  if (noVault) return noVault
   const script = plan.create && (await scriptCreateOperation(plan.create, idea, note.path, paths, today()))
   if (script && !script.ok) return script
   // The script note the idea already links follows it; its links, the idea's `copione` included, are rewritten by the planned change.

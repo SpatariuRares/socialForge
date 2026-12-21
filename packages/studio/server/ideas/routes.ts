@@ -18,7 +18,7 @@ import { applyStageChange } from './applyStageChange'
 import { captureRequest, captureNote } from './capture'
 import { card, details, hasTitleTwin, sectionsOf } from './ideaView'
 import { editNote } from './noteEdit'
-import { REFUSAL_STATUS, saveNote, type NoteContext } from './noteSave'
+import { REFUSAL_STATUS, saveNote, vaultRefusal, type NoteContext } from './noteSave'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
 import { FIELD_KEYS, ideaUpdate, linksUpdate, stageChange } from './requests'
 import { sectionMove } from './stageChange'
@@ -130,6 +130,8 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, c
     const section = update.fields.section
     if (!sections.includes(section)) return unknownSection(response, section, sections)
     to = sectionMove(update.path, section)
+    const noVault = to !== undefined && (await vaultRefusal(paths))
+    if (noVault) return sendJson(response, noVault.status, noVault.refusal)
     if (to && hasTitleTwin(ideas, section, idea.title, update.path)) {
       return sendJson(response, 409, refusal('name-collision', `An idea named "${idea.title}" is already in ${section}: nothing was changed.`))
     }

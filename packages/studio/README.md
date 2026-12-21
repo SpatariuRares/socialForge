@@ -1229,6 +1229,14 @@ Two changes rename or move an idea note, following the vault's rules:
 **section change** in the details panel moves the note to that section's
 folder. Every other change keeps the note's name and folder.
 
+A rename or a move (a stage that renames the note, a section move, a script
+note that moves) needs the profile's **Vault**, a folder that holds its ideas
+folder, so the links to the note anywhere in the vault can be rewritten.
+Without one it is refused and nothing changes: 400 `no-vault`, "Renaming or
+moving a note needs the vault, to rewrite the links to it: set Vault, the
+vault folder that holds the ideas folder, in this profile's Settings.
+Nothing was changed.". A change of the fields alone needs no vault.
+
 Each one is a planned change of the vault writer, `change(operations, {
 vault? })` (the vault root given per change, since one writer is shared by
 the Idea Lake routes and the follow-Publishing sync), with operations on
@@ -1245,10 +1253,10 @@ every file as it was. It answers the notes written with their new versions
 and the paths of the notes whose links were rewritten, or the refusal.
 
 The plan also rewrites every wikilink to a moved note, as Obsidian would, in
-every note of the **link root**: the profile's **Vault** when it holds the
-ideas folder, else only the ideas folder (without a Vault, links in notes
-elsewhere in the vault are not rewritten). The forms rewritten, case and `.md`
-ignored as Obsidian ignores them, are:
+every note of the **link root**: the profile's **Vault** (the vault writer
+on its own falls back to the ideas folder, but the Idea Lake never renames or
+moves a note without a Vault). The forms rewritten, case and `.md` ignored as
+Obsidian ignores them, are:
 
 - the full path below the vault root, `[[Spati/Idee/Modelli/Idea - X]]`,
   with or without `.md`, with `|alias` (or `\|alias` inside a table),
@@ -1353,7 +1361,8 @@ read (the board, or the panel, reloads it and says so), 400 `invalid` for an
 unknown stage, the stage the idea already has, or a missing answer ("Moving
 to On hold asks: Pick it up again if"), a format other than `Reel` or
 `Carosello`, or a recording date that is not a day written `YYYY-MM-DD`, 404 for a note that is not an idea, for a rename or a new
-script 409 `name-collision`, 500 `not-writable` or `failed`, for a new
+script 409 `name-collision`, 500 `not-writable` or `failed`, for a rename or
+a script note that moves without a Vault 400 `no-vault`, for a new
 script 400 `missing-template` or `missing-folder`, and for a script note that
 moves 400 `missing-folder` or 409 `missing-script`.
 
