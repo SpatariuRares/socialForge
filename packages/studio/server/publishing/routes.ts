@@ -11,7 +11,7 @@ import { postFolder } from '../../shared/postIdentity'
 import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'
-import type { Scheduler } from './scheduling'
+import type { BatchRequest, Scheduler } from './scheduling'
 import type { Planner, PlanningConfig } from './planning'
 import { forPlanning } from './profileCalendar'
 import type { PostRecorder } from './recordPost'
@@ -33,7 +33,7 @@ export interface PublishingOptions {
   media?: MediaReader
   /**
    * Scheduling (see `server/publishing/scheduling/`), served by
-   * `/api/schedule*` (`POST /api/schedule/move` included), `POST /api/unschedule`, `/api/publication/*` and
+   * `/api/schedule*` (`POST /api/schedule/move` and `/api/schedule/batch*` included), `POST /api/unschedule`, `/api/publication/*` and
    * `/api/cleanup*`. Without it those routes are 404.
    */
   scheduler?: Scheduler
@@ -196,14 +196,34 @@ async function applyWrite(
   }
   if (!scheduler) return sendJson(response, 404, { error: 'Not found' })
   const text = (key: string) => (typeof body[key] === 'string' ? (body[key] as string) : '')
+  // The slot: `at` as the queue writes it, or a day and a time the scheduler writes with the profile's offset.
+  const slot = () => (typeof body.at === 'string' ? body.at : (scheduler.slotAt(text('day'), text('time')) ?? ''))
 
-  if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), text('at')))
+  if (url.pathname === '/api/schedule/check') return sendJson(response, 200, await scheduler.check(text('post'), slot()))
   if (url.pathname === '/api/schedule') {
-    const outcome = await scheduler.schedule(text('post'), text('at'), body.options)
+    const outcome = await scheduler.schedule(text('post'), slot(), body.options)
+    return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
+  }
+  if (url.pathname === '/api/schedule/batch/preview') {
+    const posts = body.posts
+    if (!Array.isArray(posts) || !posts.every((post) => typeof post === 'string')) {
+      return sendJson(response, 400, { error: 'posts must be a list of post ids' })
+    }
+    return sendJson(response, 200, await scheduler.previewBatch(posts))
+  }
+  if (url.pathname === '/api/schedule/batch') {
+    const posts = batchRequests(body.posts)
+    const revision = body.revision
+    if (!posts) return sendJson(response, 400, { error: 'posts must be a list of { post, options? }' })
+    if (typeof revision !== 'string' && revision !== null) return sendJson(response, 400, { error: 'revision must be the one the preview answered' })
+    const outcome = await scheduler.scheduleBatch(posts, revision)
     return sendJson(response, outcome.status === 'scheduled' ? 200 : 422, outcome)
   }
   if (url.pathname === '/api/schedule/move') {
-    const outcome = await scheduler.move(text('item'), text('at'))
+    // A day alone keeps the item's time.
+    const outcome = body.at === undefined && body.time === undefined
+      ? await scheduler.moveToDay(text('item'), text('day'))
+      : await scheduler.move(text('item'), slot())
     return sendJson(response, outcome.status === 'moved' ? 200 : 422, outcome)
   }
   if (url.pathname === '/api/unschedule') {
@@ -228,4 +248,16 @@ async function applyWrite(
     return sendJson(response, outcome.status === 'cleaned' ? 200 : 422, outcome)
   }
   return sendJson(response, 404, { error: 'Not found' })
+}
+
+/** The posts of `POST /api/schedule/batch`, undefined when they are not a list of `{ post, options? }`. */
+function batchRequests(value: unknown): BatchRequest[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const requests: BatchRequest[] = []
+  for (const entry of value) {
+    if (typeof entry !== 'object' || entry === null || typeof (entry as { post?: unknown }).post !== 'string') return undefined
+    const { post, options } = entry as { post: string; options?: unknown }
+    requests.push({ post, ...(options !== undefined && { options }) })
+  }
+  return requests
 }
