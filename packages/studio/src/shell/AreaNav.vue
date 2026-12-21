@@ -32,7 +32,7 @@ function dismiss() {
   toggle.value?.focus()
 }
 
-watch(() => [props.current.id, props.settings], dismiss)
+watch([() => props.current.id, () => props.settings], dismiss)
 
 /** A plain click opens the area here; a modified click (new tab, new window) is left to the browser. */
 const plain = (event: MouseEvent) => event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
@@ -250,6 +250,10 @@ ul {
 }
 @media (max-width: 440px) {
   .account > svg { display: none; }
-  .account { max-width: calc(100% - 14rem); font-size: 0.8125rem; }
+  .account { max-width: calc(100% - 15rem); font-size: 0.8125rem; }
+}
+@media (max-width: 359px) {
+  .wordmark { gap: 0.4rem; font-size: 1rem; }
+  .account { max-width: calc(100% - 13.75rem); }
 }
 </style>

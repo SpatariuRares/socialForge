@@ -14,9 +14,7 @@ const emit = defineEmits<{ done: [id: string] }>()
       <p class="summary">One profile for each Instagram account. Start with the first: the others are added from Settings.</p>
       <p class="kept">Saved in <code>{{ setup.file }}</code>. The R2 keys go to the system's credential store, never in that file.</p>
     </div>
-    <div class="sheet">
-      <ProfileForm :time-zone="setup.timeZone" first @done="emit('done', $event)" />
-    </div>
+    <ProfileForm :time-zone="setup.timeZone" first @done="emit('done', $event)" />
   </main>
 </template>
 
@@ -65,12 +63,6 @@ code {
   font-weight: 650;
   overflow-wrap: anywhere;
 }
-.sheet {
-  padding: clamp(1rem, 3vw, 2rem);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-md);
-  background: var(--sheet);
-}
 @media (max-width: 899px) {
   .setup {
     grid-template-columns: minmax(0, 1fr);
@@ -84,6 +76,5 @@ code {
 }
 @media (max-width: 560px) {
   .setup { padding-top: 1.25rem; }
-  .sheet { padding: 1rem; }
 }
 </style>

@@ -191,7 +191,7 @@ describe('the first run', () => {
       },
       'GET /api/p/spat-i00/credentials': { r2: true, connected: false, source: 'none', store: { available: true, name: 'Keychain' }, variables: { accessKeyId: 'A', secretAccessKey: 'B' }, buckets: { queue: 'spati-queue', media: 'spati-media' } },
       'POST /api/p/spat-i00/credentials': { r2: true, connected: true, source: 'store', store: { available: true, name: 'Keychain' }, variables: { accessKeyId: 'A', secretAccessKey: 'B' } },
-      'GET /api/calendar': { posts: [], planning: {} },
+      'GET /api/calendar': { posts: [], planning: true },
       'GET /api/credentials': { r2: true, connected: true, source: 'store', store: { available: true, name: 'Keychain' }, variables: { accessKeyId: 'A', secretAccessKey: 'B' } },
     })
     const wrapper = await mountAt('/')

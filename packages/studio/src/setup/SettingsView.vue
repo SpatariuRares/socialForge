@@ -233,7 +233,9 @@ h2 {
   margin-left: 0;
 }
 .list {
-  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+  margin: 0.75rem 0 0;
   padding: 0;
   list-style: none;
 }
@@ -248,12 +250,12 @@ h2 {
   border-radius: var(--radius-sm);
   background: var(--sheet);
 }
-.list { display: grid; gap: 0.55rem; }
 .list li:hover {
   border-color: var(--rule-strong);
 }
 .handle {
   justify-self: start;
+  overflow-wrap: anywhere;
   padding: 0.2rem 0;
   border: 0;
   background: none;
@@ -354,7 +356,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--brand); out
   .list li {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.15rem 0.75rem;
-    padding: 0.6rem 0.25rem;
+    padding: 0.85rem;
   }
   .handle {
     grid-column: 1;
