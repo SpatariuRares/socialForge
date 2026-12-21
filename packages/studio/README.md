@@ -81,12 +81,13 @@ Instagram" link. Studio reads them from the post's files:
 
 - the **title** is `title` of the post's `copy.json`, else its `name`, else
   the folder name; the chips use it too;
-- the **editorial series** comes from an optional top-level string in
-  `copy.json`, for example `"series": "GitHub da salvare"`. Studio displays
-  it on month and agenda entries, undated candidates and their details.
-  Missing, blank or non-string values leave the label hidden. A series is
-  independent of the media format, the theme and the publication state.
-  The label stays out of the caption and scheduling payload;
+- the **editorial series** uses the first nonblank string in the current
+  `copy.json`, the delivery's `handoff.json` or the matching renders folder's
+  `handoff.json`. ReelForge 0.14 adds this optional top-level field, for
+  example `"series": "GitHub da salvare"`. An undated candidate can also
+  use its rendered handoff. Studio displays the label in the month, agenda,
+  candidate lists and details. Older posts without a series need no changes.
+  The label does not affect dates, media formats, captions or scheduling.
 - the **hook** is `hook` of `copy.json`; the **caption** line is the first
   line of `caption` of `copy.json`, else of `caption.txt` in the post's own
   folder (a scheduled folder) or in its renders folder. A first line that

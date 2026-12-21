@@ -10,6 +10,7 @@ import { postFolder, undatedId } from './checks'
 import { listNames, readJson, readText } from '../fs'
 import { POST_ID_PATTERN, type PostState } from './project'
 import { findPreview, previewUrl } from './preview'
+import { handoffSeries } from './handoff'
 import { mediaFiles } from './scheduling/checks'
 
 export interface PostDetailsOptions {
@@ -72,6 +73,7 @@ export async function readCaption(post: Pick<CalendarPost, 'cf' | 'alsoIn'>, opt
 
 async function addDetails(post: CalendarPost, options: PostDetailsOptions): Promise<CalendarPost> {
   const { copy, folders: captionFolders } = await readPostFiles(post, options)
+  const series = text(copy?.series) ?? await firstOf(captionFolders, handoffSeries)
   const hook = text(copy?.hook)
   const caption =
     firstLine(copy?.caption, hook) ??
@@ -84,7 +86,7 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
   return {
     ...post,
     name: text(copy?.title) ?? text(copy?.name) ?? post.name,
-    ...editorialSeries(copy),
+    ...(series && { series }),
     ...(hook && { hook }),
     ...(caption && { caption }),
     ...(preview && { preview: previewUrl(post.id, options.apiBase) }),

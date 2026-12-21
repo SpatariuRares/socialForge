@@ -53,6 +53,16 @@ function snapshot(dir: string): Record<string, string> {
 const brief = (header: string, body = '') => `+++\n${header.trim()}\n+++\n\n${body}`
 
 describe('withCandidates', () => {
+  it('shows a delivered series on a candidate without requiring a copy of the project', async () => {
+    const options = project({
+      'renders/fern/brief.md': brief('id = "fern"\nkind = "post"\nformats = ["carousel"]\nblocked_by = []\nstatus = "ready"'),
+      'renders/fern/handoff.json': JSON.stringify({ series: 'Garden lab' }),
+    })
+    const load = withCandidates(exampleCalendar('2026-12-18', options.contentDir), { ...options, includePool: true })
+    const { candidatePool } = await load()
+    expect(candidatePool?.find(item => item.id === 'fern')?.series).toBe('Garden lab')
+  })
+
   it('carries the series of an undated draft even when a brief supplies the formats', async () => {
     const options = project({
       'content/drafts/example-undated/copy.json': JSON.stringify({ series: '  Garden lab  ' }),

@@ -39,6 +39,27 @@ const options = (): PostDetailsOptions => ({
 const enrich = (posts: CalendarPost[]) => withPostDetails(async () => ({ posts }), options())()
 
 describe('post details', () => {
+  it('uses the ReelForge handoff for a delivery and prefers the current project series when available', async () => {
+    await file('out/scheduled/2026-12-21-fern-care/handoff.json', JSON.stringify({ series: 'Garden lab' }))
+    await file('renders/moss/handoff.json', JSON.stringify({ series: '  Weekend projects  ' }))
+    await file('renders/ivy/handoff.json', JSON.stringify({ series: 'Previous name' }))
+    await file('content/approved/ivy/copy.json', JSON.stringify({ series: 'Indoor plants' }))
+    await file('renders/oak/handoff.json', JSON.stringify({ series: 42 }))
+    const { posts } = await enrich(['fern-care', 'moss', 'ivy', 'oak'].map(name => post(`scheduled/2026-12-21-${name}`)))
+    expect(posts.map(p => p.series)).toEqual(['Garden lab', 'Weekend projects', 'Indoor plants', undefined])
+  })
+
+  it('uses native metadata when the project series is blank', async () => {
+    await file('content/approved/fern-care/copy.json', JSON.stringify({ series: '  ' }))
+    await file('renders/fern-care/handoff.json', JSON.stringify({ series: '  Garden lab  ' }))
+    const { posts } = await enrich([post('scheduled/2026-12-21-fern-care')])
+    expect(posts[0]).toMatchObject({
+      series: 'Garden lab',
+      kind: 'carousel',
+      date: '2026-12-21',
+    })
+  })
+
   it('keeps the editorial series distinct from the model and the media format', async () => {
     await file('content/approved/fern-care/copy.json', JSON.stringify({
       series: '  Garden lab  ', format: 'explainer', formats: ['carousel'],

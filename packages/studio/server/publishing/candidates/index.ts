@@ -1,7 +1,9 @@
+import { join } from 'node:path'
 import { CANDIDATE_MATURITIES, candidateMaturity, type Candidate, type CalendarPost, type CalendarProblem } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
 import { postFolder, undatedId } from '../checks'
-import type { ProjectConfig } from '../project'
+import { POST_ID_PATTERN, type ProjectConfig } from '../project'
+import { handoffSeries } from '../handoff'
 import { readProjectFolders } from './folders'
 import { findPreview, previewUrl } from '../preview'
 import { readIdeaNoteLinks, readIdeas } from '../ideasFolder'
@@ -130,6 +132,10 @@ async function listCandidates(options: CandidatesOptions): Promise<{ candidates:
   const candidates = ranked.map(({ candidate }) => candidate)
   if (options.rendersDir) {
     for (const candidate of candidates) {
+      if (!candidate.series && POST_ID_PATTERN.test(candidate.id)) {
+        const series = await handoffSeries(join(options.rendersDir, candidate.id))
+        if (series) candidate.series = series
+      }
       if (await findPreview(options.rendersDir, candidate.id)) candidate.preview = previewUrl(candidate.id, options.apiBase)
     }
   }
