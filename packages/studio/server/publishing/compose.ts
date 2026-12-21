@@ -4,23 +4,16 @@
  * per call, so two profiles share no source, store, mutex or cache.
  */
 import { existsSync } from 'node:fs'
-import type { CalendarPost } from '../../shared/calendar'
 import { todayIn } from '../../shared/timeZone'
 import { planningConfigFromEnv } from './planning/config'
-import { emptyCalendar, mergeCalendars, type CalendarSource } from './calendar'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
-import { readProjectCalendar } from './project'
-import { readDatedFolders } from './sources/datedFolders'
-import { instagramMedia, MEDIA_CACHE_MS, withInstagram, type Fetch } from './sources/instagram'
+import { type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
-import { r2QueueSource, readQueueCalendar } from './sources/queue'
-import { signalsConfigFromEnv, withSignals } from './signals'
-import { withSameThemeSignal } from './signals/sameTheme'
-import { candidatesConfigFromEnv, withCandidates } from './candidates'
-import { readCaption, withPostDetails } from './details'
+import { readQueueCalendar } from './sources/queue'
+import { signalsConfigFromEnv } from './signals'
+import { candidatesConfigFromEnv } from './candidates'
 import { findPreview } from './preview'
 import { createMediaReader } from './postMedia'
-import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from './attention'
 import { attentionConfigFromEnv } from './attention/config'
 import { createScheduler } from './scheduling'
 import { schedulingConfigFromEnv } from './scheduling/config'
@@ -28,6 +21,7 @@ import { queueStoreFromConfig } from './scheduling/chooseStore'
 import { r2ConfigFromEnv, type R2StoreOptions } from './scheduling/r2Store'
 import type { PublishingOptions } from './routes'
 import { createPostRecorder } from './recordPost'
+import { createProfileCalendar } from './profileCalendar'
 
 export interface ComposedPublishing {
   options: PublishingOptions
@@ -74,70 +68,33 @@ export async function composePublishing(
   if (queue && !r2) await readQueueCalendar(queue)
   requirePath(sameTheme?.ideasFile, 'ideas file')
 
-  const sources: CalendarSource[] = []
-  if (project) sources.push(() => readProjectCalendar(project))
-  if (datedFolders.length > 0) sources.push(() => readDatedFolders(datedFolders))
-  if (r2) sources.push(r2QueueSource(r2, r2Options))
-  else if (queue) sources.push(() => readQueueCalendar(queue))
-
   const instagram = instagramConfigFromEnv(env)
-  const known = sources.length > 0 ? mergeCalendars(sources) : emptyCalendar
   const candidates = candidatesConfigFromEnv(env, cwd)
-  // Titles, hooks, captions and previews come from the post files, whatever source placed the post.
-  const details = { contentDir: project?.contentDir, states: project?.states, rendersDir: candidates.rendersDir, datedFolders, apiBase }
-  // Instagram runs after every other source, so its media match their posts, and before the
-  // signal wrappers, so off-plan posts count for the reel quota and the themes.
   // With a connected queue, the token is the one the publisher keeps in the private bucket, read only.
   const token = r2 ? bucketToken(r2, r2Options, instagram?.token) : instagram?.token
-  const captionOf = (post: CalendarPost) => readCaption(post, details)
-  const instagramReader = token ? instagramMedia({ token, ...instagramOptions }) : undefined
-  let placed = instagramReader ? withInstagram(known, { media: instagramReader, timeZone, captionOf }) : known
-  // Readiness and attention see every source, Instagram included, and run before the signals.
-  if (project) placed = withReadiness(placed, project)
-  const attention = attentionConfigFromEnv(env, cwd, datedFolders)
-  placed = withAttention(placed, { ...attention, today })
-  let loadCalendar = withRenderCheck(
-    withSlideLimit(withSignals(withPostDetails(placed, details), { ...signals, today }), {
-      publishedFolders: attention.publishedFolders,
-      today,
-    }),
-    { today },
-  )
-  if (sameTheme) loadCalendar = withSameThemeSignal(loadCalendar, { ...sameTheme, today })
-  if (project) {
-    const options = { ...project, ...candidates, apiBase, includePool: Boolean(planning), ideas: sameTheme?.ideasFile, sameTheme }
-    loadCalendar = withCandidates(loadCalendar, options)
-  }
-  if (timeZone || instagramReader) {
-    const calendar = loadCalendar
-    loadCalendar = async () => ({
-      ...(await calendar()),
-      ...(timeZone && { timeZone }),
-      ...(instagramReader && { instagramRefreshMs: MEDIA_CACHE_MS }),
-    })
-  }
-
   // Scheduling needs a queue store, where items go (R2 when configured, else the local queue
   // folder), and the project, which says what is approved.
   const queueStore = queueStoreFromConfig({ r2, queueDir: queue?.dir }, r2Options)
+  const schedules = Boolean(queueStore && project)
+  const problem = queueStore?.store.mediaProblem
+  const calendar = createProfileCalendar(
+    {
+      project, datedFolders, queue, r2, signals, sameTheme, candidates, planning, apiBase, timeZone, today,
+      attention: attentionConfigFromEnv(env, cwd, datedFolders),
+      scheduling: schedules ? { times: scheduling.times, ...(problem && { problem }) } : undefined,
+      slotTimes: scheduling.times,
+      // A post published outside Studio is recorded in the project, with or without a queue.
+      recording: Boolean(project),
+    },
+    { r2: r2Options, instagram: token ? { token, ...instagramOptions } : undefined },
+  )
+  const files = calendar.files
   const scheduler =
-    queueStore && project ? createScheduler({ store: queueStore.store, loadCalendar: placed, files: details, config: scheduling }) : undefined
-  if (scheduler) {
-    const calendar = loadCalendar
-    const problem = queueStore?.store.mediaProblem
-    loadCalendar = async () => ({ ...(await calendar()), scheduling: { times: scheduling.times, ...(problem && { problem }) } })
-  }
-  if (scheduling.times.length > 0) {
-    const calendar = loadCalendar
-    loadCalendar = async () => ({ ...(await calendar()), slotTimes: scheduling.times })
-  }
-
-  // A post published outside Studio is recorded in the project, with or without a queue.
-  const recorder = project ? createPostRecorder({ loadCalendar: placed, files: details, datedFolders, account: scheduling.account, timeZone, media: instagramReader }) : undefined
-  if (recorder) {
-    const calendar = loadCalendar
-    loadCalendar = async () => ({ ...(await calendar()), recording: true })
-  }
+    queueStore && project ? createScheduler({ store: queueStore.store, loadCalendar: calendar.forScheduling, files, config: scheduling }) : undefined
+  const recorder = project
+    ? createPostRecorder({ loadCalendar: calendar.forScheduling, files, datedFolders, account: scheduling.account, timeZone, media: calendar.instagram })
+    : undefined
+  const loadCalendar = calendar.forDisplay
 
   const describe: string[] = []
   describe.push(project ? `Reading posts from ${project.contentDir}` : 'No project: set STUDIO_CONTENT to show posts')
@@ -154,6 +111,6 @@ export async function composePublishing(
 
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.
-  const media = createMediaReader({ files: details, mediaRoots: scheduling.mediaRoots })
+  const media = createMediaReader({ files, mediaRoots: scheduling.mediaRoots })
   return { options: { loadCalendar, scheduler, recorder, planning, media, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
 }

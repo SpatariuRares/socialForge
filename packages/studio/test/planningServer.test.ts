@@ -5,12 +5,8 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars, type CalendarSource } from '../server/publishing/calendar'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readDatedFolders } from '../server/publishing/sources/datedFolders'
-import { withReadiness } from '../server/publishing/attention/readiness'
-import { withSignals } from '../server/publishing/signals'
-import { withCandidates } from '../server/publishing/candidates'
+import type { CalendarSource } from '../server/publishing/calendar'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import type { CalendarData } from '../shared/calendar'
 import { needsSymlinks } from './symlinks'
 
@@ -31,6 +27,14 @@ const setup = () => ({
   rendersDir: path('renders'),
   today: () => '2026-12-19',
 })
+/** The profile calendar as Studio builds it with planning on, in production order. */
+const profileCalendar = (today = '2026-12-19', horizonDays = 12) => {
+  const { project, datedFolders, rendersDir } = setup()
+  return createProfileCalendar({
+    project, datedFolders, candidates: { rendersDir }, planning: { ...setup(), today: () => today },
+    signals: { postsPerDay: 1, reelQuota: 2, horizonDays }, today: () => today,
+  })
+}
 const load = async (): Promise<CalendarData> => (await fetch(url + '/api/calendar')).json()
 const save = (data: object, headers = {}) => fetch(url + '/api/plan', {
   method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(data),
@@ -53,12 +57,7 @@ beforeEach(async (context) => {
   await writeFile(join(content('drafts'), 'copy.json'), '{"formats":["carousel"],"hook":"Orbit"}')
   await writeFile(join(scheduled(current.from), 'delivery.json'), '{"state":"drafts","custom":3}')
   await symlink(join('..', 'planned', '2026-12-20-orbit'), path('renders/orbit'), 'dir')
-  const projectCalendar = withReadiness(mergeCalendars([
-    () => readProjectCalendar(project), () => readDatedFolders(datedFolders),
-  ]), project)
-  calendar = withCandidates(withSignals(projectCalendar, {
-    today: () => '2026-12-19', postsPerDay: 1, reelQuota: 2, horizonDays: 12,
-  }), { ...project, rendersDir })
+  calendar = profileCalendar().forDisplay
 })
 
 afterEach(async () => {
@@ -226,10 +225,9 @@ describe('Studio editorial planning', () => {
   it('keeps unscheduled drafts available in an editable calendar even with no empty day', async () => {
     await mkdir(content('drafts', 'cloud'))
     await writeFile(join(content('drafts', 'cloud'), 'copy.json'), '{"formats":["carousel"]}')
-    const { project } = setup()
-    const base: CalendarSource = () => readProjectCalendar(project)
-    expect((await withCandidates(base, project)()).candidatePool).toBeUndefined()
-    calendar = withCandidates(base, { ...project, includePool: true })
+    // Today is the day of the only planned post: no empty day is left to fill.
+    calendar = profileCalendar('2026-12-20', 0).forDisplay
+    expect((await calendar()).signals?.emptyDays).toEqual([])
     await listen()
     const data = await load()
     expect(data.candidates).toEqual([])

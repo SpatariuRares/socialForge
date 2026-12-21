@@ -5,10 +5,9 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createStudioServer } from '../server/app'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
 import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 
 let root: string
 let contentDir: string
@@ -42,7 +41,7 @@ beforeEach(async () => {
   await write(join(queueDir, 'published.json'), JSON.stringify({ version: 1, items: { [itemId]: { media: '1', permalink: 'https://www.instagram.com/reel/HARBOUR/' } } }))
   await write(join(queueDir, 'files', entry.keys[0]), 'reel bytes')
   const project = { contentDir }
-  const loadCalendar = withReadiness(() => readProjectCalendar(project), project)
+  const loadCalendar = createProfileCalendar({ project }).forScheduling
   const scheduler = createScheduler({
     store: localQueueStore(queueDir),
     loadCalendar,

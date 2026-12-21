@@ -5,15 +5,9 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/publishing/calendar'
 import { datedFoldersFromEnv, projectConfigFromEnv } from '../server/publishing/config'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readDatedFolders } from '../server/publishing/sources/datedFolders'
-import { withSignals } from '../server/publishing/signals'
-import { withCandidates } from '../server/publishing/candidates'
-import { withPostDetails } from '../server/publishing/details'
-import { withAttention } from '../server/publishing/attention'
 import { attentionConfigFromEnv } from '../server/publishing/attention/config'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import { needsSymlinks } from './symlinks'
 
 let scratch: string
@@ -55,11 +49,11 @@ describe('paths in the API', () => {
     const project = projectConfigFromEnv(env, '/elsewhere')!
     const folders = datedFoldersFromEnv(env, '/elsewhere')
     await folder('page/renders/first', { 'post-1.jpg': 'jpeg', 'caption.txt': 'A caption' })
-    const merged = mergeCalendars([() => readProjectCalendar(project), () => readDatedFolders(folders)])
     await symlink(join(scratch, 'page/out/gone'), join(scratch, 'page/renders/broken'), 'dir')
-    const attention = withAttention(merged, attentionConfigFromEnv(env, '/elsewhere', folders))
-    const known = withPostDetails(attention, { ...project, rendersDir: join(scratch, 'page/renders'), datedFolders: folders })
-    const loadCalendar = withCandidates(withSignals(known, { postsPerDay: 1, reelQuota: 2, today: () => '2026-12-19' }), project)
+    const loadCalendar = createProfileCalendar({
+      project, datedFolders: folders, attention: attentionConfigFromEnv(env, '/elsewhere', folders),
+      candidates: { rendersDir: join(scratch, 'page/renders') }, today: () => '2026-12-19',
+    }).forDisplay
 
     server = createStudioServer({ staticDir: scratch, loadCalendar })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
