@@ -6,6 +6,7 @@ import PostDetails from '../src/publishing/components/PostDetails.vue'
 import { activeProfile } from '../src/shell/profile'
 import type { CalendarPost } from '../shared/calendar'
 import { calendarId } from '../shared/postIdentity'
+import { offeredPost } from './offered'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -138,7 +139,7 @@ describe("the schedule control in a profile's time zone", () => {
     activeProfile.apiBase = '/api/p/auxio'
     activeProfile.timeZone = 'America/New_York'
     const approved = post('approved/2027-03-05-harbour-lights', 'Harbour lights', { date: '2027-03-05', readiness: 'approved', dateSource: 'folder' })
-    const wrapper = mount(PostDetails, { props: { post: approved, scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
+    const wrapper = mount(PostDetails, { props: { post: offeredPost(approved, { scheduling: { times: ['12:30'] }, today: '2027-03-01' }), scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
     await flushPromises()
 
     await wrapper.get('input[type="time"]').setValue('12:30')

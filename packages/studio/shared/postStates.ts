@@ -2,7 +2,7 @@
  * The states of a post as the owner reads them, one sequence named the same
  * on the chips, in the details, in the legend and in Needs attention:
  * Draft → Ready → Queued → Published (or Published elsewhere), and Failed.
- * Each state says what comes next and which actions take that step.
+ * Each state says what comes next, in words; `shared/postOffers` holds what a post offers.
  *
  * A date on the calendar is only editorial intent: Ready (approved) content
  * goes out only once Publish puts it in the queue.
@@ -31,33 +31,9 @@ export const POST_STATE_MEANINGS: Record<PostState, string> = {
   failed: 'The publisher could not post it; the next round tries again.',
 }
 
-/** The actions a state offers on the post. */
-export type NextAction =
-  | 'approve'
-  | 'return-to-draft'
-  | 'publish'
-  | 'connect-queue'
-  | 'export'
-  | 'mark-published'
-  | 'move'
-  | 'unschedule'
-  | 'open'
-
-export const NEXT_ACTION_NAMES: Record<NextAction, string> = {
-  approve: 'Approve',
-  'return-to-draft': 'Return to draft',
-  publish: 'Publish',
-  'connect-queue': 'Connect the queue',
-  export: 'Export',
-  'mark-published': 'Mark as published',
-  move: 'Move',
-  unschedule: 'Unschedule',
-  open: 'Open on Instagram',
-}
-
+/** What comes next for a post, in words. What it offers is decided on the server (`shared/postOffers`). */
 export interface NextStep {
   text: string
-  actions: NextAction[]
 }
 
 /** What the state of a post is read from; `publishedElsewhere` marks a post published outside Studio. */
@@ -83,9 +59,6 @@ export function shortDay(iso: string): string {
   return `${weekdays[new Date(Date.UTC(year, month - 1, day)).getUTCDay()]} ${day} ${months[month - 1]}`
 }
 
-/** Why a post cannot go on a day before today, on the calendar and in the planning routes. */
-export const PAST_DAY_REFUSAL = 'Choose today or a later day: a post cannot go on a day that has passed.'
-
 /** The deadline of a draft close to its day: `Approve by Mon 21 Dec`. */
 export function approveBy(date: string): string {
   return `Approve by ${shortDay(date)}`
@@ -100,10 +73,9 @@ export interface StepContext {
 export function nextStep(post: StatedPost, context: StepContext = {}): NextStep {
   switch (postState(post)) {
     case 'draft':
-      if (post.unrendered) return { text: 'Not rendered: render it in ReelForge.', actions: [] }
+      if (post.unrendered) return { text: 'Not rendered: render it in ReelForge.' }
       return {
         text: post.draftSoon ? `${approveBy(post.date)}: it is planned for that day.` : 'Approve it when the content is done.',
-        actions: ['approve'],
       }
     case 'ready':
       // The Instagram API takes at most 10 slides: such a carousel is published by hand, queue or not.
@@ -111,28 +83,25 @@ export function nextStep(post: StatedPost, context: StepContext = {}): NextStep 
         if (context.instagramSync) {
           return {
             text: 'Export the slides and post them by hand. Studio checks Instagram automatically for a matching post.',
-            actions: ['export'],
           }
         }
         return {
           text: 'Publish it by hand: the Instagram API takes at most 10 slides. Export it, post it, then mark it as published.',
-          actions: ['export', 'mark-published'],
         }
       }
       if (context.queue === false) {
-        return { text: 'Connect the queue in Settings to publish it: until then nothing goes out.', actions: ['connect-queue', 'return-to-draft'] }
+        return { text: 'Connect the queue in Settings to publish it: until then nothing goes out.' }
       }
-      return { text: 'Publish it to put it in the queue: until then nothing goes out.', actions: ['publish', 'return-to-draft'] }
+      return { text: 'Publish it to put it in the queue: until then nothing goes out.' }
     case 'queued':
       return {
         text: `Goes out ${shortDay(post.date)}${post.time ? ` at ${post.time}` : ''}. Until then it can be moved or unscheduled.`,
-        actions: ['move', 'unschedule'],
       }
     case 'failed':
-      return { text: 'The publisher could not post it. The next round tries again; move or unschedule it to change that.', actions: ['move', 'unschedule'] }
+      return { text: 'The publisher could not post it. The next round tries again; move or unschedule it to change that.' }
     case 'published':
-      return { text: 'Out on Instagram.', actions: ['open'] }
+      return { text: 'Out on Instagram.' }
     case 'published-elsewhere':
-      return { text: 'Published outside Studio, by hand or in Business Suite.', actions: ['open'] }
+      return { text: 'Published outside Studio, by hand or in Business Suite.' }
   }
 }

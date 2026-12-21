@@ -121,7 +121,7 @@ describe('calendar with the same-theme signal', () => {
 
     const calendar = await fetchCalendar(withSameThemeSignal(withPlanningSignals(source), { ideasFile: join(dir, 'missing.md'), days: 3 }))
 
-    expect(calendar.posts).toEqual([post('published/a', '2026-12-01')])
+    expect(calendar.posts).toMatchObject([post('published/a', '2026-12-01')])
     expect(calendar.signals).toEqual(expect.objectContaining({ postsPerDay: 1, reelQuota: 2, sameTheme: [] }))
     expect(warn).toHaveBeenCalledOnce()
     warn.mockRestore()

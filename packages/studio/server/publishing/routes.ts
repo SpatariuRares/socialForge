@@ -17,6 +17,8 @@ import { forPlanning } from './profileCalendar'
 import type { PostRecorder } from './recordPost'
 
 export interface PublishingOptions {
+  /** Today's ISO date in the profile's time zone, for the offers. Defaults to this machine's date. */
+  today?: () => string
   /** Where calendar data comes from. Defaults to an empty calendar. */
   loadCalendar?: CalendarSource
   /**
@@ -60,7 +62,7 @@ const MAX_BODY = 16 * 1024
 
 export function publishingRoutes(options: PublishingOptions): AreaRoutes {
   // Planning is the last step of the profile calendar, over the calendar as served here.
-  const { load: loadCalendar, planner } = forPlanning(options.loadCalendar ?? emptyCalendar, options.planning)
+  const { load: loadCalendar, planner } = forPlanning(options.loadCalendar ?? emptyCalendar, options.planning, options.today)
   const findPreview = options.findPreview ?? (async () => undefined)
   const scheduler = options.scheduler
   const recorder = options.recorder

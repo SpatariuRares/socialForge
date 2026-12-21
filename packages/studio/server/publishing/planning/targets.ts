@@ -1,6 +1,6 @@
 import { lstat } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
-import type { CalendarData, CalendarPost, Candidate, PlanControls } from '../../../shared/calendar'
+import type { CalendarData, CalendarPost } from '../../../shared/calendar'
 import { contentId, isFolderOf, postFolder, readDatePrefix, undatedId } from '../../../shared/postIdentity'
 import { listPostIds, POST_ID_PATTERN, type PostState, type ProjectConfig } from '../project'
 import type { DatedFolder } from '../sources/datedFolders'
@@ -72,7 +72,7 @@ async function draftDelivery(id: string, config: PlanningConfig): Promise<Delive
   return { folder, name, target: targets.length === 1 ? targets[0] : undefined }
 }
 
-/** Derive both the advertised controls and the server's allowed targets from a fresh calendar. */
+/** The posts and candidates whose folders planning can change, from a fresh calendar: what their offers are decided from. */
 export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
   const posts = new Map<string, EditTarget>()
   const pool = new Map<string, EditTarget>()
@@ -123,20 +123,5 @@ export async function inspectPlan(data: CalendarData, config: PlanningConfig) {
     }
   }
 
-  const controls = (target: EditTarget): PlanControls => {
-    if (!target.delivery?.target) return { status: true }
-    return target.date && target.delivery.draft ? { move: true, status: true, unplan: true } : { move: true, status: true }
-  }
-  const decorate = <T extends CalendarPost | Candidate>(item: T, targets: Map<string, EditTarget>): T => {
-    const target = targets.get(item.id)
-    return target ? { ...item, editable: controls(target) } : item
-  }
-  const candidate = (item: Candidate) => decorate(item, pool)
-  const calendar: CalendarData = {
-    ...data, planning: true,
-    posts: data.posts.map((item) => decorate(item, posts)),
-    candidatePool: data.candidatePool?.map(candidate),
-    candidates: data.candidates?.map((day) => ({ ...day, candidates: day.candidates.map(candidate) })),
-  }
-  return { calendar, posts, pool }
+  return { calendar: { ...data, planning: true } as CalendarData, posts, pool }
 }

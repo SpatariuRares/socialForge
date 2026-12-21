@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import QueueCleanup from '../src/publishing/components/QueueCleanup.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { offeredPost } from './offered'
 
 const published: CalendarPost = {
   id: 'queue#2027-03-05-harbour-lights-reel',
@@ -38,7 +39,8 @@ function stubFetch(replies: Record<string, Reply>) {
   return requests
 }
 
-const mountDetails = (post: CalendarPost) => mount(PostDetails, { props: { post, scheduling: { times: [] }, today: '2027-03-06' } })
+const mountDetails = (post: CalendarPost) =>
+  mount(PostDetails, { props: { post: offeredPost(post, { scheduling: { times: [] }, today: '2027-03-06' }), scheduling: { times: [] }, today: '2027-03-06' } })
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -49,7 +51,7 @@ describe('recording a publication from the post details', () => {
     stubFetch({})
     expect(mountDetails(published).find('button.record').exists()).toBe(true)
     expect(mountDetails({ ...published, state: 'queued', published: undefined }).find('button.record').exists()).toBe(false)
-    expect(mount(PostDetails, { props: { post: published } }).find('button.record').exists()).toBe(false)
+    expect(mount(PostDetails, { props: { post: offeredPost(published) } }).find('button.record').exists()).toBe(false)
   })
 
   it('shows what will change before changing any file, then records on confirm', async () => {

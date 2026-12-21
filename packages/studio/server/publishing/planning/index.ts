@@ -1,10 +1,11 @@
 import { join } from 'node:path'
 import type { CalendarSource } from '../calendar'
-import { PAST_DAY_REFUSAL } from '../../../shared/postStates'
+import { dayRefusal } from '../../../shared/postOffers'
 import { calendarId, datedFolderName, isRealDay } from '../../../shared/postIdentity'
 import { localToday } from '../signals/days'
 import { moveDelivery } from './move'
 import { changeReadiness } from './readiness'
+import { candidateOffersOf, offersOf, withOffers } from '../offers'
 import { entry, inspectPlan, stateRoot, type EditTarget, type PlanningConfig } from './targets'
 
 export type { PlanningConfig } from './targets'
@@ -15,6 +16,7 @@ const stale = () => refuse('The post or its status changed. Refresh the calendar
 /** Every mutation is re-resolved against the current calendar, including its queue. */
 export function createPlanner(config: PlanningConfig, source: CalendarSource) {
   const snapshot = async () => inspectPlan(await source(), config)
+  const today = () => (config.today ?? localToday)()
   // Include local scheduler writes in the same lane. Approval and enqueueing must
   // not race, and calendar readers should never see half of a folder move.
   let previous: Promise<unknown> = Promise.resolve()
@@ -38,7 +40,8 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRealDay(date)) {
         return refuse('Choose a valid calendar date.', 422)
       }
-      if (date < (config.today ?? localToday)()) return refuse(PAST_DAY_REFUSAL, 422)
+      const past = dayRefusal(date, today())
+      if (past) return refuse(past, 422)
     } else if (readiness !== 'draft' && readiness !== 'approved') {
       return refuse('Choose Draft or Approved.', 422)
     }
@@ -49,13 +52,21 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
       if (!target || target.date !== from || target.state !== current) return stale()
       if (!(await stillLocal(target, config))) return stale()
       const { contentId, state, delivery } = target
+      // The post must offer the change: refused with the reason its offers give.
+      const context = { today: today(), plan }
+      const dayOffers = dated ? offersOf(plan.calendar, plan.calendar.posts.find((item) => item.id === post)!, context) : undefined
+      const offers = dayOffers ?? candidateOffersOf(plan.calendar, plan.calendar.candidatePool!.find((item) => item.id === candidate)!, context)
       if (date === null) {
-        if (!delivery?.draft) return refuse('This post has no drafts folder of its format to go back to.')
+        const offer = dayOffers?.unplan
+        if (!offer) return refuse('Only a post on the calendar can be taken off it.', 400)
+        if (!offer.ok) return refuse(offer.reason)
         return { status: 200, body: await unplan(target) }
       }
       if (typeof date === 'string') {
+        const offer = offers.move
+        if (!offer.ok) return refuse(offer.reason)
         const destination = delivery?.target
-        if (!delivery || !destination) return refuse('This post has no movable delivery.')
+        if (offer.by !== 'plan' || !delivery || !destination) return stale()
         const targetName = datedFolderName(date, contentId)
         await moveDelivery({
           sourceRoot: delivery.folder.dir, sourceName: delivery.name,
@@ -66,6 +77,8 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
         return { status: 200, body: { id, date, readiness: state } }
       }
       if (readiness !== 'draft' && readiness !== 'approved') return refuse('Choose Draft or Approved.', 422)
+      const offer = readiness === 'approved' ? offers.approve : offers.returnToDraft
+      if (!offer.ok) return refuse(offer.reason)
       await changeReadiness(config, target, readiness)
       return { status: 200, body: { id: post ?? candidate, date: from, readiness } }
     } catch {
@@ -94,7 +107,11 @@ export function createPlanner(config: PlanningConfig, source: CalendarSource) {
     return { id: contentId, readiness: 'draft' as const }
   }
 
-  return { load: () => run(async () => (await snapshot()).calendar), save, run }
+  const load = () => run(async () => {
+    const plan = await snapshot()
+    return withOffers(plan.calendar, { today: today(), plan })
+  })
+  return { load, save, run }
 }
 
 export type Planner = ReturnType<typeof createPlanner>

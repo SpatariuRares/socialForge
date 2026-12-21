@@ -347,7 +347,7 @@ intent: nothing goes out until **Publish** puts the post in the queue.
 
 | State | Meaning | Next step on the post |
 | --- | --- | --- |
-| Draft | The content is still being made. | **Approve** (when the post is [editable](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon); **Remove from calendar** |
+| Draft | The content is still being made. | **Approve** (when the post offers it, see [editing](#edit-the-calendar)); "Approve by Mon 21 Dec" when its day is close (draft soon); **Remove from calendar** |
 | Ready | Approved, on its day, not in the queue yet. | **Publish** (the schedule control), **Return to draft** or **Remove from calendar**; "Connect the queue in Settings" without a queue; **Publish by hand** for a carousel over 10 slides |
 | Queued | In the queue: the publisher posts it at its time. | **Move** or **Unschedule** |
 | Published | Out on Instagram, through the queue or recorded. | **Open on Instagram** |
@@ -1164,7 +1164,7 @@ export STUDIO_MEDIA_ROOTS="$page/out/reel/bozze:$page/out/caroselli/bozze"
 npm start
 ```
 
-- Drag an editable post to a day, or open it, choose **Move to date** and
+- Drag a post that offers a move to a day, or open it, choose **Move to date** and
   press **Move**. This changes the dated delivery directory, its matching
   render link and paths in the delivery and handoff files.
 - Drag a candidate from an empty day's **Candidates** shortlist (the cards
@@ -1190,8 +1190,15 @@ Studio can only check the sources it has been given. Queued, published,
 ambiguous and stale items are protected. A queue or dated-folder read
 problem blocks edits. Reload after an external change or conflict.
 
-When enabled, `GET /api/calendar` returns `planning: true` and optional
-`editable.move`, `editable.status` and `editable.unplan` flags per item. Send a local JSON
+Every post of `GET /api/calendar` carries `offers`, what it offers, decided
+once on the server (`server/publishing/offers.ts`): `approve`,
+`returnToDraft`, `move` (`by: "plan"` for its folder, `"queue"` for its
+queue item), `unplan`, `publish`, `unschedule`, `markPublished` and
+`export`, each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
+candidate carries `approve`, `returnToDraft` and `move`. The page shows only
+what is offered, and `POST /api/plan` refuses a change the post does not
+offer with the same reason. When enabled, the calendar also returns
+`planning: true`. Send a local JSON
 `POST /api/plan` with `post` and its original date `from`, or `candidate`,
 using the ID in the calendar. Include `current` (draft or approved) and
 exactly one change, `date` (YYYY-MM-DD, or `null` to take a `post` off the

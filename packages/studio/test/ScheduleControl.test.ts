@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { offeredPost } from './offered'
 
 const approved: CalendarPost = {
   id: 'approved/2027-03-05-harbour-lights#reel',
@@ -32,7 +33,7 @@ function stubFetch(replies: Record<string, Reply>) {
 }
 
 const mountDetails = (post: CalendarPost, scheduling: { times: string[] } | null = { times: ['12:30'] }) =>
-  mount(PostDetails, { props: { post, scheduling: scheduling ?? undefined, today: '2027-03-01' } })
+  mount(PostDetails, { props: { post: offeredPost(post, { scheduling: scheduling ?? undefined, today: '2027-03-01' }), scheduling: scheduling ?? undefined, today: '2027-03-01' } })
 
 afterEach(() => {
   vi.unstubAllGlobals()

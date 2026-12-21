@@ -15,7 +15,7 @@ const shown = computed(() =>
 )
 
 function startDrag(event: DragEvent, candidate: Candidate) {
-  if (!props.planning || !candidate.editable?.move || !event.dataTransfer) return
+  if (!props.planning || !candidate.offers?.move.ok || !event.dataTransfer) return
   event.dataTransfer.setData('application/x-studio-candidate', candidate.id)
   event.dataTransfer.effectAllowed = 'move'
   emit('dragstart', candidate.id)
@@ -33,7 +33,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <X :size="18" aria-hidden="true" />
       </button>
     </header>
-    <p v-if="planning && candidates.some((candidate) => candidate.editable?.move)" class="drag-hint">Drag a candidate onto a day to plan it.</p>
+    <p v-if="planning && candidates.some((candidate) => candidate.offers?.move.ok)" class="drag-hint">Drag a candidate onto a day to plan it.</p>
     <label class="filter">
       Format
       <select v-model="format">
@@ -44,7 +44,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
     <ol>
       <li
         v-for="candidate in shown" :key="candidate.id"
-        :draggable="planning && candidate.editable?.move === true"
+        :draggable="planning && candidate.offers?.move.ok === true"
         @dragstart="startDrag($event, candidate)" @dragend="emit('dragend')"
       >
         <button type="button" @click="$emit('select', candidate)">

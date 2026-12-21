@@ -3,6 +3,7 @@
  * (the body of `GET /api/calendar`).
  */
 import type { PublishingOptions } from './publishingOptions'
+import type { CandidateOffers, PostOffers } from './postOffers'
 
 /** The formats a post can be published in (the ReelForge contract). */
 export const FORMATS = ['reel', 'carousel', 'image'] as const
@@ -24,14 +25,6 @@ export type ReleaseState = 'published' | 'planned' | 'queued'
  */
 export type Readiness = 'draft' | 'approved' | 'published'
 
-/** Local plan actions that the current state and configured folders allow. */
-export interface PlanControls {
-  move?: true
-  status?: true
-  /** A dated post can go back to the drafts, off the calendar: its format has one drafts folder. */
-  unplan?: true
-}
-
 /**
  * The source that gave a content its date, in precedence order: when a post
  * appears in several sources, the first available date wins.
@@ -48,7 +41,8 @@ export type DateSource = (typeof DATE_SOURCES)[number]
  * content per format.
  */
 export interface CalendarPost {
-  editable?: PlanControls
+  /** What the post offers, decided on the server (`server/publishing/offers.ts`). Absent from the scheduler's view. */
+  offers?: PostOffers
   /**
    * Unique on the calendar: `<cf>#<kind>` for a post folder (dated folders,
    * the content folder, Instagram), `queue#<item id>` for a queue item. Built
@@ -313,10 +307,10 @@ export interface CalendarSignals {
 export type CandidateOrigin = 'brief' | 'plan' | 'folder'
 
 /**
- * An undated post. Only candidates with editable controls accept local changes.
+ * An undated post. Its offers say which local changes it accepts.
  */
 export interface Candidate {
-  editable?: PlanControls
+  offers?: CandidateOffers
   /** The post id (its folder name, or the id of its brief or plan entry). */
   id: string
   name: string

@@ -9,6 +9,7 @@ import { connectProfile } from '../server/credentials/connection'
 import { memoryCredentialStore, type OpenedStore } from '../server/credentials/store'
 import { composePublishing } from '../server/publishing/compose'
 import { fakeS3, type FakeS3 } from './fakeS3'
+import type { CalendarPost } from '../shared/calendar'
 
 const VALID = { accessKeyId: '0123456789abcdef0123456789abcdef', secretAccessKey: 'f'.repeat(32) + 'e'.repeat(32) }
 const WRONG = { accessKeyId: 'abcdefabcdefabcdefabcdefabcdefab', secretAccessKey: '1'.repeat(64) }
@@ -130,7 +131,7 @@ describe('R2 keys kept in the credential store', () => {
       },
     ])
     expect(data.posts.length).toBeGreaterThan(0)
-    expect(data.posts.filter((entry: { editable?: unknown }) => entry.editable)).toEqual([])
+    expect(data.posts.filter((entry: CalendarPost) => entry.offers?.move.ok || entry.offers?.approve.ok || entry.offers?.unplan.ok)).toEqual([])
   })
 
   it('tests valid keys against both buckets, saves them, and connects scheduling without a restart', async () => {

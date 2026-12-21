@@ -60,7 +60,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
         <dd><code>{{ candidate.plan }}</code></dd>
       </template>
     </dl>
-    <PlanControls v-if="candidate.editable?.move || candidate.editable?.status" :id="candidate.id" :suggested="day" :today="today" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :editable="candidate.editable" @changed="$emit('changed', $event)" />
+    <PlanControls :id="candidate.id" :suggested="day" :today="today" :current="candidate.state === 'approved' ? 'approved' : 'draft'" :offers="candidate.offers" @changed="$emit('changed', $event)" />
   </aside>
 </template>
 
