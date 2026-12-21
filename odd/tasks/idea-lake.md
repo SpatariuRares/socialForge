@@ -1,0 +1,25 @@
+# Idea Lake
+Branch `feat/idea-lake` (worktree `../socialForge-idea-lake`) from local main `bbc0092`. Spec #53, tickets #54-#65. Local integration branch, ask-on-risk, no push.
+Use Vitest in packages/studio (`npm run test`, `npm run typecheck` from the root). ADR docs/adr/0001, vocabulary GLOSSARY.md.
+
+## Specs
+S1 · #54 · One reader of the idea notes; same-theme signal moved onto it, same themes.
+S2 · #55 · Idea Lake paths in the profile's Settings, prefilled from the ideas variables.
+S3 · #56 · Idea Lake area and read-only board. Blocked by S1.
+S4 · #57 · Filters, search, On hold and Discarded. Blocked by S3.
+S5 · #58 · Editable idea details, "changed outside Studio". Blocked by S3. Risk item 1 (writes existing vault notes).
+S6 · #59 · Capture a new idea. Blocked by S5.
+S7 · #60 · Change an idea's stage. Blocked by S5.
+S8 · #61 · Renames with wikilink rewrite. Blocked by S7. Risk item 1 (renames notes, rewrites links across the vault).
+S9 · #62 · Move an idea to Script. Blocked by S2, S8.
+S10 · #63 · To shoot, Scheduled, Published on the script note. Blocked by S9.
+S11 · #64 · Link an idea to its posts. Blocked by S5.
+S12 · #65 · Follow Publishing and report in Needs attention. Blocked by S7, S11.
+
+## Tasks
+- T1 · S1 · #54 · delegated (parallel units, worktree) · pending
+- T2 · S2 · #55 · delegated (parallel units, worktree) · pending
+
+## Log
+L1 · 2026-12-21 · /mattpocock-skills:implement-spec 53
+L2 · Integration branch created from main bbc0092; glossary, ADR 0001 and this document committed first. Frontier: #54, #55.
