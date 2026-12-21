@@ -138,10 +138,13 @@ profile it reads, in the profile's private bucket (the publisher's):
   reading; a switch of schedule keeps the readings already taken;
 - and `analytics/status.json` when Instagram stops the collection: a
   missing permission, an expired or revoked token, or a rate limit. Studio
-  shows it, with what to do. A refused permission or token stops the run
-  and is tried again every hour; a rate limit pauses the collection until
-  the time Meta gives (or one hour), then the next run takes the readings
-  still missing. Readings already stored are never touched.
+  shows it, with what to do. A refused permission (codes 200-299) or token
+  stops the run and is tried again every hour; a rate limit pauses the
+  collection until the time Meta gives, one hour at most, then the next run
+  takes the readings still missing. A long limit can still outlast a
+  checkpoint's window, which then stays missing. A code 10 on one media
+  skips only that media for the run, listed with its id under `media`, and
+  the others are read. Readings already stored are never touched.
 
 The files and the reading rules: [`contracts/analytics`](../../contracts/analytics/README.md).
 Carousels and reels are read alike, each with its own metric list; a post

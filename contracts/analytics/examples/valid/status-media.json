@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "state": "ok",
+  "since": "2026-11-29T09:00:00.000Z",
+  "media": [
+    { "id": "17900000002", "code": 10, "message": "media 17900000002 day 7: 403: (#10) Application does not have permission for this action, code 10" }
+  ]
+}

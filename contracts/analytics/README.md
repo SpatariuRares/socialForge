@@ -100,15 +100,24 @@ unit changes only the report's conversion, not the readings.
 
 ## The status file
 
-`analytics/status.json`: `{ "version": 1, "state", "since", "message", "action", "permission", "code", "subcode", "resume_after" }`.
+`analytics/status.json`: `{ "version": 1, "state", "since", "message", "action", "permission", "code", "subcode", "resume_after", "media" }`.
 
 | `state` | When | What the collector does |
 | --- | --- | --- |
 | `ok` | collecting | written only to clear an earlier stop, once Instagram answers again or a pause ends |
-| `permission` | Instagram answers code 10 or 200-299: the token lacks `instagram_business_manage_insights` (`permission` names it) | stops the run at the first refusal; tries again at the next hourly run |
+| `permission` | Instagram answers a code 200-299: the token lacks `instagram_business_manage_insights` (`permission` names it) | stops the run at the first refusal; tries again at the next hourly run |
 | `token` | `token.json` is missing, unreadable or past `expires_at`, or Instagram answers code 190 (subcode 463 expired, 460 password changed, 458 app removed, 467 or none revoked or invalid) | stops the run; tries again at the next hourly run |
-| `rate-limited` | HTTP 429, codes 4, 17, 32, 341, 613 or 80002, or a usage header (`X-App-Usage`, `X-Business-Use-Case-Usage`) at 95% or more of a limit | stops the run and makes no call before `resume_after`: now plus Meta's `estimated_time_to_regain_access`, or one hour without it |
+| `rate-limited` | HTTP 429, codes 4, 17, 32, 341, 613 or 80002, or a usage header (`X-App-Usage`, `X-Business-Use-Case-Usage`) at 95% or more of a limit | stops the run and makes no call before `resume_after`: now plus Meta's `estimated_time_to_regain_access`, capped at one hour, or one hour without it |
 
+- A code 10 on one media is not a stop: that media is skipped for the run,
+  the others are read, and `media` lists it (`[{ "id", "code", "message" }]`,
+  each media skipped by the last run that wrote the file), whatever the
+  state. The next run in the window tries it again; once no media is
+  skipped, `media` is left out.
+- `resume_after` is never more than an hour after the stop, whatever Meta
+  estimates, so every open checkpoint is tried at least hourly. A window
+  can still close while Instagram keeps refusing for longer than a day
+  (Meta can limit an account for hours): that checkpoint stays missing.
 - A metric refused for the media's type (code 100, "does not support the
   <metric> metric") is not a stop: the metric stays `null` (above).
 - `since` is when the state began. The file is written only when its
@@ -140,6 +149,7 @@ files the readers refuse. All data is invented.
 | `status-unknown-state.json` | a state the readers do not know |
 | `status-without-action.json` | a stop without `action` |
 | `status-rate-limited-without-resume.json` | a rate limit without `resume_after` |
+| `status-media-without-id.json` | a skipped media without its media `id` |
 
 When you add or change a file here, add its examples and update the tests of
 both packages that read it.

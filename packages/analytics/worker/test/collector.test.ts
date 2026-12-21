@@ -192,7 +192,7 @@ describe('the token and the stored readings stay safe', () => {
   })
 
   it('calls nothing and writes no reading while there is no usable token, only the status that says so', async () => {
-    for (const files of [{}, { 'token.json': '{oops' }, { 'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, expires_at: '2026-12-02T00:00:00Z' }) }]) {
+    for (const files of [{}, { 'token.json': '{oops' }, { 'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, refreshed_at: '2026-10-03T00:00:00Z', expires_at: '2026-12-02T00:00:00Z' }) }, { 'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, expires_at: null }) }]) {
       const store = memoryBucket({ ...files, [FOLLOW]: follow(carousel) })
       const api = simulatedInsights({ values: { '17900000001': { views: 1 } } })
 

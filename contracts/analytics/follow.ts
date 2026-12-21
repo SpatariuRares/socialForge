@@ -45,7 +45,8 @@ export const isMoment = (value: unknown): value is string =>
 
 export const isMediaId = (value: unknown): value is string => typeof value === 'string' && MEDIA_ID.test(value)
 
-const isObject = (value: unknown): value is Record<string, unknown> =>
+/** True for a JSON object (not an array, not null): the one check every reader of these files shares. */
+export const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** Why an entry of the follow list cannot be followed, or undefined when it can. */

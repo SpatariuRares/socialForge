@@ -2,7 +2,7 @@
 // a profile's private bucket, and the rules that time them. The collector
 // writes them; Studio reads them (and merges them into insights.json).
 // Plain TypeScript, no imports outside this folder.
-import { DEFAULT_SCHEDULE, isMediaId, isMoment, READING_SCHEDULES, type FollowFormat, FOLLOW_FORMATS } from './follow'
+import { DEFAULT_SCHEDULE, isMediaId, isMoment, isObject, READING_SCHEDULES, type FollowFormat, FOLLOW_FORMATS } from './follow'
 
 export const READINGS_VERSION = 1
 export const READINGS_PREFIX = 'analytics/readings/'
@@ -69,9 +69,6 @@ export interface ReadingsFile {
   /** By checkpoint day (`"2"`, `"7"`, `"28"`); each written once, never replaced. */
   readings: Record<string, Reading>
 }
-
-const isObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function readingProblem(day: string, reading: unknown): string | undefined {
   if (!/^[1-9][0-9]*$/.test(day)) return `checkpoint ${JSON.stringify(day)} is not a positive day`

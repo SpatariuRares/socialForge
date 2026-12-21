@@ -14,7 +14,8 @@ import {
 } from '../../../../contracts/analytics/readings'
 import { readText, type AnalyticsBucket } from './bucket'
 import { InsightsError, redact, type InsightsClient, type MetricValues } from './graph'
-import { pausedUntil, previousStatus, recordStatus, stopOf, tokenStop, usageStop, type Stop } from './status'
+import { mediaProblemOf, pausedUntil, previousStatus, recordStatus, stopOf, tokenStop, usageStop, type Stop } from './status'
+import type { MediaProblem } from '../../../../contracts/analytics/status'
 import { readToken } from './token'
 
 export interface RunSummary {
@@ -87,6 +88,7 @@ export async function collectProfile(bucket: AnalyticsBucket, now: Date, client:
   }
   const insights = client(token.token)
   let stop: Stop | undefined
+  const media: MediaProblem[] = []
   let answered = false
   for (const { post, day } of due) {
     try {
@@ -97,13 +99,16 @@ export async function collectProfile(bucket: AnalyticsBucket, now: Date, client:
     } catch (error) {
       summary.failed++
       summary.problems.push(`media ${post.id} day ${day}: ${error instanceof Error ? error.message : String(error)}`)
-      stop = stopOf(error, now)
+      // Refused on this media alone: skipped for this run, the others are read.
+      const problem = mediaProblemOf(error, post.id)
+      if (problem !== undefined) media.push(problem)
+      else stop = stopOf(error, now)
     }
     // A refused permission or token, or a rate limit, would refuse every other media too.
     if (stop !== undefined) break
   }
   try {
-    await recordStatus(bucket, previous, { stop, answered, now, safe: (text) => redact(text, token.token) })
+    await recordStatus(bucket, previous, { stop, media, answered, now, safe: (text) => redact(text, token.token) })
   } catch (error) {
     summary.problems.push(`analytics/status.json was not written: ${error instanceof Error ? error.message : String(error)}`)
   }

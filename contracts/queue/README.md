@@ -12,7 +12,7 @@ relative path, so neither depends on the other at install time.
 
 ## The rules, as code
 
-Three files hold the rules both packages enforce, in plain TypeScript with
+Four files hold the rules the packages enforce, in plain TypeScript with
 no imports outside this folder and no npm dependency. Each package imports
 them by relative source path; neither `package.json` names the other.
 
@@ -21,6 +21,7 @@ them by relative source path; neither `package.json` names the other.
 | [`manifest.ts`](manifest.ts) | reading `manifest.json` (`readManifestEntries`, which refuses with a `reason`), the item rules (`itemProblem`, `readItems`), the day and time of `at` | the publisher's round; Studio's calendar, queue stores and scheduling checks |
 | [`options.ts`](options.ts) | the publishing options (`optionsProblem`) | both, through `itemProblem`; Studio also when it queues an item |
 | [`pacing.ts`](pacing.ts) | spacing (`tooClose`) and quiet hours read in a time zone (`inQuietHours`) | the publisher, to postpone; Studio, to warn about a slot |
+| [`token.ts`](token.ts) | reading `token.json` against its whole schema (`readTokenFile`, which refuses with a `reason` that never holds the token) | the analytics collector, which only reads it |
 
 Each reader words its own errors from the `reason`; an item one reader
 skips, the other skips too. Studio lists a skipped item in Needs attention
