@@ -6,8 +6,6 @@ import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
-import { withIdeasFollowing } from '../server/ideas/followPublishing'
-import { createVaultWriter } from '../server/ideas/vaultWriter'
 import type { IdeaLakePaths } from '../shared/setup'
 
 let scratch: string
@@ -283,9 +281,8 @@ describe('an idea following its post', () => {
     await file(ideas(SEED), idea('Copione', SEED_SCRIPT, ['reelforge: seed-round']))
     await file(ideas(LOST), idea('Copione', `${REELS}/Reel - Copione - Lost`, ['reelforge: lost']))
     const calendar = createProfileCalendar({ project: { contentDir: content() }, queue: { dir: queue() }, today: () => TODAY }).forDisplay
-    const paths = PATHS()
-    const loadCalendar = withIdeasFollowing(calendar, { folder: paths.ideas!, writer: createVaultWriter(paths.ideas!), today: () => TODAY, paths })
-    await start(paths, { loadCalendar })
+    // Studio wraps the profile's calendar itself, with the profile's Idea Lake paths.
+    await start(PATHS(), { loadCalendar: calendar })
   })
 
   it('moves the script note of an idea whose post is queued, and leaves and reports one whose script note is missing', async () => {

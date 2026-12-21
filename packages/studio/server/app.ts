@@ -84,8 +84,13 @@ export function createStudioServer(options: StudioServerOptions): Server {
 
 function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
   // The ideas follow the posts on every load of the calendar Publishing serves (`server/ideas/followPublishing.ts`).
-  const writer = ideaLake?.ideas ? createVaultWriter(ideaLake.ideas) : undefined
-  const following: IdeasFollowing | undefined = writer && { folder: ideaLake!.ideas!, writer, today: publishing.today ?? (() => todayIn(undefined)) }
+  const writer = ideaLake?.ideas ? createVaultWriter(ideaLake.ideas, { vault: ideaLake.vault }) : undefined
+  const following: IdeasFollowing | undefined = writer && {
+    folder: ideaLake!.ideas!,
+    writer,
+    today: publishing.today ?? (() => todayIn(undefined)),
+    paths: ideaLake,
+  }
   const followed = (options: PublishingOptions): PublishingOptions =>
     options.loadCalendar ? { ...options, loadCalendar: withIdeasFollowing(options.loadCalendar, following) } : options
   let routes = publishingRoutes(followed(publishing))
