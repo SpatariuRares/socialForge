@@ -30,6 +30,8 @@ S12 · #65 · Follow Publishing and report in Needs attention. Blocked by S7, S1
 - T12 · S12 · #65 · delegated (worktree, parallel with T8) · done `8764c01`, merged
 - T2 · S2 · #55 · delegated (parallel units, worktree) · done `8814450`, merged `0328dfe`
 
+- T13 · review fixes · delegated (one writer) · `9b44bdb`..`e728a20`, merged `b5fcc4e`
+
 ## Log
 L1 · 2026-12-21 · /mattpocock-skills:implement-spec 53
 L2 · Integration branch created from main bbc0092; glossary, ADR 0001 and this document committed first. Frontier: #54, #55.
@@ -45,3 +47,4 @@ L11 · #65 merged: server/ideas/followPublishing.ts wraps the Publishing calenda
 L12 · #61 merged: writer.change(ops, { vault? }) with {kind:'write'|'move'} ops → {ok, notes, relinked} | name-collision, not-writable, failed (rolled back), changed-outside-studio, not-found; order create → replace → remove, undo in reverse. planStageChange(from, to, answers, path?) → {ok, fields, move?}; sectionMove(path, section). Links: full path ± .md, |alias, \|alias, #heading, embeds, unique bare name, unique path ending; code and Markdown links skipped. Open: app.ts builds the writer without the vault root (routes pass it per call). Studio 887/887. Next: #62.
 L13 · #62 merged: stageQuestions kind 'choice' (format: Reel/Carosello); writer op {kind:'create', file, markdown}; planStageChange(..., {scripted?}) → create?: ScriptCreate {format, folder, template, name, title, link:'copione'}; scriptOperation builds copione: "[[path]]"; refusals missing-template, missing-folder (400). An idea already holding copione gets no second script. Open: no tags on the script note. Studio 901/901. Next: #63.
 L14 · #63 merged: server/ideas/scriptMove.ts names per stage (Copione, Copione da girare - <d> <mese> - <NN>, Programmato, Pubblicato); back to Script drops registrazione; Idea/Outline/On hold/Discarded leave the script. Gap fixed inline (RED first): app.ts now builds the writer with the vault root and gives followPublishing the profile paths, so automatic moves also move script notes. Studio 917/917. All tickets closed; next: code review.
+L15 · Code review (standards + spec) → one fix pass: applyStageChange shared with followPublishing; routes split (requests, ideaView, scriptCreate, noteSave, refuseJsonWrite); no-vault refusal for renames/moves; Published beats Failed; cards carry versions; hook edits the bold lead when it came from there; idea note name follows its stage (Idea - X only at Idea); Settings prefilled from STUDIO_IDEAS* defaults, which no longer make Studio env-managed on their own (behaviour change to report). Glossary Copione shown as Script. Studio 932/932. Next: independent verifier (risk item 1).
