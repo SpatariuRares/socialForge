@@ -73,6 +73,66 @@ describe('a carousel', () => {
     expect(store.json(REPORT).published).toHaveLength(1)
   })
 
+  it('publishes once when all six slides are ready but the parent finishes on the last poll', async () => {
+    const keys = Array.from({ length: 6 }, (_, index) => `q/example/post-${index + 1}.jpg`)
+    const item = { ...CAROUSEL_ITEM!, keys, files: keys.map((key) => `https://media.example.org/${key}`) }
+    const store = memoryBucket({ 'manifest.json': queue(item) })
+    const waits: number[] = []
+    const instagram = simulatedInstagram({
+      status: (container, poll) => (container.media_type === 'CAROUSEL' && poll < 5 ? 'IN_PROGRESS' : 'FINISHED'),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch, sleep: async (ms) => void waits.push(ms) })
+
+    expect(store.json(REPORT).failed).toEqual([])
+    expect(waits).toEqual([5000, 5000, 5000, 5000, 5000])
+    expect(instagram.calls.filter((call) => call.path === '/c7')).toHaveLength(6)
+    expect(instagram.published().map((call) => call.params.creation_id)).toEqual(['c7'])
+    expect(store.json('published.json').items[CAROUSEL].media).toBe(instagram.profile[0]!.id)
+
+    const recorded = store.objects.get('published.json')
+    await runCron('2027-01-14T10:15:00Z', store.bucket, undefined, { fetch: instagram.fetch })
+    expect(instagram.published()).toHaveLength(1)
+    expect(store.objects.get('published.json')).toBe(recorded)
+  })
+
+  it('postpones a slow parent without publishing and retries with a fresh carousel next round', async () => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    let ready = false
+    const instagram = simulatedInstagram({
+      status: (container) => (container.media_type === 'CAROUSEL' && !ready ? 'IN_PROGRESS' : 'FINISHED'),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.calls.filter((call) => call.path === '/c3')).toHaveLength(6)
+    expect(instagram.published()).toEqual([])
+    expect(store.objects.has('published.json')).toBe(false)
+    expect(store.json(REPORT).postponed).toEqual([{ id: CAROUSEL, reason: 'processing' }])
+    expect(store.json(REPORT).failed).toEqual([])
+
+    ready = true
+    await runCron('2027-01-14T10:15:00Z', store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.published().map((call) => call.params.creation_id)).toEqual(['c6'])
+    expect(store.json('published.json').items[CAROUSEL].media).toBe(instagram.profile[0]!.id)
+  })
+
+  it.each(['ERROR', 'EXPIRED'] as const)('reports a parent in %s without trying to publish it', async (status) => {
+    const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
+    const instagram = simulatedInstagram({
+      status: (container) => (container.media_type === 'CAROUSEL' ? status : 'FINISHED'),
+    })
+
+    await runCron(NOW, store.bucket, undefined, { fetch: instagram.fetch })
+
+    expect(instagram.published()).toEqual([])
+    expect(store.objects.has('published.json')).toBe(false)
+    expect(store.json(REPORT).failed).toEqual([
+      { id: CAROUSEL, error: `waiting for the carousel container: carousel container has status ${status}` },
+    ])
+  })
+
   it('still processing after the wait is postponed with `processing`, without a parent; the next round starts again', async () => {
     const store = memoryBucket({ 'manifest.json': queue(CAROUSEL_ITEM!) })
     let ready = false
