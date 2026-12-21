@@ -22,6 +22,7 @@ import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from '.
 import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
 import { withOffers } from './offers'
+import { followPath, r2FollowWriter } from './followList'
 import { withMediaResolution } from './mediaResolution'
 import { localToday } from './signals/days'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
@@ -104,6 +105,8 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
 
   const instagram = adapters.instagram && instagramMedia(adapters.instagram)
   const captionOf = (post: CalendarPost) => readCaption(post, files)
+  // With a connected queue, the resolved media become the Insights collector's follow list (`followList.ts`).
+  const follow = r2 && { write: r2FollowWriter(r2, adapters.r2), path: followPath(r2) }
 
   const forScheduling = pipeline(known, [
     // Instagram runs after every other source, so its media match their posts.
@@ -111,7 +114,7 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
     project && ((source) => withReadiness(source, project)),
     (source) => withAttention(source, { ...attention, today }),
     // Each recorded publication is resolved to its media, for its Insights (`mediaResolution.ts`).
-    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir, captionOf, timeZone })),
+    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir, captionOf, timeZone, follow })),
   ])
 
   const forDisplay = pipeline(forScheduling, [
