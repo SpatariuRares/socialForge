@@ -40,3 +40,27 @@ _Avoid_: Brief
 **Scartata**:
 The stage of an idea set aside on purpose, with the reason; it is kept, never deleted.
 _Avoid_: Deleted, archived
+
+**Insights**:
+Instagram's lifetime totals for one published media (views, reach, saves, shares…), kept beside the post in its `insights.json`.
+_Avoid_: Analytics (the package), stats, metrics (a metric is one of the totals)
+
+**Collector**:
+The Worker of the analytics package that reads, every hour, the Insights of the followed media and stores them in the profile's private bucket; it only reads the publisher's token.
+_Avoid_: Publisher, scraper, insights job
+
+**Follow list**:
+The media whose Insights the collector reads (`analytics/follow.json`), each with its actual publication time; Studio writes it from the recorded posts.
+_Avoid_: Watch list, queue
+
+**Checkpoint**:
+A day after the actual publication time at which the Insights are read once (day 2, 7 or 28), inside a one-day window; a window missed stays missing.
+_Avoid_: Snapshot, interval
+
+**Reading schedule**:
+The checkpoints a profile chooses: 2, 7 and 28 days (the default) or 24 hours, 72 hours and 7 days.
+_Avoid_: Cadence, frequency
+
+**Reading**:
+The Insights of one media taken at one checkpoint, with when it was taken; written once, never replaced.
+_Avoid_: Sample, measurement
