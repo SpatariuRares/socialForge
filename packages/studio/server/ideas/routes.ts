@@ -18,7 +18,7 @@ import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
 import { captureRequest, captureNote } from './capture'
 import { editNote } from './noteEdit'
 import { linkedPosts, POSTS_FIELD } from './postLinks'
-import { planStageChange, type StageAnswers } from './stageChange'
+import { planStageChange, sectionMove, type StageAnswers } from './stageChange'
 import { CHANGED_OUTSIDE_STUDIO, createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
 
 export const NO_IDEAS_FOLDER =
@@ -28,7 +28,7 @@ export const NO_IDEAS_FOLDER =
 const MAX_BODY = 2 * 1024 * 1024
 
 /** The idea fields Studio edits, and the frontmatter key each one writes. */
-const FIELD_KEYS: Record<keyof IdeaFields, string> = { format: 'formato_proposto', source: 'fonte', priority: 'priorità', hook: 'gancio' }
+const FIELD_KEYS: Record<Exclude<keyof IdeaFields, 'section'>, string> = { format: 'formato_proposto', source: 'fonte', priority: 'priorità', hook: 'gancio' }
 
 export interface IdeaLakeRouteOptions {
   /** The profile's today (its Publishing `today`): a save sets `updated` to it. This machine's date without one. */
@@ -43,7 +43,8 @@ export interface IdeaLakeRouteOptions {
  * - `GET /api/ideas`: every idea, as the board shows them;
  * - `GET /api/ideas/note?path=<path>`: one idea, as the details panel edits it (`IdeaDetails`);
  * - `PUT /api/ideas/note` with an `IdeaUpdate`: saves fields and body to the note, if it is
- *   still at the version read; else 409 with the `changed-outside-studio` refusal;
+ *   still at the version read; else 409 with the `changed-outside-studio` refusal. A new
+ *   `section` moves the note to that section's folder (see `saveNote`);
  * - `GET /api/ideas/post-choices`: the posts an idea can link, `{ posts: PostChoice[] }`;
  * - `PUT /api/ideas/links` with an `IdeaLinksUpdate`: writes the linked post ids to the
  *   note's `reelforge`, refused like a save.
@@ -52,7 +53,7 @@ export interface IdeaLakeRouteOptions {
  *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`; refused like a save.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
-  const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
+  const writer = paths.ideas ? createVaultWriter(paths.ideas, { vault: paths.vault }) : undefined
   return async (request, response, url) => {
     if (url.pathname === '/api/ideas' && request.method === 'GET') {
       try {
@@ -114,15 +115,53 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, {
 
   const note = await writer.read(update.path)
   if (!note || !readIdea(update.path, note.markdown)) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
-  const fields = (Object.keys(FIELD_KEYS) as (keyof IdeaFields)[]).flatMap((field): [string, string][] =>
+  const fields = (Object.keys(FIELD_KEYS) as (keyof typeof FIELD_KEYS)[]).flatMap((field): [string, string][] =>
     update.fields?.[field] === undefined ? [] : [[FIELD_KEYS[field], update.fields[field]!]],
   )
   const markdown = editNote(note.markdown, { fields: [...fields, ['updated', today()]], ...(update.body !== undefined && { body: update.body }) })
   if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
 
-  const written = await writer.write(update.path, markdown, update.version)
-  if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
-  sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
+  let to: string | undefined
+  if (update.fields?.section !== undefined) {
+    const { ideas } = await readIdeasSource(paths.ideas!)
+    const sections = sectionsOf(ideas)
+    const section = update.fields.section
+    if (!sections.includes(section)) return refuse(response, 400, { code: 'unknown-section', error: `Unknown section "${section}": choose one of ${sections.join(', ')}.` })
+    to = sectionMove(update.path, section)
+    const title = readIdea(update.path, note.markdown)!.title
+    const twin = to && ideas.some((idea) => idea.section === section && idea.path !== update.path && idea.title.localeCompare(title, undefined, { sensitivity: 'accent' }) === 0)
+    if (twin) return refuse(response, 409, { code: 'name-collision', error: `An idea named "${title}" is already in ${section}: nothing was changed.` })
+  }
+
+  const saved = await saveNote({ writer, paths, today }, update.path, markdown, update.version, to)
+  if (!saved.ok) return refuse(response, saved.status, saved.refusal)
+  sendJson(response, 200, details(readIdea(saved.note.path, saved.note.markdown)!, saved.note, paths))
+}
+
+type Saved = { ok: true; note: VaultNote } | { ok: false; status: number; refusal: IdeaRefusal }
+
+/**
+ * Writes `markdown` to the idea note at `path`, still at `version`; with `to`,
+ * moves it there (below the ideas folder) through the vault writer's planned
+ * change, which rewrites every wikilink to it and changes nothing when any
+ * check fails.
+ */
+async function saveNote({ writer, paths }: NoteContext, path: string, markdown: string, version: string, to?: string): Promise<Saved> {
+  if (to === undefined) {
+    const written = await writer.write(path, markdown, version)
+    if (written.ok) return written
+    return { ok: false, status: written.code === 'changed-outside-studio' ? 409 : 404, refusal: { code: written.code, error: written.error } }
+  }
+  const file = (note: string) => join(paths.ideas!, ...note.split('/'))
+  const changed = await writer.change([{ kind: 'move', from: file(path), to: file(to), version, markdown }])
+  if (changed.ok) return { ok: true, note: { path: to, markdown: changed.notes[0].markdown, version: changed.notes[0].version } }
+  const STATUS = { 'changed-outside-studio': 409, 'name-collision': 409, 'not-found': 404, 'not-writable': 500, failed: 500 } as const
+  const slash = to.lastIndexOf('/')
+  const error =
+    changed.code === 'name-collision'
+      ? `A note named "${to.slice(slash + 1).replace(/\.md$/, '')}" is already in ${slash < 0 ? 'the ideas folder' : to.slice(0, slash)}: nothing was changed.`
+      : changed.error
+  return { ok: false, status: STATUS[changed.code], refusal: { code: changed.code, error } }
 }
 
 async function changeStage(request: IncomingMessage, response: ServerResponse, { writer, paths, today }: NoteContext): Promise<void> {
@@ -136,14 +175,14 @@ async function changeStage(request: IncomingMessage, response: ServerResponse, {
   const idea = note && readIdea(change.path, note.markdown)
   if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
   if (note.version !== change.version) return refuse(response, 409, { code: 'changed-outside-studio', error: CHANGED_OUTSIDE_STUDIO })
-  const plan = planStageChange(idea.stage, change.stage, change.answers)
+  const plan = planStageChange(idea.stage, change.stage, change.answers, change.path)
   if (!plan.ok) return refuse(response, 400, { code: 'invalid', error: plan.error })
   const markdown = editNote(note.markdown, { fields: [...plan.fields, ['updated', today()]] })
   if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
 
-  const written = await writer.write(change.path, markdown, change.version)
-  if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
-  sendJson(response, 200, details(readIdea(change.path, markdown)!, written.note, paths))
+  const saved = await saveNote({ writer, paths, today }, change.path, markdown, change.version, plan.move)
+  if (!saved.ok) return refuse(response, saved.status, saved.refusal)
+  sendJson(response, 200, details(readIdea(saved.note.path, saved.note.markdown)!, saved.note, paths))
 }
 
 /** The stage change a request sends, or why it cannot be read. */
@@ -235,7 +274,7 @@ function ideaUpdate(body: Record<string, unknown> | undefined): IdeaUpdate | str
   if (fields !== undefined && (typeof fields !== 'object' || fields === null || Array.isArray(fields))) return 'The fields must be an object'
   const given = (fields ?? {}) as Record<string, unknown>
   for (const [key, value] of Object.entries(given)) {
-    if (!(key in FIELD_KEYS)) return `Unknown field "${key}"`
+    if (!(key in FIELD_KEYS) && key !== 'section') return `Unknown field "${key}"`
     if (typeof value !== 'string') return `The field "${key}" must be text`
   }
   if (given.priority !== undefined && given.priority !== 'subito' && given.priority !== '') return 'The priority is "subito" or empty'

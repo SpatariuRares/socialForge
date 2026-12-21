@@ -170,7 +170,7 @@ onMounted(loadLake)
         <IdeaShelf v-if="showDiscarded" id="stage-discarded" class="idea-discarded" label="Discarded" stage="Scartata" :ideas="discarded" @move="dropIdea" />
       </div>
       <StageChangeDialog v-if="pending" :title="pending.idea.title" :stage="pending.stage" :questions="pending.questions" @confirm="confirmPending" @cancel="pending = undefined" />
-      <IdeaDetailsPanel v-if="opened" :key="opened" :path="opened" @close="closeIdea" @saved="loadLake" />
+      <IdeaDetailsPanel v-if="opened" :key="opened" :path="opened" :sections="lake.sections" @close="closeIdea" @saved="loadLake" />
     </template>
     <p v-else class="loading" aria-live="polite">Loading the ideas…</p>
   </main>
