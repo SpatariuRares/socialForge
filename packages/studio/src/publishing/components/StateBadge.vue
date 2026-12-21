@@ -14,41 +14,20 @@ defineProps<{ state: PostState; size?: number }>()
 .state {
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.05rem 0.35rem 0.05rem 0.25rem;
-  border-radius: 2px;
-  font-size: 0.625rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  gap: 0.25rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0.18rem 0.4rem;
+  border-radius: 6px;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
-/* Draft and Ready are planned: an outline, faint while the content is made, ink once approved. */
-.is-draft {
-  color: var(--ink-soft);
-  box-shadow: inset 0 0 0 1px var(--rule-strong);
-}
-.is-ready {
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-.is-queued {
-  background: var(--state-queued);
-  color: #fff;
-}
-.is-published {
-  background: var(--state-published);
-  color: var(--on-ink);
-}
-/* Out on Instagram too, without Studio: the ink badge as an outline on a sunk sheet. */
-.is-published-elsewhere {
-  background: var(--sheet-sunk);
-  color: var(--ink);
-  box-shadow: inset 0 0 0 1.5px var(--ink);
-}
-.is-failed {
-  background: var(--alert);
-  color: #fff;
-}
+.is-draft { background: var(--sheet-sunk); color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--rule); }
+.is-ready { background: var(--signal); color: var(--brand-strong); }
+.is-queued { background: var(--queued-soft); color: var(--state-queued); }
+.is-published { background: var(--published-soft); color: var(--state-published); }
+.is-published-elsewhere { background: var(--sheet); color: var(--state-published); box-shadow: inset 0 0 0 1px currentColor; }
+.is-failed { background: var(--alert-soft); color: var(--alert-ink); }
 </style>

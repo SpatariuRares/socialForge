@@ -40,60 +40,37 @@ const label = computed(() => `Reels this week: ${props.reels} / ${props.quota}`)
   justify-content: center;
   gap: 0.35rem;
   height: 100%;
-  padding: 0.5rem 0.25rem;
-  color: var(--ink);
+  padding: 0.45rem 0.2rem;
+  color: var(--brand-strong);
 }
 .count {
-  font-size: 1rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-display);
+  font-size: 0.8125rem;
+  font-weight: 550;
   font-variant-numeric: tabular-nums;
 }
-.count strong {
-  font-size: 2rem;
-  font-weight: 900;
-  line-height: 1;
-}
+.count strong { font-weight: 650; font-size: 1rem; }
 .marks {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 3px;
-  max-width: 3.5rem;
+  max-width: 3rem;
 }
 .mark {
-  width: 9px;
-  height: 9px;
-  border-radius: 1px;
-  box-shadow: inset 0 0 0 1.5px currentColor;
+  width: 0.7rem;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--rule-strong);
 }
-.mark.filled {
-  background: currentColor;
-}
-.caption {
-  font-size: 0.625rem;
-  font-weight: 700;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  text-align: center;
-}
-.below-quota {
-  color: var(--warn);
-}
-.past {
-  color: var(--ink-soft);
-}
+.mark.filled { background: currentColor; }
+.caption { font-size: 0.6875rem; text-align: center; }
+.below-quota { color: var(--warn); }
+.past { color: var(--ink-faint); }
 .compact {
   flex-direction: row;
   height: auto;
   padding: 0;
   gap: 0.5rem;
 }
-.compact .count strong {
-  font-size: 1.25rem;
-}
-.compact .marks {
-  max-width: none;
-}
+.compact .count strong { font-size: 0.8125rem; }
 </style>

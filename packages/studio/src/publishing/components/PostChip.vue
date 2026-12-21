@@ -33,6 +33,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
     <button
       type="button"
       class="chip"
+      :title="post.name"
       aria-controls="post-details"
       :aria-expanded="selected ? 'true' : 'false'"
       @click="$emit('select', post, $event.currentTarget as HTMLElement)"
@@ -72,75 +73,42 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
 .post {
   --fmt: var(--format-reel);
   container-type: inline-size;
+  min-width: 0;
 }
-.post.carousel {
-  --fmt: var(--format-carousel);
-}
-.post.image {
-  --fmt: var(--format-image);
-}
+.post.carousel { --fmt: var(--format-carousel); }
+.post.image { --fmt: var(--format-image); }
 .chip {
   display: grid;
-  gap: 0.25rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.4rem;
   width: 100%;
-  padding: 0.35rem 0.45rem 0.4rem;
-  border: 1px solid var(--rule-strong);
+  min-height: 2.75rem;
+  padding: 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--fmt) 19%, var(--sheet));
   border-radius: var(--radius-sm);
-  background: var(--sheet);
+  background: color-mix(in srgb, var(--fmt) 5%, var(--sheet));
   text-align: left;
-  line-height: 1.2;
-  transition:
-    background-color var(--duration) var(--ease),
-    border-color var(--duration) var(--ease),
-    box-shadow var(--duration) var(--ease);
+  line-height: 1.25;
+  transition: background-color var(--duration) var(--ease), border-color var(--duration) var(--ease);
 }
 .movable .chip { cursor: grab; }
 .movable .chip:active { cursor: grabbing; }
-.chip:hover {
-  border-color: var(--ink);
-  box-shadow: 0 3px 10px -6px rgb(21 19 15 / 0.45);
+.chip:hover, .selected .chip {
+  border-color: var(--fmt);
+  background: color-mix(in srgb, var(--fmt) 10%, var(--sheet));
 }
-.selected .chip {
-  border-color: var(--ink);
-  background: var(--signal-soft);
-  box-shadow: 0 0 0 1px var(--ink);
-}
-.is-draft .chip {
-  border-style: dashed;
-  border-color: var(--ink-faint);
-}
-.is-draft .chip:hover,
-.selected.is-draft .chip {
-  border-color: var(--ink);
-}
-.off-plan .chip {
-  border-style: dotted;
-}
-/* The post's cover on its day: its first still, at Instagram's 4:5. */
+.selected .chip { box-shadow: 0 0 0 1px var(--fmt); }
 .with-cover .chip {
-  grid-template-columns: 1.9rem minmax(0, 1fr);
-  column-gap: 0.45rem;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  align-items: center;
 }
 .cover {
-  grid-row: span 2;
-  align-self: start;
+  display: block;
   width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
-  border-radius: 2px;
+  border-radius: 5px;
   background: var(--sheet-sunk);
-  box-shadow: 0 0 0 1px var(--rule);
-}
-.with-cover .marks {
-  grid-column: 1 / -1;
-}
-@container (max-width: 7.5rem) {
-  .with-cover .chip {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .cover {
-    display: none;
-  }
 }
 .name {
   display: -webkit-box;
@@ -149,97 +117,59 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 0.8125rem;
-  font-weight: 650;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
-.meta {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  min-width: 0;
-  font-size: 0.6875rem;
-  color: var(--ink-soft);
-}
-/* The format: a solid swatch in its colour, the icon cut out of it. */
-.format {
-  display: inline-grid;
-  place-items: center;
-  width: 1.15rem;
-  height: 1.15rem;
-  border-radius: 2px;
-  background: var(--fmt);
-  color: var(--sheet);
-}
-.format :deep(svg) {
-  width: 11px;
-  height: 11px;
-}
-.time {
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.badge {
-  margin-left: auto;
-}
-.is-failed .chip {
-  border-color: var(--alert);
-}
-/* A planned post's default slot: the time it would take, not one it holds. */
-.time.default-slot {
-  color: var(--ink-faint);
-  font-weight: 600;
-}
-@container (max-width: 9.5rem) {
-  .meta .badge {
-    padding: 0.1rem;
-  }
-  .badge :deep(.state-label) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-  }
-}
-.marks {
+.meta, .marks {
+  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.75rem;
 }
-.overdue,
-.over-slides,
-.off-plan,
-.draft-soon,
-.postponed,
-.theme-mark {
+.format {
+  display: inline-flex;
+  color: var(--fmt);
+}
+.time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.default-slot { color: var(--ink-faint); font-weight: 450; }
+.badge { margin-left: auto; }
+.is-failed .chip, .late .chip { border-color: var(--alert); }
+.marks > span {
   display: inline-flex;
   align-items: center;
   gap: 0.2rem;
-  padding: 0.05rem 0.3rem;
-  border-radius: 2px;
-  font-size: 0.625rem;
-  font-weight: 750;
-  font-stretch: var(--stretch-label);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  border-radius: 4px;
+  font-size: 0.71875rem;
+  font-weight: 550;
   overflow-wrap: anywhere;
-}
-.overdue,
-.over-slides {
-  background: var(--alert);
-  color: #fff;
-}
-.late .chip {
-  border-color: var(--alert);
-  border-style: solid;
-}
-.off-plan,
-.draft-soon,
-.postponed,
-.theme-mark {
-  background: var(--warn-soft);
   color: var(--warn);
+}
+.marks .overdue, .marks .over-slides { color: var(--alert-ink); }
+@container (max-width: 8.5rem) {
+  .chip { padding: 0.35rem; }
+  .with-cover .chip { grid-template-columns: 1.55rem minmax(0, 1fr); }
+  .name { font-size: 0.75rem; }
+  .badge { margin-left: 0; padding-inline: 0.25rem; }
+  .meta { gap: 0.2rem; }
+  .marks { text-wrap: balance; }
+}
+@container (max-width: 6rem) {
+  .with-cover .chip { grid-template-columns: minmax(0, 1fr); }
+  .cover { display: none; }
+  .badge { padding-inline: 0.15rem; font-size: 0.6875rem; gap: 0.15rem; }
+  .badge :deep(svg) { display: none; }
+}
+@container (min-width: 18rem) {
+  .chip { padding: 0.75rem; gap: 0.4rem 0.75rem; }
+  .with-cover .chip { grid-template-columns: 3.25rem minmax(0, 1fr); }
+  .cover { grid-row: span 2; }
+  .name { font-size: 0.9375rem; }
+  .meta { grid-column: -2 / -1; gap: 0.5rem; }
 }
 </style>

@@ -59,15 +59,19 @@ function startDrag(event: DragEvent, candidate: Candidate) {
 <style scoped>
 .candidates {
   font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 summary {
   display: inline-flex;
   align-items: center;
   gap: 0.15rem;
-  padding: 0.1rem 0.3rem 0.1rem 0.15rem;
-  border-radius: 2px;
+  padding: 0.25rem 0.15rem;
+  min-height: 1.75rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  border-radius: var(--radius-sm);
   list-style: none;
-  color: var(--warn);
+  color: var(--brand-strong);
   font-weight: 600;
   transition: background-color var(--duration) var(--ease);
 }
@@ -75,7 +79,7 @@ summary::-webkit-details-marker {
   display: none;
 }
 summary:hover {
-  background: var(--warn-soft);
+  background: var(--signal-soft);
 }
 .chevron {
   transition: transform var(--duration) var(--ease);
@@ -94,7 +98,7 @@ li button {
   display: block;
   width: 100%;
   padding: 0.25rem 0.4rem;
-  border: 1px dashed color-mix(in srgb, var(--warn) 45%, var(--sheet));
+  border: 1px dashed color-mix(in srgb, var(--brand-strong) 45%, var(--sheet));
   border-radius: var(--radius-sm);
   background: var(--sheet);
   color: inherit;
@@ -119,12 +123,12 @@ li[draggable="true"] button:active {
   position: absolute;
   top: 0.3rem;
   right: 0.2rem;
-  color: var(--warn);
+  color: var(--brand-strong);
 }
 .drag-hint {
   margin: 0.25rem 0 0;
-  color: var(--warn);
-  font-size: 0.6875rem;
+  color: var(--brand-strong);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .name {
@@ -139,36 +143,38 @@ li[draggable="true"] button:active {
 .no-candidates {
   display: block;
   color: var(--ink-soft);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
+  overflow-wrap: anywhere;
 }
 .themes {
   display: block;
   color: var(--ink);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 .same-theme {
   display: block;
-  color: var(--warn);
-  font-size: 0.6875rem;
+  color: var(--brand-strong);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 .show-all {
   margin-top: 0.25rem;
   padding: 0.1rem 0.3rem;
   border: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: transparent;
-  color: var(--warn);
+  color: var(--brand-strong);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 .show-all:hover {
-  background: var(--warn-soft);
+  background: var(--signal-soft);
 }
 /* Touch screens cannot drag: Add to calendar in the candidate's details does it. */
 @media (pointer: coarse) {
+  summary, .show-all { min-height: 2.75rem; }
   .drag-hint {
     display: none;
   }
