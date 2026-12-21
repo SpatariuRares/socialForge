@@ -118,15 +118,26 @@ describe('scheduleChecks: warnings', () => {
     expect(check({}, [near], { spacingMinutes: 100 }).warnings).toEqual(['Within 100 minutes of item q-4 (2027-03-05T11:00:00Z).'])
   })
 
-  it('warns about a slot in the configured quiet hours, read in the offset of the slot', () => {
+  it('warns about a slot in the configured quiet hours, read in the profile time zone as the publisher reads them', () => {
     const quietHours = { from: '22:00', to: '07:00' }
-    expect(check({ at: '2027-03-05T23:15:00+01:00' }, [], { quietHours }).warnings).toEqual(['In the quiet hours (22:00 to 07:00).'])
-    expect(check({ at: '2027-03-05T06:59:00+01:00' }, [], { quietHours }).warnings).toEqual(['In the quiet hours (22:00 to 07:00).'])
-    expect(check({ at: '2027-03-05T07:00:00+01:00' }, [], { quietHours }).warnings).toEqual([])
-    expect(check({ at: '2027-03-05T13:00:00+01:00' }, [], { quietHours: { from: '12:00', to: '14:00' } }).warnings).toEqual([
+    const rome = { quietHours, timeZone: 'Europe/Rome' }
+    // 23:15 and 06:59 in Rome, whatever offset the slot is written with.
+    expect(check({ at: '2027-03-05T22:15:00Z' }, [], rome).warnings).toEqual(['In the quiet hours (22:00 to 07:00).'])
+    expect(check({ at: '2027-03-05T06:59:00+01:00' }, [], rome).warnings).toEqual(['In the quiet hours (22:00 to 07:00).'])
+    expect(check({ at: '2027-03-05T07:00:00+01:00' }, [], rome).warnings).toEqual([])
+    // 06:30 written in UTC is 07:30 in Rome: the publisher publishes it.
+    expect(check({ at: '2027-03-05T06:30:00Z' }, [], rome).warnings).toEqual([])
+    expect(check({ at: '2027-03-05T13:00:00+01:00' }, [], { quietHours: { from: '12:00', to: '14:00' }, timeZone: 'Europe/Rome' }).warnings).toEqual([
       'In the quiet hours (12:00 to 14:00).',
     ])
-    expect(check({ at: '2027-03-05T23:15:00+01:00' }).warnings).toEqual([])
+    expect(check({ at: '2027-03-05T23:15:00+01:00' }, [], { timeZone: 'Europe/Rome' }).warnings).toEqual([])
+  })
+
+  it('reads the quiet hours in UTC when the profile has no time zone, as the publisher does by default', () => {
+    const quietHours = { from: '22:00', to: '07:00' }
+    // 07:30 in Rome is 06:30 UTC: inside the window.
+    expect(check({ at: '2027-03-05T07:30:00+01:00' }, [], { quietHours }).warnings).toEqual(['In the quiet hours (22:00 to 07:00).'])
+    expect(check({ at: '2027-03-05T08:00:00+01:00' }, [], { quietHours }).warnings).toEqual([])
   })
 
   it('sets no rule on the order of a reel and its own carousel, either way round', () => {

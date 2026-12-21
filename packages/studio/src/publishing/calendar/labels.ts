@@ -16,6 +16,7 @@ export const formatLabels: Record<Format, string> = {
 }
 
 export const attentionLabels: Record<AttentionKind, string> = {
+  'queue-skipped': 'Skipped',
   'publish-failed': POST_STATE_NAMES.failed,
   'publish-postponed': 'Postponed',
   overdue: 'Overdue',
