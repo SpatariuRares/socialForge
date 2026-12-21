@@ -105,11 +105,13 @@ export interface IdeaRefusal {
 }
 
 /**
- * Why moving an idea to Script was refused: its format's template, or its
- * scripts folder, is not set, not there, or (the folder) outside the vault.
- * Nothing changed on disk.
+ * Why moving an idea to Script, or moving its script note (To shoot, Scheduled,
+ * Published), was refused: its format's template, or the folder the script
+ * note goes to, is not set, not there, or outside the vault; or the script
+ * note the idea's `copione` links is not there (`missing-script`). Nothing
+ * changed on disk.
  */
-export type IdeaScriptRefusal = 'missing-template' | 'missing-folder'
+export type IdeaScriptRefusal = 'missing-template' | 'missing-folder' | 'missing-script'
 
 /**
  * Why a rename or a move of a note was refused (`name-collision` too): a note

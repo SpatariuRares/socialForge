@@ -29,11 +29,12 @@ export function stageLabel(stage: IdeaStage): string {
 /**
  * One thing a stage change asks the owner before it happens, by its `id` in
  * the answers `POST /api/ideas/stage` takes: a line of text, or one of the
- * `options` of a choice, answered by its `value`. Later transitions add other
- * kinds (a date).
+ * `options` of a choice, answered by its `value`; or a date, answered as
+ * `YYYY-MM-DD`.
  */
 export type StageQuestion =
   | { id: string; label: string; kind: 'text' }
+  | { id: string; label: string; kind: 'date' }
   | { id: string; label: string; kind: 'choice'; options: readonly StageOption[] }
 
 /** One answer a choice offers: the value the vault writes, the label Studio shows. */
@@ -53,6 +54,9 @@ export type ScriptFormat = (typeof SCRIPT_FORMATS)[number]['value']
 /** Script: the format, written in `formato`; it decides the script note's template and folder. */
 const FORMAT: StageQuestion = { id: 'format', label: 'Format', kind: 'choice', options: SCRIPT_FORMATS }
 
+/** To shoot: the day the script is recorded, written in `registrazione`; it names the script note. */
+const RECORDING: StageQuestion = { id: 'recording', label: 'Recording date', kind: 'date' }
+
 /** On hold: when to pick the idea up again, written in `riprendere_se`. */
 const RESUME_IF: StageQuestion = { id: 'resumeIf', label: 'Pick it up again if', kind: 'text' }
 /** Discarded: why, written in `motivo`. */
@@ -60,12 +64,14 @@ const REASON: StageQuestion = { id: 'reason', label: 'Why discard it', kind: 'te
 
 /**
  * What moving an idea from `from` to `to` asks, in order; nothing for most
- * changes. The web app asks these before sending the change, the server
+ * changes, nor for going back to Script from a later stage. The web app asks these before sending the change, the server
  * refuses a change without them (`server/ideas/stageChange.ts`).
  */
-export function stageQuestions(to: IdeaStage, _from?: IdeaStage): StageQuestion[] {
+export function stageQuestions(to: IdeaStage, from?: IdeaStage): StageQuestion[] {
   if (to === 'In attesa di novità') return [RESUME_IF]
   if (to === 'Scartata') return [REASON]
-  if (to === 'Copione') return [FORMAT]
+  // Back to Script from a later stage: the format was chosen already, the script note goes back.
+  if (to === 'Copione') return from === 'Da girare' || from === 'Programmato' || from === 'Pubblicato' ? [] : [FORMAT]
+  if (to === 'Da girare') return [RECORDING]
   return []
 }
