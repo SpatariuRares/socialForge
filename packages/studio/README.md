@@ -1181,6 +1181,20 @@ outside Studio, so it was not saved" and reloads the note. Studio never
 reads or writes a file outside the ideas folder: a path with `..`, a hidden
 entry, or a link leading out of the folder names no note.
 
+Below the fields, **Posts** lists the posts the idea is linked to and links
+one more: the choices are the profile's post folders on the calendar (with
+their day) and its candidates (undated post folders and the posts of Post
+briefs and Batch plans), as Publishing lists them. The candidates come from
+Publishing's candidate pool, served when planning is on or the calendar has
+empty days. Each link or removal is written at once to the note's
+`reelforge` field, by post id without the date: `reelforge: "mazda-aria"`
+for one post, a list for several (the versions of one idea, `-v2`), the
+field removed with the last link, and `updated` set as a save does. Unsaved
+edits of the fields stay. A link is refused like a save when the note changed
+outside Studio. A post not yet linked must be one of the choices; a link
+already in the note stays even when its post is gone, shown by its id.
+Studio never creates a post folder from an idea.
+
 All note writing goes through one module, the vault writer
 (`server/ideas/vaultWriter.ts`): `read(path)` gives `{ path, markdown,
 version }`, `write(path, markdown, version)` writes by a temporary file
@@ -1731,14 +1745,16 @@ POSIX shell (Git Bash on Windows).
   without the prefix when there is only one). The Idea Lake's routes are in
   `server/ideas/routes.ts`: `GET /api/ideas` reads the profile's ideas
   source through `readIdeasSource` and returns
-  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"? }], "problems": [{ "path", "reason" }] }`
+  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"?, "posts"? }], "problems": [{ "path", "reason" }] }`
   (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
   idea's id), or `{ "configured": false, "reason" }`
   without a folder to read. It reads the `ideas` path of the profile's
   Idea Lake paths (`ideaLake` of `StudioProfile`, `server/setup/ideaLake.ts`).
   `GET /api/ideas/note?path=<path>` reads one idea for its details panel:
-  `{ "path", "title", "section"?, "stage", "format", "source", "priority", "hook", "body", "version", "obsidian"? }`
-  (`IdeaDetails`; a field the note lacks is `""`, `priority` is `"subito"` or `""`).
+  `{ "path", "title", "section"?, "stage", "format", "source", "priority", "hook", "body", "version", "obsidian"?, "posts"? }`
+  (`IdeaDetails`; a field the note lacks is `""`, `priority` is `"subito"` or `""`;
+  `posts`, on a card too, are the post ids the note's `reelforge` links, a
+  `[[wikilink]]` read as the folder it names, absent when none).
   `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"? }, "body"? }`
   (`IdeaUpdate`; a field left out is kept, an empty one removed) saves the
   note and answers its new `IdeaDetails`. Refusals are
@@ -1747,6 +1763,13 @@ POSIX shell (Git Bash on Windows).
   path inside the ideas folder, 404 `not-configured` without an ideas
   folder, 400 `invalid` for a request without path and version or with a
   field that is not text (or a priority other than `subito` or empty).
+  `GET /api/ideas/post-choices` returns the posts an idea can link,
+  `{ "posts": [{ "id", "name", "date"?, "candidate"? }] }` (`PostChoice`;
+  `id` is the post id without the date), from the profile's calendar
+  (`postChoices` in `server/ideas/postLinks.ts`). `PUT /api/ideas/links` with
+  `{ "path", "version", "posts": [id] }` (`IdeaLinksUpdate`) writes them to
+  `reelforge` and answers the new `IdeaDetails`, with the refusals of a save
+  and 400 `invalid` for a new post that is not among the choices.
   Publishing has its routes in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
   `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,

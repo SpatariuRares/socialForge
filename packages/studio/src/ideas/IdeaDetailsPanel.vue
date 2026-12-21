@@ -4,6 +4,7 @@ import { ArrowRight, CircleAlert, ExternalLink, Save, X } from 'lucide-vue-next'
 import type { IdeaDetails, IdeaFields, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
 import { IDEA_STAGES, stageLabel, stageQuestions, type IdeaStage } from '../../shared/ideaStages'
 import { api } from '../shell/profile'
+import IdeaPostLinks from './IdeaPostLinks.vue'
 import StageQuestions from './StageQuestions.vue'
 import { moveIdea } from './stageMove'
 
@@ -14,7 +15,8 @@ import { moveIdea } from './stageMove'
  * save sends the version read; when the note changed outside Studio the
  * save is refused and the panel reloads the note. Its stage control moves the
  * idea to another stage from the keyboard (`POST /api/ideas/stage`), asking
- * what the change needs, with the same refusal.
+ * what the change needs, with the same refusal. Below, the posts the idea
+ * links (`IdeaPostLinks`).
  */
 const props = defineProps<{ path: string }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -116,6 +118,19 @@ async function save() {
   }
 }
 
+/** A post linked or unlinked: the note has a new version and links; unsaved edits of the fields stay. */
+function linked(details: IdeaDetails) {
+  idea.value = details
+  failed.value = undefined
+  emit('saved')
+}
+
+async function linkRefused() {
+  failed.value = 'This note changed outside Studio, so the link was not saved. It has been reloaded: link the post again.'
+  notice.value = undefined
+  await load()
+}
+
 watch(
   () => props.path,
   () => {
@@ -188,6 +203,7 @@ onMounted(() => {
       </div>
     </form>
     <p v-else-if="!failed" class="loading" aria-live="polite">Loading the idea…</p>
+    <IdeaPostLinks v-if="idea" :idea="idea" @linked="linked" @stale="linkRefused" />
   </aside>
 </template>
 
