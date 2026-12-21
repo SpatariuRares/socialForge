@@ -4,9 +4,12 @@
  * profile's account, so its Insights can be read later even when Studio never
  * queued it.
  *
- * For each format kind of the record, the media at its permalink (same
- * shortcode) is verified: published by the record's `account`, of the same
- * format. A verified media is kept beside the post in `insights.json`, the
+ * The format of the media at the record's permalink (same shortcode, the
+ * only one) is resolved from it. Each other format of the record is found
+ * with the rule of a post published elsewhere (`publishedElsewhere`: same
+ * day, then caption) among the account's media of that format, which must be
+ * the only candidate. Either way the media is verified: published by the
+ * record's `account`, of the format. A verified media is kept beside the post in `insights.json`, the
  * ReelForge inbound insights contract: one entry per format kind with `id`,
  * `permalink`, `published` (the media's time, ISO 8601 with offset), `hook`
  * (the caption's first line, when it has one) and `readings` (`{}` before
@@ -28,7 +31,7 @@ import { readJson, readText } from '../fs'
 import type { CalendarSource } from './calendar'
 import { parsePermalink } from './permalink'
 import { parsePublication, type Publication } from './publication'
-import { firstCaptionLine, formatOf, toIso, type InstagramMedia, type MediaRead } from './sources/instagram'
+import { datedMedia, firstCaptionLine, formatOf, publishedElsewhere, toIso, type InstagramMedia, type MediaRead } from './sources/instagram'
 
 export const INSIGHTS_FILE = 'insights.json'
 
@@ -46,22 +49,44 @@ export interface MediaResolutionOptions {
   media: MediaRead
   /** The project's content folder, where the post folders are. */
   contentDir: string
+  /** The caption of a post, from its files, for the formats its permalink does not give. */
+  captionOf?: (post: CalendarPost) => Promise<string | undefined>
+  /** The profile's time zone, which gives a media its day. */
+  timeZone?: string
 }
 
 type Verdict = { ok: true; entry: InsightsEntry } | { ok: false; reason: string }
 
-/** The media of the account at the record's permalink for one format kind, verified. */
-export function resolveMedia(publication: Publication, kind: Format, media: InstagramMedia[]): Verdict {
+interface Lookup {
+  media: InstagramMedia[]
+  /** The post's caption, for a format its permalink does not give. */
+  caption?: string
+  timeZone?: string
+}
+
+/** The media of the account for one format kind of the record, verified. */
+export function resolveMedia(publication: Publication, post: Pick<CalendarPost, 'date' | 'kind'>, { media, caption, timeZone }: Lookup): Verdict {
+  const { kind } = post
   const code = parsePermalink(publication.url)?.shortcode
   const found = media.filter((item) => code !== undefined && parsePermalink(item.permalink)?.shortcode === code)
   if (found.length === 0) return { ok: false, reason: `no media of the connected account at ${publication.url}` }
   if (found.length > 1) return { ok: false, reason: `${found.length} media match ${publication.url}: the ${kind} is not guessed` }
-  const [item] = found
+  const linked = formatOf(found[0])
+  if (linked === kind || linked === undefined || !publication.formats.includes(linked)) return verified(publication, kind, found[0])
+  // Another format of the same post: its own media, by day and caption.
+  const others = datedMedia(media, timeZone).filter((entry) => entry.item !== found[0] && publishedElsewhere(post, caption, entry))
+  if (others.length === 0) return { ok: false, reason: `no ${kind} of the connected account on ${post.date} with the caption of the post` }
+  if (others.length > 1) return { ok: false, reason: `${others.length} ${kind}s of ${post.date} carry the caption of the post: the ${kind} is not guessed` }
+  return verified(publication, kind, others[0].item)
+}
+
+function verified(publication: Publication, kind: Format, item: InstagramMedia): Verdict {
+  const where = item.permalink ?? publication.url
   if (item.username?.toLowerCase() !== publication.account.toLowerCase()) {
-    return { ok: false, reason: `the media at ${publication.url} is published by @${item.username ?? 'an unknown account'}, not @${publication.account}` }
+    return { ok: false, reason: `the media at ${where} is published by @${item.username ?? 'an unknown account'}, not @${publication.account}` }
   }
   const format = formatOf(item)
-  if (format !== kind) return { ok: false, reason: `the media at ${publication.url} is ${format ? `a ${format}` : 'of another kind'}, not a ${kind}` }
+  if (format !== kind) return { ok: false, reason: `the media at ${where} is ${format ? `a ${format}` : 'of another kind'}, not a ${kind}` }
   const hook = firstCaptionLine(item.caption)
   return {
     ok: true,
@@ -90,7 +115,7 @@ export function withMediaResolution(source: CalendarSource, options: MediaResolu
     }
     const items = await serially(async () => {
       const found: AttentionItem[] = []
-      for (const [cf, posts] of recorded) found.push(...(await resolvePost(join(options.contentDir, cf), cf, posts, media)))
+      for (const [cf, posts] of recorded) found.push(...(await resolvePost(join(options.contentDir, cf), cf, posts, media, options)))
       return found
     })
     if (items.length === 0) return data
@@ -98,7 +123,7 @@ export function withMediaResolution(source: CalendarSource, options: MediaResolu
   }
 }
 
-async function resolvePost(folder: string, cf: string, posts: CalendarPost[], media: InstagramMedia[]): Promise<AttentionItem[]> {
+async function resolvePost(folder: string, cf: string, posts: CalendarPost[], media: InstagramMedia[], options: MediaResolutionOptions): Promise<AttentionItem[]> {
   const parsed = parsePublication(await readJson(join(folder, 'publication.json')))
   if (!parsed.ok) return []
   const path = `${cf}/${INSIGHTS_FILE}`
@@ -121,11 +146,13 @@ async function resolvePost(folder: string, cf: string, posts: CalendarPost[], me
     if (!isObject(insights)) return posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`))
   }
 
+  // Read only for a post of several formats: the other formats are found by their caption.
+  const caption = posts.length > 1 && options.captionOf ? await options.captionOf(posts[0]).catch(() => undefined) : undefined
   const items: AttentionItem[] = []
   let changed = false
   const next: Record<string, unknown> = { ...insights }
   for (const post of posts) {
-    const verdict = resolveMedia(parsed.publication, post.kind, media)
+    const verdict = resolveMedia(parsed.publication, post, { media, caption, timeZone: options.timeZone })
     if (!verdict.ok) {
       items.push(flag(post, verdict.reason))
       continue

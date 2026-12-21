@@ -195,4 +195,47 @@ describe('resolve recorded publications to their Instagram media', () => {
     for (const log of logs) expect(JSON.stringify(log.mock.calls)).not.toContain(TOKEN)
     logs.forEach((log) => log.mockRestore())
   })
+
+  describe('a post published as both a carousel and a reel', () => {
+    const bothCf = 'published/2026-12-22-orbit'
+    const orbitCarousel = { ...carousel, id: '17900000010', timestamp: '2026-12-22T08:00:00+0000', permalink: 'https://www.instagram.com/p/ORBIT/', caption: 'Orbit, in ten slides.\n\n#space' }
+    const orbitReel = { ...reel, id: '17900000011', timestamp: '2026-12-22T18:00:00+0000', permalink: 'https://www.instagram.com/reel/ORBITREEL/', caption: 'Orbit, in ten slides.\nNow moving.' }
+    const otherReel = { ...reel, id: '17900000012', timestamp: '2026-12-22T12:00:00+0000', permalink: 'https://www.instagram.com/reel/OTHER/', caption: 'Something else entirely.' }
+
+    beforeEach(async () => {
+      await write(join(contentDir, bothCf, 'publication.json'), publication(orbitCarousel.permalink, '2026-12-22', ['carousel', 'reel']))
+      await write(join(contentDir, bothCf, 'copy.json'), JSON.stringify({ formats: ['carousel', 'reel'], caption: 'Orbit, in ten slides.\nWhy it matters.' }))
+    })
+
+    it('keeps one entry per format: the permalink gives one, the day and caption the other', async () => {
+      media = [carousel, reel, orbitCarousel, orbitReel, otherReel]
+      await start()
+
+      const { attention } = await loadCalendar()
+
+      expect(unresolved(attention)).toEqual([])
+      expect(await insightsOf(bothCf)).toEqual({
+        carousel: { id: '17900000010', permalink: 'https://www.instagram.com/p/ORBIT/', published: '2026-12-22T08:00:00+00:00', hook: 'Orbit, in ten slides.', readings: {} },
+        reel: { id: '17900000011', permalink: 'https://www.instagram.com/reel/ORBITREEL/', published: '2026-12-22T18:00:00+00:00', hook: 'Orbit, in ten slides.', readings: {} },
+      })
+    })
+
+    it('flags the other format when several media of its day carry the caption, and keeps the format of the permalink', async () => {
+      media = [carousel, reel, orbitCarousel, orbitReel, { ...orbitReel, id: '17900000013', permalink: 'https://www.instagram.com/reel/TWIN/' }]
+      await start()
+
+      const { attention } = await loadCalendar()
+
+      expect(unresolved(attention)).toEqual([
+        {
+          kind: 'media-unresolved',
+          post: calendarId(bothCf, 'reel'),
+          date: '2026-12-22',
+          path: `${bothCf}/insights.json`,
+          message: '2 reels of 2026-12-22 carry the caption of the post: the reel is not guessed: its Insights cannot be read; nothing was changed',
+        },
+      ])
+      expect(Object.keys(await insightsOf(bothCf))).toEqual(['carousel'])
+    })
+  })
 })

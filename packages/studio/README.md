@@ -1015,9 +1015,12 @@ cannot be read, the preview says the link could not be verified
 With an Instagram token, each load of the calendar resolves every recorded
 publication (`publication.json`, whoever wrote it) to the media of the
 connected account, so its Insights can be read later even when Studio never
-queued it. For each format of the record, the media at its permalink (same
-shortcode) must be the only one, published by the record's `account`, of the
-same format (carousel or reel). A verified media is kept beside the post in
+queued it. The media at the record's permalink (same shortcode) must be the
+only one: it gives the entry of its own format. Each other format of a post
+published as both a carousel and a reel is found the way a post published
+elsewhere is: the account's only media of that format on the post's day whose
+caption opens with the first line of the post's caption. Either media must be
+published by the record's `account`, in the format it stands for. A verified media is kept beside the post in
 `insights.json`, the ReelForge inbound insights contract: one entry per format
 with `id` (the media ID), `permalink`, `published` (the media's time, ISO 8601
 with offset), `hook` (the caption's first line) and `readings: {}`:

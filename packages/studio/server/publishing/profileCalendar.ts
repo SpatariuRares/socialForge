@@ -111,7 +111,7 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
     project && ((source) => withReadiness(source, project)),
     (source) => withAttention(source, { ...attention, today }),
     // Each recorded publication is resolved to its media, for its Insights (`mediaResolution.ts`).
-    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir })),
+    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir, captionOf, timeZone })),
   ])
 
   const forDisplay = pipeline(forScheduling, [

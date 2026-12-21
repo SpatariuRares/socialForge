@@ -145,8 +145,8 @@ export function placeInstagramMedia(
   const captions = options.captions ?? new Map<string, string>()
   const pairs = byDay.flatMap((c) =>
     posts
-      .filter((p) => free(p) && p.permalink === undefined && p.state !== 'queued' && !p.offPlan && p.date === c.date && p.kind === c.kind)
-      .filter((p) => sameCaption(captions.get(p.id), c.item.caption))
+      .filter((p) => free(p) && p.permalink === undefined && p.state !== 'queued' && !p.offPlan)
+      .filter((p) => publishedElsewhere(p, captions.get(p.id), c))
       .map((post) => ({ post, c })),
   )
   const once = <T>(value: T, list: T[]) => list.filter((entry) => entry === value).length === 1
@@ -174,6 +174,31 @@ export function placeInstagramMedia(
   }
   offPlan.sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id))
   return [...posts, ...offPlan]
+}
+
+/** A media as the matching rules see it: its format and its day in the profile's time zone. */
+export interface DatedMedia {
+  item: InstagramMedia
+  kind: Format
+  date: string
+}
+
+/**
+ * The rule of a post published elsewhere: a media of the post's day and
+ * format whose caption opens with the first line of the post's caption,
+ * whole words. Shared by the calendar and the resolution of recorded posts.
+ */
+export function publishedElsewhere(post: Pick<CalendarPost, 'date' | 'kind'>, caption: string | undefined, media: DatedMedia): boolean {
+  return post.date === media.date && post.kind === media.kind && sameCaption(caption, media.item.caption)
+}
+
+/** The account's media with their format and day; stories, ads and unknown kinds left out. */
+export function datedMedia(media: InstagramMedia[], timeZone?: string): DatedMedia[] {
+  const day = dayIn(timeZone)
+  return media.flatMap((item) => {
+    const kind = formatOf(item)
+    return kind ? [{ item, kind, date: day(item.timestamp) }] : []
+  })
 }
 
 export function firstCaptionLine(caption: string | undefined): string | undefined {
