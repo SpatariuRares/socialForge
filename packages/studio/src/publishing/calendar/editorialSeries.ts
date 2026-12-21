@@ -13,6 +13,13 @@ type Calendar = {
 
 // A profile can supply its complete list, even before the first post of a series.
 const catalogs = import.meta.glob<string[]>('../../../catalogs/*.json', { eager: true, import: 'default' })
+const descriptions = import.meta.glob<Record<string, string>>('../../../catalogs/descriptions/*.json', { eager: true, import: 'default' })
+
+interface SeriesDefinition {
+  label: string
+  archived: boolean
+  description?: string
+}
 
 /** A series follows editorial content across formats, date changes and publication. */
 function identity(item: Entry) {
@@ -25,18 +32,31 @@ export const seriesContext: InjectionKey<ReturnType<typeof useEditorialSeries> &
   color: (item: Entry) => string | undefined
 }> = Symbol('editorial series')
 
-export function useEditorialSeries(calendar: Calendar, profile = activeProfile.id ?? activeProfile.apiBase) {
+export function useEditorialSeries(
+  calendar: Calendar,
+  profile = activeProfile.id ?? activeProfile.apiBase,
+  defaults = descriptions[`../../../catalogs/descriptions/${profile}.json`],
+) {
   const key = `studio:editorial-series:${profile}`
   const catalogKey = `studio:series-catalog:${profile}`
   // Keep the source name as the identity. Renaming a series never rewrites post assignments.
-  const definitions = ref(new Map<string, { label: string; archived: boolean }>())
+  const definitions = ref(new Map<string, SeriesDefinition>())
+  function description(name: string) {
+    // An explicitly empty description hides the profile default.
+    const text = definitions.value.get(name)?.description ?? defaults?.[name]
+    return typeof text === 'string' ? text : ''
+  }
   const label = (name: string) => definitions.value.get(name)?.label ?? name
   const archived = (name: string) => definitions.value.get(name)?.archived === true
   try {
     const stored = JSON.parse(localStorage.getItem(catalogKey) ?? '{}')
     for (const [name, entry] of Object.entries(stored)) {
       if (entry && typeof entry === 'object' && 'label' in entry && typeof entry.label === 'string' && entry.label.trim()) {
-        definitions.value.set(name, { label: entry.label, archived: 'archived' in entry && entry.archived === true })
+        definitions.value.set(name, {
+          label: entry.label,
+          archived: 'archived' in entry && entry.archived === true,
+          description: 'description' in entry && typeof entry.description === 'string' ? entry.description : undefined,
+        })
       }
     }
   } catch {
@@ -70,9 +90,9 @@ export function useEditorialSeries(calendar: Calendar, profile = activeProfile.i
 
   const available = computed(() => names.value.filter((name) => !archived(name)))
 
-  function update(name: string, title: string, hidden: boolean): string {
+  function update(name: string, entry: SeriesDefinition): string {
     const next = new Map(definitions.value)
-    next.set(name, { label: title, archived: hidden })
+    next.set(name, entry)
     try {
       localStorage.setItem(catalogKey, JSON.stringify(Object.fromEntries(next)))
       definitions.value = next
@@ -82,17 +102,24 @@ export function useEditorialSeries(calendar: Calendar, profile = activeProfile.i
     }
   }
 
-  function saveName(value: string, original?: string): string {
+  function saveSeries(value: string, text: string, original?: string): string {
     const title = value.trim().replace(/\s+/gu, ' ')
     if (!title) return 'Enter a series name.'
     const normalized = (text: string) => text.normalize().toLowerCase()
     if (names.value.some((name) => name !== original && [name, label(name)].some((s) => normalized(s) === normalized(title)))) {
       return 'This name is already in use. Check archived series too.'
     }
-    return update(original ?? title, title, false)
+    const name = original ?? title
+    const details = text.trim()
+    return update(name, {
+      label: title, archived: false,
+      description: details === (defaults?.[name] ?? '') ? undefined : details,
+    })
   }
 
-  const toggleArchive = (name: string) => update(name, label(name), !archived(name))
+  const toggleArchive = (name: string) => update(name, {
+    ...definitions.value.get(name), label: label(name), archived: !archived(name),
+  })
 
   const current = (item: Entry) => overrides.get(identity(item)) ?? item.series ?? ''
   const changed = (item: Entry) => overrides.has(identity(item))
@@ -111,5 +138,5 @@ export function useEditorialSeries(calendar: Calendar, profile = activeProfile.i
     }
   }
 
-  return { names, available, label, archived, saveName, toggleArchive, current, changed, choose, saved }
+  return { names, available, label, description, archived, saveSeries, toggleArchive, current, changed, choose, saved }
 }

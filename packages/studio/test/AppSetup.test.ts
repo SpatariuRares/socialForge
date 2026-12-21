@@ -224,6 +224,54 @@ describe('the first run', () => {
 })
 
 describe('Settings', () => {
+  it('creates, edits and clears the series description for just this profile and keeps it through renaming and archiving', async () => {
+    const profiles = [stored('north'), stored('south')]
+    const requests = stubFetch({
+      'GET /api/profiles': { profiles: profiles.map(({ id }) => ({ id, label: '@' + id })) },
+      'GET /api/setup': state(profiles),
+      'GET /api/p/north/calendar': { posts: [] },
+      'GET /api/p/south/calendar': { posts: [] },
+    })
+    let wrapper = await mountAt('/settings?series=north')
+    const description = () => wrapper.get<HTMLTextAreaElement>('textarea[aria-label="Series description"]')
+    await wrapper.get('input[aria-label="New series name"]').setValue('Weekly')
+    await description().setValue('One idea per week.')
+    await wrapper.get('form.add-series').trigger('submit')
+    expect(wrapper.get('[aria-label="Weekly colors"]').text()).toContain('One idea per week.')
+    expect(description().element.value).toBe('')
+    await wrapper.get('[aria-label="Edit series Weekly"]').trigger('click')
+    expect(description().element.value).toBe('One idea per week.')
+    await description().setValue('This edit will be cancelled')
+    await description().trigger('keydown', { key: 'Escape' })
+    await wrapper.get('[aria-label="Edit series Weekly"]').trigger('click')
+    expect(description().element.value).toBe('One idea per week.')
+    const revised = 'A practical example.\nOne useful link.'
+    await description().setValue(revised)
+    await wrapper.get('input[aria-label="Series name"]').setValue('Journal')
+    await wrapper.get('form.edit-series').trigger('submit')
+    await wrapper.get('[aria-label="Archive Journal"]').trigger('click')
+    expect(wrapper.get('.archived').text()).toContain(revised)
+    wrapper.unmount()
+    wrapper = await mountAt('/settings?series=south')
+    await wrapper.get('input[aria-label="New series name"]').setValue('Journal')
+    await wrapper.get('form.add-series').trigger('submit')
+    await wrapper.get('[aria-label="Edit series Journal"]').trigger('click')
+    expect(description().element.value).toBe('')
+    wrapper.unmount()
+    wrapper = await mountAt('/settings?series=north')
+    await wrapper.get('[aria-label="Restore Journal"]').trigger('click')
+    await wrapper.get('[aria-label="Edit series Journal"]').trigger('click')
+    expect(description().element.value).toBe(revised)
+    await description().setValue('   ')
+    await wrapper.get('form.edit-series').trigger('submit')
+    wrapper.unmount()
+    wrapper = await mountAt('/settings?series=north')
+    await wrapper.get('[aria-label="Edit series Journal"]').trigger('click')
+    expect(description().element.value).toBe('')
+    expect(requests).toEqual([])
+    wrapper.unmount()
+  })
+
   it('keeps new series colors in creation order when a later series gets its first post', async () => {
     const now = new Date()
     const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-12`
@@ -272,9 +320,9 @@ describe('Settings', () => {
     await add('Another column')
     const assigned = wrapper.get('[aria-label="Weekly notes colors"] [aria-pressed="true"]').attributes('data-color')
     await wrapper.get('[aria-label="Original colors"] [aria-label="Rose"]').trigger('click')
-    await wrapper.get('[aria-label="Rename Original"]').trigger('click')
+    await wrapper.get('[aria-label="Edit series Original"]').trigger('click')
     await wrapper.get('[aria-label="Series name"]').setValue('Journal')
-    await wrapper.get('form.rename-series').trigger('submit')
+    await wrapper.get('form.edit-series').trigger('submit')
     expect(wrapper.find('[aria-label="Journal colors"] [aria-label="Rose"][aria-pressed="true"]').exists()).toBe(true)
     await wrapper.get('[aria-label="Archive Weekly notes"]').trigger('click')
     await wrapper.get('button.series-back').trigger('click')
