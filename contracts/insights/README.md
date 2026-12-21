@@ -1,7 +1,8 @@
 # Insights contract
 
 The Instagram readings of a published post, and the report made from them.
-An app that collects Insights writes `insights.json`; `forge-analytics
+An app that collects Insights writes `insights.json` (Studio, from the
+readings of the analytics collector, contracts/analytics); `forge-analytics
 report` (packages/analytics) reads it, with the post's Handoff and its
 `publication.json`.
 
@@ -35,8 +36,10 @@ fingerprint by name, so neither may change.
 }
 ```
 
-- The top-level keys are the kinds the post was published as (`reel`,
-  `post`); each is an entry.
+- The top-level keys are the kinds the post was published as, named as
+  the formats of its `publication.json` (`reel`, `carousel`, `image`);
+  each is an entry. Studio writes the entries of a recorded post under
+  these keys.
 - `published`: ISO 8601 with a required offset (`Z` or `+01:00`). The
   report takes the date, weekday and hour on this offset. Required once the
   entry has a reading.

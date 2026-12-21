@@ -28,6 +28,9 @@
  * posts' `insights.json` that hold a media id and its time become the follow
  * list of the analytics collector (`followList.ts`), written after each
  * resolution when it changed; a failed write is a problem of the calendar.
+ * The readings the collector stored for those entries are then merged into
+ * the same `insights.json` (`collectedReadings.ts`): a day already there is
+ * never replaced, so a second load writes nothing.
  */
 import { rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -35,6 +38,7 @@ import type { FollowedPost } from '../../../../contracts/analytics/follow'
 import type { AttentionItem, CalendarPost, CalendarProblem, Format } from '../../shared/calendar'
 import { readJson, readText } from '../fs'
 import type { CalendarSource } from './calendar'
+import { mergeCollectedReadings, type ReadingsReader } from './collectedReadings'
 import { followedEntries, type FollowWriter } from './followList'
 import { parsePermalink } from './permalink'
 import { parsePublication, type Publication } from './publication'
@@ -62,6 +66,8 @@ export interface MediaResolutionOptions {
   timeZone?: string
   /** Writes the collector's follow list, with where it is for a problem; none without a connected queue. */
   follow?: { write: FollowWriter; path: string }
+  /** Reads the collector's readings of a media, with where they are for a problem; none without a connected queue. */
+  readings?: { read: ReadingsReader; path: (mediaId: string) => string }
 }
 
 type Verdict = { ok: true; entry: InsightsEntry } | { ok: false; reason: string }
@@ -125,12 +131,13 @@ export function withMediaResolution(source: CalendarSource, options: MediaResolu
     const { items, problems } = await serially(async () => {
       const found: AttentionItem[] = []
       const followed: FollowedPost[] = []
+      const problems: CalendarProblem[] = []
       for (const [cf, posts] of recorded) {
         const resolved = await resolvePost(join(options.contentDir, cf), cf, posts, media, options)
         found.push(...resolved.items)
+        problems.push(...resolved.problems)
         followed.push(...followedEntries(cf, resolved.insights))
       }
-      const problems: CalendarProblem[] = []
       if (options.follow) {
         try {
           await options.follow.write(followed)
@@ -149,16 +156,16 @@ export function withMediaResolution(source: CalendarSource, options: MediaResolu
   }
 }
 
-/** The post's Needs attention items, and its `insights.json` as it is after this step (`{}` when it cannot be read). */
+/** The post's Needs attention items and problems, and its `insights.json` as it is after this step (`{}` when it cannot be read). */
 async function resolvePost(
   folder: string,
   cf: string,
   posts: CalendarPost[],
   media: InstagramMedia[],
   options: MediaResolutionOptions,
-): Promise<{ items: AttentionItem[]; insights: Record<string, unknown> }> {
+): Promise<{ items: AttentionItem[]; problems: CalendarProblem[]; insights: Record<string, unknown> }> {
   const parsed = parsePublication(await readJson(join(folder, 'publication.json')))
-  if (!parsed.ok) return { items: [], insights: {} }
+  if (!parsed.ok) return { items: [], problems: [], insights: {} }
   const path = `${cf}/${INSIGHTS_FILE}`
   const flag = (post: CalendarPost, reason: string): AttentionItem => ({
     kind: 'media-unresolved',
@@ -174,16 +181,16 @@ async function resolvePost(
     try {
       insights = JSON.parse(text)
     } catch {
-      return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not valid JSON`)), insights: {} }
+      return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not valid JSON`)), problems: [], insights: {} }
     }
-    if (!isObject(insights)) return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`)), insights: {} }
+    if (!isObject(insights)) return { items: posts.map((post) => flag(post, `${INSIGHTS_FILE} is not an object`)), problems: [], insights: {} }
   }
 
   // Read only for a post of several formats: the other formats are found by their caption.
   const caption = posts.length > 1 && options.captionOf ? await options.captionOf(posts[0]).catch(() => undefined) : undefined
   const items: AttentionItem[] = []
   let changed = false
-  const next: Record<string, unknown> = { ...insights }
+  let next: Record<string, unknown> = { ...insights }
   for (const post of posts) {
     const verdict = resolveMedia(parsed.publication, post, { media, caption, timeZone: options.timeZone })
     if (!verdict.ok) {
@@ -210,12 +217,19 @@ async function resolvePost(
     next[post.kind] = { ...existing, ...Object.fromEntries(missing) }
     changed = true
   }
+  const problems: CalendarProblem[] = []
+  if (options.readings) {
+    const merged = await mergeCollectedReadings(next, options.readings.read)
+    next = merged.insights
+    changed ||= merged.changed
+    for (const { id, message } of merged.refused) problems.push({ source: 'analytics', path: options.readings.path(id), message: `${path}: ${message}` })
+  }
   if (changed) {
     const draft = join(folder, `.${INSIGHTS_FILE}.tmp`)
     await writeFile(draft, `${JSON.stringify(next, null, 2)}\n`)
     await rename(draft, join(folder, INSIGHTS_FILE))
   }
-  return { items, insights: next }
+  return { items, problems, insights: next }
 }
 
 function isObject(value: unknown): value is Record<string, unknown> {

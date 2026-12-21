@@ -8,7 +8,7 @@ The contract it reads, and the shape of its JSON output, live in
 [`contracts/insights`](../../contracts/insights/README.md).
 
 It also holds the [collector](#collector), a Cloudflare Worker that reads
-the Insights of published carousels at 2, 7 and 28 days, even when no
+the Insights of published carousels and reels at 2, 7 and 28 days, even when no
 computer is on.
 
 ## Install
@@ -138,7 +138,8 @@ profile it reads, in the profile's private bucket (the publisher's):
   reading; a switch of schedule keeps the readings already taken.
 
 The files and the reading rules: [`contracts/analytics`](../../contracts/analytics/README.md).
-Reels are not read yet (#71).
+Carousels and reels are read alike, each with its own metric list; a post
+published as both has one entry, and one readings file, per format.
 
 ### Set up and deploy
 

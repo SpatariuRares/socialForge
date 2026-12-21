@@ -15,7 +15,7 @@ relative source path; neither `package.json` names the other.
 | File | Rules | Used by |
 | --- | --- | --- |
 | [`follow.ts`](follow.ts) | reading the follow list (`readFollow`, which refuses with a `reason` and skips a bad entry), an entry's rules (`followProblem`), its stable text (`followText`), the reading schedules (`READING_SCHEDULES`, `DEFAULT_SCHEDULE`) | the collector; Studio, which writes it |
-| [`readings.ts`](readings.ts) | the default checkpoints (2, 7, 28 days), their windows (`openCheckpoint`), the age (`ageDays`), the carousel metrics (`FEED_METRICS`), reading a readings file (`readReadings`) | the collector; Studio when it merges readings (#70) |
+| [`readings.ts`](readings.ts) | the default checkpoints (2, 7, 28 days), their windows (`openCheckpoint`), the age (`ageDays`), the metrics asked per format (`FEED_METRICS`, `REELS_METRICS`, `METRICS`), reading a readings file (`readReadings`) | the collector; Studio when it merges readings (#70) |
 
 | File | Written by | Read by | Schema |
 | --- | --- | --- | --- |
@@ -80,6 +80,19 @@ readings file is left as it is, never overwritten, and its media is not read.
 Carousel metrics (media product type FEED): `views`, `reach`, `saved`,
 `shares`, `likes`, `comments`, `total_interactions`, `follows`,
 `profile_visits`.
+
+Reel metrics (media product type REELS): `views`, `reach`, `saved`,
+`shares`, `likes`, `comments`, `total_interactions`,
+`ig_reels_avg_watch_time`, `ig_reels_video_view_total_time`,
+`reels_skip_rate`. Each format gets its own list, since a metric Instagram
+refuses for the media's type fails the whole call.
+
+Values are kept as Instagram gives them. Meta states no unit for
+`ig_reels_avg_watch_time` and `ig_reels_video_view_total_time`, nor whether
+`reels_skip_rate` is 0-100 or 0-1. Assumed: milliseconds (the report's
+`avg_watch_s` divides by 1000) and 0-100 (the report's `skip_pct` as is),
+to confirm with one real reel. Since the raw value is stored, a different
+unit changes only the report's conversion, not the readings.
 
 ## Examples
 
