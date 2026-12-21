@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { Folder, Zap } from 'lucide-vue-next'
+import { Ban, Folder, Hourglass, Zap } from 'lucide-vue-next'
 import type { IdeaCard } from '../../shared/ideaLake'
 
-/** One idea on the board: its title, section, proposed format, priority and hook. */
+/** One idea on the board: its title, section, proposed format, priority and hook; when to pick it up again when On hold, why it was discarded when Discarded. */
 defineProps<{ idea: IdeaCard }>()
 </script>
 
@@ -10,6 +10,12 @@ defineProps<{ idea: IdeaCard }>()
   <article class="idea-card" :data-path="idea.path">
     <h3>{{ idea.title }}</h3>
     <p v-if="idea.hook" class="hook">{{ idea.hook }}</p>
+    <p v-if="idea.stage === 'In attesa di novità' && idea.resumeIf" class="resume-if">
+      <Hourglass :size="13" aria-hidden="true" /><span>Pick up again if: {{ idea.resumeIf }}</span>
+    </p>
+    <p v-if="idea.stage === 'Scartata' && idea.reason" class="discard-reason">
+      <Ban :size="13" aria-hidden="true" /><span>Discarded because: {{ idea.reason }}</span>
+    </p>
     <p class="meta">
       <span v-if="idea.section" class="section"><Folder :size="13" aria-hidden="true" />{{ idea.section }}</span>
       <span v-if="idea.format" class="format">{{ idea.format }}</span>
@@ -38,6 +44,20 @@ h3 {
   color: var(--ink-soft);
   font-size: 0.8125rem;
   line-height: 1.35;
+}
+.resume-if,
+.discard-reason {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+.resume-if svg,
+.discard-reason svg {
+  flex: none;
+  align-self: center;
 }
 .meta {
   display: flex;

@@ -1,9 +1,12 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { CircleAlert, FileWarning } from 'lucide-vue-next'
 import type { IdeaLakeData } from '../../shared/ideaLake'
 import { api, profileSettingsUrl } from '../shell/profile'
 import IdeaBoard from './IdeaBoard.vue'
+import IdeaFilters from './IdeaFilters.vue'
+import IdeaShelf from './IdeaShelf.vue'
+import { filterIdeas, formatsOf, noFilter } from './ideaFilter'
 
 /**
  * The Idea Lake of the open profile: its ideas on a board, one column per
@@ -14,6 +17,12 @@ const emit = defineEmits<{ settings: [] }>()
 
 const lake = ref<IdeaLakeData>()
 const failed = ref<string>()
+const filter = ref(noFilter())
+const ideas = computed(() => (lake.value?.configured ? lake.value.ideas : []))
+const shown = computed(() => filterIdeas(ideas.value, filter.value))
+const showDiscarded = ref(false)
+const discarded = computed(() => shown.value.filter((idea) => idea.stage === 'Scartata'))
+const onHold = computed(() => shown.value.filter((idea) => idea.stage === 'In attesa di novità'))
 
 /** A plain click opens Settings in this page; a modified click is left to the browser. */
 function openSettings(event: MouseEvent) {
@@ -55,7 +64,10 @@ onMounted(async () => {
           <li v-for="problem in lake.problems" :key="problem.path">{{ problem.path }}: {{ problem.reason }}</li>
         </ul>
       </section>
-      <IdeaBoard :stages="lake.stages" :ideas="lake.ideas" />
+      <IdeaFilters v-model="filter" v-model:discarded="showDiscarded" :sections="lake.sections" :formats="formatsOf(ideas)" />
+      <IdeaBoard :stages="lake.stages" :ideas="shown" />
+      <IdeaShelf id="stage-on-hold" class="idea-on-hold" label="On hold" :ideas="onHold" />
+      <IdeaShelf v-if="showDiscarded" id="stage-discarded" class="idea-discarded" label="Discarded" :ideas="discarded" />
     </template>
     <p v-else class="loading" aria-live="polite">Loading the ideas…</p>
   </main>

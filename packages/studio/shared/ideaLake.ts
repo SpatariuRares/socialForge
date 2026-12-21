@@ -22,6 +22,10 @@ export interface IdeaCard {
   priority?: 'subito'
   /** `gancio`, else the first paragraph below the title that is all bold (`**…**`). */
   hook?: string
+  /** When to pick an idea On hold up again, `riprendere_se`. */
+  resumeIf?: string
+  /** Why a Discarded idea was rejected, `motivo`. */
+  reason?: string
 }
 
 export interface IdeaLakeBoard {
