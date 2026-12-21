@@ -9,9 +9,29 @@ and version, and can be installed and run on its own.
 | [`packages/studio`](packages/studio) | Local editorial calendar with optional [scheduling](packages/studio/README.md#schedule-a-post) and publication records. |
 | [`packages/publisher`](packages/publisher) | Publisher: a Cloudflare Worker that publishes the queued posts on a 15-minute cron. |
 
-## Run Studio
+## Run from the root
 
-You need Node.js 22.12 or later.
+You need Node.js 22.12 or later. From the repository root:
+
+```sh
+npm run setup      # once: installs the dependencies of every package
+npm run studio     # starts Studio; PORT=4324 npm run studio picks the port
+npm test           # the tests of every package
+npm run typecheck  # the type checks of every package
+```
+
+Each package can also be run on its own:
+
+| Command | Runs |
+| --- | --- |
+| `npm run studio:test`, `studio:typecheck`, `studio:build` | the same scripts of `packages/studio` |
+| `npm run publisher:test`, `publisher:typecheck` | the same scripts of `packages/publisher` |
+| `npm run publisher:deploy:check`, `publisher:deploy` | a dry run, then the real deploy of the Worker |
+
+The root has no dependencies of its own: every package keeps its own
+`package.json` and lockfile.
+
+## Run Studio
 
 ```sh
 cd packages/studio
