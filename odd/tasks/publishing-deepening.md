@@ -10,14 +10,17 @@ S4 · #50 · One queue contract in contracts/queue read by Studio and the publis
 S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifest write. Blocked by S1.
 
 ## Tasks
-- T1 · S1 · #48 · delegated (parallel units, worktree) · pending
-- T2 · S2 · #51 · delegated after T1 · pending
+- T1 · S1 · #48 · delegated (parallel units, worktree) · done `f2630b5` `1af8051`, merged `c5a4304`
+- T2 · S2 · #51 · delegated after T1 · in progress
 - T3 · S3 · #49 · delegated (parallel units, worktree) · done `f1213b4`, merged `3ccb24b`
 - T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier · pending
-- T5 · S5 · #52 · delegated after T1 · pending
+- T5 · S5 · #52 · delegated after T1 · in progress
 
 ## Log
 L1 · 2026-12-21 · /mattpocock-skills:implement-spec tutte
 L2 · 2026-12-21 · si, committa unplan e apri spec e ticket
 L3 · Unplan work committed on main as 50bf5c8 (Studio 723/723 tests, typecheck clean). Spec and tickets created from the architecture review. Frontier: #48, #49, #50, launched in parallel in separate worktrees.
 L4 · #49 merged: createProfileCalendar owns the order; planner and scheduler views come from it. Single-step tests (attention, signals, readiness, renderCheck, slideLimit, candidates, postDetailsServer, instagram, unreachableMedia, sameThemeServer) still call their step directly, accepted as internal seams. Studio 728/728, typecheck clean after merge.
+L5 · #48 merged: shared/postIdentity owns calendar ids, folder rule, samePost, follow and browserKey; draft options now survive a move or a queue round trip (CalendarDraftOptions.test, RED first). About 150 plain id literals in tests kept as fixtures. Studio 741/741, typecheck clean.
+L6 · Incident: the #49 record commit (1506f54, `git commit -a`) swept in uncommitted publisher carousel changes that belong to someone else's work in the main checkout. Taken out of history by a revert commit and put back in the working tree uncommitted, unchanged.
+L7 · Frontier after #48: #51 and #52 launched in parallel worktrees; #50 still running.
