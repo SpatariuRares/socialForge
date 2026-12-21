@@ -17,6 +17,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { IDEA_LAKE_PATHS } from '../shared/setup'
 
 export interface ProfileConfig {
   /** Lowercase letters, digits, `-` and `_`: it names the profile in URLs and secrets. */
@@ -39,13 +40,18 @@ export const secretName = (name: string, id: string) => `${name}_${id.toUpperCas
 /** Settings that give one session's secrets, or say where Studio keeps its files: none of them sets a profile up. */
 const SESSION_ONLY = /^STUDIO_(APP_DATA|R2_ACCESS_KEY_ID|R2_SECRET_ACCESS_KEY|INSTAGRAM_TOKEN)(_[A-Z0-9_]+)?$/
 
+/** The Idea Lake paths (`STUDIO_IDEAS`, `STUDIO_IDEAS_VAULT`…): on their own they only prefill the Idea Lake of the profiles set up in Studio. */
+const IDEA_LAKE_VARIABLES = new Set(IDEA_LAKE_PATHS.map((path) => path.variable))
+
 /**
  * Whether the environment sets the profiles up (`STUDIO_PROFILES` or any
  * other `STUDIO_*` setting), overriding the profiles kept by Studio. Without
  * them Studio starts with the profiles set up inside it, none on a first run.
+ * The Idea Lake paths alone set nothing up: Settings offers them as the
+ * defaults of a profile's Idea Lake.
  */
 export const envManaged = (env: NodeJS.ProcessEnv): boolean =>
-  Object.keys(env).some((name) => name.startsWith('STUDIO_') && env[name] !== undefined && !SESSION_ONLY.test(name))
+  Object.keys(env).some((name) => name.startsWith('STUDIO_') && env[name] !== undefined && !SESSION_ONLY.test(name) && !IDEA_LAKE_VARIABLES.has(name))
 
 /** The profiles of `env`. Throws on a profiles file it cannot use. */
 export function profilesFromEnv(env: NodeJS.ProcessEnv, cwd: string): ProfileConfig[] {

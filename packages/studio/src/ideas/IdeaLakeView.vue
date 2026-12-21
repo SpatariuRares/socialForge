@@ -105,20 +105,14 @@ function confirmPending(answers: Record<string, string>) {
   if (move) void changeStage(move.idea, move.stage, answers)
 }
 
-/** Moves an idea as the board shows it: a note no longer at that stage changed outside Studio. */
+/** Moves an idea as the board shows it, at the version the card was read: a note changed since is refused, never moved as it is now. */
 async function changeStage(idea: IdeaCard, stage: IdeaStage, answers: Record<string, string>) {
   moveNotice.value = undefined
   moveFailed.value = undefined
   const conflict = () => `${idea.title} changed outside Studio, so its stage was not changed. The board has been reloaded.`
   try {
-    const response = await fetch(api(`/api/ideas/note?path=${encodeURIComponent(idea.path)}`))
-    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `status ${response.status}`)
-    const note = (await response.json()) as IdeaDetails
-    if (note.stage !== idea.stage) {
-      moveFailed.value = conflict()
-      return
-    }
-    const moved = await moveIdea({ path: idea.path, version: note.version, stage, ...(Object.keys(answers).length && { answers }) })
+    if (!idea.version) throw new Error('the board has no version of its note: reload the page')
+    const moved = await moveIdea({ path: idea.path, version: idea.version, stage, ...(Object.keys(answers).length && { answers }) })
     if (moved.ok) moveNotice.value = `${idea.title} moved to ${stageLabel(stage)}.`
     else moveFailed.value = moved.conflict ? conflict() : `${idea.title} cannot be moved: ${moved.error.replace(/\.$/, '')}.`
   } catch (error) {

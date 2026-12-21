@@ -97,6 +97,8 @@ describe('starting Studio with no settings', () => {
   it('environment settings are an override: any STUDIO_ setting but the session keys', () => {
     expect(envManaged({})).toBe(false)
     expect(envManaged({ HOME: '/x', PORT: '4330', STUDIO_APP_DATA: '/tmp/x', STUDIO_R2_ACCESS_KEY_ID_SPATI_I00: 'k', STUDIO_INSTAGRAM_TOKEN_SPATI_I00: 't' })).toBe(false)
+    // The Idea Lake paths alone only prefill the Idea Lake of the profiles set up in Studio.
+    expect(envManaged({ STUDIO_IDEAS: '/v/Idee', STUDIO_IDEAS_VAULT: '/v', STUDIO_IDEAS_REEL_TEMPLATE: '/v/t.md' })).toBe(false)
     expect(envManaged({ STUDIO_CONTENT: 'content' })).toBe(true)
     expect(envManaged({ STUDIO_PROFILES: 'profiles.json' })).toBe(true)
   })

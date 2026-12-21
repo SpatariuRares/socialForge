@@ -14,7 +14,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const seed: IdeaCard = { path: 'Modelli/Bozza - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Bozza' }
+const seed: IdeaCard = { path: 'Modelli/Bozza - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Bozza', version: 'v1' }
 const lake: IdeaLakeData & { configured: true } = { configured: true, stages: IDEA_STAGES.map(({ value, label }) => ({ value, label })), sections: ['Modelli'], ideas: [seed], problems: [] }
 const details = (version: string, stage = seed.stage): IdeaDetails => ({ ...seed, stage, format: '', source: '', priority: '', hook: '', body: '', version })
 

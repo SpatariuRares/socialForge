@@ -227,6 +227,22 @@ describe('moving an idea to Scheduled and Published', () => {
   })
 })
 
+describe('without a vault root', () => {
+  it('refuses to move a script note, and changes nothing', async () => {
+    await start({ ...PATHS(), vault: undefined })
+    const before = await snapshot()
+
+    expect(await move(SEED, 'Programmato')).toEqual({
+      status: 400,
+      body: {
+        code: 'no-vault',
+        error: "Renaming or moving a note needs the vault, to rewrite the links to it: set Vault, the vault folder that holds the ideas folder, in this profile's Settings. Nothing was changed.",
+      },
+    })
+    expect(await snapshot()).toEqual(before)
+  })
+})
+
 describe('moving an idea back to an earlier stage', () => {
   beforeEach(() => start(PATHS()))
 

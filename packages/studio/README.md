@@ -1169,7 +1169,7 @@ profile shows the other profile's ideas.
 
 Clicking a card opens the idea in a side panel: its proposed format
 (`formato_proposto`), source (`fonte`), priority (`Subito`, `priorità:
-subito`, or none), hook (`gancio`) and the note's Markdown body in a plain
+subito`, or none), hook and the note's Markdown body in a plain
 text editor, with an **Open in Obsidian** link
 (`obsidian://open?vault=<vault folder name>&file=<note path in the vault>`)
 when the profile's **Vault** path holds its ideas folder. **Save** writes the
@@ -1179,6 +1179,11 @@ note in the vault (ADR 0001), changing only what was edited:
   field the note lacks is added at the end of the frontmatter, an emptied one
   is removed. Every other line (fields Studio does not know, their order,
   comments, lists) and the body, when it was not edited, stay byte for byte;
+- the **hook** is the card's: `gancio`, else the bold lead line below the
+  title. A hook that came from the bold lead is saved by rewriting that line
+  (`**<hook>**`, the line removed when the hook is emptied), never copied
+  into `gancio`, so the note holds it once; a hook from `gancio` stays in
+  `gancio`;
 - `priorita` (no accent) is always written as `priorità`;
 - `updated` is set to today in the profile's time zone (the one its
   scheduling uses), this machine's when it has none;
@@ -1224,10 +1229,22 @@ frontmatter edit itself is `server/ideas/noteEdit.ts`.
 
 ### Renames and moves
 
-Two changes rename or move an idea note, following the vault's rules:
-**Idea → Outline** renames `Idea - X` to `Bozza - X` in the same section, and a
-**section change** in the details panel moves the note to that section's
-folder. Every other change keeps the note's name and folder.
+Two changes rename or move an idea note, following the vault's rules: a
+**stage change** renames the note after its stage, in the same section
+(`Idea - X` at Idea; `Bozza - X` at Outline and every later stage of the flow,
+Script, To shoot, Scheduled and Published; On hold and Discarded keep the
+name), so Idea → Outline (or straight to Script or later) renames `Idea - X`
+to `Bozza - X` and Outline → Idea renames it back; and a **section change**
+in the details panel moves the note to that section's folder. Every other
+change keeps the note's name and folder.
+
+A rename or a move (a stage that renames the note, a section move, a script
+note that moves) needs the profile's **Vault**, a folder that holds its ideas
+folder, so the links to the note anywhere in the vault can be rewritten.
+Without one it is refused and nothing changes: 400 `no-vault`, "Renaming or
+moving a note needs the vault, to rewrite the links to it: set Vault, the
+vault folder that holds the ideas folder, in this profile's Settings.
+Nothing was changed.". A change of the fields alone needs no vault.
 
 Each one is a planned change of the vault writer, `change(operations, {
 vault? })` (the vault root given per change, since one writer is shared by
@@ -1245,10 +1262,10 @@ every file as it was. It answers the notes written with their new versions
 and the paths of the notes whose links were rewritten, or the refusal.
 
 The plan also rewrites every wikilink to a moved note, as Obsidian would, in
-every note of the **link root**: the profile's **Vault** when it holds the
-ideas folder, else only the ideas folder (without a Vault, links in notes
-elsewhere in the vault are not rewritten). The forms rewritten, case and `.md`
-ignored as Obsidian ignores them, are:
+every note of the **link root**: the profile's **Vault** (the vault writer
+on its own falls back to the ideas folder, but the Idea Lake never renames or
+moves a note without a Vault). The forms rewritten, case and `.md` ignored as
+Obsidian ignores them, are:
 
 - the full path below the vault root, `[[Spati/Idee/Modelli/Idea - X]]`,
   with or without `.md`, with `|alias` (or `\|alias` inside a table),
@@ -1319,7 +1336,12 @@ the board always reads the notes.
 ### Changing an idea's stage
 
 Drag a card onto another column, or onto the On hold or Discarded shelf, to
-change its stage. Without a mouse, open the idea and pick its **Stage** in the
+change its stage. Each card carries the version of its note as the board read
+it (`version` on `GET /api/ideas`), and a drop sends that version: when the
+note changed since the board loaded (in Obsidian, say), the change is refused,
+the board says "<title> changed outside Studio, so its stage was not
+changed. The board has been reloaded." and loads anew, so a drop never moves
+content Studio has not shown. Without a mouse, open the idea and pick its **Stage** in the
 panel, then **Move**. Any stage can be set by hand, Scheduled and Published
 included. Some changes ask something first, in a dialog after a drop or below
 the Stage control in the panel:
@@ -1338,10 +1360,10 @@ the Stage control in the panel:
 Leaving On hold or Discarded removes the field that stage wrote, so bringing
 an idea back undoes it. A change rewrites only `stato`, those fields and
 `updated` (the profile's today), the same way a save does. The note keeps its
-name and folder, except Idea → Outline, which renames `Idea - X` to
-`Bozza - X` in the same section and rewrites every link to it (see
-[Renames and moves](#renames-and-moves)); a note of that name already in the
-section refuses the change (409 `name-collision`, "A note named "Bozza - X"
+folder; its name follows its stage, `Idea - X` at Idea and `Bozza - X` from
+Outline on (On hold and Discarded keep it), renamed in the same section with
+every link to it rewritten (see [Renames and moves](#renames-and-moves)); a
+note of that name already in the section refuses the change (409 `name-collision`, "A note named "Bozza - X"
 is already in Modelli: nothing was changed.").
 
 A change sends the version of the note, `POST /api/ideas/stage` with `{ path,
@@ -1353,7 +1375,8 @@ read (the board, or the panel, reloads it and says so), 400 `invalid` for an
 unknown stage, the stage the idea already has, or a missing answer ("Moving
 to On hold asks: Pick it up again if"), a format other than `Reel` or
 `Carosello`, or a recording date that is not a day written `YYYY-MM-DD`, 404 for a note that is not an idea, for a rename or a new
-script 409 `name-collision`, 500 `not-writable` or `failed`, for a new
+script 409 `name-collision`, 500 `not-writable` or `failed`, for a rename or
+a script note that moves without a Vault 400 `no-vault`, for a new
 script 400 `missing-template` or `missing-folder`, and for a script note that
 moves 400 `missing-folder` or 409 `missing-script`.
 
@@ -1383,7 +1406,8 @@ in that format's scripts folder, both set in the profile's Settings (see
 | Reel | `Reel - Copione - X` | Reel scripts | Reel template |
 | Carousel | `Carosello - Copione - X` | Carousel scripts | Carousel template |
 
-`X` is the idea's title. The idea note does not move: it gets `formato`,
+`X` is the idea's title. The idea note stays in its folder (an `Idea - X`
+note is renamed `Bozza - X`, as every stage past Idea names it): it gets `formato`,
 `stato: Copione` and `copione: "[[<path of the script below the vault,
 without .md>]]"`, the form the vault's own ideas use. The script note is the
 template as it is, with `{{title}}` replaced by the idea's title and the empty
@@ -1480,14 +1504,19 @@ The rules live in `server/ideas/scriptMove.ts`.
 ### Following Publishing
 
 An idea follows the posts it links (`reelforge`, see the details panel): when
-a linked post is **Queued** (or Failed, still in the queue) the idea moves to
-Scheduled (`Programmato`); when it is **Published** or **Published
-elsewhere**, to Published (`Pubblicato`). With several linked posts, the most
-advanced one counts. A post not on the calendar is not followed.
+a linked post is **Queued** the idea moves to Scheduled (`Programmato`);
+when it is **Published** or **Published elsewhere**, to Published
+(`Pubblicato`). A **Failed** post counts as queued only while it is still in
+the queue: Published or Published elsewhere always win over Failed, and a
+Failed post pulled back out of the queue (Ready or Draft again) does not hold
+its idea at Scheduled, so the mismatch is listed in Needs attention like the
+others. With several linked posts, the most advanced one counts. A post not
+on the calendar is not followed.
 
 The idea moves only from an earlier stage of the flow: Idea, Outline, Script
 or To shoot (and Scheduled, for a published post). The move is a stage change
-like one made by hand (`planStageChange`), so the idea's script note moves to
+like one made by hand (`applyStageChange`), so an `Idea - X` note is renamed
+`Bozza - X` and the idea's script note moves to
 the scheduled or published folder too (see
 [Moving the script note](#moving-the-script-note)), written through the vault
 writer with the note's version and `updated` set to the profile's today. An
@@ -1826,6 +1855,14 @@ refused under its own field ("Reel scripts folder not found: ...",
 is also the profile's [ideas source](#themes-and-the-same-theme-signal), so it
 gives the posts their themes, as `STUDIO_IDEAS` does.
 
+When Studio is started with the settings of the third column, and with no
+other `STUDIO_*` setting (they alone set no profile up), the form of a
+profile kept by Studio that has no Idea Lake paths, a new profile's
+included, starts prefilled with them (`ideaLakeDefaults` of `GET /api/setup`,
+absolute, relative paths resolved against the folder Studio starts in);
+saving stores them on the profile. A profile that keeps Idea Lake paths
+always shows its own.
+
 An [environment setup](#environment-settings) gives the same paths with the
 settings of the third column (relative paths resolve like the others). A
 setup that had only `STUDIO_IDEAS` set to a folder already has its ideas
@@ -1838,8 +1875,8 @@ set.
 ### Environment settings
 
 Environment settings override the profiles kept by Studio: with
-`STUDIO_PROFILES` or any other `STUDIO_*` setting (but `STUDIO_APP_DATA`
-and the session keys), Studio reads its profiles from the environment as
+`STUDIO_PROFILES` or any other `STUDIO_*` setting (but `STUDIO_APP_DATA`,
+the session keys and the Idea Lake paths, which only prefill Settings), Studio reads its profiles from the environment as
 described below, and Settings shows them without editing. Use this for
 tests, CI and the old launchers.
 
@@ -1974,9 +2011,13 @@ POSIX shell (Git Bash on Windows).
   the recorder, `forDisplay` for the page, `forPlanning` for the editorial
   changes); no other code chains those steps. `server/app.ts` serves each profile under `/api/p/<id>/` (and
   without the prefix when there is only one). The Idea Lake's routes are in
-  `server/ideas/routes.ts`: `GET /api/ideas` reads the profile's ideas
+  `server/ideas/routes.ts` (the bodies they take are read by `requests.ts`,
+  an idea is mapped to its card and details by `ideaView.ts`, a stage change
+  is applied by `applyStageChange.ts`, which the follow-Publishing sync uses
+  too, a note is saved by `noteSave.ts`, and the script note a move to Script
+  creates is checked by `scriptCreate.ts`, beside `scriptMove.ts`): `GET /api/ideas` reads the profile's ideas
   source through `readIdeasSource` and returns
-  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"?, "posts"? }], "problems": [{ "path", "reason" }] }`
+  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"?, "posts"?, "version" }], "problems": [{ "path", "reason" }] }`
   (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
   idea's id), or `{ "configured": false, "reason" }`
   without a folder to read. It reads the `ideas` path of the profile's
@@ -1988,8 +2029,8 @@ POSIX shell (Git Bash on Windows).
   `[[wikilink]]` read as the folder it names, absent when none).
   `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"?, "section"? }, "body"? }`
   (`IdeaUpdate`; a field left out is kept, an empty one removed; a new
-  `section` moves the note, 400 `unknown-section`, 409 `name-collision`, 500
-  `not-writable` or `failed`) saves the note and answers its new
+  `section` moves the note, 400 `unknown-section` or `no-vault`, 409
+  `name-collision`, 500 `not-writable` or `failed`) saves the note and answers its new
   `IdeaDetails`, whose `path` is the new one after a move. Refusals are
   `{ "code", "error" }` (`IdeaRefusal`): 409 `changed-outside-studio` when
   the note no longer has `version`, 404 `not-found` for no idea note at the

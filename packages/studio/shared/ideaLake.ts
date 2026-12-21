@@ -28,6 +28,8 @@ export interface IdeaCard {
   reason?: string
   /** The ids of the posts the idea links, `reelforge` (see `IdeaDetails.posts`); absent when none. */
   posts?: string[]
+  /** The note's version as the board read it: a drop sends it back, refused when the note changed since. */
+  version?: string
 }
 
 export interface IdeaLakeBoard {
@@ -114,11 +116,13 @@ export interface IdeaRefusal {
 export type IdeaScriptRefusal = 'missing-template' | 'missing-folder' | 'missing-script'
 
 /**
- * Why a rename or a move of a note was refused (`name-collision` too): a note
- * to write or rewrite is in a folder Studio cannot write, or applying failed
- * and was undone. Either way nothing changed on disk.
+ * Why a rename or a move of a note was refused (`name-collision` too): the
+ * profile has no vault root holding its ideas folder, so the links to the
+ * note could not be rewritten (`no-vault`), a note to write or rewrite is in
+ * a folder Studio cannot write, or applying failed and was undone. Either way
+ * nothing changed on disk.
  */
-export type IdeaMoveRefusal = 'not-writable' | 'failed'
+export type IdeaMoveRefusal = 'no-vault' | 'not-writable' | 'failed'
 
 /**
  * What `POST /api/ideas/stage` sends to move an idea to another stage; it

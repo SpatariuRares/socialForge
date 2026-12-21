@@ -14,7 +14,7 @@ const emit = defineEmits<{ done: [id: string] }>()
       <p class="summary">One profile for each Instagram account. Start with the first: the others are added from Settings.</p>
       <p class="kept">Saved in <code>{{ setup.file }}</code>. The R2 keys go to the system's credential store, never in that file.</p>
     </div>
-    <ProfileForm :time-zone="setup.timeZone" first @done="emit('done', $event)" />
+    <ProfileForm :time-zone="setup.timeZone" :idea-lake-defaults="setup.ideaLakeDefaults" first @done="emit('done', $event)" />
   </main>
 </template>
 

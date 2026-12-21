@@ -6,9 +6,10 @@
  * Today every change only edits the idea note's frontmatter: `stato`, the
  * field its answer fills (`riprendere_se` for On hold, `motivo` for
  * Discarded), and leaving On hold or Discarded removes the field that stage
- * had written, so bringing an idea back undoes it. Idea → Bozza also renames
- * the note from `Idea - X` to `Bozza - X` in the same section (`move`); a
- * section change moves it to that section's folder (`sectionMove`). → Copione
+ * had written, so bringing an idea back undoes it. The note's name follows
+ * its stage, in the same section (`move`): `Idea - X` at Idea, `Bozza - X` at
+ * Bozza and every later stage of the flow; On hold and Discarded keep the
+ * name. A section change moves it to that section's folder (`sectionMove`). → Copione
  * writes the format asked in `formato` and creates the idea's script note
  * (`create`): `Reel - Copione - X` or `Carosello - Copione - X`, from that
  * format's template in that format's scripts folder, linked from the idea's
@@ -117,7 +118,7 @@ export function planStageChange(from: IdeaStage, to: string, answers: StageAnswe
   for (const question of questions) fields.push([ANSWER_FIELDS[question.id], answers[question.id].trim()])
   const unrecorded = RECORDED.includes(from) && BEFORE_RECORDING.includes(to)
   if (unrecorded) fields.push(['registrazione', ''])
-  const renamed = path !== undefined && from === 'Idea' && to === 'Bozza' ? renamedPath(path, 'Idea - ', 'Bozza - ') : undefined
+  const renamed = path !== undefined ? namedFor(path, to) : undefined
   const create = to === 'Copione' && path !== undefined && !context.scripted && answers.format !== undefined ? scriptCreate(answers.format.trim() as ScriptFormat, path) : undefined
   const script: ScriptMove | undefined =
     context.scripted && SCRIPT_STAGES.includes(to)
@@ -139,11 +140,23 @@ function scriptCreate(format: ScriptFormat, path: string): ScriptCreate {
   return { format, ...SCRIPT_PATHS[format], name: `${format} - Copione - ${title}.md`, title, link: 'copione' }
 }
 
-/** `path` with its note name's `prefix` turned into `next`; undefined when the name has no such prefix. */
-function renamedPath(path: string, prefix: string, next: string): string | undefined {
+/** The stage prefix an idea note's name has at each stage: `Idea - ` at Idea, `Bozza - ` from Bozza on; On hold and Discarded keep the name. */
+const NAME_PREFIX: Partial<Record<IdeaStage, string>> = {
+  Idea: 'Idea - ',
+  Bozza: 'Bozza - ',
+  Copione: 'Bozza - ',
+  'Da girare': 'Bozza - ',
+  Programmato: 'Bozza - ',
+  Pubblicato: 'Bozza - ',
+}
+
+/** `path` renamed with the prefix of stage `to` in place of its `Idea - ` or `Bozza - `; undefined when the name keeps its prefix or has none. */
+function namedFor(path: string, to: IdeaStage): string | undefined {
+  const next = NAME_PREFIX[to]
   const slash = path.lastIndexOf('/') + 1
-  const name = path.slice(slash)
-  return name.startsWith(prefix) ? path.slice(0, slash) + next + name.slice(prefix.length) : undefined
+  const prefix = /^(?:Idea|Bozza) - /.exec(path.slice(slash))?.[0]
+  if (next === undefined || prefix === undefined || prefix === next) return undefined
+  return path.slice(0, slash) + next + path.slice(slash + prefix.length)
 }
 
 /** The path of the idea at `path` once moved to `section`'s folder, its name kept; undefined when it is already there. */

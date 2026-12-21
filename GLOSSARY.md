@@ -34,8 +34,8 @@ The stage of an idea whose sources and direction are being gathered, format stil
 _Avoid_: Draft (a Draft is a post whose content is still being made)
 
 **Copione**:
-The note, separate from its idea, that holds the text to record or the slides, once the format is chosen.
-_Avoid_: Script note, brief
+The note, separate from its idea, that holds the text to record or the slides, once the format is chosen; shown as "Script" (the code calls it the script note).
+_Avoid_: Brief
 
 **Scartata**:
 The stage of an idea set aside on purpose, with the reason; it is kept, never deleted.

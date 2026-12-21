@@ -38,7 +38,7 @@ const queued = (id: string, cf: string) => ({
 })
 
 const ARIA = 'Modelli/Bozza - Mazda Aria.md'
-const SEED = 'Startup/Idea - Seed round.md'
+const SEED = 'Startup/Bozza - Seed round.md'
 const ORBIT = 'Spazio/Idea - Orbit.md'
 const PIER = 'Modelli/Idea - New pier.md'
 const LATER = 'Modelli/Idea - Mazda later.md'
@@ -95,8 +95,21 @@ describe('the Idea Lake follows Publishing', () => {
     expect(await onDisk(SEED)).toContain(`updated: ${TODAY}`)
   })
 
+  it('renames an idea still at Idea to Bozza - X as it moves on, rewriting the links to it', async () => {
+    const SPARK = 'Modelli/Idea - Spark.md'
+    await file(ideasFolder(SPARK), note(['stato: Idea', 'reelforge: mazda-aria'], 'Spark'))
+    await file(join(scratch, 'Vault', 'Indice.md'), 'Vedi [[Idee/Modelli/Idea - Spark]].\n')
+    await listen()
+
+    await get('/api/calendar')
+
+    expect(await onDisk('Modelli/Bozza - Spark.md')).toContain('stato: Programmato')
+    await expect(onDisk(SPARK)).rejects.toThrow()
+    expect(await readFile(join(scratch, 'Vault', 'Indice.md'), 'utf8')).toBe('Vedi [[Idee/Modelli/Bozza - Spark]].\n')
+  })
+
   it('moves an idea at Programmato whose post is now Published to Pubblicato', async () => {
-    const AGAIN = 'Startup/Idea - Seed again.md'
+    const AGAIN = 'Startup/Bozza - Seed again.md'
     await file(ideasFolder(AGAIN), note(['stato: Programmato', 'reelforge: seed-round'], 'Seed again'))
     await listen()
 
@@ -161,5 +174,64 @@ describe('the Idea Lake follows Publishing', () => {
 
     expect(await Promise.all([ARIA, SEED].map(onDisk))).toEqual(notes)
     expect(second.body.attention).toEqual(first.body.attention)
+  })
+
+  describe('a Failed post', () => {
+    const FERRY = 'Modelli/Bozza - River ferry.md'
+    const FERRY_ITEM = '2026-12-28-river-ferry-reel'
+    /** A round report of now saying the publisher could not post `id`. */
+    const failedRound = (id: string) => {
+      const at = new Date().toISOString()
+      return file(queue(`reports/${at.replaceAll(':', '_')}.json`), JSON.stringify({ version: 1, at, published: [], already: [], postponed: [], failed: [{ id, error: 'the media URL answered 404' }] }))
+    }
+    const items = (...extra: object[]) =>
+      file(queue('manifest.json'), JSON.stringify({ version: 1, items: [queued('2026-12-28-mazda-aria-reel', 'approved/2026-12-28-mazda-aria'), ...extra] }))
+
+    beforeEach(async () => {
+      await file(content('approved/2026-12-28-river-ferry/copy.json'), JSON.stringify({ name: 'River ferry', formats: ['reel'] }))
+      await failedRound(FERRY_ITEM)
+    })
+
+    it('still in the queue counts as queued: its idea moves to Programmato', async () => {
+      await items(queued(FERRY_ITEM, 'approved/2026-12-28-river-ferry'))
+      await file(ideasFolder(FERRY), note(['stato: Bozza', 'reelforge: river-ferry'], 'River ferry'))
+      await listen()
+
+      await get('/api/calendar')
+
+      expect(await onDisk(FERRY)).toContain('stato: Programmato')
+    })
+
+    it('that was published anyway counts as Published: its idea moves to Pubblicato', async () => {
+      await items(queued(FERRY_ITEM, 'approved/2026-12-28-river-ferry'))
+      await rm(content('approved/2026-12-28-river-ferry'), { recursive: true })
+      await file(content('published/2026-12-28-river-ferry/copy.json'), JSON.stringify({ name: 'River ferry', formats: ['reel'] }))
+      await file(
+        content('published/2026-12-28-river-ferry/publication.json'),
+        JSON.stringify({ url: 'https://www.instagram.com/reel/FERRY/', date: '2026-12-28', account: 'example.page', formats: ['reel'] }),
+      )
+      await file(ideasFolder(FERRY), note(['stato: Bozza', 'reelforge: river-ferry'], 'River ferry'))
+      await listen()
+
+      await get('/api/calendar')
+
+      expect(await onDisk(FERRY)).toContain('stato: Pubblicato')
+    })
+
+    it('pulled back out of the queue does not hold its idea at Programmato: the mismatch is in Needs attention', async () => {
+      await items()
+      await file(ideasFolder(FERRY), note(['stato: Programmato', 'reelforge: river-ferry'], 'River ferry'))
+      const before = await onDisk(FERRY)
+      await listen()
+
+      const { body } = await get('/api/calendar')
+
+      expect(await onDisk(FERRY)).toBe(before)
+      expect(body.attention).toContainEqual({
+        kind: 'idea-stage',
+        path: FERRY,
+        message: 'the idea is Scheduled, but its post "River ferry" is Draft: Studio leaves the stage as it is, change it in the Idea Lake if it is wrong',
+      })
+    })
   })
 })
