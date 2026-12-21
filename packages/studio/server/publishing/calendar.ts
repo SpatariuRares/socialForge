@@ -1,5 +1,5 @@
 import { DATE_SOURCES, type CalendarData, type CalendarPost } from '../../shared/calendar'
-import { postFolder, undatedId } from './checks'
+import { samePost } from '../../shared/postIdentity'
 
 /**
  * Where the server gets calendar data from.
@@ -16,7 +16,7 @@ export const emptyCalendar: CalendarSource = async () => ({ posts: [] })
  * date, then time of day, a post without a time first) and their problems
  * together.
  *
- * A content that several sources read (see `samePost`) appears once, with
+ * A content that several sources read (see `samePost` in `shared/postIdentity`) appears once, with
  * the date of the first source in `DATE_SOURCES` order; the others are
  * listed in `alsoIn`. A media id or permalink another source knows is kept.
  */
@@ -59,18 +59,4 @@ function mergePosts(all: { post: CalendarPost; source: number }[]): CalendarPost
     if (post.options && !merged.options) merged.options = post.options
   }
   return kept.map(({ post }) => post)
-}
-
-/**
- * Whether two post folders, as two sources name them, are the same post: the
- * last segment of `cf` (the post folder) is the same, or one is a dated
- * scheduled folder `YYYY-MM-DD-<id>` and the other is `<id>`. Two dated
- * folders with the same `<id>` and different dates are different posts. An
- * empty `cf` (a queue item without a folder) matches nothing.
- */
-export function samePost(a: string, b: string): boolean {
-  const folderA = postFolder(a)
-  const folderB = postFolder(b)
-  if (folderA === '' || folderB === '') return false
-  return folderA === folderB || undatedId(folderA) === folderB || undatedId(folderB) === folderA
 }

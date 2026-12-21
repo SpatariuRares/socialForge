@@ -5,9 +5,10 @@ import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import { withAttention } from '../server/publishing/attention'
 import { needsSymlinks } from './symlinks'
+import { calendarId } from '../shared/postIdentity'
 
 const post = (cf: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
-  id: `${cf}#carousel`, cf, name: cf, kind: 'carousel', date, state: 'planned', dateSource: 'folder', ...extra,
+  id: calendarId(cf, 'carousel'), cf, name: cf, kind: 'carousel', date, state: 'planned', dateSource: 'folder', ...extra,
 })
 const today = () => '2026-12-19'
 

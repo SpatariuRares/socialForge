@@ -8,6 +8,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { readDatedFolders, type DatedFolder } from '../server/publishing/sources/datedFolders'
 import { createPostRecorder, type PostRecorderOptions } from '../server/publishing/recordPost'
 import type { InstagramMedia } from '../server/publishing/sources/instagram'
+import { calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -15,7 +16,7 @@ let rendersDir: string
 let folders: DatedFolder[]
 
 const id = 'skill-github-dicembre'
-const postId = `programmati/2026-12-23-${id}#carousel`
+const postId = calendarId(`programmati/2026-12-23-${id}`, 'carousel')
 const scheduledDir = () => join(root, 'out/caroselli/programmati')
 const publishedDir = () => join(root, 'out/caroselli/pubblicati')
 const permalink = 'https://www.instagram.com/p/SKILL/'

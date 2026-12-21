@@ -6,7 +6,7 @@
 import { join } from 'node:path'
 import type { CalendarPost } from '../../shared/calendar'
 import type { CalendarSource } from './calendar'
-import { postFolder, undatedId } from './checks'
+import { folderNames as namesOf, postFolder } from '../../shared/postIdentity'
 import { listNames, readJson, readText } from '../fs'
 import { POST_ID_PATTERN, type PostState } from './project'
 import { findPreview, previewUrl } from './preview'
@@ -123,8 +123,7 @@ async function slideCount(folders: string[], copy: Copy | undefined): Promise<nu
 
 /** The post folder name of a `cf` and its `<id>` without the date, when they can be post ids. */
 function folderNames(cf: string): string[] {
-  const folder = postFolder(cf)
-  return unique([folder, undatedId(folder) ?? folder]).filter((name) => POST_ID_PATTERN.test(name))
+  return namesOf(cf).filter((name) => POST_ID_PATTERN.test(name))
 }
 
 /** The folder a `cf` names on disk, when it starts with a state folder or a scheduled folder label. */

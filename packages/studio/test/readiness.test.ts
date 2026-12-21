@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { CalendarPost } from '../shared/calendar'
 import { withReadiness } from '../server/publishing/attention/readiness'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 beforeEach(async () => {
@@ -14,7 +15,7 @@ afterEach(async () => {
 })
 
 const planned = (cf: string, date: string): CalendarPost => ({
-  id: `${cf}#reel`, cf, name: cf, kind: 'reel', date, state: 'planned', dateSource: 'folder',
+  id: calendarId(cf, 'reel'), cf, name: cf, kind: 'reel', date, state: 'planned', dateSource: 'folder',
 })
 
 describe('withReadiness', () => {

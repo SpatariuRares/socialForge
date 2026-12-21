@@ -18,6 +18,7 @@ import { r2Client } from '../scheduling/r2Client'
 import type { R2Config, R2StoreOptions } from '../scheduling/r2Store'
 import type { QueueItemRecord } from '../scheduling/store'
 import { optionsProblem, type PublishingOptions } from '../../../shared/publishingOptions'
+import { queueCalendarId } from '../../../shared/postIdentity'
 
 export interface QueueConfig {
   /** Folder holding the queue's `manifest.json`, optionally `published.json` and the round reports in `reports/`. */
@@ -182,12 +183,12 @@ async function readQueue(backend: QueueBackend, options: QueueReadOptions): Prom
     const item = parseItem(entry)
     if (typeof item === 'string') {
       const rawId = (entry as { id?: unknown } | null)?.id
-      const id = typeof rawId === 'string' && rawId !== '' ? rawId : `#${index}`
+      const id = typeof rawId === 'string' && rawId !== '' ? rawId : `at index ${index}`
       console.warn(`Skipping queue item ${id}: ${item}`)
       continue
     }
     const post: CalendarPost = {
-      id: `queue#${item.id}`,
+      id: queueCalendarId(item.id),
       cf: item.cf ?? '',
       name: item.name,
       kind: queueFormat(item.kind, item.files.length),

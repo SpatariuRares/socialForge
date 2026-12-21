@@ -6,7 +6,8 @@
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
-import { isFormat, postFolder } from './checks'
+import { isFormat } from './checks'
+import { postFolder } from '../../shared/postIdentity'
 import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
 import { emptyCalendar, type CalendarSource } from './calendar'

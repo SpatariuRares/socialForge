@@ -10,6 +10,7 @@ import { readProjectCalendar } from '../server/publishing/project'
 import { createPostRecorder } from '../server/publishing/recordPost'
 import { withInstagram } from '../server/publishing/sources/instagram'
 import { readCaption } from '../server/publishing/details'
+import { calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -17,7 +18,7 @@ let server: Server
 let baseUrl: string
 
 const cf = 'drafts/2026-12-20-freehand-bitter-lesson'
-const postId = `${cf}#carousel`
+const postId = calendarId(cf, 'carousel')
 const manualCf = 'approved/2026-12-21-harbour-lights'
 const media = {
   id: '2001',
@@ -93,7 +94,7 @@ describe('record a post published elsewhere', () => {
 
   it('marks a post as published by hand with the permalink the owner pastes', async () => {
     const recorded = await post('/api/publication/post/record', {
-      post: `${manualCf}#reel`,
+      post: calendarId(manualCf, 'reel'),
       permalink: 'https://www.instagram.com/reel/HARBOUR/?igsh=abc',
       at: '2026-12-19T10:00',
     })
@@ -104,8 +105,8 @@ describe('record a post published elsewhere', () => {
   })
 
   it('refuses a post with no permalink detected or pasted, and a permalink that is not Instagram', async () => {
-    const none = await post('/api/publication/post/preview', { post: `${manualCf}#reel` })
-    const wrong = await post('/api/publication/post/preview', { post: `${manualCf}#reel`, permalink: 'https://example.org/p/X/' })
+    const none = await post('/api/publication/post/preview', { post: calendarId(manualCf, 'reel') })
+    const wrong = await post('/api/publication/post/preview', { post: calendarId(manualCf, 'reel'), permalink: 'https://example.org/p/X/' })
 
     expect(none).toEqual({ status: 422, body: { status: 'refused', problems: ['Paste the Instagram permalink of the post.'] } })
     expect(wrong).toEqual({ status: 422, body: { status: 'refused', problems: ['https://example.org/p/X/ is not an Instagram post permalink.'] } })

@@ -1,6 +1,6 @@
 import type { AttentionItem, CalendarPost, SameThemeConflict, SameThemePair, ThemeHistory } from '../../../shared/calendar'
 import type { CalendarSource } from '../calendar'
-import { postFolder, undatedId } from '../checks'
+import { postFolder, undatedId } from '../../../shared/postIdentity'
 import { readIdeas } from '../ideasFolder'
 import { localToday } from './days'
 

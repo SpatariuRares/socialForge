@@ -4,7 +4,7 @@
  * arguments. A problem blocks the scheduling; a warning only informs.
  */
 import type { Format, Readiness } from '../../../shared/calendar'
-import { samePost } from '../calendar'
+import { samePost } from '../../../shared/postIdentity'
 import type { SchedulingConfig } from './config'
 
 /** The post to schedule, in one format, at one moment, with what its files say. */
