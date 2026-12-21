@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Report of published posts (forge-analytics report --json), schema_version 1",
+  "description": "One row per post and kind: the selected reading of its insights.json beside its creative choices (from its Handoff) and its reader test (from its publication.json). Rows are newest first by the instant of published, ties by post, then kind. A reader refuses a schema_version it does not know; a new optional field does not change it.",
+  "type": "object",
+  "required": ["schema_version", "checkpoint", "rows"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "checkpoint": { "type": ["integer", "null"], "minimum": 1, "description": "The checkpoint day asked for; null when each entry reports its highest recorded day." },
+    "rows": { "type": "array", "items": { "$ref": "#/$defs/row" } }
+  },
+  "$defs": {
+    "count": { "type": ["number", "null"] },
+    "row": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["post", "kind", "model", "published", "weekday", "hour", "reading", "hook", "outfit", "slides", "views", "reach", "saved", "shares", "interactions", "saved_pct", "shares_pct", "avg_watch_s", "skip_pct", "follows", "profile_visits", "reader_score", "reader_below"],
+      "properties": {
+        "post": { "type": "string", "description": "The post folder's name." },
+        "kind": { "type": "string", "description": "The key of the entry in insights.json." },
+        "model": { "type": "string", "description": "The Handoff's model; empty with no Handoff." },
+        "published": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "The date on the entry's own offset." },
+        "weekday": { "enum": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] },
+        "hour": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "description": "HH:MM on the entry's own offset." },
+        "reading": { "type": "integer", "minimum": 1, "description": "The checkpoint day of the reading reported." },
+        "hook": { "type": "string", "description": "The Handoff's creative.hook; with no Handoff, the entry's hook without emoji (empty without one)." },
+        "outfit": { "type": ["string", "null"], "description": "The Handoff's creative.outfit; empty with no Handoff." },
+        "slides": { "type": "string", "description": "The Handoff's creative.slides joined with '-'; empty with no Handoff." },
+        "views": { "$ref": "#/$defs/count" },
+        "reach": { "$ref": "#/$defs/count" },
+        "saved": { "$ref": "#/$defs/count" },
+        "shares": { "$ref": "#/$defs/count" },
+        "interactions": { "$ref": "#/$defs/count", "description": "total_interactions." },
+        "saved_pct": { "$ref": "#/$defs/count", "description": "100 * saved / reach, one decimal; null without saved or with no reach." },
+        "shares_pct": { "$ref": "#/$defs/count", "description": "100 * shares / reach, one decimal; null without shares or with no reach." },
+        "avg_watch_s": { "$ref": "#/$defs/count", "description": "ig_reels_avg_watch_time in seconds (it is in milliseconds), one decimal." },
+        "skip_pct": { "$ref": "#/$defs/count", "description": "reels_skip_rate as recorded." },
+        "follows": { "$ref": "#/$defs/count" },
+        "profile_visits": { "$ref": "#/$defs/count" },
+        "reader_score": { "description": "reader_test.score of the post's publication.json; null without one." },
+        "reader_below": { "type": ["boolean", "null"], "description": "reader_test.below_threshold of the post's publication.json; null without one." }
+      }
+    }
+  }
+}

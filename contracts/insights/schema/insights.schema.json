@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Insights of one post (insights.json)",
+  "description": "The Instagram readings of one post, beside it: <content>/<state>/<post>/insights.json, or <content>/<post>/insights.json in a stateless folder. The name and the place are fixed: ReelForge leaves this file out of a render's source fingerprint by name. The file has no version field: a new optional field is added without one, and a change an existing reader would misread gets a new file name.",
+  "type": "object",
+  "additionalProperties": { "$ref": "#/$defs/entry" },
+  "propertyNames": { "minLength": 1, "description": "The format the post was published as, as its publication.json records it: reel, carousel or image." },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": ["readings"],
+      "properties": {
+        "id": { "type": "string", "description": "The Instagram media ID." },
+        "permalink": { "type": "string", "description": "The public link of the media." },
+        "published": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}[T ]\\d{2}:\\d{2}(:\\d{2}([.,]\\d+)?)?(Z|[+-]\\d{2}:?\\d{2})$",
+          "description": "When the media was published, ISO 8601 with a required offset. The report takes the date, weekday and hour on this offset. Required once the entry has a reading; an entry saved before its first reading may omit it."
+        },
+        "hook": { "type": "string", "description": "The first line of the caption that went out. The report uses it only for a post with no Handoff, without its emoji." },
+        "readings": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[0-9]*[1-9][0-9]*$", "description": "A positive integer day in ASCII digits: \"2\", \"7\", \"28\"." },
+          "additionalProperties": { "$ref": "#/$defs/reading" },
+          "description": "The readings by checkpoint day. Empty before the first reading: the entry is then skipped."
+        }
+      },
+      "if": { "properties": { "readings": { "minProperties": 1 } } },
+      "then": { "required": ["published"] }
+    },
+    "reading": {
+      "type": "object",
+      "required": ["metrics"],
+      "properties": {
+        "at": { "type": "string", "format": "date-time", "description": "When the reading was taken." },
+        "age_days": { "type": "number", "minimum": 0, "description": "The media's age in days when it was read." },
+        "metrics": {
+          "type": "object",
+          "description": "Instagram Insights metric names and their values. An unavailable metric is null or absent; a real zero is 0. The report reads views, reach, saved, shares, total_interactions, ig_reels_avg_watch_time (milliseconds), reels_skip_rate (percent), follows and profile_visits; others (likes, comments) may be present.",
+          "additionalProperties": { "type": ["number", "null"] }
+        }
+      }
+    }
+  }
+}

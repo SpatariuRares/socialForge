@@ -1,0 +1,23 @@
+// The collector Worker: an hourly cron, no HTTP route. It reads the follow
+// list Studio writes and the publisher's token.json (read only), and stores
+// each Insights reading under analytics/ in the same private bucket.
+// One-time setup and deploy: README.md "Collector". Bucket names here are
+// placeholders: use the publisher's own (packages/publisher/wrangler.jsonc).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "social-forge-analytics",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // Crons run in UTC; checkpoint windows are a day wide, so hourly is enough.
+  "triggers": { "crons": ["0 * * * *"] },
+  // Cron only: no workers.dev address and no preview URLs.
+  "workers_dev": false,
+  "preview_urls": false,
+  // The publisher's private bucket, under the same binding name: token.json (read only),
+  // analytics/follow.json (read only), analytics/readings/ (written).
+  "r2_buckets": [{ "binding": "QUEUE", "bucket_name": "social-forge-queue" }],
+  // Several Instagram profiles: the publisher's PROFILES list (only `id` and
+  // `queue` are read) and its r2_buckets bindings, copied here. No secret:
+  // the collector never seeds or refreshes the token.
+  "observability": { "enabled": true }
+}

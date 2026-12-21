@@ -6,7 +6,7 @@
 import { existsSync } from 'node:fs'
 import { todayIn } from '../../shared/timeZone'
 import { planningConfigFromEnv } from './planning/config'
-import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, sameThemeConfigFromEnv } from './config'
+import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, readingScheduleFromEnv, sameThemeConfigFromEnv } from './config'
 import { type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
 import { readQueueCalendar } from './sources/queue'
@@ -22,6 +22,8 @@ import { r2ConfigFromEnv, type R2StoreOptions } from './scheduling/r2Store'
 import type { PublishingOptions } from './routes'
 import { createPostRecorder } from './recordPost'
 import { createProfileCalendar } from './profileCalendar'
+import { followPath } from './followList'
+import { readingScheduleLabel } from '../../shared/setup'
 
 export interface ComposedPublishing {
   options: PublishingOptions
@@ -55,6 +57,7 @@ export async function composePublishing(
   const sameTheme = sameThemeConfigFromEnv(env, cwd)
   const scheduling = schedulingConfigFromEnv(env)
   const r2 = r2ConfigFromEnv(env)
+  const readingSchedule = readingScheduleFromEnv(env)
   // The profile's day: scheduling, signals and attention count days in its time zone.
   const timeZone = scheduling.timeZone
   const today = () => todayIn(timeZone)
@@ -85,6 +88,7 @@ export async function composePublishing(
       slotTimes: scheduling.times,
       // A post published outside Studio is recorded in the project, with or without a queue.
       recording: Boolean(project),
+      readingSchedule,
     },
     { r2: r2Options, instagram: token ? { token, ...instagramOptions } : undefined },
   )
@@ -108,6 +112,7 @@ export async function composePublishing(
   else describe.push(instagram ? 'Reading published media from Instagram' : 'No Instagram token: the Instagram source is skipped')
   if (project && candidates.rendersDir) describe.push(`Reading Post briefs and Batch plans from ${candidates.rendersDir}`)
   if (timeZone) describe.push(`Counting days in ${timeZone}`)
+  if (r2) describe.push(`Insights read at ${readingScheduleLabel(readingSchedule)} (${followPath(r2)})`)
 
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.

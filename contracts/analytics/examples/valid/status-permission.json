@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "state": "permission",
+  "since": "2026-12-03T09:00:00.000Z",
+  "permission": "instagram_business_manage_insights",
+  "code": 10,
+  "message": "Instagram refused the Insights: the token lacks the instagram_business_manage_insights permission (403: (#10) Application does not have permission for this action, code 10)",
+  "action": "seed a new token: log in again with the publisher (packages/publisher/README.md), granting instagram_business_manage_insights; collection resumes on its own at the next hourly run"
+}

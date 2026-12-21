@@ -464,6 +464,10 @@ changes nothing.
 - **Unreadable idea**: a note of the profile's Ideas folder Studio cannot
   read (a frontmatter not closed, an idea without `stato` or with an
   unknown one), with the reason. Listed before the idea stages.
+- **Media not found**: a recorded publication with no single verified
+  Instagram media of the account and format at its permalink (see
+  [Media of recorded posts](#media-of-recorded-posts)), with the reason, by
+  its `insights.json` path. Nothing is written. Listed last.
 
 - **Skipped**: a queue manifest entry the publisher skips every round (see
   [the queue](#point-studio-at-the-publishing-queue)), with its id, its day when its `at`
@@ -861,6 +865,7 @@ Day and time are those of this machine; the item's `at` carries its offset
 | --- | --- |
 | `STUDIO_SCHEDULE_TIMES` | none: the times of day suggested, comma-separated `HH:MM` (without them no slot is suggested). For an environment setup; a profile made in Settings uses its Publish times |
 | `STUDIO_SCHEDULE_SPACING_MINUTES` | `120`: another item closer than this gives a warning, 0 or more |
+| `STUDIO_READING_SCHEDULE` | `2-7-28`: when the Insights collector reads the posts, `2-7-28` (2, 7 and 28 days) or `1-3-7` (24 hours, 72 hours and 7 days); another value stops the profile. For an environment setup; a profile made in Settings uses its reading schedule |
 | `STUDIO_QUIET_HOURS` | none: a window `HH:MM-HH:MM` that gives a warning; it can run past midnight (`22:00-07:00`). It is read in the profile's time zone (`STUDIO_TIMEZONE`), UTC without one, as the publisher reads `PUBLISH_QUIET_HOURS` in `PUBLISH_TIME_ZONE` |
 
 The spacing and quiet-hours warnings use the publisher's own rules
@@ -1005,6 +1010,91 @@ cached ones miss it), else it is refused; without one, or when Instagram
 cannot be read, the preview says the link could not be verified
 (`verified: false`). A queued post is recorded from its queue item instead.
 `GET /api/calendar` returns `recording: true` when this is on.
+
+### Media of recorded posts
+
+With an Instagram token, each load of the calendar resolves every recorded
+publication (`publication.json`, whoever wrote it) to the media of the
+connected account, so its Insights can be read later even when Studio never
+queued it. The media at the record's permalink (same shortcode) must be the
+only one: it gives the entry of its own format. Each other format of a post
+published as both a carousel and a reel is found the way a post published
+elsewhere is: the account's only media of that format on the post's day whose
+caption opens with the first line of the post's caption. Either media must be
+published by the record's `account`, in the format it stands for. A verified media is kept beside the post in
+`insights.json`, the ReelForge inbound insights contract: one entry per format
+with `id` (the media ID), `permalink`, `published` (the media's time, ISO 8601
+with offset), `hook` (the caption's first line) and `readings: {}`:
+
+```json
+{
+  "carousel": {
+    "id": "17900000001",
+    "permalink": "https://www.instagram.com/p/BITTER/",
+    "published": "2026-12-20T08:15:00+00:00",
+    "hook": "The bitter lesson, drawn freehand.",
+    "readings": {}
+  }
+}
+```
+
+An existing entry is never overwritten: only the fields it lacks are added,
+its readings stay as they are, and a second load changes nothing. A missing
+match, more than one candidate, another account, another format, an entry
+that names another media, an entry whose `published` is another moment than
+the media's timestamp (the actual publication time), or an `insights.json`
+that cannot be read changes no file: it is listed in
+[Needs attention](#needs-attention) as **Media not found**, with the reason.
+A post is written whole or not at all: when one format of a post published
+as both a carousel and a reel is not found, nothing is written for the
+other either, and no collected reading is merged into it, until every
+format resolves. Studio reads the media with the same token and
+cache as the calendar: the token never reaches a response or the log.
+
+With a connected queue, the `carousel` and `reel` entries of these
+`insights.json` files whose `id` is a media of the connected account, of the
+entry's format, become the follow list of the Insights collector
+(`packages/analytics`, the `analytics/follow.json` file of the private
+bucket, [`contracts/analytics`](../../contracts/analytics/README.md)). Each
+is timed from the media's timestamp, never from a `published` written by
+hand. Studio writes it after each load only when it changed, with a
+conditional write, and creates none while nothing is followed; recording a
+publication runs that load at once, so a post recorded and never opened in
+Studio again is still read at its first checkpoint. A write that fails is
+shown as a problem of the calendar and tried again at the next load.
+
+The list carries the project's reading schedule, chosen under **Insights**
+in the profile's Settings (`STUDIO_READING_SCHEDULE` in an environment
+setup): **2, 7 and 28 days** (`2-7-28`, the default) or **24 hours, 72
+hours and 7 days** (`1-3-7`). The collector reads at those checkpoints.
+Switching keeps the readings already taken; day 7 belongs to both and is
+read once. The startup log names the schedule of each profile with a queue.
+
+The readings the collector stored for a followed media
+(`analytics/readings/<media id>.json`) are then merged into the same
+`insights.json`, under the entry's format and checkpoint day (`readings.7`),
+as the collector wrote them. A day the entry already has, such as a reading
+written by hand, is never replaced, so a second load leaves the file byte for
+byte unchanged, and the file stays readable by `forge-analytics report`. A
+readings file that cannot be read, is refused, or names another media or
+format, and an entry whose `readings` is not an object, change nothing: each
+is shown as a problem of the calendar naming the readings file.
+
+When Instagram stops the collector, it writes why in
+`analytics/status.json`: a missing `instagram_business_manage_insights`
+permission, an expired or revoked token, or a rate limit. With a connected
+queue, every calendar load reads that file and shows the stop as a problem
+of the calendar naming it, with what happened and what to do, for example
+`Insights collection stopped since <moment>: Instagram refused the Insights:
+the token lacks the instagram_business_manage_insights permission (...).
+What to do: seed a new token: log in again with the publisher ...`, or
+`Insights collection paused until <moment>: ...` for a rate limit, which
+needs nothing from you. The problem goes away at the load after the
+collector clears the stop. A media Instagram refused on its own (code 10)
+does not stop the others: it is shown as `Insights of media <id> not read
+since <moment>: ...`, until a run reads it. A status file that cannot be read or is refused
+is a problem too. No token appears in these messages: any `access_token=`
+value is replaced by `[token]`.
 
 ### Clean up the queue
 

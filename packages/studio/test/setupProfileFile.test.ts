@@ -29,7 +29,7 @@ afterEach(async () => {
 describe('a profile set up in Studio', () => {
   it('keeps the handle without @ and the folders given', async () => {
     const profile = await validateProfile(input())
-    expect(profile).toEqual({ ...input(), handle: 'spat.i00', publishTimes: ['12:30', '18:30'] })
+    expect(profile).toEqual({ ...input(), handle: 'spat.i00', publishTimes: ['12:30', '18:30'], readingSchedule: '2-7-28' })
   })
 
   it('keeps its publish times, sorted and once each, 12:30 and 18:30 when none is given', async () => {
@@ -79,6 +79,7 @@ describe('a profile set up in Studio', () => {
       STUDIO_R2_PUBLIC_BUCKET: QUEUE.publicBucket,
       STUDIO_R2_PUBLIC_URL: QUEUE.publicUrl,
       STUDIO_SCHEDULE_TIMES: '12:30,18:30',
+      STUDIO_READING_SCHEDULE: '2-7-28',
     })
   })
 

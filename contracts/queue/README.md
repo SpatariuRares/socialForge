@@ -12,7 +12,7 @@ relative path, so neither depends on the other at install time.
 
 ## The rules, as code
 
-Three files hold the rules both packages enforce, in plain TypeScript with
+Four files hold the rules the packages enforce, in plain TypeScript with
 no imports outside this folder and no npm dependency. Each package imports
 them by relative source path; neither `package.json` names the other.
 
@@ -21,6 +21,7 @@ them by relative source path; neither `package.json` names the other.
 | [`manifest.ts`](manifest.ts) | reading `manifest.json` (`readManifestEntries`, which refuses with a `reason`), the item rules (`itemProblem`, `readItems`), the day and time of `at` | the publisher's round; Studio's calendar, queue stores and scheduling checks |
 | [`options.ts`](options.ts) | the publishing options (`optionsProblem`) | both, through `itemProblem`; Studio also when it queues an item |
 | [`pacing.ts`](pacing.ts) | spacing (`tooClose`) and quiet hours read in a time zone (`inQuietHours`) | the publisher, to postpone; Studio, to warn about a slot |
+| [`token.ts`](token.ts) | reading `token.json` against its whole schema (`readTokenFile`, which refuses with a `reason` that never holds the token) | the analytics collector, which only reads it |
 
 Each reader words its own errors from the `reason`; an item one reader
 skips, the other skips too. Studio lists a skipped item in Needs attention
@@ -31,7 +32,7 @@ with the reason, never as Queued.
 | `manifest.json` | Studio | Studio, publisher | [`schema/manifest.schema.json`](schema/manifest.schema.json) |
 | `published.json` | publisher | Studio, publisher | [`schema/published.schema.json`](schema/published.schema.json) |
 | `containers.json` | publisher | publisher, Studio (refuses to unschedule or move an item it lists) | [`schema/containers.schema.json`](schema/containers.schema.json) |
-| `token.json` | publisher | publisher | [`schema/token.schema.json`](schema/token.schema.json) |
+| `token.json` | publisher | publisher, Studio and the analytics collector (both read only) | [`schema/token.schema.json`](schema/token.schema.json) |
 | `reports/<at>.json` | publisher | Studio, people | [`schema/report.schema.json`](schema/report.schema.json) |
 
 The schemas are JSON Schema 2020-12. Each one describes its fields.
@@ -76,8 +77,9 @@ a change an existing reader would misread does.
 - **`token.json`**: `{ "version": 1, "token", "refreshed_at", "expires_at" }`,
   the Instagram token and when the publisher seeded or refreshed it (UTC);
   `expires_at` is `null` after seeding, until the first refresh tells it.
-  It lives here, next to the state it serves, so a later reader (insights)
-  can share it; it is a live credential, so it never leaves the private
+  It lives here, next to the state it serves, so the analytics collector
+  (`packages/analytics/worker`, `../analytics/README.md`) can share it: it
+  reads it and never writes or refreshes it; it is a live credential, so it never leaves the private
   bucket and the examples hold invented values. An unreadable `token.json`
   is never overwritten: the publisher warns and uses its secret.
 - **`reports/<at>.json`**: one round: `version`, `at`, `published` and

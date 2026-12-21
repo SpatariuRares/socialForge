@@ -67,3 +67,29 @@ jobs:
       # CI never deploys: the Worker is deployed by hand (packages/publisher/README.md).
       - run: npm run deploy:check
         if: matrix.os == 'ubuntu-latest'
+
+  analytics:
+    # The report runs on the machines of the people who publish: all three systems.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: packages/analytics
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/analytics/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # CI never deploys: the collector Worker is deployed by hand (packages/analytics/README.md).
+      - run: npm run deploy:check
+        if: matrix.os == 'ubuntu-latest'

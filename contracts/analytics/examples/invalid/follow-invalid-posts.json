@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "posts": [
+    { "post": "published/2026-12-01-bitter-lesson", "format": "carousel", "id": "17900000001", "published": "2026-12-01T09:15:00+01:00" },
+    { "post": "published/a", "format": "image", "id": "17900000002", "published": "2026-12-01T09:15:00Z" },
+    { "post": "published/b", "format": "carousel", "id": "../token", "published": "2026-12-01T09:15:00Z" },
+    { "post": "published/c", "format": "carousel", "id": "17900000003", "published": "2026-12-01T09:15:00" },
+    { "format": "carousel", "id": "17900000004", "published": "2026-12-01T09:15:00Z" },
+    "17900000005"
+  ]
+}

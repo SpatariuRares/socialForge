@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "state": "rate-limited",
+  "since": "2026-12-03T09:00:00.000Z",
+  "code": 4,
+  "message": "Instagram limits the rate of calls (400: (#4) Application request limit reached, code 4)",
+  "action": "nothing to do: the collection is paused and resumes on its own after 2026-12-03T10:30:00.000Z",
+  "resume_after": "2026-12-03T10:30:00.000Z"
+}

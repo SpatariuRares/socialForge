@@ -14,6 +14,11 @@
  * publication day (`pubblicati/<day>-<id>`), with its render link and metadata
  * paths (`planning/move.ts`), so the calendar no longer shows it planned on
  * its old day. Without a published folder of its format the delivery stays.
+ *
+ * Once recorded, the calendar is loaded again: its Insights steps resolve the
+ * new record's media and write the collector's follow list right away
+ * (`mediaResolution.ts`, `followList.ts`), so a post never opened in Studio
+ * again is still read at its first checkpoint.
  */
 import { join } from 'node:path'
 import { todayIn } from '../../shared/timeZone'
@@ -30,7 +35,7 @@ import type { DatedFolder } from './sources/datedFolders'
 import type { MediaRead } from './sources/instagram'
 
 export interface PostRecorderOptions {
-  /** The calendar with the Instagram media placed (`withInstagram`). */
+  /** The calendar with the Instagram media placed (`withInstagram`) and its Insights steps; loaded again after each record. */
   loadCalendar: CalendarSource
   files: PostDetailsOptions
   /** The profile's scheduled and published folders (`STUDIO_DATED_FOLDERS`). */
@@ -199,6 +204,8 @@ export function createPostRecorder(options: PostRecorderOptions): PostRecorder {
         const planned = await planFor(request)
         if (!planned.ok) return { status: 'refused', problems: planned.problems }
         await apply(planned)
+        // The record is done: what its calendar load reports (a follow list not written) shows at the next load too.
+        await options.loadCalendar().catch(() => undefined)
         return { status: 'recorded', publication: planned.plan.publication, changes: planned.changes, verified: planned.verified }
       }),
   }

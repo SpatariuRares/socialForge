@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
-import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, publicUrlProblem, type FolderRole, type IdeaLakePath, type IdeaLakePaths, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, DEFAULT_SCHEDULE, FOLDER_ROLES, IDEA_LAKE_PATHS, publicUrlProblem, READING_SCHEDULE_OPTIONS, type ReadingSchedule, type FolderRole, type IdeaLakePath, type IdeaLakePaths, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
 import KeysForm from '../publishing/components/KeysForm.vue'
 import { postTo } from '../publishing/components/api'
@@ -40,6 +40,7 @@ const form = reactive({
   publicBucket: props.profile?.queue?.publicBucket ?? '',
   publicUrl: props.profile?.queue?.publicUrl ?? '',
   ideaLake: Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, startLake[key] ?? ''])) as Record<IdeaLakePath, string>,
+  readingSchedule: (props.profile?.readingSchedule ?? DEFAULT_SCHEDULE) as ReadingSchedule,
 })
 const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
 
@@ -56,6 +57,7 @@ const FIELD_OF: [RegExp, string][] = [
   // A folder's refusal opens with its label ("Posts folder not found", "Posts: ...") or asks to "Choose the Posts folder".
   ...FOLDER_ROLES.map(({ role, label }): [RegExp, string] => [new RegExp(`^(choose the )?${escaped(label)}( folder|:)`, 'i'), role]),
   [/^publish times/i, 'publishTimes'],
+  [/^reading schedule/i, 'readingSchedule'],
   [/time zone/i, 'timeZone'],
   [/project folder/i, 'project'],
   [/handle|profile for @/i, 'handle'],
@@ -106,7 +108,7 @@ function input(): ProfileInput {
     : undefined
   const publishTimes = form.publishTimes.split(/[\s,]+/).filter((time) => time !== '')
   const ideaLake = Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, form.ideaLake[key].trim()]).filter(([, path]) => path !== ''))
-  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }) }
+  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }), readingSchedule: form.readingSchedule }
 }
 
 async function loadKeys(id: string) {
@@ -288,6 +290,22 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
       </div>
     </section>
 
+    <section aria-labelledby="insights-title">
+      <h2 id="insights-title">Insights</h2>
+      <p class="hint">
+        When the Insights collector reads each published post's views, reach, saves and shares, counted from its publication. Day 7 belongs to both schedules
+        and is read once; switching keeps the readings already taken. The collector reads through the publishing queue.
+      </p>
+      <fieldset class="schedules" :aria-invalid="invalid === 'readingSchedule' || undefined">
+        <legend>Reading schedule</legend>
+        <label v-for="option in READING_SCHEDULE_OPTIONS" :key="option.value" class="schedule">
+          <input v-model="form.readingSchedule" type="radio" name="readingSchedule" :value="option.value" />
+          {{ option.label }}
+        </label>
+        <small v-if="invalid === 'readingSchedule'" class="field-error" role="alert">{{ error }}</small>
+      </fieldset>
+    </section>
+
     <p v-if="error && !refusedField" role="alert" class="error"><CircleX :size="14" aria-hidden="true" />{{ error }}</p>
     <div class="actions">
       <button type="submit" class="button" :class="{ primary: form.project && !picking }" :disabled="busy">{{ busy ? 'Checking the folders…' : editing ? 'Save changes' : 'Create profile' }}</button>
@@ -373,6 +391,29 @@ input {
   border-radius: var(--radius-sm);
   background: var(--sheet);
   font-variant-numeric: tabular-nums;
+}
+.schedules {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.schedules legend {
+  margin-bottom: 0.4rem;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.schedule {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+}
+.schedule input {
+  min-height: auto;
+  margin: 0;
 }
 .at-input {
   display: flex;

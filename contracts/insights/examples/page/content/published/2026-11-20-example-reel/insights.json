@@ -1,0 +1,31 @@
+{
+  "reel": {
+    "id": "17900000001",
+    "permalink": "https://www.instagram.com/reel/EXAMPLE1/",
+    "published": "2026-11-20T12:30:00+01:00",
+    "readings": {
+      "2": {
+        "at": "2026-11-22T11:30:00+00:00",
+        "age_days": 2.0,
+        "metrics": { "views": 600, "reach": 480, "saved": 20, "shares": 9 }
+      },
+      "7": {
+        "at": "2026-11-27T11:30:00+00:00",
+        "age_days": 7.0,
+        "metrics": {
+          "views": 1200,
+          "reach": 950,
+          "likes": 80,
+          "comments": 5,
+          "saved": 42,
+          "shares": 18,
+          "total_interactions": 145,
+          "ig_reels_avg_watch_time": 11400,
+          "reels_skip_rate": 38.2,
+          "follows": 9,
+          "profile_visits": 24
+        }
+      }
+    }
+  }
+}

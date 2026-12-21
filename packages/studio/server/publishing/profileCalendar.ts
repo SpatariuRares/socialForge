@@ -22,6 +22,12 @@ import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from '.
 import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
 import { withOffers } from './offers'
+import { withCollectedReadings } from './collectedReadings'
+import { r2CollectorBucket } from './collectorBucket'
+import { withCollectorStatus } from './collectorStatus'
+import { withFollowList } from './followList'
+import { withMediaResolution } from './mediaResolution'
+import type { ReadingSchedule } from '../../../../contracts/analytics/follow'
 import { localToday } from './signals/days'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
 
@@ -50,6 +56,8 @@ export interface ProfileCalendarConfig {
   slotTimes?: string[]
   /** A post published outside Studio can be recorded. */
   recording?: boolean
+  /** When the Insights collector reads the followed posts; 2, 7 and 28 days without it. */
+  readingSchedule?: ReadingSchedule
 }
 
 export interface ProfileCalendarAdapters {
@@ -103,15 +111,25 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
 
   const instagram = adapters.instagram && instagramMedia(adapters.instagram)
   const captionOf = (post: CalendarPost) => readCaption(post, files)
+  // With a connected queue, the Insights collector's files in the private bucket (`collectorBucket.ts`).
+  const collector = r2 && r2CollectorBucket(r2, adapters.r2, config.readingSchedule)
 
   const forScheduling = pipeline(known, [
     // Instagram runs after every other source, so its media match their posts.
     instagram && ((source) => withInstagram(source, { media: instagram, timeZone, captionOf })),
     project && ((source) => withReadiness(source, project)),
     (source) => withAttention(source, { ...attention, today }),
+    // Each recorded publication is resolved to its media, for its Insights (`mediaResolution.ts`).
+    instagram && project && ((source) => withMediaResolution(source, { media: instagram, contentDir: project.contentDir, captionOf, timeZone })),
+    // The readings the collector stored are merged into the resolved posts' insights.json (`collectedReadings.ts`).
+    instagram && project && collector && ((source) => withCollectedReadings(source, { contentDir: project.contentDir, readings: collector.readings })),
+    // The media of the recorded posts become the collector's follow list (`followList.ts`).
+    instagram && project && collector && ((source) => withFollowList(source, { media: instagram, contentDir: project.contentDir, follow: collector.follow })),
   ])
 
   const forDisplay = pipeline(forScheduling, [
+    // Why the Insights collector stopped, if it did, with what to do (`collectorStatus.ts`).
+    collector && ((source) => withCollectorStatus(source, collector.status)),
     (source) => withPostDetails(source, files),
     // The signals count every placed post, off-plan Instagram posts included.
     (source) => withSignals(source, { ...signals, today }),

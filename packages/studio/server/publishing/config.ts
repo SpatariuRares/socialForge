@@ -6,6 +6,7 @@ import type { PostState, ProjectConfig } from './project'
 import type { SameThemeConfig } from './signals/sameTheme'
 import type { QueueConfig } from './sources/queue'
 import { isDatedFolderState, type DatedFolder } from './sources/datedFolders'
+import { DEFAULT_SCHEDULE, isReadingSchedule, type ReadingSchedule } from '../../../../contracts/analytics/follow'
 
 const STATE_VARIABLES: Record<PostState, string> = {
   drafts: 'STUDIO_STATE_DRAFTS',
@@ -130,4 +131,16 @@ export function sameThemeConfigFromEnv(env: NodeJS.ProcessEnv, cwd: string): Sam
     .map((theme) => theme.trim())
     .filter((theme) => theme !== '')
   return ignore.length > 0 ? { ...config, ignore } : config
+}
+
+/**
+ * `STUDIO_READING_SCHEDULE`: when the Insights collector reads the followed
+ * posts, `2-7-28` (the default) or `1-3-7` (24 hours, 72 hours and 7 days).
+ * Throws on another value.
+ */
+export function readingScheduleFromEnv(env: NodeJS.ProcessEnv): ReadingSchedule {
+  const value = env.STUDIO_READING_SCHEDULE?.trim()
+  if (!value) return DEFAULT_SCHEDULE
+  if (!isReadingSchedule(value)) throw new Error(`STUDIO_READING_SCHEDULE: "${value}" is neither 2-7-28 nor 1-3-7`)
+  return value
 }

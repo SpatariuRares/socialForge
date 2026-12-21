@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "posts": [
+    { "post": "published/2026-12-01-bitter-lesson", "format": "carousel", "id": "17900000001", "published": "2026-12-01T09:15:00+01:00" },
+    { "post": "published/2026-12-03-harbour-lights", "format": "reel", "id": "17900000002", "published": "2026-12-03T17:30:00Z" }
+  ]
+}
