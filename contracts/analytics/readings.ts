@@ -18,6 +18,23 @@ export const CHECKPOINT_DAYS = [2, 7, 28] as const
  */
 export const FEED_METRICS = ['views', 'reach', 'saved', 'shares', 'likes', 'comments', 'total_interactions', 'follows', 'profile_visits'] as const
 
+/**
+ * The metrics asked for a reel (media product type REELS), Instagram API with
+ * Instagram Login. `follows` and `profile_visits` are FEED and STORY only;
+ * `crossposted_views` and `facebook_views` fail unless the reel was shared to
+ * Facebook. Values are kept raw: Meta states no unit for
+ * `ig_reels_avg_watch_time` and `ig_reels_video_view_total_time` (assumed
+ * milliseconds, which the report's `avg_watch_s` divides by 1000) nor the
+ * scale of `reels_skip_rate` (assumed 0-100, the report's `skip_pct` as is).
+ */
+export const REELS_METRICS = [
+  'views', 'reach', 'saved', 'shares', 'likes', 'comments', 'total_interactions',
+  'ig_reels_avg_watch_time', 'ig_reels_video_view_total_time', 'reels_skip_rate',
+] as const
+
+/** The metrics asked for a followed media of `format`: one list per media product type, since a refused metric fails the whole call. */
+export const METRICS: Record<FollowFormat, readonly string[]> = { carousel: FEED_METRICS, reel: REELS_METRICS }
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** The media's age at `at`, in days, cut (not rounded) to two decimals. */

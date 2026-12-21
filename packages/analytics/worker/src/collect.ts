@@ -1,10 +1,10 @@
-// One profile's run: the followed carousels whose checkpoint window is open
+// One profile's run: the followed carousels and reels whose checkpoint window is open
 // now, read once each and stored one by one, so a run stopped halfway loses
 // nothing it already stored and the next run takes only what is still open.
 import { FOLLOW_KEY, readFollow, type FollowedPost } from '../../../../contracts/analytics/follow'
 import {
   ageDays,
-  FEED_METRICS,
+  METRICS,
   openCheckpoint,
   READINGS_VERSION,
   readingsKey,
@@ -61,9 +61,9 @@ export async function collectProfile(bucket: AnalyticsBucket, now: Date, client:
   summary.followed = follow.posts.length
   for (const { index, reason } of follow.skipped) summary.problems.push(`${FOLLOW_KEY} entry ${index + 1} skipped: ${reason}`)
 
-  // Reels are read from #71 on; a carousel is read only inside a checkpoint window.
+  // A media is read only inside a checkpoint window.
   const due = follow.posts.flatMap((post) => {
-    const day = post.format === 'carousel' ? openCheckpoint(post.published, now) : undefined
+    const day = openCheckpoint(post.published, now)
     return day === undefined ? [] : [{ post, day }]
   })
   if (due.length === 0) return summary
@@ -95,8 +95,9 @@ async function readCheckpoint(bucket: AnalyticsBucket, client: InsightsClient, p
   }
   if (file.readings[String(day)] !== undefined) return 'already'
 
-  const values = await readMetrics(client, post.id, FEED_METRICS)
-  const metrics = Object.fromEntries(FEED_METRICS.map((name) => [name, values[name] ?? null]))
+  const asked = METRICS[post.format]
+  const values = await readMetrics(client, post.id, asked)
+  const metrics = Object.fromEntries(asked.map((name) => [name, values[name] ?? null]))
   // Meta answers an empty set while it has no data yet (up to 48 hours): try again later in the window.
   if (Object.values(metrics).every((value) => value === null)) return 'empty'
   const reading: Reading = { at: now.toISOString(), age_days: ageDays(post.published, now), metrics }
