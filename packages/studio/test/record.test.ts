@@ -3,12 +3,11 @@ import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative, sep } from 'node:path'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
 import { parsePublication } from '../server/publishing/publication'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { needsSymlinks } from './symlinks'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 
 let root: string
 let contentDir: string
@@ -56,7 +55,7 @@ function makeScheduler(account: string | null = 'example.page', states?: { draft
   const project = { contentDir }
   return createScheduler({
     store: localQueueStore(queueDir),
-    loadCalendar: withReadiness(() => readProjectCalendar(project), project),
+    loadCalendar: createProfileCalendar({ project }).forScheduling,
     files: { contentDir, ...(states && { states }) },
     config: { times: [], spacingMinutes: 120, ...(account !== null && { account }) },
     now: () => new Date('2027-03-06T10:00:00Z'),

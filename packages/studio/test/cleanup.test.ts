@@ -2,11 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { r2QueueStore, type R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 
 const config: R2Config = {
   accountId: 'testaccount',
@@ -72,7 +71,7 @@ beforeEach(async () => {
   const project = { contentDir }
   scheduler = createScheduler({
     store: r2QueueStore(config, { fetch: s3.fetch }),
-    loadCalendar: withReadiness(() => readProjectCalendar(project), project),
+    loadCalendar: createProfileCalendar({ project }).forScheduling,
     files: { contentDir },
     config: { times: [], spacingMinutes: 120, account: 'example.page' },
     now: () => new Date('2027-03-10T10:00:00Z'),

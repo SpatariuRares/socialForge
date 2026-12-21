@@ -5,14 +5,11 @@ import { join } from 'node:path'
 import type { AddressInfo } from 'node:net'
 import type { Server } from 'node:http'
 import { createStudioServer } from '../server/app'
-import { mergeCalendars } from '../server/publishing/calendar'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { r2QueueStore, type R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 
 const now = new Date('2027-03-01T10:00:00Z')
 const carousel = 'approved/2027-03-05-harbour-lights#carousel'
@@ -54,7 +51,7 @@ describe('moving a queued item in the local queue', () => {
   const manifest = async () => JSON.parse(await readFile(join(queueDir, 'manifest.json'), 'utf8'))
   const loadCalendar = () => {
     const project = { contentDir }
-    return withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project)
+    return createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling
   }
 
   beforeEach(async () => {
@@ -207,7 +204,7 @@ describe('moving a queued item on R2', () => {
     const project = { contentDir }
     scheduler = createScheduler({
       store: r2QueueStore(config, { fetch: s3.fetch }),
-      loadCalendar: withReadiness(() => readProjectCalendar(project), project),
+      loadCalendar: createProfileCalendar({ project }).forScheduling,
       files: { contentDir, rendersDir },
       config: { times: ['12:30', '18:30'], spacingMinutes: 120 },
       now: () => now,

@@ -4,12 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { mergeCalendars } from '../server/publishing/calendar'
-import { withReadiness } from '../server/publishing/attention'
-import { readProjectCalendar } from '../server/publishing/project'
-import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { createScheduler, type Scheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
+import { createProfileCalendar } from '../server/publishing/profileCalendar'
 
 let root: string
 let queueDir: string
@@ -34,7 +31,7 @@ beforeEach(async () => {
   const project = { contentDir }
   scheduler = createScheduler({
     store: localQueueStore(queueDir),
-    loadCalendar: withReadiness(mergeCalendars([() => readProjectCalendar(project), () => readQueueCalendar({ dir: queueDir })]), project),
+    loadCalendar: createProfileCalendar({ project, queue: { dir: queueDir } }).forScheduling,
     files: { contentDir, rendersDir },
     config: { times: ['12:30', '18:30'], spacingMinutes: 120, mediaRoots: [] },
     now: () => new Date('2027-03-01T10:00:00Z'),
