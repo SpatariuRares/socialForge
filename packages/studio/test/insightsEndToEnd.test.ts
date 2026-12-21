@@ -20,7 +20,10 @@ interface Bucket {
   put(key: string, value: string): Promise<unknown>
 }
 type Collector = { scheduled(controller: unknown, env: Record<string, unknown>, ctx: unknown): Promise<void> }
-type Simulated = (options: { values: Record<string, Record<string, number>> }) => { fetch: typeof fetch; calls: { token: string | null }[] }
+type Simulated = (options: {
+  values: Record<string, Record<string, number>>
+  answer?: (call: { token: string | null }) => { status: number; body: unknown } | undefined
+}) => { fetch: typeof fetch; calls: { token: string | null }[] }
 type Main = (argv: string[], io: { stdout(text: string): void; stderr(text: string): void }) => number
 
 const analytics = (path: string) => new URL(`../../analytics/${path}`, import.meta.url).href
@@ -135,5 +138,34 @@ describe('a recorded carousel from the collector to the report', () => {
     await sync()
     expect(await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')).toBe(saved)
     expect(report('7', '--json')).toEqual(first)
+  })
+})
+
+describe('a permission Instagram refuses, from the collector to Studio', () => {
+  it('shows the missing permission without the token, keeps insights.json as it was, and resumes once the permission is granted', async () => {
+    let refuse = true
+    const insights = simulatedInsights({
+      values: { '17900000001': { views: 900 } },
+      answer: (call) =>
+        refuse ? { status: 403, body: { error: { message: `(#10) Application does not have permission for this action (access_token=${call.token})`, type: 'OAuthException', code: 10 } } } : undefined,
+    })
+    await sync()
+    const before = await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')
+
+    await runCollector('2026-12-17T09:00:00Z', insights.fetch)
+    const stopped = await sync()
+
+    expect(stopped.problems).toEqual([
+      expect.objectContaining({ source: 'analytics', path: 'queue/analytics/status.json', message: expect.stringMatching(/instagram_business_manage_insights.*What to do: .*log in again/) }),
+    ])
+    expect(JSON.stringify(stopped)).not.toContain(TOKEN)
+    expect(await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')).toBe(before)
+
+    refuse = false
+    await runCollector('2026-12-17T10:00:00Z', insights.fetch)
+    const resumed = await sync()
+
+    expect(resumed.problems ?? []).toEqual([])
+    expect(JSON.parse(await readFile(join(contentDir, carouselCf, 'insights.json'), 'utf8')).carousel.readings['7'].metrics.views).toBe(900)
   })
 })
