@@ -3,15 +3,15 @@ import { computed, ref } from 'vue'
 import { CircleX, Send } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
 import { postState, shortDay } from '../../../shared/postStates'
-import { api } from '../../shell/profile'
 import { loadDraftOptions, saveDraftOptions } from '../calendar/draftOptions'
 import { postJson, stringList } from './api'
 
 /**
  * Publish every Ready post of the calendar in one go: each from today on
  * that the queue can take (rendered, at most 10 slides), at the first free
- * slot of its own day. The list and the slots are shown first; nothing is
- * queued before Queue. Each post goes through the same checks as Publish.
+ * slot of its own day. The scheduler plans the batch and shows it first;
+ * nothing is queued before Queue, and then the whole batch is queued in one
+ * write or not at all. Each post goes through the same checks as Publish.
  */
 /** `problem`: why nothing can be queued now; the button waits for it. */
 const props = defineProps<{ posts: CalendarPost[]; today: string; problem?: string }>()
@@ -19,8 +19,10 @@ const emit = defineEmits<{ changed: [] }>()
 
 interface Planned {
   post: CalendarPost
-  /** The slot, an ISO 8601 moment; undefined when its day has no free slot. */
+  /** The slot the scheduler picked, an ISO 8601 moment; undefined when the post is not queued. */
   at?: string
+  /** Why the post is not queued. */
+  problems: string[]
 }
 
 const ready = computed(() =>
@@ -29,6 +31,8 @@ const ready = computed(() =>
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
 )
 const plan = ref<Planned[]>()
+/** The manifest revision the plan was made on: the batch is queued only on that one. */
+const revision = ref<string | null>(null)
 const busy = ref(false)
 const done = ref('')
 const refused = ref<string[]>([])
@@ -36,51 +40,51 @@ const queueable = computed(() => plan.value?.filter((entry) => entry.at) ?? [])
 
 const slotLabel = (at: string) => `${shortDay(at.slice(0, 10))}, ${at.slice(11, 16)}`
 
-async function freeSlots(post: CalendarPost): Promise<string[]> {
-  try {
-    const response = await fetch(api(`/api/schedule/slots?post=${encodeURIComponent(post.id)}&from=${post.date}`))
-    return response.ok ? stringList((await response.json()).slots) : []
-  } catch {
-    return []
-  }
-}
-
-/** Give each post the first free slot of its day that no post before it in the list took. */
+/** Ask the scheduler for the plan: each post at the first free slot of its day that no post before it took. */
 async function preview() {
   busy.value = true
   done.value = ''
   refused.value = []
-  const taken = new Set<string>()
-  const entries: Planned[] = []
-  for (const post of ready.value) {
-    const at = (await freeSlots(post)).find((slot) => slot.startsWith(post.date) && !taken.has(slot))
-    if (at) taken.add(at)
-    entries.push({ post, at })
+  const posts = ready.value
+  try {
+    const { ok, data } = await postJson('/api/schedule/batch/preview', { posts: posts.map((post) => post.id) })
+    const entries = ok && Array.isArray(data.entries) ? (data.entries as Record<string, unknown>[]) : []
+    if (!ok) refused.value = ['Could not plan the batch.']
+    else {
+      revision.value = typeof data.revision === 'string' ? data.revision : null
+      plan.value = posts.map((post) => {
+        const entry = entries.find((candidate) => candidate.post === post.id)
+        const at = typeof entry?.at === 'string' ? entry.at : undefined
+        return { post, at, problems: stringList(entry?.problems) }
+      })
+    }
+  } catch {
+    refused.value = ['Could not plan the batch.']
   }
-  plan.value = entries
   busy.value = false
 }
 
 async function confirm() {
   busy.value = true
-  let queued = 0
-  const problems: string[] = []
-  for (const { post, at } of queueable.value) {
-    const options = loadDraftOptions(post)
-    try {
-      const { ok, data } = await postJson('/api/schedule', { post: post.id, at, ...(options && { options }) })
-      if (ok) {
-        queued++
-        saveDraftOptions(post, undefined)
-      } else {
-        problems.push(`${post.name}: ${stringList(data.problems).join(' ') || 'The queue refused it.'}`)
-      }
-    } catch {
-      problems.push(`${post.name}: Could not schedule the post.`)
+  const batch = queueable.value
+  try {
+    const posts = batch.map(({ post }) => {
+      const options = loadDraftOptions(post)
+      return { post: post.id, ...(options && { options }) }
+    })
+    const { ok, data } = await postJson('/api/schedule/batch', { posts, revision: revision.value })
+    if (ok) {
+      for (const { post } of batch) saveDraftOptions(post, undefined)
+      refused.value = []
+      done.value = `Queued ${batch.length} post${batch.length === 1 ? '' : 's'}.`
+    } else {
+      refused.value = stringList(data.problems).length > 0 ? stringList(data.problems) : ['The queue refused the batch.']
+      done.value = 'Nothing was queued.'
     }
+  } catch {
+    refused.value = ['Could not queue the batch.']
+    done.value = 'Nothing was queued.'
   }
-  refused.value = problems
-  done.value = `Queued ${queued} post${queued === 1 ? '' : 's'}.`
   plan.value = undefined
   busy.value = false
   emit('changed')
@@ -95,11 +99,11 @@ async function confirm() {
       <li v-for="problem in refused" :key="problem"><CircleX :size="14" aria-hidden="true" />{{ problem }}</li>
     </ul>
     <template v-if="plan">
-      <p class="hint">Each post goes in the queue at this slot, after the same checks as Publish. Nothing is queued until you confirm.</p>
+      <p class="hint">Each post goes in the queue at this slot, after the same checks as Publish. Nothing is queued until you confirm, and then all of them or none.</p>
       <ul class="items" aria-label="Posts to queue">
         <li v-for="entry in plan" :key="entry.post.id" :class="{ skipped: !entry.at }">
           <strong>{{ entry.post.name }}</strong>{{ ' ' }}<span v-if="entry.at" class="slot">{{ slotLabel(entry.at) }}</span>
-          <span v-else class="slot none">No free slot on its day: open it to pick one.</span>
+          <span v-else class="slot none">{{ entry.problems.join(' ') || 'No free slot on its day: open the post to pick one.' }}</span>
         </li>
       </ul>
       <div class="actions">

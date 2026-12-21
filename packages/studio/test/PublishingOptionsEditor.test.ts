@@ -68,7 +68,8 @@ describe('the publishing options of the post details', () => {
     expect(scheduled).toEqual([
       {
         post: carousel.id,
-        at: expect.stringMatching(/^2027-03-05T12:30:00/),
+        day: '2027-03-05',
+        time: '12:30',
         options: {
           alt_text: ['Harbour lights from the pier.', null, null],
           collaborators: ['@harbour.bakers', 'early.loaves'],
@@ -90,7 +91,7 @@ describe('the publishing options of the post details', () => {
     await wrapper.get('button.confirm').trigger('click')
     await flushPromises()
 
-    expect(scheduled).toEqual([{ post: reel.id, at: expect.any(String), options: { thumb_offset: 2500, share_to_feed: false } }])
+    expect(scheduled).toEqual([{ post: reel.id, day: expect.any(String), time: expect.any(String), options: { thumb_offset: 2500, share_to_feed: false } }])
   })
 
   it('send no options when none was set: the server applies the defaults', async () => {
@@ -100,7 +101,7 @@ describe('the publishing options of the post details', () => {
     await wrapper.get('button.confirm').trigger('click')
     await flushPromises()
 
-    expect(scheduled).toEqual([{ post: reel.id, at: expect.any(String) }])
+    expect(scheduled).toEqual([{ post: reel.id, day: expect.any(String), time: expect.any(String) }])
   })
 
   it('are shown on a queued post, read only', async () => {

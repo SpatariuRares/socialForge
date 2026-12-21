@@ -57,7 +57,7 @@ describe('the schedule control of the post details', () => {
     await flushPromises()
 
     expect(wrapper.get('button.slot').text()).toBe('Fri 5 Mar 2027, 12:30')
-    expect(requests.at(-1)).toEqual({ path: '/api/schedule/check', body: { post: approved.id, at: expect.stringMatching(/^2027-03-05T12:30:00/) } })
+    expect(requests.at(-1)).toEqual({ path: '/api/schedule/check', body: { post: approved.id, day: '2027-03-05', time: '12:30' } })
     expect(wrapper.get('[aria-label="Problems"]').text()).toBe('The slot is taken by item q-1.')
     expect(wrapper.get('[aria-label="Warnings"]').text()).toBe('In the quiet hours (22:00 to 07:00).')
     expect(wrapper.get('button.confirm').attributes('disabled')).toBeDefined()
@@ -77,7 +77,7 @@ describe('the schedule control of the post details', () => {
     await wrapper.get('button.confirm').trigger('click')
     await flushPromises()
 
-    expect(requests.at(-1)).toEqual({ path: '/api/schedule', body: { post: approved.id, at: expect.stringMatching(/^2027-03-05T12:30:00/) } })
+    expect(requests.at(-1)).toEqual({ path: '/api/schedule', body: { post: approved.id, day: '2027-03-05', time: '12:30' } })
     expect(wrapper.get('[role="status"]').text()).toBe('Queued for Fri 5 Mar 2027, 12:30.')
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
