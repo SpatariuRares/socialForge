@@ -39,9 +39,9 @@ const checked = ref(false)
 const busy = ref(false)
 const done = ref('')
 /** The publishing options the owner set; undefined when none. Kept in this browser until the post is scheduled. */
-const options = ref<PublishingOptions | undefined>(schedulable.value ? loadDraftOptions(props.post.id) : undefined)
+const options = ref<PublishingOptions | undefined>(schedulable.value ? loadDraftOptions(props.post) : undefined)
 watch(options, (value) => {
-  if (schedulable.value && !done.value) saveDraftOptions(props.post.id, value)
+  if (schedulable.value && !done.value) saveDraftOptions(props.post, value)
 }, { deep: true })
 
 /** The slot as an ISO 8601 moment with the offset of the profile's time zone (else this machine's) on that day. */
@@ -97,7 +97,7 @@ async function confirm() {
     problems.value = list(data.problems)
     warnings.value = list(data.warnings)
     if (ok) {
-      saveDraftOptions(props.post.id, undefined)
+      saveDraftOptions(props.post, undefined)
       done.value = `Queued for ${slotLabel(at.value)}.`
       emit('changed')
     }
