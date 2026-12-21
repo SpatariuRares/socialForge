@@ -2,8 +2,10 @@
  * The Idea Lake follows Publishing: the one place that knows how an idea's
  * stage follows the state of its linked posts (`reelforge`, `postLinks.ts`).
  *
- * - A linked post Queued (or Failed: it is still in the queue) means the idea
- *   is Programmato; Published or Published elsewhere means Pubblicato. With
+ * - A linked post Queued (or Failed while it is still in the queue) means the
+ *   idea is Programmato; Published or Published elsewhere means Pubblicato,
+ *   even after a failed round. A Failed post pulled back out of the queue
+ *   does not hold its idea at Programmato. With
  *   several linked posts, the most advanced one counts.
  * - The idea moves there only from an earlier stage of the flow (Idea up to
  *   Da girare, or Programmato for a published post), through
@@ -50,11 +52,14 @@ export interface IdeasFollowing {
 /** The stages of the flow, in order: an idea moves only forward along them. */
 const FLOW: IdeaStage[] = IDEA_STAGES.slice(0, 6).map((stage) => stage.value)
 
-/** How far a post has gone, as the stage its idea follows it to; none while it is not in the queue. */
+/**
+ * How far a post has gone, as the stage its idea follows it to; none while it
+ * is not in the queue. Published, or Published elsewhere, wins over Failed; a
+ * Failed post counts as queued only while it is still in the queue.
+ */
 function stageOfPost(post: CalendarPost): IdeaStage | undefined {
-  const state = postState(post)
-  if (state === 'published' || state === 'published-elsewhere') return 'Pubblicato'
-  if (state === 'queued' || state === 'failed') return 'Programmato'
+  if (post.state === 'published' || post.readiness === 'published' || post.publishedElsewhere || post.offPlan) return 'Pubblicato'
+  if (post.state === 'queued') return 'Programmato'
   return undefined
 }
 

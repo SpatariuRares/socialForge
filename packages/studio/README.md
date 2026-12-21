@@ -1480,14 +1480,18 @@ The rules live in `server/ideas/scriptMove.ts`.
 ### Following Publishing
 
 An idea follows the posts it links (`reelforge`, see the details panel): when
-a linked post is **Queued** (or Failed, still in the queue) the idea moves to
-Scheduled (`Programmato`); when it is **Published** or **Published
-elsewhere**, to Published (`Pubblicato`). With several linked posts, the most
-advanced one counts. A post not on the calendar is not followed.
+a linked post is **Queued** the idea moves to Scheduled (`Programmato`);
+when it is **Published** or **Published elsewhere**, to Published
+(`Pubblicato`). A **Failed** post counts as queued only while it is still in
+the queue: Published or Published elsewhere always win over Failed, and a
+Failed post pulled back out of the queue (Ready or Draft again) does not hold
+its idea at Scheduled, so the mismatch is listed in Needs attention like the
+others. With several linked posts, the most advanced one counts. A post not
+on the calendar is not followed.
 
 The idea moves only from an earlier stage of the flow: Idea, Outline, Script
 or To shoot (and Scheduled, for a published post). The move is a stage change
-like one made by hand (`planStageChange`), so the idea's script note moves to
+like one made by hand (`applyStageChange`), so the idea's script note moves to
 the scheduled or published folder too (see
 [Moving the script note](#moving-the-script-note)), written through the vault
 writer with the note's version and `updated` set to the profile's today. An
