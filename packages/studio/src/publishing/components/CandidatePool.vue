@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { X } from 'lucide-vue-next'
 import { FORMATS, type Candidate, type Format } from '../../../shared/calendar'
 import CandidateBadge from './CandidateBadge.vue'
+import SeriesTag from './SeriesTag.vue'
 import { candidateMeta, formatLabels } from '../calendar/labels'
 
 const props = defineProps<{ candidates: Candidate[]; planning?: boolean }>()
@@ -51,6 +52,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
           <span class="text">
             <CandidateBadge :candidate="candidate" />
             <span class="name">{{ candidate.name }}</span>
+            <SeriesTag :series="candidate.series" />
             <span v-if="candidate.hook" class="hook">{{ candidate.hook }}</span>
             <span class="meta">{{ candidateMeta(candidate) }}</span>
             <span v-if="candidate.themes?.length" class="themes">{{ candidate.themes.join(', ') }}</span>

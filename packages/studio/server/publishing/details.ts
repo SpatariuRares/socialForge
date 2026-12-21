@@ -84,6 +84,7 @@ async function addDetails(post: CalendarPost, options: PostDetailsOptions): Prom
   return {
     ...post,
     name: text(copy?.title) ?? text(copy?.name) ?? post.name,
+    ...editorialSeries(copy),
     ...(hook && { hook }),
     ...(caption && { caption }),
     ...(preview && { preview: previewUrl(post.id, options.apiBase) }),
@@ -147,9 +148,17 @@ function stateFolders(options: PostDetailsOptions): string[] {
 export interface Copy {
   title?: unknown
   name?: unknown
+  series?: unknown
+  formats?: unknown
   hook?: unknown
   caption?: unknown
   slides?: unknown
+}
+
+/** Project-defined label shared by calendar entries and undated candidates. */
+export function editorialSeries(copy: Copy | undefined): Pick<CalendarPost, 'series'> {
+  const series = text(copy?.series)
+  return series ? { series } : {}
 }
 
 function asCopy(value: unknown): Copy | undefined {

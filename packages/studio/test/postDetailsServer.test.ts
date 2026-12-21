@@ -39,6 +39,19 @@ const options = (): PostDetailsOptions => ({
 const enrich = (posts: CalendarPost[]) => withPostDetails(async () => ({ posts }), options())()
 
 describe('post details', () => {
+  it('keeps the editorial series distinct from the model and the media format', async () => {
+    await file('content/approved/fern-care/copy.json', JSON.stringify({
+      series: '  Garden lab  ', format: 'explainer', formats: ['carousel'],
+    }))
+    await file('content/drafts/2026-12-22-ivy/copy.json', JSON.stringify({ series: '  ' }))
+    const [fern, ivy, oak] = (await enrich([
+      post('scheduled/2026-12-21-fern-care'), post('drafts/2026-12-22-ivy'), post('drafts/2026-12-23-oak'),
+    ])).posts
+    expect(fern).toMatchObject({ series: 'Garden lab', kind: 'carousel' })
+    expect(ivy).not.toHaveProperty('series')
+    expect(oak).not.toHaveProperty('series')
+  })
+
   it('names a scheduled post by the title of its copy.json, with its hook and the first line of its caption', async () => {
     await file(
       'content/approved/fern-care/copy.json',

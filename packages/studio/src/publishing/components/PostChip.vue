@@ -6,6 +6,7 @@ import { POSTPONE_REASON_LABELS } from '../calendar/labels'
 import { approveBy, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
 import StateBadge from './StateBadge.vue'
+import SeriesTag from './SeriesTag.vue'
 
 const props = defineProps<{
   post: CalendarPost
@@ -38,6 +39,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
       :aria-expanded="selected ? 'true' : 'false'"
       @click="$emit('select', post, $event.currentTarget as HTMLElement)"
     >
+      <SeriesTag :series="post.series" />
       <img
         v-if="post.preview && !coverFailed"
         class="cover"

@@ -81,6 +81,12 @@ Instagram" link. Studio reads them from the post's files:
 
 - the **title** is `title` of the post's `copy.json`, else its `name`, else
   the folder name; the chips use it too;
+- the **editorial series** comes from an optional top-level string in
+  `copy.json`, for example `"series": "GitHub da salvare"`. Studio displays
+  it on month and agenda entries, undated candidates and their details.
+  Missing, blank or non-string values leave the label hidden. A series is
+  independent of the media format, the theme and the publication state.
+  The label stays out of the caption and scheduling payload;
 - the **hook** is `hook` of `copy.json`; the **caption** line is the first
   line of `caption` of `copy.json`, else of `caption.txt` in the post's own
   folder (a scheduled folder) or in its renders folder. A first line that

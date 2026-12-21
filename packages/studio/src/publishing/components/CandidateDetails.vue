@@ -4,6 +4,7 @@ import { X } from 'lucide-vue-next'
 import type { Candidate } from '../../../shared/calendar'
 import { candidateMeta, formatLabels, sameThemeNote } from '../calendar/labels'
 import PlanControls from './PlanControls.vue'
+import SeriesTag from './SeriesTag.vue'
 
 /** `day`: the day the candidate was opened from, the date it is added on unless changed. */
 defineProps<{ candidate: Candidate; day?: string; today?: string }>()
@@ -22,6 +23,7 @@ onMounted(() => nextTick(() => closeButton.value?.focus()))
       </button>
     </header>
     <h2>{{ candidate.name }}</h2>
+    <SeriesTag :series="candidate.series" />
     <img v-if="candidate.preview" class="preview" :src="candidate.preview" alt="Preview" loading="lazy" />
     <p v-if="candidate.hook" class="hook">{{ candidate.hook }}</p>
     <p v-for="conflict in candidate.sameTheme" :key="`${conflict.post} ${conflict.theme}`" class="same-theme">{{ sameThemeNote(conflict) }} ({{ conflict.theme }})</p>

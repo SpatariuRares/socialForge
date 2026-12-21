@@ -1,6 +1,7 @@
 import { join } from 'node:path'
-import type { CalendarProblem, Candidate, Format } from '../../../shared/calendar'
+import type { CalendarProblem, Candidate } from '../../../shared/calendar'
 import { readDatePrefix, validFormats } from '../checks'
+import { editorialSeries, type Copy } from '../details'
 import { readJson, readText } from '../../fs'
 import { listPostIds, type ProjectConfig } from '../project'
 
@@ -46,11 +47,11 @@ export async function readProjectFolders(config: ProjectConfig): Promise<Project
   return { undated, allIds, problems }
 }
 
-/** The name (else the post id), the contract `formats` and the `hook` of copy.json. */
-async function readCopy(folder: string, id: string): Promise<{ name: string; formats?: Format[]; hook?: string }> {
-  const copy = (await readJson(join(folder, 'copy.json'))) as { name?: unknown; formats?: unknown; hook?: unknown } | undefined
+/** Editorial metadata from copy.json, falling back to the post id for the name. */
+async function readCopy(folder: string, id: string): Promise<Pick<Candidate, 'name' | 'formats' | 'hook' | 'series'>> {
+  const copy = (await readJson(join(folder, 'copy.json'))) as Copy | undefined
   const name = typeof copy?.name === 'string' && copy.name.trim() !== '' ? copy.name : id
   const formats = validFormats(copy?.formats)
   const hook = typeof copy?.hook === 'string' && copy.hook.trim() !== '' ? copy.hook.trim() : undefined
-  return { name, ...(formats && { formats }), ...(hook && { hook }) }
+  return { name, ...editorialSeries(copy), ...(formats && { formats }), ...(hook && { hook }) }
 }

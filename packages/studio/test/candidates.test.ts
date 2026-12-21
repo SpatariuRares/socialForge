@@ -53,6 +53,17 @@ function snapshot(dir: string): Record<string, string> {
 const brief = (header: string, body = '') => `+++\n${header.trim()}\n+++\n\n${body}`
 
 describe('withCandidates', () => {
+  it('carries the series of an undated draft even when a brief supplies the formats', async () => {
+    const options = project({
+      'content/drafts/example-undated/copy.json': JSON.stringify({ series: '  Garden lab  ' }),
+      'renders/example-undated/brief.md': brief('id = "example-undated"\nkind = "post"\nformats = ["carousel"]\nblocked_by = []\nstatus = "ready"'),
+    })
+    const load = withCandidates(exampleCalendar('2026-12-18', options.contentDir), { ...options, includePool: true })
+    expect((await load()).candidatePool).toContainEqual(expect.objectContaining({
+      id: 'example-undated', origin: 'brief', series: 'Garden lab',
+    }))
+  })
+
   it('lists the undated drafts of the project under every empty day', async () => {
     const load = withCandidates(exampleCalendar('2026-12-18'), { contentDir: exampleContentDir })
 

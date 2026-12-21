@@ -56,6 +56,8 @@ export interface CalendarPost {
    */
   cf: string
   name: string
+  /** Optional editorial series, independent of the media format. */
+  series?: string
   kind: Format
   /** ISO date, `YYYY-MM-DD`. */
   date: string
@@ -302,6 +304,7 @@ export interface Candidate {
   /** The post id (its folder name, or the id of its brief or plan entry). */
   id: string
   name: string
+  series?: string
   origin: CandidateOrigin
   /** The post folder, relative to the content folder, when one exists. */
   cf?: string

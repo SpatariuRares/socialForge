@@ -39,6 +39,18 @@ const mountWith = (candidates?: DayCandidates[], candidatePool?: Candidate[]) =>
   mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', signals, candidates, candidatePool } })
 
 describe('CalendarMonth candidates', () => {
+  it('shows the same series before a draft has a date, including its details', async () => {
+    const item = { ...draft, series: 'GitHub da salvare' }
+    const wrapper = mountWith([{ date: '2026-12-20', candidates: [item] }], [item])
+    const day = wrapper.get('[data-date="2026-12-20"]')
+    expect(day.get('.candidates li button').text()).toContain(item.series)
+    await day.get('.show-all').trigger('click')
+    const entry = wrapper.get('[aria-label="All candidates"] li button')
+    expect(entry.text()).toContain(item.series)
+    await entry.trigger('click')
+    expect(wrapper.get('[aria-label="Candidate details"]').text()).toContain(item.series)
+  })
+
   it('lists the candidates of each empty day', () => {
     const wrapper = mountWith([
       { date: '2026-12-20', candidates: [briefed, draft] },

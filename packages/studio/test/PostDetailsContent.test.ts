@@ -25,6 +25,14 @@ const open = async (value: CalendarPost) => {
 }
 
 describe('post details content', () => {
+  it('identifies the series on the calendar entry and in the open post', async () => {
+    const { wrapper, panel } = await open({ ...post, series: 'GitHub da salvare' })
+    expect(wrapper.get('button.chip').text()).toContain('GitHub da salvare')
+    expect(panel.text()).toContain('GitHub da salvare')
+    expect(panel.get('.kind').text()).toContain('Carousel')
+    wrapper.unmount()
+  })
+
   it('shows the title on the chip and in the panel, with the preview, the hook and the first caption line', async () => {
     const { wrapper, panel } = await open(post)
 
