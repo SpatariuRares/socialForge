@@ -54,9 +54,11 @@ export interface VaultWriter {
    * plus the wikilink rewrites the moves cause in every other note of the
    * link root (the vault root, or the ideas folder without one). A refused
    * check leaves every file untouched; a failure while applying undoes what
-   * was applied.
+   * was applied. `options.vault` gives the vault root for this change, in
+   * place of the writer's own (a writer shared by several routes may be made
+   * without one).
    */
-  change(operations: VaultOperation[]): Promise<VaultChange>
+  change(operations: VaultOperation[], options?: VaultWriterOptions): Promise<VaultChange>
 }
 
 /**
@@ -149,7 +151,7 @@ export function createVaultWriter(folder: string, options: VaultWriterOptions = 
         }
         return { ok: true, note: { path, markdown, version: versionOf(markdown) } }
       }),
-    change: (operations) => serial(() => applyChange(folder, options.vault, operations)),
+    change: (operations, given) => serial(() => applyChange(folder, given?.vault ?? options.vault, operations)),
   }
 }
 

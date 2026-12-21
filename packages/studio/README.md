@@ -452,6 +452,13 @@ changes nothing.
   Studio cannot publish it automatically; export it from its details and
   publish it by hand (see [Plan B export](#plan-b-export)).
 
+- **Idea stage**: an idea of the [Idea Lake](#following-publishing) whose
+  stage disagrees with its linked post, left as it is, with both: "the idea
+  is Published, but its post "Orbit" is Ready: ...". By the note's path.
+- **Unreadable idea**: a note of the profile's Ideas folder Studio cannot
+  read (a frontmatter not closed, an idea without `stato` or with an
+  unknown one), with the reason. Listed before the idea stages.
+
 - **Skipped**: a queue manifest entry the publisher skips every round (see
   [the queue](#point-studio-at-the-publishing-queue)), with its id, its day when its `at`
   can be read, and the reason. Listed first.
@@ -459,7 +466,9 @@ changes nothing.
 Items come in this order, posts by date. Each is
 `{ "kind", "post"?, "date"?, "path"?, "message" }`, with `kind` one of
 `queue-skipped`, `overdue`, `draft-soon`, `broken-link`, `published-twin`, `no-theme`,
-`over-10-slides` and `post` the id of the post concerned. Today is this
+`over-10-slides`, `idea-unreadable`, `idea-stage` and `post` the id of the
+post concerned (the idea items name the note in `path`, relative to the Ideas
+folder). Today is this
 machine's date.
 
 ## Signals
@@ -1220,8 +1229,10 @@ Two changes rename or move an idea note, following the vault's rules:
 **section change** in the details panel moves the note to that section's
 folder. Every other change keeps the note's name and folder.
 
-Each one is a planned change of the vault writer, `change(operations)`, with
-operations on absolute file paths: `{ kind: 'write', file, markdown, version }`
+Each one is a planned change of the vault writer, `change(operations, {
+vault? })` (the vault root given per change, since one writer is shared by
+the Idea Lake routes and the follow-Publishing sync), with operations on
+absolute file paths: `{ kind: 'write', file, markdown, version }`
 and `{ kind: 'move', from, to, version, markdown? }` (`VaultOperation`). The
 whole plan is checked before any file is touched: every note is still at the
 version read (else `changed-outside-studio`), no file is at a new path
@@ -1348,6 +1359,38 @@ environment variables; the same folder the
 or when `STUDIO_IDEAS` is an ideas file rather than a folder, the area says
 what to set and links the profile's Settings instead of showing an empty
 board.
+
+### Following Publishing
+
+An idea follows the posts it links (`reelforge`, see the details panel): when
+a linked post is **Queued** (or Failed, still in the queue) the idea moves to
+Scheduled (`Programmato`); when it is **Published** or **Published
+elsewhere**, to Published (`Pubblicato`). With several linked posts, the most
+advanced one counts. A post not on the calendar is not followed.
+
+The idea moves only from an earlier stage of the flow: Idea, Outline, Script
+or To shoot (and Scheduled, for a published post). The move is a stage change
+like one made by hand (`planStageChange`), written through the vault writer
+with the note's version and `updated` set to the profile's today: a note
+changed meanwhile, in Obsidian say, is left as it is and tried again at the
+next load. Once moved there is nothing left to do, so loading again writes
+nothing.
+
+A stage that disagrees with its posts is never changed: Published or
+Scheduled while no linked post is in the queue (Draft or Ready), Published
+while the post is only Queued, On hold or Discarded while a post is Queued or
+Published. [Needs attention](#needs-attention) lists each such idea, with its
+stage and the post's state, and every idea note the reader cannot read.
+
+The rule lives in one module, `server/ideas/followPublishing.ts`, which wraps
+the calendar a profile's Publishing serves (`server/app.ts`). It runs on every
+`GET /api/calendar`, so it follows each change of a post's state wherever it
+comes from (Publish, Unschedule, the publisher's rounds, a publication
+recorded, a post found on Instagram), with no hook in each of them, and its
+items reach Needs attention with the calendar's own. `GET /api/ideas` loads
+the same calendar first, so the board is up to date even before Publishing
+is opened; a calendar that cannot be loaded leaves the board as the notes
+are.
 
 ## Instagram published media
 

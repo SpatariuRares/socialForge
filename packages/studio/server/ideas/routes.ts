@@ -35,6 +35,10 @@ export interface IdeaLakeRouteOptions {
   today?: () => string
   /** The posts an idea can link (`postChoices` of `postLinks.ts`, over the profile's Publishing calendar); none without it. */
   postChoices?: () => Promise<PostChoice[]>
+  /** Lets the ideas follow their posts before the list is read (`followPublishing.ts`); a failure leaves the list as it is. */
+  follow?: () => Promise<void>
+  /** The vault writer of the ideas folder, when the profile shares it; one of its own without it. */
+  writer?: VaultWriter
 }
 
 /**
@@ -53,10 +57,11 @@ export interface IdeaLakeRouteOptions {
  *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`; refused like a save.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
-  const writer = paths.ideas ? createVaultWriter(paths.ideas, { vault: paths.vault }) : undefined
+  const writer = options.writer ?? (paths.ideas ? createVaultWriter(paths.ideas, { vault: paths.vault }) : undefined)
   return async (request, response, url) => {
     if (url.pathname === '/api/ideas' && request.method === 'GET') {
       try {
+        await options.follow?.().catch(() => undefined)
         sendJson(response, 200, await readLake(paths.ideas))
       } catch (error) {
         sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })
@@ -153,7 +158,7 @@ async function saveNote({ writer, paths }: NoteContext, path: string, markdown: 
     return { ok: false, status: written.code === 'changed-outside-studio' ? 409 : 404, refusal: { code: written.code, error: written.error } }
   }
   const file = (note: string) => join(paths.ideas!, ...note.split('/'))
-  const changed = await writer.change([{ kind: 'move', from: file(path), to: file(to), version, markdown }])
+  const changed = await writer.change([{ kind: 'move', from: file(path), to: file(to), version, markdown }], { vault: paths.vault })
   if (changed.ok) return { ok: true, note: { path: to, markdown: changed.notes[0].markdown, version: changed.notes[0].version } }
   const STATUS = { 'changed-outside-studio': 409, 'name-collision': 409, 'not-found': 404, 'not-writable': 500, failed: 500 } as const
   const slash = to.lastIndexOf('/')
