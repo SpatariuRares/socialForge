@@ -6,9 +6,17 @@
  * byte for byte. `priorita` (no accent) is always written as `priorità`.
  */
 
+/**
+ * A field's value: text, written plain when YAML reads it back as the same
+ * text, else double quoted; or a list of ids, written double quoted, one
+ * item as a single value (`key: "a"`) and several as a block list
+ * (`key:` then `  - "a"` lines). Empty text or an empty list removes the field.
+ */
+export type FieldValue = string | string[]
+
 export interface NoteEdit {
-  /** Fields to write, in order; an empty value removes the field. */
-  fields: [key: string, value: string][]
+  /** Fields to write, in order. */
+  fields: [key: string, value: FieldValue][]
   /** The new Markdown below the frontmatter; the note's own when absent. */
   body?: string
 }
@@ -46,13 +54,25 @@ function keyOf(line: string): string | undefined {
   return /^([^\s#:][^:]*):(?:\s|$)/.exec(line)?.[1].trim()
 }
 
-function setField(block: string[], key: string, value: string): void {
-  const text = value.replace(/\s*\r?\n\s*/g, ' ').trim()
+function setField(block: string[], key: string, value: FieldValue): void {
   const lines = fieldLines(block, key)
-  const written = text === '' ? [] : [`${key}: ${scalar(text)}`]
+  const written = Array.isArray(value) ? listLines(key, value) : scalarLines(key, value)
   if (lines) block.splice(lines[0], lines[1], ...written)
   else block.push(...written)
 }
+
+function scalarLines(key: string, value: string): string[] {
+  const text = oneLine(value)
+  return text === '' ? [] : [`${key}: ${scalar(text)}`]
+}
+
+function listLines(key: string, values: string[]): string[] {
+  const items = values.map(oneLine).filter((item) => item !== '')
+  if (items.length === 1) return [`${key}: ${quoted(items[0])}`]
+  return items.length === 0 ? [] : [`${key}:`, ...items.map((item) => `  - ${quoted(item)}`)]
+}
+
+const oneLine = (value: string) => value.replace(/\s*\r?\n\s*/g, ' ').trim()
 
 /** `priorita` renamed `priorità` in place; dropped when the note has both (`priorità` wins, as the reader does). */
 function accentPriority(block: string[]): void {
@@ -65,5 +85,7 @@ function accentPriority(block: string[]): void {
 /** A scalar as YAML reads it back as the same text: plain when it can be, else double quoted. */
 function scalar(text: string): string {
   const plain = !/^[-?:,[\]{}#&*!|>'"%@`]/.test(text) && !/:(\s|$)/.test(text) && !/\s#/.test(text)
-  return plain ? text : `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
+  return plain ? text : quoted(text)
 }
+
+const quoted = (text: string) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`

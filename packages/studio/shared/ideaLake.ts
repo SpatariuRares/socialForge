@@ -26,6 +26,8 @@ export interface IdeaCard {
   resumeIf?: string
   /** Why a Discarded idea was rejected, `motivo`. */
   reason?: string
+  /** The ids of the posts the idea links, `reelforge` (see `IdeaDetails.posts`); absent when none. */
+  posts?: string[]
 }
 
 export interface IdeaLakeBoard {
@@ -70,6 +72,13 @@ export interface IdeaDetails {
   version: string
   /** The `obsidian://` link that opens the note, when the profile's vault root holds its ideas folder. */
   obsidian?: string
+  /**
+   * The ids of the posts the idea links, from `reelforge` (one id or a list,
+   * a `[[wikilink]]` read as the folder it names): the post id of a ReelForge
+   * folder, without its `YYYY-MM-DD-` date (`mazda-aria`), in the note's order;
+   * absent when none.
+   */
+  posts?: string[]
 }
 
 /** The fields of an idea a save may change; a field left out is kept, an empty one removed. */
@@ -89,4 +98,28 @@ export interface IdeaUpdate {
 export interface IdeaRefusal {
   code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured'
   error: string
+}
+
+/**
+ * A post an idea can link, from `GET /api/ideas/post-choices` (`{ posts }`):
+ * a post folder on the profile's calendar, or a candidate, as Publishing
+ * lists them. Studio never creates a post folder from an idea.
+ */
+export interface PostChoice {
+  /** The post id of its ReelForge folder, without the date: what `reelforge` holds. */
+  id: string
+  name: string
+  /** The day of a post on the calendar. */
+  date?: string
+  /** An undated post folder, or a post a brief or a batch plan names. */
+  candidate?: true
+}
+
+/** What `PUT /api/ideas/links` sends: every post the idea links, in order; it answers the saved `IdeaDetails`, or an `IdeaRefusal`. */
+export interface IdeaLinksUpdate {
+  path: string
+  /** The version the panel read. */
+  version: string
+  /** The post ids; an empty list removes `reelforge`. A post not yet linked must be one of the choices. */
+  posts: string[]
 }

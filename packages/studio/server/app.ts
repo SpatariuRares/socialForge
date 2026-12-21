@@ -18,6 +18,7 @@ import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
 import { ideaLakeRoutes } from './ideas/routes'
+import { postChoices } from './ideas/postLinks'
 import { ideaLakePathsRoutes } from './setup/ideaLake'
 import type { IdeaLakePaths } from '../shared/setup'
 
@@ -80,11 +81,18 @@ export function createStudioServer(options: StudioServerOptions): Server {
 
 function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
   let routes = publishingRoutes(publishing)
+  let current = publishing
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
     routes = publishingRoutes(next)
+    current = next
   })
-  const areas: AreaRoutes[] = [ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today }), (request, response, url) => routes(request, response, url)]
+  // An idea links the posts Publishing lists: its calendar's post folders and candidates.
+  const choices = () => (current.loadCalendar ? postChoices(current.loadCalendar)() : Promise.resolve([]))
+  const areas: AreaRoutes[] = [
+    ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today, postChoices: choices }),
+    (request, response, url) => routes(request, response, url),
+  ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
   areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }

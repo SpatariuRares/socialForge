@@ -9,13 +9,14 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { IDEA_STAGES } from '../../shared/ideaStages'
-import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
+import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaLinksUpdate, IdeaRefusal, IdeaUpdate, PostChoice } from '../../shared/ideaLake'
 import type { IdeaLakePaths } from '../../shared/setup'
 import { todayIn } from '../../shared/timeZone'
 import { localWriteRefusal, readJsonBody, sendJson, type AreaRoutes } from '../http'
 import { readIdea, readIdeasSource, type Idea } from '../publishing/ideaNotes'
 import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
 import { editNote } from './noteEdit'
+import { linkedPosts, POSTS_FIELD } from './postLinks'
 import { createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
 
 export const NO_IDEAS_FOLDER =
@@ -30,6 +31,8 @@ const FIELD_KEYS: Record<keyof IdeaFields, string> = { format: 'formato_proposto
 export interface IdeaLakeRouteOptions {
   /** The profile's today (its Publishing `today`): a save sets `updated` to it. This machine's date without one. */
   today?: () => string
+  /** The posts an idea can link (`postChoices` of `postLinks.ts`, over the profile's Publishing calendar); none without it. */
+  postChoices?: () => Promise<PostChoice[]>
 }
 
 /**
@@ -38,7 +41,10 @@ export interface IdeaLakeRouteOptions {
  * - `GET /api/ideas`: every idea, as the board shows them;
  * - `GET /api/ideas/note?path=<path>`: one idea, as the details panel edits it (`IdeaDetails`);
  * - `PUT /api/ideas/note` with an `IdeaUpdate`: saves fields and body to the note, if it is
- *   still at the version read; else 409 with the `changed-outside-studio` refusal.
+ *   still at the version read; else 409 with the `changed-outside-studio` refusal;
+ * - `GET /api/ideas/post-choices`: the posts an idea can link, `{ posts: PostChoice[] }`;
+ * - `PUT /api/ideas/links` with an `IdeaLinksUpdate`: writes the linked post ids to the
+ *   note's `reelforge`, refused like a save.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
   const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
@@ -51,14 +57,24 @@ export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptio
       }
       return true
     }
-    if (url.pathname !== '/api/ideas/note') return false
+    if (url.pathname === '/api/ideas/post-choices' && request.method === 'GET') {
+      try {
+        sendJson(response, 200, { posts: (await options.postChoices?.()) ?? [] })
+      } catch (error) {
+        sendJson(response, 500, { error: `The posts cannot be listed: ${(error as Error).message}` })
+      }
+      return true
+    }
+    const links = url.pathname === '/api/ideas/links' && request.method === 'PUT'
+    if (url.pathname !== '/api/ideas/note' && !links) return false
     if (request.method !== 'GET' && request.method !== 'PUT') return false
     if (!writer || !(await isFolder(paths.ideas))) {
       refuse(response, 404, { code: 'not-configured', error: NO_IDEAS_FOLDER })
       return true
     }
     const context = { writer, paths, today: options.today ?? (() => todayIn(undefined)) }
-    if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
+    if (links) await saveLinks(request, response, context, options.postChoices)
+    else if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
     else await saveDetails(request, response, context)
     return true
   }
@@ -97,6 +113,47 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, {
   sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
 }
 
+/** Writes the posts an idea links to its `reelforge`, through the vault writer, as a save does. */
+async function saveLinks(
+  request: IncomingMessage,
+  response: ServerResponse,
+  { writer, paths, today }: NoteContext,
+  choices: (() => Promise<PostChoice[]>) | undefined,
+): Promise<void> {
+  const refused = localWriteRefusal(request, 'The Idea Lake')
+  if (refused) return sendJson(response, 403, { error: refused })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) return sendJson(response, 415, { error: 'Send application/json' })
+  const update = linksUpdate(await readJsonBody(request, MAX_BODY))
+  if (typeof update === 'string') return refuse(response, 400, { code: 'invalid', error: update })
+
+  const note = await writer.read(update.path)
+  const idea = note && readIdea(update.path, note.markdown)
+  if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
+  // A post already linked stays linkable even when it is gone; a new one must be a post of the profile.
+  const linked = new Set(linkedPosts(idea.fields[POSTS_FIELD]))
+  const added = update.posts.filter((id) => !linked.has(id))
+  if (added.length > 0) {
+    const known = new Set(((await choices?.()) ?? []).map((choice) => choice.id))
+    const unknown = added.filter((id) => !known.has(id))
+    if (unknown.length > 0) return refuse(response, 400, { code: 'invalid', error: `No post folder or candidate ${unknown.map((id) => `"${id}"`).join(', ')}` })
+  }
+  const markdown = editNote(note.markdown, { fields: [[POSTS_FIELD, update.posts], ['updated', today()]] })
+  if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
+
+  const written = await writer.write(update.path, markdown, update.version)
+  if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
+  sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
+}
+
+/** The links a save sends, or why they cannot be read. */
+function linksUpdate(body: Record<string, unknown> | undefined): IdeaLinksUpdate | string {
+  if (!body) return 'The body is not a JSON object'
+  const { path, version, posts } = body
+  if (typeof path !== 'string' || typeof version !== 'string') return 'Send the path and the version of the note'
+  if (!Array.isArray(posts) || posts.some((id) => typeof id !== 'string' || id.trim() === '')) return 'The posts must be a list of post ids'
+  return { path, version, posts: [...new Set(posts.map((id: string) => id.trim()))] }
+}
+
 /** The update a save sends, or why it cannot be read. */
 function ideaUpdate(body: Record<string, unknown> | undefined): IdeaUpdate | string {
   if (!body) return 'The body is not a JSON object'
@@ -115,6 +172,7 @@ function ideaUpdate(body: Record<string, unknown> | undefined): IdeaUpdate | str
 
 function details(idea: Idea, note: VaultNote, paths: IdeaLakePaths): IdeaDetails {
   const obsidian = obsidianLink(paths, idea.path)
+  const posts = linkedPosts(idea.fields[POSTS_FIELD])
   return {
     path: idea.path,
     title: idea.title,
@@ -127,6 +185,7 @@ function details(idea: Idea, note: VaultNote, paths: IdeaLakePaths): IdeaDetails
     body: idea.body ?? '',
     version: note.version,
     ...(obsidian && { obsidian }),
+    ...(posts.length > 0 && { posts }),
   }
 }
 
@@ -171,6 +230,7 @@ function card(idea: Idea): IdeaCard {
   const hook = text(idea.fields.gancio) ?? boldLead(idea.body ?? '')
   const resumeIf = text(idea.fields.riprendere_se)
   const reason = text(idea.fields.motivo)
+  const posts = linkedPosts(idea.fields[POSTS_FIELD])
   return {
     path: idea.path,
     title: idea.title,
@@ -181,6 +241,7 @@ function card(idea: Idea): IdeaCard {
     ...(hook && { hook }),
     ...(resumeIf && { resumeIf }),
     ...(reason && { reason }),
+    ...(posts.length > 0 && { posts }),
   }
 }
 
