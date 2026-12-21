@@ -9,6 +9,19 @@ export const FOLLOW_VERSION = 1
 export const FOLLOW_FORMATS = ['carousel', 'reel'] as const
 export type FollowFormat = (typeof FOLLOW_FORMATS)[number]
 
+/**
+ * The reading schedules a project can choose: the checkpoints, in days after
+ * the publication. `2-7-28` is the default, and the schedule of a follow list
+ * that names none; `1-3-7` is 24 hours, 72 hours and 7 days. Day 7 belongs to
+ * both, so a reading of it is one reading whatever the schedule.
+ */
+export const READING_SCHEDULES = { '2-7-28': [2, 7, 28], '1-3-7': [1, 3, 7] } as const satisfies Record<string, readonly number[]>
+export type ReadingSchedule = keyof typeof READING_SCHEDULES
+export const DEFAULT_SCHEDULE: ReadingSchedule = '2-7-28'
+
+export const isReadingSchedule = (value: unknown): value is ReadingSchedule =>
+  typeof value === 'string' && (Object.keys(READING_SCHEDULES) as string[]).includes(value)
+
 export interface FollowedPost {
   /** The post folder, relative to the content folder, as Studio names it. */
   post: string
@@ -20,7 +33,7 @@ export interface FollowedPost {
 }
 
 export type FollowRead =
-  | { ok: true; posts: FollowedPost[]; skipped: { index: number; reason: string }[] }
+  | { ok: true; schedule: ReadingSchedule; posts: FollowedPost[]; skipped: { index: number; reason: string }[] }
   | { ok: false; reason: string }
 
 const MEDIA_ID = /^[0-9]+$/
@@ -55,6 +68,8 @@ export function readFollow(text: string): FollowRead {
   }
   if (!isObject(body)) return { ok: false, reason: 'not an object' }
   if (body.version !== FOLLOW_VERSION) return { ok: false, reason: `unknown version ${JSON.stringify(body.version)}` }
+  const schedule = body.schedule ?? DEFAULT_SCHEDULE
+  if (!isReadingSchedule(schedule)) return { ok: false, reason: `unknown schedule ${JSON.stringify(body.schedule)}` }
   if (!Array.isArray(body.posts)) return { ok: false, reason: '`posts` is not a list' }
   const posts: FollowedPost[] = []
   const skipped: { index: number; reason: string }[] = []
@@ -66,13 +81,17 @@ export function readFollow(text: string): FollowRead {
       posts.push({ post, format, id, published })
     }
   }
-  return { ok: true, posts, skipped }
+  return { ok: true, schedule, posts, skipped }
 }
 
-/** The text of a follow list holding `posts`, in a stable order (post, then format), so an unchanged list writes the same bytes. */
-export function followText(posts: FollowedPost[]): string {
+/**
+ * The text of a follow list holding `posts`, in a stable order (post, then
+ * format), so an unchanged list writes the same bytes. The default schedule
+ * is left out, so a list written before schedules existed stays as it was.
+ */
+export function followText(posts: FollowedPost[], schedule: ReadingSchedule = DEFAULT_SCHEDULE): string {
   const sorted = [...posts]
     .map(({ post, format, id, published }) => ({ post, format, id, published }))
     .sort((a, b) => (a.post === b.post ? a.format.localeCompare(b.format) : a.post < b.post ? -1 : 1))
-  return `${JSON.stringify({ version: FOLLOW_VERSION, posts: sorted }, null, 2)}\n`
+  return `${JSON.stringify({ version: FOLLOW_VERSION, ...(schedule !== DEFAULT_SCHEDULE && { schedule }), posts: sorted }, null, 2)}\n`
 }

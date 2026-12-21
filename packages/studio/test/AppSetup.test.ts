@@ -110,7 +110,7 @@ describe('the first run', () => {
     await wrapper.get('form.profile-form').trigger('submit')
     await flushPromises()
 
-    expect(posts.find((post) => post.url === '/api/setup/profiles')?.body).toEqual({ handle: 'spat.i00', timeZone: 'Europe/Rome', project: PAGE, folders: found, publishTimes: ['12:30', '18:30'] })
+    expect(posts.find((post) => post.url === '/api/setup/profiles')?.body).toEqual({ handle: 'spat.i00', timeZone: 'Europe/Rome', project: PAGE, folders: found, publishTimes: ['12:30', '18:30'], readingSchedule: '2-7-28' })
   })
 
   it('puts a refused field in focus, marked, with the reason next to it', async () => {
