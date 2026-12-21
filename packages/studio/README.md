@@ -842,9 +842,11 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 | Route | Body | Answer |
 | --- | --- | --- |
 | `GET /api/schedule/slots?post=<id>&from=YYYY-MM-DD` | | `{ "slots": [at, ...] }` |
-| `POST /api/schedule/check` | `{ "post", "at" }` | `{ "problems", "warnings" }`, writes nothing |
-| `POST /api/schedule` | `{ "post", "at", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
-| `POST /api/schedule/move` | `{ "item", "at" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
+| `POST /api/schedule/check` | `{ "post", "at" }` or `{ "post", "day", "time" }` | `{ "problems", "warnings" }`, writes nothing |
+| `POST /api/schedule` | `{ "post", "at", "options"? }` or `{ "post", "day", "time", "options"? }` | 200 `{ "status": "scheduled", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` |
+| `POST /api/schedule/batch/preview` | `{ "posts": [post, ...] }` | `{ "entries": [{ "post", "name", "at"?, "problems", "warnings" }], "revision" }`, writes nothing |
+| `POST /api/schedule/batch` | `{ "posts": [{ "post", "options"? }, ...], "revision" }` | 200 `{ "status": "scheduled", "items", "entries" }`, or 422 `{ "status": "refused", "problems", "entries"? }` (nothing queued) |
+| `POST /api/schedule/move` | `{ "item", "at" }`, `{ "item", "day", "time" }` or `{ "item", "day" }` | 200 `{ "status": "moved", "item", "problems", "warnings" }`, or 422 `{ "status": "refused", ... }` (the item stays) |
 | `POST /api/unschedule` | `{ "item" }` | 200 `{ "status": "unscheduled", "item" }`, or 422 with `problems` (an item `published.json` records stays) |
 | `POST /api/publication/preview` | `{ "item" }` | 200 `{ "status": "planned", "publication", "changes" }`, or 422 with `problems`; writes nothing |
 | `POST /api/publication/record` | `{ "item" }` | 200 `{ "status": "recorded", "publication", "changes" }`, or 422 with `problems` |
@@ -855,9 +857,23 @@ the [allowed media folders](#linked-reelforge-media) as "outside the project".
 
 `post` is a calendar post id (`approved/2027-03-05-harbour-lights#reel`, see
 [Date precedence](#date-precedence)),
-`at` an ISO 8601 moment with its offset. Every write names the revision of
-the manifest it was checked on: when the manifest changed in between, the
-write runs once more on fresh data, then is refused.
+`at` an ISO 8601 moment with its offset. Instead of `at` a route takes a
+`day` (`YYYY-MM-DD`) and a `time` (`HH:MM`), and the server writes the moment
+with the offset of the profile's time zone (`STUDIO_TIMEZONE`, else this
+machine's) on that day: the web app sends only days and times. A move with a
+`day` alone keeps the time the item is queued at. Every write names the
+revision of the manifest it was checked on: when the manifest changed in
+between, the write runs once more on fresh data, then is refused.
+
+**Publish all ready posts** is a batch. The preview plans each post, in the
+order sent, at the first free slot of its own day (`STUDIO_SCHEDULE_TIMES`)
+that passes its checks, the slots picked for the posts before it counting as
+taken; a post with no free slot, or one the checks block, gets no `at` and its
+`problems`. Confirming sends the posts that got a slot and the preview's
+`revision`: the scheduler plans them again on that manifest and queues them
+all in one conditional write of `manifest.json`, or none of them, naming each
+post refused. A queue changed since the preview refuses the batch: preview it
+again.
 
 ```sh
 curl -s -X POST http://127.0.0.1:4321/api/schedule -H 'content-type: application/json' \

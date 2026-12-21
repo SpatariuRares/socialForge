@@ -17,8 +17,6 @@ const queued: CalendarPost = {
   readiness: 'approved',
   queueItem: '2026-12-21-harbour-lights-reel',
 }
-/** An `at` on this day and time, in whatever offset the machine running the test has. */
-const atOn = (day: string, time: string) => new RegExp(`^${day}T${time}:00(Z|[+-]\\d{2}:\\d{2})$`)
 
 function stubFetch(status: number, body: unknown) {
   const requests: { path: string; body: Record<string, unknown> }[] = []
@@ -56,8 +54,8 @@ describe('dragging a queued post on the calendar', () => {
 
     expect(requests).toHaveLength(1)
     expect(requests[0].path).toBe('/api/schedule/move')
-    expect(requests[0].body.item).toBe(queued.queueItem)
-    expect(requests[0].body.at).toMatch(atOn('2026-12-23', '18:30'))
+    // The day alone: the server keeps the item's time and writes the moment.
+    expect(requests[0].body).toEqual({ item: queued.queueItem, day: '2026-12-23' })
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })
 
@@ -94,7 +92,7 @@ describe('moving a queued post from its details', () => {
     await flushPromises()
 
     expect(requests.map((request) => request.path)).toEqual(['/api/schedule/move'])
-    expect(requests[0].body.at).toMatch(atOn('2026-12-24', '12:30'))
+    expect(requests[0].body).toEqual({ item: queued.queueItem, day: '2026-12-24', time: '12:30' })
     expect(wrapper.get('[role=status]').text()).toBe('Moved to Thu 24 Dec 2026, 12:30.')
     expect(wrapper.emitted('changed')).toHaveLength(1)
   })

@@ -126,7 +126,7 @@ describe('the profile selector', () => {
 })
 
 describe("the schedule control in a profile's time zone", () => {
-  it("writes the slot with the profile's offset and sends it to the profile's API", async () => {
+  it("sends the day and time to the profile's API, which writes them with the profile's offset", async () => {
     const requests: { url: string; body?: unknown }[] = []
     vi.stubGlobal(
       'fetch',
@@ -145,6 +145,6 @@ describe("the schedule control in a profile's time zone", () => {
     await flushPromises()
 
     expect(requests.map((request) => request.url.split('?')[0])).toContain('/api/p/auxio/schedule/slots')
-    expect(requests.at(-1)).toEqual({ url: '/api/p/auxio/schedule/check', body: { post: approved.id, at: '2027-03-05T12:30:00-05:00' } })
+    expect(requests.at(-1)).toEqual({ url: '/api/p/auxio/schedule/check', body: { post: approved.id, day: '2027-03-05', time: '12:30' } })
   })
 })

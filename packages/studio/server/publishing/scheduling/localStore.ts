@@ -18,6 +18,7 @@ import { containerIdsFromText, firstPublishedRound, localReportNames, readOutcom
 import {
   keyFileName,
   MAX_ROUNDS_READ,
+  addItems,
   moveItem,
   newItemKeys,
   QUEUE_KEY,
@@ -77,6 +78,7 @@ export function localQueueStore(dir: string): QueueStore {
     readManifest: read,
     removeItems: (ids, expected) => removeItems(access, ids, expected),
     moveItem: (id, at, files, expected) => moveItem(access, id, at, files, expected),
+    addItems: (entries, expected) => addItems(access, entries, expected),
 
     async sameFiles(keys, files) {
       if (keys.length !== files.length || keys.some((key, index) => !QUEUE_KEY.test(key) || keyFileName(key) !== files[index].name)) return false
