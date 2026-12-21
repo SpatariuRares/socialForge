@@ -28,8 +28,8 @@ const MAX_BODY = 2 * 1024 * 1024
 const FIELD_KEYS: Record<keyof IdeaFields, string> = { format: 'formato_proposto', source: 'fonte', priority: 'priorità', hook: 'gancio' }
 
 export interface IdeaLakeRouteOptions {
-  /** The profile's time zone: a save sets `updated` to its today. This machine's without one. */
-  timeZone?: string
+  /** The profile's today (its Publishing `today`): a save sets `updated` to it. This machine's date without one. */
+  today?: () => string
 }
 
 /**
@@ -57,7 +57,7 @@ export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptio
       refuse(response, 404, { code: 'not-configured', error: NO_IDEAS_FOLDER })
       return true
     }
-    const context = { writer, paths, timeZone: options.timeZone }
+    const context = { writer, paths, today: options.today ?? (() => todayIn(undefined)) }
     if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
     else await saveDetails(request, response, context)
     return true
@@ -67,7 +67,7 @@ export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptio
 interface NoteContext {
   writer: VaultWriter
   paths: IdeaLakePaths
-  timeZone?: string
+  today: () => string
 }
 
 async function readDetails(response: ServerResponse, path: string, { writer, paths }: NoteContext): Promise<void> {
@@ -77,7 +77,7 @@ async function readDetails(response: ServerResponse, path: string, { writer, pat
   sendJson(response, 200, details(idea, note, paths))
 }
 
-async function saveDetails(request: IncomingMessage, response: ServerResponse, { writer, paths, timeZone }: NoteContext): Promise<void> {
+async function saveDetails(request: IncomingMessage, response: ServerResponse, { writer, paths, today }: NoteContext): Promise<void> {
   const refused = localWriteRefusal(request, 'The Idea Lake')
   if (refused) return sendJson(response, 403, { error: refused })
   if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) return sendJson(response, 415, { error: 'Send application/json' })
@@ -89,7 +89,7 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, {
   const fields = (Object.keys(FIELD_KEYS) as (keyof IdeaFields)[]).flatMap((field): [string, string][] =>
     update.fields?.[field] === undefined ? [] : [[FIELD_KEYS[field], update.fields[field]!]],
   )
-  const markdown = editNote(note.markdown, { fields: [...fields, ['updated', todayIn(timeZone)]], ...(update.body !== undefined && { body: update.body }) })
+  const markdown = editNote(note.markdown, { fields: [...fields, ['updated', today()]], ...(update.body !== undefined && { body: update.body }) })
   if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${update.path}` })
 
   const written = await writer.write(update.path, markdown, update.version)

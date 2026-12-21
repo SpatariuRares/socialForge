@@ -171,6 +171,16 @@ describe('PUT /api/ideas/note', () => {
     expect(await onDisk(path)).not.toContain('priorit')
   })
 
+  it("sets updated to the profile's today", async () => {
+    server = createStudioServer({ staticDir: join(scratch, 'public'), ideaLake: { ideas: ideasFolder() }, today: () => '2030-01-02' })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
+    const { body: idea } = await read(SEED)
+
+    expect((await save({ path: SEED, version: idea.version, fields: { hook: 'Chi paga?' } })).status).toBe(200)
+    expect(await onDisk(SEED)).toContain('\nupdated: 2030-01-02\n')
+  })
+
   it('refuses a save over a note changed outside Studio, and leaves the note as it is', async () => {
     await listen()
     const { body: idea } = await read(SEED)

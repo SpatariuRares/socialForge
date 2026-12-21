@@ -84,7 +84,7 @@ function serve({ id, label, problem, publishing, credentials, ideaLake }: Studio
   credentials?.onChange((next) => {
     routes = publishingRoutes(next)
   })
-  const areas: AreaRoutes[] = [ideaLakeRoutes(ideaLake ?? {}), (request, response, url) => routes(request, response, url)]
+  const areas: AreaRoutes[] = [ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today }), (request, response, url) => routes(request, response, url)]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
   areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }

@@ -1171,9 +1171,8 @@ note in the vault (ADR 0001), changing only what was edited:
   is removed. Every other line (fields Studio does not know, their order,
   comments, lists) and the body, when it was not edited, stay byte for byte;
 - `priorita` (no accent) is always written as `priorità`;
-- `updated` is set to today: in the time zone `ideaLakeRoutes` is given
-  (`timeZone`), this machine's when it has none. (`server/app.ts` does not
-  pass the profile's time zone yet.)
+- `updated` is set to today in the profile's time zone (the one its
+  scheduling uses), this machine's when it has none;
 
 Every read carries the note's version (a hash of its bytes) and every save
 sends it back. When the note changed since the panel read it (edited in
