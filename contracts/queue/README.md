@@ -31,7 +31,7 @@ with the reason, never as Queued.
 | `manifest.json` | Studio | Studio, publisher | [`schema/manifest.schema.json`](schema/manifest.schema.json) |
 | `published.json` | publisher | Studio, publisher | [`schema/published.schema.json`](schema/published.schema.json) |
 | `containers.json` | publisher | publisher, Studio (refuses to unschedule or move an item it lists) | [`schema/containers.schema.json`](schema/containers.schema.json) |
-| `token.json` | publisher | publisher | [`schema/token.schema.json`](schema/token.schema.json) |
+| `token.json` | publisher | publisher, Studio and the analytics collector (both read only) | [`schema/token.schema.json`](schema/token.schema.json) |
 | `reports/<at>.json` | publisher | Studio, people | [`schema/report.schema.json`](schema/report.schema.json) |
 
 The schemas are JSON Schema 2020-12. Each one describes its fields.
@@ -76,8 +76,9 @@ a change an existing reader would misread does.
 - **`token.json`**: `{ "version": 1, "token", "refreshed_at", "expires_at" }`,
   the Instagram token and when the publisher seeded or refreshed it (UTC);
   `expires_at` is `null` after seeding, until the first refresh tells it.
-  It lives here, next to the state it serves, so a later reader (insights)
-  can share it; it is a live credential, so it never leaves the private
+  It lives here, next to the state it serves, so the analytics collector
+  (`packages/analytics/worker`, `../analytics/README.md`) can share it: it
+  reads it and never writes or refreshes it; it is a live credential, so it never leaves the private
   bucket and the examples hold invented values. An unreadable `token.json`
   is never overwritten: the publisher warns and uses its secret.
 - **`reports/<at>.json`**: one round: `version`, `at`, `published` and

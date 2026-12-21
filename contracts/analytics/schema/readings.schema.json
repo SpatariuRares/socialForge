@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Insights readings of one media (analytics/readings/<media id>.json), version 1",
+  "description": "The Insights readings the collector took for one followed media, in a profile's private bucket. Written by the collector only, read by Studio. Each checkpoint is written once and never replaced; a file a reader cannot read is never overwritten.",
+  "type": "object",
+  "required": ["version", "id", "format", "published", "readings"],
+  "properties": {
+    "version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^[0-9]+$", "description": "The Instagram media id; also the file name." },
+    "format": { "enum": ["carousel", "reel"] },
+    "published": { "type": "string", "format": "date-time", "pattern": "(Z|[+-][0-9]{2}:[0-9]{2})$", "description": "As in the follow list when the first reading was taken." },
+    "readings": {
+      "type": "object",
+      "description": "By checkpoint day. A reading is taken only inside its window, [day, day + 1) days after `published`: a missed checkpoint stays missing.",
+      "propertyNames": { "pattern": "^[1-9][0-9]*$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["at", "age_days", "metrics"],
+        "properties": {
+          "at": { "type": "string", "format": "date-time", "description": "When the reading was taken, UTC." },
+          "age_days": { "type": "number", "description": "The media's age then, in days, cut to two decimals." },
+          "metrics": {
+            "type": "object",
+            "description": "Instagram metric names and their lifetime totals then. Null when Instagram had no value; a real zero is 0.",
+            "additionalProperties": { "type": ["number", "null"] }
+          }
+        }
+      }
+    }
+  }
+}

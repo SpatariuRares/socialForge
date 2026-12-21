@@ -7,6 +7,10 @@ columns, same meaning, with a versioned JSON output.
 The contract it reads, and the shape of its JSON output, live in
 [`contracts/insights`](../../contracts/insights/README.md).
 
+It also holds the [collector](#collector), a Cloudflare Worker that reads
+the Insights of published carousels at 2, 7 and 28 days, even when no
+computer is on.
+
 ## Install
 
 You need Node.js 22.12 or later. From the repository root:
@@ -115,6 +119,38 @@ a reader refuses a `schema_version` it does not know.
 with `--states=` when the page renames its states. The rows are the same
 objects, now under `rows`.
 
+## Collector
+
+A cron Worker (`worker/`, config `wrangler.jsonc`), run every hour. For each
+profile it reads, in the profile's private bucket (the publisher's):
+
+- `analytics/follow.json`, the posts to follow, which Studio writes from the
+  resolved `insights.json` entries when it loads the calendar with a
+  connected queue;
+- `token.json`, the publisher's Instagram token, read only: the collector
+  never seeds, refreshes or writes it, and never logs it. Grant
+  `instagram_business_manage_insights` when you log in (publisher README);
+- and writes `analytics/readings/<media id>.json`, one reading per
+  checkpoint (2, 7, 28 days after the actual publication time), taken
+  only inside that checkpoint's day-wide window and written once.
+
+The files and the reading rules: [`contracts/analytics`](../../contracts/analytics/README.md).
+Reels are not read yet (#71).
+
+### Set up and deploy
+
+Once, after the publisher is deployed:
+
+1. In `wrangler.jsonc`, set `bucket_name` to the publisher's private bucket,
+   under the same binding name (`QUEUE`). For several profiles, copy the
+   publisher's `PROFILES` list into `vars` (only `id` and `queue` are read)
+   and its `r2_buckets` entries. No secret is needed.
+2. Deploy by hand: `npm --prefix packages/analytics run deploy` (CI only runs
+   `deploy:check`, a dry run).
+
+Each run logs one JSON line per profile with counts (`followed`, `read`,
+`already`, `empty`, `failed`) and, on trouble, `problems`, never the token.
+
 ## Develop
 
 ```sh
@@ -123,4 +159,12 @@ npm --prefix packages/analytics run typecheck
 ```
 
 The tests run the command line on pages made in a temporary folder, and
-read the examples of `contracts/insights`.
+read the examples of `contracts/insights`. The collector's tests
+(`worker/test`) run its cron handler with a bucket in memory and a
+simulated Insights API, never the network, and read the examples of
+`contracts/analytics`. `typecheck` checks the report (Node types,
+`tsconfig.json`) and the Worker (Cloudflare types, `worker/tsconfig.json`).
+
+```sh
+npm --prefix packages/analytics run deploy:check   # wrangler dry run of the collector
+```

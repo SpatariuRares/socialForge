@@ -1,7 +1,7 @@
 {
   "name": "@social-forge/analytics",
   "version": "0.1.0",
-  "description": "Reads the insights.json of published posts and reports their numbers beside their creative choices.",
+  "description": "Reads the insights.json of published posts and reports their numbers beside their creative choices; collects their Instagram Insights with a cron Worker.",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,17 +10,23 @@
   "bin": {
     "forge-analytics": "dist/bin.js"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "prepare": "npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
+    "deploy": "wrangler deploy",
+    "deploy:check": "wrangler deploy --dry-run --outdir dist/worker"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261217.1",
     "@types/node": "^26.6.12",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2"
   }
 }
