@@ -4,7 +4,7 @@
   "description": "The Instagram readings of one post, beside it: <content>/<state>/<post>/insights.json, or <content>/<post>/insights.json in a stateless folder. The name and the place are fixed: ReelForge leaves this file out of a render's source fingerprint by name. The file has no version field: a new optional field is added without one, and a change an existing reader would misread gets a new file name.",
   "type": "object",
   "additionalProperties": { "$ref": "#/$defs/entry" },
-  "propertyNames": { "minLength": 1, "description": "The kind the post was published as: reel, or post (a carousel or a single image)." },
+  "propertyNames": { "minLength": 1, "description": "The format the post was published as, as its publication.json records it: reel, carousel or image." },
   "$defs": {
     "entry": {
       "type": "object",

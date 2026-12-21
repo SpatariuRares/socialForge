@@ -1054,6 +1054,16 @@ it after each load only when it changed, with a conditional write, and
 creates none while nothing is followed. A write that fails is shown as a
 problem of the calendar and tried again at the next load.
 
+The readings the collector stored for a followed media
+(`analytics/readings/<media id>.json`) are then merged into the same
+`insights.json`, under the entry's format and checkpoint day (`readings.7`),
+as the collector wrote them. A day the entry already has, such as a reading
+written by hand, is never replaced, so a second load leaves the file byte for
+byte unchanged, and the file stays readable by `forge-analytics report`. A
+readings file that cannot be read, is refused, or names another media or
+format, and an entry whose `readings` is not an object, change nothing: each
+is shown as a problem of the calendar naming the readings file.
+
 ### Clean up the queue
 
 With a published item in the queue, the calendar shows **Clean up the
