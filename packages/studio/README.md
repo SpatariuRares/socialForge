@@ -1409,6 +1409,40 @@ handle opens its calendar. With more than five profiles the masthead's
 A profile whose folder moved still opens, empty, with a notice: fix its
 folders in Settings.
 
+### Idea Lake paths
+
+The **Idea Lake** section of a profile's form holds the paths of the page's
+Obsidian vault that the Idea Lake reads and writes, all absolute and all
+optional (leave them empty until you use it):
+
+| Field | What it is | Environment setting |
+| --- | --- | --- |
+| Vault folder | The vault root: links to a renamed note are rewritten across it | `STUDIO_IDEAS_VAULT` |
+| Ideas folder | The idea notes, one subfolder per section | `STUDIO_IDEAS` |
+| Reel scripts folder | The reel scripts being written | `STUDIO_IDEAS_REEL_SCRIPTS` |
+| Scheduled reel scripts folder | The scripts of scheduled reels | `STUDIO_IDEAS_REEL_SCHEDULED` |
+| Published reel scripts folder | The scripts of published reels | `STUDIO_IDEAS_REEL_PUBLISHED` |
+| Carousel scripts folder | The carousel scripts being written | `STUDIO_IDEAS_CAROUSEL_SCRIPTS` |
+| Scheduled carousel scripts folder | The scripts of scheduled carousels | `STUDIO_IDEAS_CAROUSEL_SCHEDULED` |
+| Published carousel scripts folder | The scripts of published carousels | `STUDIO_IDEAS_CAROUSEL_PUBLISHED` |
+| Reel template file | The note a new reel script is made from | `STUDIO_IDEAS_REEL_TEMPLATE` |
+| Carousel template file | The note a new carousel script is made from | `STUDIO_IDEAS_CAROUSEL_TEMPLATE` |
+
+Saving checks each path given: a folder or a file that is not there is
+refused under its own field ("Reel scripts folder not found: ...",
+"Reel template file not found: ..."), and nothing is saved. The ideas folder
+is also the profile's [ideas source](#themes-and-the-same-theme-signal), so it
+gives the posts their themes, as `STUDIO_IDEAS` does.
+
+An [environment setup](#environment-settings) gives the same paths with the
+settings of the third column (relative paths resolve like the others). A
+setup that had only `STUDIO_IDEAS` set to a folder already has its ideas
+folder and keeps working as before; an ideas file (one Markdown note) still
+gives the themes but is no ideas folder. `GET /api/p/<id>/ideas/paths`
+(`/api/ideas/paths` with a single profile) answers a profile's paths,
+`{ "paths": { "vault": "...", "ideas": "...", ... } }`, with only the paths
+set.
+
 ### Environment settings
 
 Environment settings override the profiles kept by Studio: with

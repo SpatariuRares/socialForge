@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref } from 'vue'
 import { Check, CircleAlert, CircleX, ExternalLink, FolderOpen, KeyRound } from 'lucide-vue-next'
-import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, publicUrlProblem, type FolderRole, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
+import { DEFAULT_PUBLISH_TIMES, FOLDER_ROLES, IDEA_LAKE_PATHS, publicUrlProblem, type FolderRole, type IdeaLakePath, type ProfileInput, type SetupState, type StoredProfile } from '../../shared/setup'
 import type { CredentialsStatus } from '../../shared/credentials'
 import KeysForm from '../publishing/components/KeysForm.vue'
 import { postTo } from '../publishing/components/api'
@@ -34,6 +34,7 @@ const form = reactive({
   privateBucket: props.profile?.queue?.privateBucket ?? '',
   publicBucket: props.profile?.queue?.publicBucket ?? '',
   publicUrl: props.profile?.queue?.publicUrl ?? '',
+  ideaLake: Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, props.profile?.ideaLake?.[key] ?? ''])) as Record<IdeaLakePath, string>,
 })
 const zones = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : []
 
@@ -45,6 +46,8 @@ const error = ref('')
 /** The input the server's refusal is about, read from its message, so the reason sits next to it. */
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 const FIELD_OF: [RegExp, string][] = [
+  // An Idea Lake path's refusal opens with its label ("Reel scripts folder not found", "Reel template file not found", "Vault: ...").
+  ...IDEA_LAKE_PATHS.map(({ key, label }): [RegExp, string] => [new RegExp(`^${escaped(label)}( folder| file|:)`, 'i'), `ideaLake.${key}`]),
   // A folder's refusal opens with its label ("Posts folder not found", "Posts: ...") or asks to "Choose the Posts folder".
   ...FOLDER_ROLES.map(({ role, label }): [RegExp, string] => [new RegExp(`^(choose the )?${escaped(label)}( folder|:)`, 'i'), role]),
   [/^publish times/i, 'publishTimes'],
@@ -97,7 +100,8 @@ function input(): ProfileInput {
     ? { accountId: form.accountId.trim(), privateBucket: form.privateBucket.trim(), publicBucket: form.publicBucket.trim(), publicUrl: form.publicUrl.trim() }
     : undefined
   const publishTimes = form.publishTimes.split(/[\s,]+/).filter((time) => time !== '')
-  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }), publishTimes }
+  const ideaLake = Object.fromEntries(IDEA_LAKE_PATHS.map(({ key }) => [key, form.ideaLake[key].trim()]).filter(([, path]) => path !== ''))
+  return { handle: form.handle.trim(), timeZone: form.timeZone.trim(), project: form.project, folders: { ...form.folders }, ...(queue && { queue }), publishTimes, ...(Object.keys(ideaLake).length > 0 && { ideaLake }) }
 }
 
 async function loadKeys(id: string) {
@@ -207,6 +211,29 @@ if (editing && props.profile?.queue) void loadKeys(props.profile.id)
           </template>
         </tbody>
       </table>
+    </section>
+
+    <section aria-labelledby="idea-lake-title">
+      <h2 id="idea-lake-title">Idea Lake</h2>
+      <p class="hint">
+        Where the page's ideas live in its Obsidian vault, as absolute paths. The Idea Lake reads and writes the idea notes in the ideas folder, makes the scripts
+        from the templates, and rewrites the links to a renamed note across the whole vault. Leave them empty until you use it.
+      </p>
+      <div class="grid">
+        <label v-for="info in IDEA_LAKE_PATHS" :key="info.key" class="field" :class="{ wide: info.key === 'vault' || info.key === 'ideas' }">
+          <span>{{ info.label }} {{ info.kind }}</span>
+          <input
+            v-model="form.ideaLake[info.key]"
+            :name="`ideaLake.${info.key}`"
+            :aria-invalid="invalid === `ideaLake.${info.key}` || undefined"
+            type="text"
+            spellcheck="false"
+            autocapitalize="off"
+            :placeholder="info.kind === 'file' ? '/path/to/template.md' : '/path/to/folder'"
+          />
+          <small v-if="invalid === `ideaLake.${info.key}`" class="field-error" role="alert">{{ error }}</small>
+        </label>
+      </div>
     </section>
 
     <section aria-labelledby="queue-title">
