@@ -24,7 +24,8 @@ S12 · #65 · Follow Publishing and report in Needs attention. Blocked by S7, S1
 - T6 · S6 · #59 · delegated (worktree, parallel with T7, T11) · done `5817c52`, merged
 - T7 · S7 · #60 · delegated (worktree, parallel with T6, T11) · done `e1e9760`, merged
 - T8 · S8 · #61 · delegated (worktree, parallel with T11) · in progress
-- T11 · S11 · #64 · delegated (worktree, parallel with T6, T7) · in progress
+- T11 · S11 · #64 · delegated (worktree, parallel with T6, T7) · done `bd6eb96`, merged (conflicts with #60 resolved inline)
+- T12 · S12 · #65 · delegated (worktree, parallel with T8) · in progress
 - T2 · S2 · #55 · delegated (parallel units, worktree) · done `8814450`, merged `0328dfe`
 
 ## Log
@@ -37,3 +38,4 @@ L6 · #57 merged: IdeaFilters, IdeaShelf, ideaFilter.ts; /api/ideas returns resu
 L7 · #58 merged: server/ideas/vaultWriter.ts read(path) → {path, markdown, version(sha256)}, write(path, markdown, version) → ok | changed-outside-studio | not-found, atomic temp+rename; noteEdit.ts edits frontmatter; GET/PUT /api/ideas/note. Gap fixed inline (RED first): routes take the profile's Publishing today for updated. Studio 837/837. Frontier: #59, #60, #64.
 L8 · #59 merged: POST /api/ideas → 201 details; 409 name-collision, 400 unknown-section; writer.create(path, markdown) links a temp file, never replaces. Open: an empty section folder is not offered.
 L9 · #60 merged: shared/ideaStages.ts stageQuestions(to, from?) → {id,label,kind:'text'}[]; server/ideas/stageChange.ts planStageChange(from, to, answers) → {ok, fields}|{ok:false,error}; POST /api/ideas/stage {path, version, stage, answers?} → IdeaDetails, 400/404/409. Leaving On hold/Discarded removes riprendere_se/motivo. Cards carry no version: a drop reads it first. Studio 856/856. Next: #61.
+L10 · #64 merged: GET /api/ideas/post-choices {posts}, PUT /api/ideas/links {path, version, posts}; posts?: string[] on IdeaCard/IdeaDetails; server/ideas/postLinks.ts linkedPosts, POSTS_FIELD. Merge conflicts with #60 in routes.ts and IdeaDetailsPanel.vue kept both sides. Studio 866/866. Frontier: #61, #65.
