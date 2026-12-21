@@ -1,0 +1,22 @@
+# Publishing deepening
+Branch `refactor/publishing-deepening` from local main `50bf5c8`. Spec #47, tickets #48-#52. Local integration branch, ask-on-risk, no push.
+Use Vitest in packages/studio and packages/publisher (`npm run test`, `npm run typecheck` from the root).
+
+## Specs
+S1 · #48 · One post identity module (build/parse calendar id, content id, folder name rule, samePost, follow, stable client key); draft options survive a move.
+S2 · #51 · Offers computed once on the server per post; components render them. Blocked by S1.
+S3 · #49 · One profile calendar module owns the pipeline order and each consumer's view.
+S4 · #50 · One queue contract in contracts/queue read by Studio and the publisher. Risk item 3 (contract both packages consume).
+S5 · #52 · Batch publishing and move-to-day done by the scheduler, one manifest write. Blocked by S1.
+
+## Tasks
+- T1 · S1 · #48 · delegated (parallel units, worktree) · pending
+- T2 · S2 · #51 · delegated after T1 · pending
+- T3 · S3 · #49 · delegated (parallel units, worktree) · pending
+- T4 · S4 · #50 · delegated (parallel units, worktree), independent verifier · pending
+- T5 · S5 · #52 · delegated after T1 · pending
+
+## Log
+L1 · 2026-12-21 · /mattpocock-skills:implement-spec tutte
+L2 · 2026-12-21 · si, committa unplan e apri spec e ticket
+L3 · Unplan work committed on main as 50bf5c8 (Studio 723/723 tests, typecheck clean). Spec and tickets created from the architecture review. Frontier: #48, #49, #50, launched in parallel in separate worktrees.
