@@ -13,6 +13,8 @@ export interface IdeasSourceNote {
   title: string
   /** Its frontmatter, with `priorita` read as `priorità`. */
   fields: Record<string, FrontmatterValue>
+  /** The Markdown below the frontmatter, only when the read asks for it (`{ bodies: true }`). */
+  body?: string
 }
 
 /** A note with `tipo: idea` and a known stage (`stato`). */
@@ -44,10 +46,11 @@ const IDEA_PREFIXES = /^(?:Idea|Bozza) - /
  * Reads the ideas source, a folder of Markdown notes (hidden entries left
  * out), once: the one parser of the notes that the Idea Lake and Publishing's
  * same-theme signal share. A note is an idea when its frontmatter has
- * `tipo: idea`, a script when it has `tipo: copione`. Throws when the folder
+ * `tipo: idea`, a script when it has `tipo: copione`. With `bodies`, each
+ * note carries its Markdown below the frontmatter too. Throws when the folder
  * itself cannot be read; a note that cannot be read is listed in `problems`.
  */
-export async function readIdeasSource(folder: string): Promise<IdeasSource> {
+export async function readIdeasSource(folder: string, options: { bodies?: boolean } = {}): Promise<IdeasSource> {
   const source: IdeasSource = { notes: [], ideas: [], scripts: [], problems: [] }
   for (const path of await markdownFiles(folder)) {
     let markdown: string
@@ -67,6 +70,7 @@ export async function readIdeasSource(folder: string): Promise<IdeasSource> {
     const section = segments.length > 1 ? segments[0] : undefined
     const type = typeof fields.tipo === 'string' ? fields.tipo.trim().toLowerCase() : undefined
     const note: IdeasSourceNote = { path, section, title: type === 'idea' ? name.replace(IDEA_PREFIXES, '') : name, fields }
+    if (options.bodies) note.body = bodyOf(markdown)
     source.notes.push(note)
 
     if (type === 'copione') source.scripts.push(note)
@@ -77,6 +81,14 @@ export async function readIdeasSource(folder: string): Promise<IdeasSource> {
     else source.ideas.push({ ...note, stage })
   }
   return source
+}
+
+/** The Markdown below the frontmatter block, the whole note when it has none. */
+function bodyOf(markdown: string): string {
+  const lines = markdown.split(/\r?\n/)
+  if (lines[0]?.trim() !== '---') return markdown
+  const end = lines.findIndex((line, index) => index > 0 && line.trim() === '---')
+  return lines.slice(end + 1).join('\n')
 }
 
 /** The fields with `priorita` (no accent) read as `priorità`; `priorità` wins when both are set. */

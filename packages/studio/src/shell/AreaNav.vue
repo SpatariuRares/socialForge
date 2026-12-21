@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { CalendarDays, ChartNoAxesCombined, Menu, MessagesSquare, Search, Send, Settings, X } from 'lucide-vue-next'
-import { AREAS, SETTINGS_PATH, type Area } from '../../shared/areas'
+import { CalendarDays, ChartNoAxesCombined, Lightbulb, Menu, MessagesSquare, Search, Send, Settings, X } from 'lucide-vue-next'
+import { AREAS, DEFAULT_AREA, SETTINGS_PATH, type Area } from '../../shared/areas'
 import type { ProfileSummary } from '../../shared/calendar'
 import ProfilePicker from './ProfilePicker.vue'
 
@@ -20,6 +20,7 @@ const props = defineProps<{
 const emit = defineEmits<{ go: [area: Area]; profile: [id: string]; settings: [] }>()
 
 const icons = {
+  ideas: Lightbulb,
   publishing: CalendarDays,
   analytics: ChartNoAxesCombined,
   community: MessagesSquare,
@@ -56,7 +57,7 @@ function openSettings(event: MouseEvent) {
 <template>
   <header class="masthead" @keydown.esc="dismiss">
     <div class="brand-row">
-      <a class="wordmark" href="/" aria-label="Social Forge Studio, Publishing" @click="open($event, AREAS[0])">
+      <a class="wordmark" href="/" aria-label="Social Forge Studio, Publishing" @click="open($event, DEFAULT_AREA)">
         <img :src="LOGO" alt="" width="31" height="31" />
         Social Forge
       </a>

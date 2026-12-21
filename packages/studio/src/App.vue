@@ -9,6 +9,7 @@ import { activeProfile, loadProfiles, openProfile, storedProfile } from './shell
 import AreaNav from './shell/AreaNav.vue'
 import ComingArea from './shell/ComingArea.vue'
 import PublishingView from './publishing/PublishingView.vue'
+import IdeaLakeView from './ideas/IdeaLakeView.vue'
 import SetupView from './setup/SetupView.vue'
 import SettingsView from './setup/SettingsView.vue'
 import { loadSetup } from './setup/api'
@@ -74,13 +75,16 @@ function openFromSettings(id: string) {
   <template v-else-if="settings">
     <SettingsView v-if="ready && setup" :setup="setup" :profiles="profiles" @changed="settingsChanged" @open="openFromSettings" />
   </template>
-  <template v-else-if="area.id === 'publishing'">
+  <template v-else-if="area.built">
     <p v-if="problem" role="alert" class="profile-problem">
       <CircleAlert :size="16" aria-hidden="true" />This profile cannot be read: {{ problem }}.
       <a href="/settings" @click.prevent="goSettings">Fix it in Settings</a>
     </p>
-    <!-- Keyed by the profile's API: switching profile reloads the calendar and the queue of that profile only. -->
-    <PublishingView v-if="ready" :key="activeProfile.apiBase" />
+    <!-- Keyed by the profile's API: switching profile reloads that profile's ideas, or its calendar and queue, only. -->
+    <template v-if="ready">
+      <IdeaLakeView v-if="area.id === 'ideas'" :key="activeProfile.apiBase" @settings="goSettings" />
+      <PublishingView v-else :key="activeProfile.apiBase" />
+    </template>
   </template>
   <ComingArea v-else :key="area.id" :area="area" />
 </template>

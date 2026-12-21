@@ -1,6 +1,7 @@
 /**
  * The Studio server: the routes of each area, then the web app. Each area
- * owns its routes under `server/<area>/`; only Publishing has some so far.
+ * owns its routes under `server/<area>/`: Publishing and the Idea Lake
+ * (`server/ideas/`) have some so far.
  *
  * Every profile (`server/profiles.ts`) has its own routes under
  * `/api/p/<profile>/`, built from its own options: nothing a request to one
@@ -16,6 +17,7 @@ import { localWriteRefusal, sendFile, sendJson, sendNotFound, type AreaRoutes } 
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
+import { ideaLakeRoutes } from './ideas/routes'
 import { ideaLakePathsRoutes } from './setup/ideaLake'
 import type { IdeaLakePaths } from '../shared/setup'
 
@@ -42,6 +44,8 @@ export interface StudioServerOptions extends PublishingOptions {
   profiles?: StudioProfile[] | ProfileSource
   /** Routes that belong to no profile (the setup of the profiles), tried before the profiles' own. */
   routes?: AreaRoutes[]
+  /** The Idea Lake paths of the `default` profile, without `profiles`. */
+  ideaLake?: IdeaLakePaths
 }
 
 interface ServedProfile {
@@ -53,7 +57,7 @@ const PROFILE_PATH = /^\/api\/p\/([^/]+)(\/.*)$/
 
 export function createStudioServer(options: StudioServerOptions): Server {
   const root = resolve(options.staticDir)
-  const given = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options }]
+  const given = options.profiles ?? [{ id: 'default', label: 'Studio', publishing: options, ...(options.ideaLake && { ideaLake: options.ideaLake }) }]
   const source: ProfileSource = Array.isArray(given) ? { list: () => given, onChange: () => undefined } : given
   // A profile is served once: an edit gives a new profile object, served anew; the others keep theirs.
   const cache = new WeakMap<StudioProfile, ServedProfile>()
@@ -80,7 +84,7 @@ function serve({ id, label, problem, publishing, credentials, ideaLake }: Studio
   credentials?.onChange((next) => {
     routes = publishingRoutes(next)
   })
-  const areas: AreaRoutes[] = [(request, response, url) => routes(request, response, url)]
+  const areas: AreaRoutes[] = [ideaLakeRoutes(ideaLake ?? {}), (request, response, url) => routes(request, response, url)]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
   areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }
