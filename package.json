@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the packages of this repository from its root. Each package keeps its own dependencies and lockfile.",
   "scripts": {
-    "setup": "npm --prefix packages/studio ci && npm --prefix packages/publisher ci",
+    "setup": "npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci",
     "studio": "npm --prefix packages/studio start",
     "studio:test": "npm --prefix packages/studio test",
     "studio:typecheck": "npm --prefix packages/studio run typecheck",
@@ -12,7 +12,9 @@
     "publisher:typecheck": "npm --prefix packages/publisher run typecheck",
     "publisher:deploy:check": "npm --prefix packages/publisher run deploy:check",
     "publisher:deploy": "npm --prefix packages/publisher run deploy",
-    "test": "npm run studio:test && npm run publisher:test",
-    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck"
+    "analytics:test": "npm --prefix packages/analytics test",
+    "analytics:typecheck": "npm --prefix packages/analytics run typecheck",
+    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test",
+    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck"
   }
 }
