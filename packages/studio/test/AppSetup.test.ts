@@ -224,6 +224,89 @@ describe('the first run', () => {
 })
 
 describe('Settings', () => {
+  it('keeps new series colors in creation order when a later series gets its first post', async () => {
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-12`
+    stubFetch({
+      'GET /api/profiles': { profiles: [{ id: 'notes', label: '@notes' }] },
+      'GET /api/setup': state([stored('notes')]),
+      'GET /api/calendar': { posts: [{ id: 'a', cf: 'published/a', name: 'Story', date, state: 'published', kind: 'carousel' }] },
+    })
+    const wrapper = await mountAt('/settings?series=notes')
+    for (const name of ['Zebra', 'Ant']) {
+      await wrapper.get('input[aria-label="New series name"]').setValue(name)
+      await wrapper.get('form.add-series').trigger('submit')
+    }
+    const ant = wrapper.get('[aria-label="Ant colors"] [aria-pressed="true"]').attributes('data-color')
+    await wrapper.get('button.open-calendar').trigger('click')
+    await flushPromises()
+    await wrapper.get('.chip').trigger('click')
+    await wrapper.get('select[aria-label="Editorial series"]').setValue('Ant')
+    expect(wrapper.get('.post').attributes('style')).toContain(ant)
+    wrapper.unmount()
+  })
+
+  it('manages the chosen channel’s series without changing the open profile or publishing settings', async () => {
+    const profiles = [stored('first'), stored('second')]
+    const now = new Date()
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-12`
+    const post = { id: 'a', cf: 'published/a', name: 'Existing post', date, state: 'published', kind: 'carousel', series: 'Original' }
+    const requests = stubFetch({
+      'GET /api/profiles': { profiles: profiles.map(({ id }) => ({ id, label: '@' + id })) },
+      'GET /api/setup': state(profiles),
+      'GET /api/p/second/calendar': { posts: [post] },
+      'GET /api/p/first/calendar': { posts: [] },
+    })
+    const wrapper = await mountAt('/settings')
+    await wrapper.get('[aria-label="Series for @second"]').trigger('click')
+    await flushPromises()
+    expect(activeProfile.id).toBe('first')
+    const add = async (value: string) => {
+      await wrapper.get('input[aria-label="New series name"]').setValue(value)
+      await wrapper.get('form.add-series').trigger('submit')
+    }
+    await add('  Weekly   notes ')
+    await add('weekly notes')
+    expect(wrapper.get('[role="alert"]').text()).toContain('already')
+    expect(wrapper.findAll('.presets')).toHaveLength(2)
+    await add('Another column')
+    const assigned = wrapper.get('[aria-label="Weekly notes colors"] [aria-pressed="true"]').attributes('data-color')
+    await wrapper.get('[aria-label="Original colors"] [aria-label="Rose"]').trigger('click')
+    await wrapper.get('[aria-label="Rename Original"]').trigger('click')
+    await wrapper.get('[aria-label="Series name"]').setValue('Journal')
+    await wrapper.get('form.rename-series').trigger('submit')
+    expect(wrapper.find('[aria-label="Journal colors"] [aria-label="Rose"][aria-pressed="true"]').exists()).toBe(true)
+    await wrapper.get('[aria-label="Archive Weekly notes"]').trigger('click')
+    await wrapper.get('button.series-back').trigger('click')
+    await wrapper.get('[aria-label="Series for @first"]').trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).not.toContain('Weekly notes')
+    expect(wrapper.text()).not.toContain('Journal')
+    await wrapper.get('button.series-back').trigger('click')
+    await wrapper.get('[aria-label="Edit @second"]').trigger('click')
+    await wrapper.get('input[name="handle"]').setValue('unsaved')
+    await wrapper.get('[aria-label="Series for @second"]').trigger('click')
+    await flushPromises()
+    await wrapper.get('[aria-label="Restore Weekly notes"]').trigger('click')
+    await wrapper.get('[aria-label="Archive Journal"]').trigger('click')
+    await wrapper.get('button.series-back').trigger('click')
+    expect(wrapper.get<HTMLInputElement>('input[name="handle"]').element.value).toBe('unsaved')
+    await wrapper.get('button.back').trigger('click')
+    await wrapper.get('[aria-label="Series for @second"]').trigger('click')
+    await wrapper.get('button.open-calendar').trigger('click')
+    await flushPromises()
+    expect(wrapper.get('.chip .series').text()).toContain('Journal')
+    await wrapper.get('.chip').trigger('click')
+    const field = wrapper.get('select[aria-label="Editorial series"]')
+    expect(field.text()).toContain('Weekly notes')
+    await field.setValue('Weekly notes')
+    expect(wrapper.get('.chip .series').text()).toContain('Weekly notes')
+    expect(wrapper.get('.post').attributes('style')).toContain(assigned)
+    expect(field.text()).not.toContain('Journal')
+    expect(requests).toEqual([])
+    wrapper.unmount()
+  })
+
   const many = ['spat.i00', 'auxio.it', 'cucina.lenta', 'bici.urbana', 'foto.notte', 'libri.brevi', 'mare.dentro', 'orto.city']
 
   it('opens from the gear in the masthead at /settings', async () => {

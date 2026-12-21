@@ -60,6 +60,12 @@ its width, so no day or badge is squeezed. Below 900 px wide the month shows
 as an agenda list and the panel as a bottom sheet. Fonts, icons and the SVG
 favicon are bundled with the app: Studio loads nothing from the network.
 
+Go to **Settings → Profiles → Series** beside the channel handle to create
+or rename series, choose their colors, archive them or restore them.
+Renaming updates existing labels. Archiving keeps historical labels while
+hiding the series from new assignments. The same section is available from
+**Edit**. You can also open `/settings?series=<profile-id>` directly.
+
 Open a post or candidate and choose **Series** to assign or remove its
 editorial series. This also works for queued and published posts. The reset
 arrow restores the project's label. Series assignments and colors are local

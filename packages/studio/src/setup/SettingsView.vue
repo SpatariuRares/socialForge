@@ -4,6 +4,7 @@ import { Check, CircleAlert, CircleX, Plus, Search } from 'lucide-vue-next'
 import type { ProfileSummary } from '../../shared/calendar'
 import { publicUrlProblem, type SetupState, type StoredProfile } from '../../shared/setup'
 import ProfileForm from './ProfileForm.vue'
+import SeriesSettings from './SeriesSettings.vue'
 import { removeProfile } from './api'
 
 /**
@@ -20,6 +21,8 @@ const emit = defineEmits<{ changed: [state: SetupState]; open: [id: string] }>()
 /** The profile open in the form: an id, `new`, or none for the list. `/settings?edit=<id>` opens that profile's form. */
 const asked = new URLSearchParams(window.location.search).get('edit') ?? undefined
 const editing = ref<string | undefined>(asked && props.setup.profiles.some((profile) => profile.id === asked) ? asked : undefined)
+const seriesId = ref(new URLSearchParams(window.location.search).get('series') ?? '')
+const channel = computed(() => props.profiles.find((profile) => profile.id === seriesId.value))
 const query = ref('')
 const confirming = ref<string>()
 const busy = ref(false)
@@ -84,7 +87,15 @@ function done() {
       </p>
     </header>
 
-    <section v-if="!editing" class="profiles" aria-labelledby="profiles-title">
+    <section v-if="channel" class="editor" aria-labelledby="series-title">
+      <button type="button" class="back link series-back" @click="seriesId = ''">← {{ editing ? 'Profile settings' : 'All profiles' }}</button>
+      <SeriesSettings
+        :key="channel.id" :profile="channel" :multiple="profiles.length > 1" :from-editor="!!editing"
+        @open="emit('open', channel.id)"
+      />
+    </section>
+
+    <section v-if="!editing && !channel" class="profiles" aria-labelledby="profiles-title">
       <div class="bar">
         <h2 id="profiles-title">Profiles <span class="count">{{ setup.managed === 'studio' ? setup.profiles.length : profiles.length }}</span></h2>
         <label v-if="setup.profiles.length > SEARCH_FROM" class="search">
@@ -115,6 +126,7 @@ function done() {
               <button type="button" class="button" :disabled="busy" @click="confirming = undefined">Keep</button>
             </template>
             <template v-else>
+              <button type="button" class="button" :aria-label="`Series for @${profile.handle}`" @click="seriesId = profile.id">Series</button>
               <button type="button" class="button edit" :aria-label="`Edit @${profile.handle}`" @click="editing = profile.id">Edit</button>
               <button type="button" class="button remove" :aria-label="`Remove @${profile.handle}`" @click="confirming = profile.id">Remove</button>
             </template>
@@ -126,13 +138,19 @@ function done() {
         <li v-for="profile in profiles" :key="profile.id">
           <button type="button" class="handle" @click="emit('open', profile.id)">{{ profile.label }}</button>
           <span class="project"><code>{{ profile.id }}</code></span>
+          <span class="row-actions">
+            <button type="button" class="button" :aria-label="`Series for ${profile.label}`" @click="seriesId = profile.id">Series</button>
+          </span>
         </li>
       </ul>
     </section>
 
-    <section v-else class="editor" aria-labelledby="editor-title">
+    <section v-else-if="editing" v-show="!channel" class="editor" aria-labelledby="editor-title">
       <button type="button" class="back link" @click="editing = undefined">← All profiles</button>
-      <h2 id="editor-title">{{ edited ? `@${edited.handle}` : 'New profile' }}</h2>
+      <div class="editor-head">
+        <h2 id="editor-title">{{ edited ? `@${edited.handle}` : 'New profile' }}</h2>
+        <button v-if="edited" type="button" class="button" :aria-label="`Series for @${edited.handle}`" @click="seriesId = edited.id">Series</button>
+      </div>
       <p v-if="edited && problemOf(edited.id)" role="alert" class="error"><CircleAlert :size="14" aria-hidden="true" />{{ problemOf(edited.id) }}</p>
       <ProfileForm :key="editing" :profile="edited" :time-zone="setup.timeZone" @saved="saved" @done="done" @cancel="editing = undefined" />
     </section>
@@ -323,7 +341,10 @@ h2 {
 .editor {
   display: grid;
   gap: 1rem;
+  min-width: 0;
 }
+.editor-head { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.editor-head h2 { overflow-wrap: anywhere; }
 .link {
   justify-self: start;
   padding: 0.25rem 0;
