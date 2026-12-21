@@ -126,13 +126,16 @@ profile it reads, in the profile's private bucket (the publisher's):
 
 - `analytics/follow.json`, the posts to follow, which Studio writes from the
   resolved `insights.json` entries when it loads the calendar with a
-  connected queue;
+  connected queue, with the project's reading schedule (`2-7-28` by
+  default, or `1-3-7`, chosen in Studio's Settings);
 - `token.json`, the publisher's Instagram token, read only: the collector
   never seeds, refreshes or writes it, and never logs it. Grant
   `instagram_business_manage_insights` when you log in (publisher README);
 - and writes `analytics/readings/<media id>.json`, one reading per
-  checkpoint (2, 7, 28 days after the actual publication time), taken
-  only inside that checkpoint's day-wide window and written once.
+  checkpoint of the schedule (2, 7 and 28 days, or 1, 3 and 7 days, after
+  the actual publication time), taken only inside that checkpoint's
+  day-wide window and written once. Day 7, in both schedules, is one
+  reading; a switch of schedule keeps the readings already taken.
 
 The files and the reading rules: [`contracts/analytics`](../../contracts/analytics/README.md).
 Reels are not read yet (#71).

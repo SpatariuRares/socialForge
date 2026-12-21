@@ -1,7 +1,7 @@
 // One profile's run: the followed carousels whose checkpoint window is open
 // now, read once each and stored one by one, so a run stopped halfway loses
 // nothing it already stored and the next run takes only what is still open.
-import { FOLLOW_KEY, readFollow, type FollowedPost } from '../../../../contracts/analytics/follow'
+import { FOLLOW_KEY, READING_SCHEDULES, readFollow, type FollowedPost } from '../../../../contracts/analytics/follow'
 import {
   ageDays,
   FEED_METRICS,
@@ -61,9 +61,11 @@ export async function collectProfile(bucket: AnalyticsBucket, now: Date, client:
   summary.followed = follow.posts.length
   for (const { index, reason } of follow.skipped) summary.problems.push(`${FOLLOW_KEY} entry ${index + 1} skipped: ${reason}`)
 
+  // The checkpoints of the project's schedule: a day both schedules share is one reading, stored once.
+  const days = READING_SCHEDULES[follow.schedule]
   // Reels are read from #71 on; a carousel is read only inside a checkpoint window.
   const due = follow.posts.flatMap((post) => {
-    const day = post.format === 'carousel' ? openCheckpoint(post.published, now) : undefined
+    const day = post.format === 'carousel' ? openCheckpoint(post.published, now, days) : undefined
     return day === undefined ? [] : [{ post, day }]
   })
   if (due.length === 0) return summary

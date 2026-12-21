@@ -121,6 +121,70 @@ describe('the collector reads a followed carousel at days 2, 7 and 28', () => {
   })
 })
 
+describe('the reading schedule the follow list names', () => {
+  /** A carousel published at 08:15 UTC on 1 Dec 2026. */
+  const post = { ...carousel, published: '2026-12-01T08:15:00Z' }
+  const scheduled = (schedule: string | undefined) => ({ version: 1, ...(schedule && { schedule }), posts: [post] })
+  const days = ['2026-12-02T09:00:00Z', '2026-12-03T09:00:00Z', '2026-12-04T09:00:00Z', '2026-12-08T09:00:00Z', '2026-12-29T09:00:00Z']
+
+  it.each([
+    ['24h/72h/7d (1-3-7)', '1-3-7', ['1', '3', '7']],
+    ['2/7/28 (2-7-28)', '2-7-28', ['2', '7', '28']],
+    ['2/7/28 when the list names none, as before', undefined, ['2', '7', '28']],
+  ])('reads at the checkpoints of %s and at no other day', async (_name, schedule, expected) => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: scheduled(schedule) })
+    const api = simulatedInsights({ values: { '17900000001': { views: 5 } } })
+
+    for (const at of days) await runCollector(at, { QUEUE: store.bucket }, api.fetch)
+
+    expect(Object.keys(store.json(readingsOf('17900000001')).readings)).toEqual(expected)
+    expect(api.calls).toHaveLength(3)
+  })
+
+  it('keeps the readings already taken when the schedule changes, and stores the shared day 7 once', async () => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: scheduled('2-7-28') })
+    let views = 20
+    const api = simulatedInsights({ answer: () => ({ status: 200, body: { data: [{ name: 'views', values: [{ value: views }] }] } }) })
+
+    await runCollector('2026-12-03T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+    await runCollector('2026-12-08T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+    const before = store.json(readingsOf('17900000001')).readings
+
+    store.objects.set(FOLLOW, JSON.stringify(scheduled('1-3-7')))
+    views = 99
+    // Day 7 again, now under 24h/72h/7d: already stored, so no call and no write.
+    await runCollector('2026-12-08T10:00:00Z', { QUEUE: store.bucket }, api.fetch)
+
+    expect(api.calls).toHaveLength(2)
+    expect(store.json(readingsOf('17900000001')).readings).toEqual(before)
+    expect(store.puts.filter((key) => key === readingsOf('17900000001'))).toHaveLength(2)
+  })
+
+  it('takes the open checkpoints of the new schedule after a switch, next to the old ones', async () => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: scheduled('2-7-28') })
+    const api = simulatedInsights({ values: { '17900000001': { views: 5 } } })
+
+    await runCollector('2026-12-03T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+    store.objects.set(FOLLOW, JSON.stringify(scheduled('1-3-7')))
+    await runCollector('2026-12-04T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+    await runCollector('2026-12-04T10:00:00Z', { QUEUE: store.bucket }, api.fetch)
+
+    expect(Object.keys(store.json(readingsOf('17900000001')).readings)).toEqual(['2', '3'])
+    expect(api.calls).toHaveLength(2)
+  })
+
+  it('refuses a follow list with a schedule it does not know, and reads nothing', async () => {
+    const store = memoryBucket({ 'token.json': tokenFile(), [FOLLOW]: scheduled('1-2-3') })
+    const api = simulatedInsights({ values: { '17900000001': { views: 5 } } })
+
+    const lines = await runCollector('2026-12-03T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
+
+    expect(api.calls).toEqual([])
+    expect(store.puts).toEqual([])
+    expect(lines.join('\n')).toContain('unknown schedule \\"1-2-3\\"')
+  })
+})
+
 describe('the token and the stored readings stay safe', () => {
   const second = { post: 'published/2026-12-01-harbour-two', format: 'carousel', id: '17900000003', published: '2026-12-01T08:15:00Z' }
 

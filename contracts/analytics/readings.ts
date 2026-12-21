@@ -2,14 +2,14 @@
 // a profile's private bucket, and the rules that time them. The collector
 // writes them; Studio reads them (and merges them into insights.json).
 // Plain TypeScript, no imports outside this folder.
-import { isMediaId, isMoment, type FollowFormat, FOLLOW_FORMATS } from './follow'
+import { DEFAULT_SCHEDULE, isMediaId, isMoment, READING_SCHEDULES, type FollowFormat, FOLLOW_FORMATS } from './follow'
 
 export const READINGS_VERSION = 1
 export const READINGS_PREFIX = 'analytics/readings/'
 export const readingsKey = (mediaId: string) => `${READINGS_PREFIX}${mediaId}.json`
 
-/** The checkpoints, in days after the actual publication time. */
-export const CHECKPOINT_DAYS = [2, 7, 28] as const
+/** The checkpoints of the default schedule, in days after the actual publication time (a follow list can name another, `READING_SCHEDULES`). */
+export const CHECKPOINT_DAYS = READING_SCHEDULES[DEFAULT_SCHEDULE]
 
 /**
  * The metrics asked for a carousel (media product type FEED), Instagram API
