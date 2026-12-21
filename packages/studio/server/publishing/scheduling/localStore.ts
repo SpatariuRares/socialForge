@@ -9,11 +9,11 @@
  * not two processes writing in the same instant.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { copyFile, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { isMissing, readText } from '../../fs'
-import { containerIdsFromText, firstPublishedRound, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
+import { readText } from '../../fs'
+import { containerIdsFromText, firstPublishedRound, localReportNames, MANIFEST_VERSION, readOutcomes } from '../sources/queue'
 import {
   keyFileName,
   MAX_ROUNDS_READ,
@@ -121,20 +121,8 @@ export function localQueueStore(dir: string): QueueStore {
     },
 
     async publishedRound(id, since) {
-      let names: string[]
-      try {
-        names = await readdir(join(dir, 'reports'))
-      } catch (error) {
-        if (isMissing(error)) return undefined
-        throw error
-      }
       const after = `reports/${new Date(since).toISOString()}`
-      const reports = names
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => `reports/${name}`)
-        .filter((name) => name > after)
-        .sort()
-        .slice(0, MAX_ROUNDS_READ)
+      const reports = (await localReportNames(dir, after)).slice(0, MAX_ROUNDS_READ)
       return firstPublishedRound(reports, (name) => readText(join(dir, name)), id)
     },
 

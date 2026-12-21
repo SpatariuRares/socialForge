@@ -5,6 +5,9 @@ import { AREAS, SETTINGS_PATH, type Area } from '../../shared/areas'
 import type { ProfileSummary } from '../../shared/calendar'
 import ProfilePicker from './ProfilePicker.vue'
 
+/** Served from public/ as it is: a bound src keeps the build (and the tests on Windows) from importing it as a module. */
+const LOGO = '/favicon.svg'
+
 const props = defineProps<{
   current: Area
   /** The profiles of this Studio: a selector appears when there are several. */
@@ -54,7 +57,7 @@ function openSettings(event: MouseEvent) {
   <header class="masthead" @keydown.esc="dismiss">
     <div class="brand-row">
       <a class="wordmark" href="/" aria-label="Social Forge Studio, Publishing" @click="open($event, AREAS[0])">
-        <img src="/favicon.svg" alt="" width="31" height="31" />
+        <img :src="LOGO" alt="" width="31" height="31" />
         Social Forge
       </a>
       <button

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { mkdir, mkdtemp, realpath, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, win32 } from 'node:path'
+import { join, resolve, win32 } from 'node:path'
 import { appDataDir } from '../server/setup/appData'
 import { detectProject } from '../server/setup/detect'
 import { listFolders } from '../server/setup/folders'
@@ -37,7 +37,7 @@ describe('the app data folder', () => {
     )
     expect(appDataDir({}, 'linux', '/home/me')).toBe('/home/me/.config/social-forge-studio')
     expect(appDataDir({ XDG_CONFIG_HOME: '/home/me/conf' }, 'linux', '/home/me')).toBe('/home/me/conf/social-forge-studio')
-    expect(appDataDir({ STUDIO_APP_DATA: '/tmp/studio-data' }, 'darwin', '/Users/me')).toBe('/tmp/studio-data')
+    expect(appDataDir({ STUDIO_APP_DATA: '/tmp/studio-data' }, 'darwin', '/Users/me')).toBe(resolve('/tmp/studio-data'))
   })
 })
 

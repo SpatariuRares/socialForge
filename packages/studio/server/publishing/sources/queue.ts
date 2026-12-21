@@ -103,21 +103,29 @@ function localBackend(dir: string): QueueBackend {
       if (text === undefined && name === 'manifest.json') await queueFolder(dir)
       return text
     },
-    async listReports(startAfter) {
-      let names: string[]
-      try {
-        names = await readdir(join(dir, 'reports'))
-      } catch (error) {
-        if (isMissing(error)) return []
-        throw error
-      }
-      return names
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => `reports/${name}`)
-        .filter((name) => name > startAfter)
-        .sort()
-    },
+    listReports: (startAfter) => localReportNames(dir, startAfter),
   }
+}
+
+/**
+ * The round reports of a local folder, `reports/<file>`, that sort after
+ * `startAfter` (a `reports/<at>` key), in time order. Windows forbids ':' in
+ * a file name, so there a report is named with '_' in its place
+ * (`2027-03-05T17_30_00.000Z.json`): it is ordered by the key it stands for.
+ */
+export async function localReportNames(dir: string, startAfter: string): Promise<string[]> {
+  let names: string[]
+  try {
+    names = await readdir(join(dir, 'reports'))
+  } catch (error) {
+    if (isMissing(error)) return []
+    throw error
+  }
+  const key = (name: string) => `reports/${name.replaceAll('_', ':')}`
+  return names
+    .filter((name) => name.endsWith('.json') && key(name) > startAfter)
+    .sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0))
+    .map((name) => `reports/${name}`)
 }
 
 /** Throws when the queue folder itself is missing: a folder with no manifest yet is an empty queue. */

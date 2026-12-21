@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -102,5 +102,21 @@ describe('localQueueStore', () => {
     await useQueueExample('valid/published.json', queueDir, 'published.json')
     const ids = (await localQueueStore(queueDir).readOutcomes()).keys()
     expect([...ids].sort()).toEqual(['2027-01-04-an-item-no-longer-in-the-manifest', '2027-01-11-corner-bakery-post', '2027-01-11-corner-bakery-reel'])
+  })
+})
+
+describe('round reports in a local folder', () => {
+  // Windows forbids ':' in a file name: there a report is named with '_' in its place.
+  const report = (at: string, id: string) =>
+    JSON.stringify({ version: 1, at, published: [{ id, media: '17900000000000001' }], already: [], postponed: [], failed: [] })
+
+  it('reads a report named with _ for :, by the time it stands for', async () => {
+    await mkdir(join(queueDir, 'reports'))
+    await writeFile(join(queueDir, 'reports', '2027-03-05T17_30_00.000Z.json'), report('2027-03-05T17:30:00.000Z', 'early'))
+    await writeFile(join(queueDir, 'reports', '2027-03-05T23_15_00.000Z.json'), report('2027-03-05T23:15:00.000Z', 'late'))
+    const store = localQueueStore(queueDir)
+
+    expect(await store.publishedRound('late', '2027-03-05T17:45:00.000Z')).toBe('2027-03-05T23:15:00.000Z')
+    expect(await store.publishedRound('early', '2027-03-05T17:45:00.000Z')).toBeUndefined()
   })
 })

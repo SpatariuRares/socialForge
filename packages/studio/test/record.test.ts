@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createHash } from 'node:crypto'
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { withReadiness } from '../server/publishing/attention'
 import { readProjectCalendar } from '../server/publishing/project'
 import { parsePublication } from '../server/publishing/publication'
@@ -29,7 +29,7 @@ async function snapshot(dir: string): Promise<Record<string, string>> {
   for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
     if (!entry.isFile()) continue
     const path = join(entry.parentPath, entry.name)
-    files[relative(dir, path)] = createHash('sha256').update(await readFile(path)).digest('hex')
+    files[relative(dir, path).split(sep).join('/')] = createHash('sha256').update(await readFile(path)).digest('hex')
   }
   return files
 }
@@ -180,11 +180,11 @@ describe('recording a published item', () => {
 
   it('dates the publication by the round that published it, read in the offset of the item', async () => {
     await write(
-      join(queueDir, 'reports/2027-03-05T23:15:00.000Z.json'),
+      join(queueDir, 'reports/2027-03-05T23_15_00.000Z.json'),
       JSON.stringify({ version: 1, at: '2027-03-05T23:15:00.000Z', published: [{ id: itemId, media: '17900000000000001' }], already: [], postponed: [], failed: [] }),
     )
     await write(
-      join(queueDir, 'reports/2027-03-05T17:30:00.000Z.json'),
+      join(queueDir, 'reports/2027-03-05T17_30_00.000Z.json'),
       JSON.stringify({ version: 1, at: '2027-03-05T17:30:00.000Z', published: [], already: [], postponed: [{ id: itemId, reason: 'limit' }], failed: [] }),
     )
 

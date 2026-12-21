@@ -165,7 +165,7 @@ describe('readQueueCalendar', () => {
     await useQueueExample('valid/manifest.json', queueDir, 'manifest.json')
     await mkdir(join(queueDir, 'reports'))
     await writeFile(
-      join(queueDir, 'reports', '2027-01-12T17:45:00.000Z.json'),
+      join(queueDir, 'reports', '2027-01-12T17_45_00.000Z.json'),
       JSON.stringify({
         version: 1,
         at: '2027-01-12T17:45:00.000Z',
