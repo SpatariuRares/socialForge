@@ -18,6 +18,13 @@ export type MoveOffer = { ok: true; by: 'plan' | 'queue' } | Refusal
  */
 export type PublishOffer = { ok: true; onItsDay: boolean } | (Refusal & { prepare?: true })
 
+/**
+ * Record a publication: of a queue item the publisher published (`queue`),
+ * of an Instagram post matched to it (`detected`), or of a link the owner
+ * pastes (`manual`).
+ */
+export type MarkPublishedOffer = { ok: true; by: 'queue' | 'detected' | 'manual' } | Refusal
+
 export interface PostOffers {
   approve: Offer
   returnToDraft: Offer
@@ -26,7 +33,7 @@ export interface PostOffers {
   unplan: Offer
   publish: PublishOffer
   unschedule: Offer
-  markPublished: Offer
+  markPublished: MarkPublishedOffer
   /** Export the slides to post by hand. */
   export: Offer
 }

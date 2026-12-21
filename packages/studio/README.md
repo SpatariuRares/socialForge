@@ -1195,8 +1195,10 @@ problem blocks edits. Reload after an external change or conflict.
 Every post of `GET /api/calendar` carries `offers`, what it offers, decided
 once on the server (`server/publishing/offers.ts`): `approve`,
 `returnToDraft`, `move` (`by: "plan"` for its folder, `"queue"` for its
-queue item), `unplan`, `publish`, `unschedule`, `markPublished` and
-`export`, each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
+queue item), `unplan`, `publish`, `unschedule`, `markPublished` (`by:
+"queue"` for a queue item the publisher published, `"detected"` for a post
+matched on Instagram, `"manual"` for a link pasted by hand) and `export`,
+each `{ "ok": true }` or `{ "ok": false, "reason": "…" }`. A
 candidate carries `approve`, `returnToDraft` and `move`. The page shows only
 what is offered, and the server refuses an action the post does not offer
 with the same reason: `POST /api/plan` with 409 and `error`;

@@ -5,7 +5,7 @@
  * not offer with the same reason.
  */
 import type { CalendarData, CalendarPost, Candidate } from '../../shared/calendar'
-import { dayRefusal, type CandidateOffers, type MoveOffer, type Offer, type PostOffers, type PublishOffer } from '../../shared/postOffers'
+import { dayRefusal, type CandidateOffers, type MarkPublishedOffer, type MoveOffer, type Offer, type PostOffers, type PublishOffer } from '../../shared/postOffers'
 import { postState } from '../../shared/postStates'
 import type { EditTarget } from './planning/targets'
 
@@ -73,16 +73,16 @@ function publishOffer(post: CalendarPost, facts: Facts): PublishOffer {
   return { ok: true, onItsDay: dayRefusal(post.date, facts.today) === undefined }
 }
 
-function markPublished(post: CalendarPost, facts: Facts): Offer {
+function markPublished(post: CalendarPost, facts: Facts): MarkPublishedOffer {
   // A queue item the publisher published: record what it posted.
-  if (post.queueItem && post.state === 'published') return facts.queue ? yes : no(NO_QUEUE)
+  if (post.queueItem && post.state === 'published') return facts.queue ? { ok: true, by: 'queue' } : no(NO_QUEUE)
   if (!facts.recording) return no('This profile has no project to record it in.')
-  if (post.publishedElsewhere) return yes
+  if (post.publishedElsewhere) return { ok: true, by: 'detected' }
   if (post.unrendered) return no(NOT_RENDERED)
   if (post.queueItem) return no('It is in the queue: the publisher records it.')
   if (post.offPlan || post.readiness === undefined) return no('No project post matches it.')
   if (post.state === 'published' || post.readiness === 'published') return no('It is already recorded as published.')
-  return yes
+  return { ok: true, by: 'manual' }
 }
 
 export function postOffers(post: CalendarPost, target: EditTarget | undefined, facts: Facts): PostOffers {
