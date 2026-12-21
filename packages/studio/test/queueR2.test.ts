@@ -5,6 +5,7 @@ import { r2QueueSource } from '../server/publishing/sources/queue'
 import type { R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import { queueContractDir } from './queueContract'
+import { queueCalendarId } from '../shared/postIdentity'
 
 const SECRET = 'test-secret-access-key-0123456789abcdef'
 const config: R2Config = {
@@ -42,9 +43,9 @@ describe('r2QueueSource', () => {
 
     expect(data.problems).toBeUndefined()
     expect(data.posts.map((post) => [post.id, post.date, post.time, post.state])).toEqual([
-      ['queue#2027-01-11-corner-bakery-reel', '2027-01-12', '12:30', 'published'],
-      ['queue#2027-01-11-corner-bakery-post', '2027-01-12', '18:30', 'published'],
-      ['queue#2027-01-13-river-ferry-post', '2027-01-14', '09:15', 'queued'],
+      [queueCalendarId('2027-01-11-corner-bakery-reel'), '2027-01-12', '12:30', 'published'],
+      [queueCalendarId('2027-01-11-corner-bakery-post'), '2027-01-12', '18:30', 'published'],
+      [queueCalendarId('2027-01-13-river-ferry-post'), '2027-01-14', '09:15', 'queued'],
     ])
     expect(data.posts[0].published).toEqual({ media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' })
     expect(s3.requests.every((request) => request.bucket === 'queue')).toBe(true)

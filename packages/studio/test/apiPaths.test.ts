@@ -9,6 +9,7 @@ import { datedFoldersFromEnv, projectConfigFromEnv } from '../server/publishing/
 import { attentionConfigFromEnv } from '../server/publishing/attention/config'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import { needsSymlinks } from './symlinks'
+import { calendarId } from '../shared/postIdentity'
 
 let scratch: string
 let server: Server
@@ -65,7 +66,7 @@ describe('paths in the API', () => {
       'drafts/2026-12-21-first',
       'reels/scheduled/2026-12-22-second',
     ])
-    expect(body.posts[0].preview).toBe(`/api/preview?id=${encodeURIComponent('drafts/2026-12-21-first#carousel')}`)
+    expect(body.posts[0].preview).toBe(`/api/preview?id=${encodeURIComponent(calendarId('drafts/2026-12-21-first', 'carousel'))}`)
     expect(body.posts[0].alsoIn).toEqual([{ dateSource: 'folder', cf: 'carousels/scheduled/2026-12-21-first' }])
     expect(body.attention.map((item: { path?: string }) => item.path).filter(Boolean)).toContain('renders/broken')
     expect(body.problems.map((problem: { path: string }) => problem.path).sort()).toEqual([

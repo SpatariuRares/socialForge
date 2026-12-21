@@ -10,7 +10,7 @@ import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { useQueueExample } from './queueContract'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
-import { queueCalendarId } from '../shared/postIdentity'
+import { queueCalendarId, calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -19,8 +19,8 @@ let queueDir: string
 let server: Server
 let baseUrl: string
 
-const reel = 'approved/2027-03-05-harbour-lights#reel'
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
 
 async function write(path: string, content: string) {
   await mkdir(join(path, '..'), { recursive: true })

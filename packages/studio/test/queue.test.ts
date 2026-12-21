@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { readQueueCalendar } from '../server/publishing/sources/queue'
 import { useQueueExample } from './queueContract'
+import { queueCalendarId } from '../shared/postIdentity'
 
 let queueDir: string
 
@@ -23,7 +24,7 @@ describe('readQueueCalendar', () => {
     expect(await readQueueCalendar({ dir: queueDir })).toEqual({
       posts: [
         {
-          id: 'queue#2027-01-11-corner-bakery-reel',
+          id: queueCalendarId('2027-01-11-corner-bakery-reel'),
           cf: 'corner-bakery',
           name: '2027-01-11-corner-bakery',
           kind: 'reel',
@@ -34,7 +35,7 @@ describe('readQueueCalendar', () => {
           queueItem: '2027-01-11-corner-bakery-reel',
         },
         {
-          id: 'queue#2027-01-11-corner-bakery-post',
+          id: queueCalendarId('2027-01-11-corner-bakery-post'),
           cf: 'corner-bakery',
           name: '2027-01-11-corner-bakery',
           kind: 'carousel',
@@ -45,7 +46,7 @@ describe('readQueueCalendar', () => {
           queueItem: '2027-01-11-corner-bakery-post',
         },
         {
-          id: 'queue#2027-01-13-river-ferry-post',
+          id: queueCalendarId('2027-01-13-river-ferry-post'),
           cf: '',
           name: '2027-01-13-river-ferry',
           kind: 'image',
@@ -66,9 +67,9 @@ describe('readQueueCalendar', () => {
     const calendar = await readQueueCalendar({ dir: queueDir })
 
     expect(calendar.posts.map((p) => [p.id, p.state, p.published])).toEqual([
-      ['queue#2027-01-11-corner-bakery-reel', 'published', { media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' }],
-      ['queue#2027-01-11-corner-bakery-post', 'published', { media: '10000000000000002' }],
-      ['queue#2027-01-13-river-ferry-post', 'queued', undefined],
+      [queueCalendarId('2027-01-11-corner-bakery-reel'), 'published', { media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' }],
+      [queueCalendarId('2027-01-11-corner-bakery-post'), 'published', { media: '10000000000000002' }],
+      [queueCalendarId('2027-01-13-river-ferry-post'), 'queued', undefined],
     ])
   })
 
@@ -100,7 +101,7 @@ describe('readQueueCalendar', () => {
 
     const calendar = await readQueueCalendar({ dir: queueDir })
 
-    expect(calendar.posts.map((p) => p.id)).toEqual(['queue#valid-reel'])
+    expect(calendar.posts.map((p) => p.id)).toEqual([queueCalendarId('valid-reel')])
     expect(warn).toHaveBeenCalledTimes(7)
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('no-offset'))
   })
@@ -112,9 +113,9 @@ describe('readQueueCalendar', () => {
     const calendar = await readQueueCalendar({ dir: queueDir })
 
     expect(calendar.posts.map((p) => [p.id, p.state, p.published])).toEqual([
-      ['queue#2027-01-11-corner-bakery-reel', 'published', { media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' }],
-      ['queue#2027-01-11-corner-bakery-post', 'published', { media: '10000000000000002' }],
-      ['queue#2027-01-13-river-ferry-post', 'queued', undefined],
+      [queueCalendarId('2027-01-11-corner-bakery-reel'), 'published', { media: '10000000000000001', permalink: 'https://www.instagram.com/reel/EXAMPLE1/' }],
+      [queueCalendarId('2027-01-11-corner-bakery-post'), 'published', { media: '10000000000000002' }],
+      [queueCalendarId('2027-01-13-river-ferry-post'), 'queued', undefined],
     ])
   })
 

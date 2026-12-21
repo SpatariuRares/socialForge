@@ -9,11 +9,12 @@ import { createScheduler, type Scheduler } from '../server/publishing/scheduling
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import type { QueueStore } from '../server/publishing/scheduling/store'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 const now = new Date('2027-03-01T10:00:00Z')
-const harbour = 'approved/2027-03-05-harbour-lights#carousel'
-const docks = 'approved/2027-03-05-quiet-docks#carousel'
-const ferry = 'approved/2027-03-06-ferry-crossing#carousel'
+const harbour = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
+const docks = calendarId('approved/2027-03-05-quiet-docks', 'carousel')
+const ferry = calendarId('approved/2027-03-06-ferry-crossing', 'carousel')
 
 let root: string
 let contentDir: string
@@ -98,10 +99,10 @@ describe('publishing a batch of posts', () => {
     await carouselPost('2027-03-05-third-pier', 'Third pier')
     const scheduler = schedulerWith(localQueueStore(queueDir))
 
-    const plan = await scheduler.previewBatch([harbour, docks, 'approved/2027-03-05-third-pier#carousel'])
+    const plan = await scheduler.previewBatch([harbour, docks, calendarId('approved/2027-03-05-third-pier', 'carousel')])
 
     expect(plan.entries[2]).toEqual({
-      post: 'approved/2027-03-05-third-pier#carousel',
+      post: calendarId('approved/2027-03-05-third-pier', 'carousel'),
       name: 'Third pier',
       problems: ['No free slot on its day: open the post to pick one.'],
       warnings: [],

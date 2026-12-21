@@ -172,7 +172,7 @@ describe('post details', () => {
 
     const [withPreview, without] = (await enrich([post('scheduled/2026-12-21-fern-care'), post('drafts/other')])).posts
 
-    expect(withPreview.preview).toBe(`/api/preview?id=${encodeURIComponent('scheduled/2026-12-21-fern-care#carousel')}`)
+    expect(withPreview.preview).toBe(`/api/preview?id=${encodeURIComponent(calendarId('scheduled/2026-12-21-fern-care', 'carousel'))}`)
     expect(without).not.toHaveProperty('preview')
   })
 })

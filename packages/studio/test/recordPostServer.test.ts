@@ -110,7 +110,7 @@ describe('record a post published elsewhere', () => {
   })
 
   it('refuses a post that is not on the calendar', async () => {
-    const unknown = await post('/api/publication/post/preview', { post: 'drafts/nothing#reel' })
+    const unknown = await post('/api/publication/post/preview', { post: calendarId('drafts/nothing', 'reel') })
 
     expect(unknown).toEqual({ status: 422, body: { status: 'refused', problems: ['No post drafts/nothing#reel on the calendar.'] } })
   })

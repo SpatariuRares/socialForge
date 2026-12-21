@@ -10,12 +10,13 @@ import { memoryCredentialStore, type OpenedStore } from '../server/credentials/s
 import { composePublishing } from '../server/publishing/compose'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const VALID = { accessKeyId: '0123456789abcdef0123456789abcdef', secretAccessKey: 'f'.repeat(32) + 'e'.repeat(32) }
 const WRONG = { accessKeyId: 'abcdefabcdefabcdefabcdefabcdefab', secretAccessKey: '1'.repeat(64) }
 const ENV_KEYS = { accessKeyId: '9'.repeat(32), secretAccessKey: '8'.repeat(64) }
 const SECRETS = [VALID, WRONG, ENV_KEYS].flatMap((keys) => [keys.accessKeyId, keys.secretAccessKey])
-const reel = 'approved/2027-03-05-harbour-lights#reel'
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
 
 let root: string
 let s3: FakeS3

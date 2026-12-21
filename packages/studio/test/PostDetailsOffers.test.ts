@@ -4,6 +4,7 @@ import { mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostOffers } from '../shared/postOffers'
+import { calendarId } from '../shared/postIdentity'
 
 /** PostDetails renders the actions from the post's offers alone, whatever its state or readiness says. */
 const no = { ok: false as const, reason: 'Not offered.' }
@@ -11,7 +12,7 @@ const none: PostOffers = {
   approve: no, returnToDraft: no, move: no, unplan: no, publish: no, unschedule: no, markPublished: no, export: no,
 }
 const post: CalendarPost = {
-  id: 'published/2026-12-20-seed#reel',
+  id: calendarId('published/2026-12-20-seed', 'reel'),
   cf: 'published/2026-12-20-seed',
   name: 'Seed round',
   kind: 'reel',

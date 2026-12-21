@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { CalendarPost } from '../shared/calendar'
 import { placeInstagramMedia, type InstagramMedia } from '../server/publishing/sources/instagram'
+import { calendarId } from '../shared/postIdentity'
 
 const planned: CalendarPost = {
-  id: 'drafts/2026-12-20-freehand-bitter-lesson#carousel',
+  id: calendarId('drafts/2026-12-20-freehand-bitter-lesson', 'carousel'),
   cf: 'drafts/2026-12-20-freehand-bitter-lesson',
   name: 'Freehand bitter lesson',
   kind: 'carousel',
@@ -41,7 +42,7 @@ describe('placeInstagramMedia, posts published elsewhere', () => {
 
     expect(post).toEqual(planned)
     expect(offPlan).toMatchObject({
-      id: 'instagram/2001#carousel', name: 'Something else entirely.', offPlan: true,
+      id: calendarId('instagram/2001', 'carousel'), name: 'Something else entirely.', offPlan: true,
       state: 'published', published: { permalink: handPublished.permalink },
     })
   })
@@ -60,11 +61,11 @@ describe('placeInstagramMedia, posts published elsewhere', () => {
     const posts = placeInstagramMedia([planned], [handPublished, twin], { timeZone: 'UTC', captions })
 
     expect(posts[0]).toEqual(planned)
-    expect(posts.slice(1).map((post) => post.id)).toEqual(['instagram/2001#carousel', 'instagram/2002#carousel'])
+    expect(posts.slice(1).map((post) => post.id)).toEqual([calendarId('instagram/2001', 'carousel'), calendarId('instagram/2002', 'carousel')])
   })
 
   it('matches nothing when two posts of the day carry the caption (ambiguous)', () => {
-    const twin = { ...planned, id: 'approved/2026-12-20-freehand-twin#carousel', cf: 'approved/2026-12-20-freehand-twin' }
+    const twin = { ...planned, id: calendarId('approved/2026-12-20-freehand-twin', 'carousel'), cf: 'approved/2026-12-20-freehand-twin' }
     const both = new Map([...captions, [twin.id, 'The bitter lesson, drawn freehand.']])
 
     const posts = placeInstagramMedia([planned, twin], [handPublished], { timeZone: 'UTC', captions: both })

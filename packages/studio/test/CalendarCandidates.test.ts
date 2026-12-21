@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import type { Candidate, CalendarSignals, DayCandidates } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const signals: CalendarSignals = {
   postsPerDay: 1,
@@ -195,7 +196,7 @@ describe('CalendarMonth candidates', () => {
     const themed: Candidate = { ...draft, id: 'bond-ladder', name: 'Bond ladder', cf: 'drafts/bond-ladder', themes: ['Investing', 'Retirement'] }
     const near: Candidate = {
       ...themed,
-      sameTheme: [{ theme: 'Investing', post: 'scheduled/reels/2026-12-21-index-funds#reel', name: 'Index funds', date: '2026-12-21' }],
+      sameTheme: [{ theme: 'Investing', post: calendarId('scheduled/reels/2026-12-21-index-funds', 'reel'), name: 'Index funds', date: '2026-12-21' }],
     }
     const wrapper = mountWith([{ date: '2026-12-20', candidates: [draft, near] }, { date: '2026-12-21', candidates: [themed] }], [themed, draft])
 

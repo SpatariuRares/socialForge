@@ -10,10 +10,11 @@ import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { r2QueueStore, type R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3, type FakeS3 } from './fakeS3'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
+import { calendarId } from '../shared/postIdentity'
 
 const now = new Date('2027-03-01T10:00:00Z')
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
-const reel = 'approved/2027-03-05-harbour-lights#reel'
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
 const first = '2027-03-05T18:30:00+01:00'
 const later = '2027-03-08T12:30:00+01:00'
 

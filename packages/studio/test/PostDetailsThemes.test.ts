@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { calendarId } from '../shared/postIdentity'
 
 const base: CalendarPost = {
-  id: 'published/2026-12-20-seed#reel',
+  id: calendarId('published/2026-12-20-seed', 'reel'),
   cf: 'published/2026-12-20-seed',
   name: 'Seed round',
   kind: 'reel',
@@ -24,8 +25,8 @@ describe('PostDetails same-theme history', () => {
             {
               theme: 'Funding',
               posts: [
-                { id: 'a#carousel', name: 'Runway', kind: 'carousel', date: '2026-11-03', state: 'published' },
-                { id: 'b#reel', name: 'Valuation', kind: 'reel', date: '2026-12-28', state: 'planned' },
+                { id: calendarId('a', 'carousel'), name: 'Runway', kind: 'carousel', date: '2026-11-03', state: 'published' },
+                { id: calendarId('b', 'reel'), name: 'Valuation', kind: 'reel', date: '2026-12-28', state: 'planned' },
               ],
             },
           ],

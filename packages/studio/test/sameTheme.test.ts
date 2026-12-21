@@ -15,20 +15,20 @@ describe('sameThemePairs', () => {
       post('c', '2026-12-06', ['Glossary']),
     ]
 
-    expect(sameThemePairs(posts, 3)).toEqual([{ theme: 'Glossary', posts: ['published/a#reel', 'published/b#reel'], days: 2 }])
+    expect(sameThemePairs(posts, 3)).toEqual([{ theme: 'Glossary', posts: [calendarId('published/a', 'reel'), calendarId('published/b', 'reel')], days: 2 }])
   })
 
   it('flags two posts on the same day', () => {
     const posts = [post('b', '2026-12-10', ['Funding']), post('a', '2026-12-10', ['Funding'])]
 
-    expect(sameThemePairs(posts, 3)).toEqual([{ theme: 'Funding', posts: ['published/b#reel', 'published/a#reel'], days: 0 }])
+    expect(sameThemePairs(posts, 3)).toEqual([{ theme: 'Funding', posts: [calendarId('published/b', 'reel'), calendarId('published/a', 'reel')], days: 0 }])
   })
 
   it('uses the configured threshold', () => {
     const posts = [post('a', '2026-12-01', ['Glossary']), post('c', '2026-12-06', ['Glossary'])]
 
     expect(sameThemePairs(posts, 3)).toEqual([])
-    expect(sameThemePairs(posts, 7)).toEqual([{ theme: 'Glossary', posts: ['published/a#reel', 'published/c#reel'], days: 5 }])
+    expect(sameThemePairs(posts, 7)).toEqual([{ theme: 'Glossary', posts: [calendarId('published/a', 'reel'), calendarId('published/c', 'reel')], days: 5 }])
   })
 
   it('raises no flag for posts without a theme or with different themes', () => {

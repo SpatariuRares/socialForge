@@ -9,12 +9,13 @@ import { nextStep } from '../shared/postStates'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
 import { offered, offeredPost } from './offered'
+import { calendarId } from '../shared/postIdentity'
 
 const ready: CalendarPost = {
-  id: 'planned/2026-12-23-seed#carousel', cf: 'planned/2026-12-23-seed', name: 'Seed', kind: 'carousel',
+  id: calendarId('planned/2026-12-23-seed', 'carousel'), cf: 'planned/2026-12-23-seed', name: 'Seed', kind: 'carousel',
   date: '2026-12-23', state: 'planned', dateSource: 'folder', readiness: 'approved',
 }
-const long: CalendarPost = { ...ready, id: 'planned/2026-12-26-long#carousel', cf: 'planned/2026-12-26-long', name: 'Long', date: '2026-12-26', slides: 12, overSlideLimit: true }
+const long: CalendarPost = { ...ready, id: calendarId('planned/2026-12-26-long', 'carousel'), cf: 'planned/2026-12-26-long', name: 'Long', date: '2026-12-26', slides: 12, overSlideLimit: true }
 const media: PostMedia = {
   formats: [{ format: 'carousel', slides: [1, 2].map((number) => ({ number, media: { file: `post-${number}.jpg`, url: `/m/${number}`, kind: 'image' as const } })) }],
   caption: { text: 'Money first.', characters: 12, hashtags: 0, maxCharacters: 2200, maxHashtags: 30 },

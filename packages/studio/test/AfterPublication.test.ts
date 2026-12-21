@@ -5,9 +5,10 @@ import PostDetails from '../src/publishing/components/PostDetails.vue'
 import QueueCleanup from '../src/publishing/components/QueueCleanup.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { offeredPost } from './offered'
+import { queueCalendarId } from '../shared/postIdentity'
 
 const published: CalendarPost = {
-  id: 'queue#2027-03-05-harbour-lights-reel',
+  id: queueCalendarId('2027-03-05-harbour-lights-reel'),
   cf: 'approved/2027-03-05-harbour-lights',
   name: 'Harbour lights',
   kind: 'reel',

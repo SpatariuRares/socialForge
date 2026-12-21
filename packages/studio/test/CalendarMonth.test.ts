@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 describe('CalendarMonth', () => {
   it('shows the month title, the weekdays and one cell per day of the grid', () => {
@@ -30,9 +31,9 @@ describe('CalendarMonth', () => {
 
   it('shows each post in its day cell with its format and state', () => {
     const posts = [
-      { id: 'published/a#image', cf: 'published/a', name: 'Example image', kind: 'image', date: '2026-12-20', state: 'published' },
-      { id: 'published/b#reel', cf: 'published/b', name: 'Two on a day', kind: 'reel', date: '2026-12-20', state: 'published' },
-      { id: 'published/c#carousel', cf: 'published/c', name: 'Next month', kind: 'carousel', date: '2027-01-05', state: 'published' },
+      { id: calendarId('published/a', 'image'), cf: 'published/a', name: 'Example image', kind: 'image', date: '2026-12-20', state: 'published' },
+      { id: calendarId('published/b', 'reel'), cf: 'published/b', name: 'Two on a day', kind: 'reel', date: '2026-12-20', state: 'published' },
+      { id: calendarId('published/c', 'carousel'), cf: 'published/c', name: 'Next month', kind: 'carousel', date: '2027-01-05', state: 'published' },
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
@@ -47,8 +48,8 @@ describe('CalendarMonth', () => {
 
   it('marks an off-plan post found only on Instagram', () => {
     const posts = [
-      { id: 'published/a#image', cf: 'published/a', name: 'Planned', kind: 'image', date: '2026-12-20', state: 'published' },
-      { id: 'instagram/1#reel', cf: 'instagram/1', name: 'DAbc', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, permalink: 'https://www.instagram.com/reel/DAbc/' },
+      { id: calendarId('published/a', 'image'), cf: 'published/a', name: 'Planned', kind: 'image', date: '2026-12-20', state: 'published' },
+      { id: calendarId('instagram/1', 'reel'), cf: 'instagram/1', name: 'DAbc', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, permalink: 'https://www.instagram.com/reel/DAbc/' },
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
@@ -62,10 +63,10 @@ describe('CalendarMonth', () => {
 
   it('shows which source gave each post its date in its details', async () => {
     const posts = [
-      { id: 'published/a#image', cf: 'published/a', name: 'A', kind: 'image', date: '2026-12-20', state: 'published', dateSource: 'publication' },
-      { id: 'instagram/1#reel', cf: 'instagram/1', name: 'B', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, dateSource: 'instagram' },
-      { id: 'queue#q', cf: 'q', name: 'C', kind: 'reel', date: '2026-12-20', time: '12:30', state: 'queued', dateSource: 'queue' },
-      { id: 'out/2026-12-20-d#reel', cf: 'out/2026-12-20-d', name: 'D', kind: 'reel', date: '2026-12-20', state: 'planned', dateSource: 'folder' },
+      { id: calendarId('published/a', 'image'), cf: 'published/a', name: 'A', kind: 'image', date: '2026-12-20', state: 'published', dateSource: 'publication' },
+      { id: calendarId('instagram/1', 'reel'), cf: 'instagram/1', name: 'B', kind: 'reel', date: '2026-12-20', state: 'published', offPlan: true, dateSource: 'instagram' },
+      { id: queueCalendarId('q'), cf: 'q', name: 'C', kind: 'reel', date: '2026-12-20', time: '12:30', state: 'queued', dateSource: 'queue' },
+      { id: calendarId('out/2026-12-20-d', 'reel'), cf: 'out/2026-12-20-d', name: 'D', kind: 'reel', date: '2026-12-20', state: 'planned', dateSource: 'folder' },
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
@@ -83,8 +84,8 @@ describe('CalendarMonth', () => {
   })
   it('shows the time of day of a queued item', () => {
     const posts = [
-      { id: 'queue#q', cf: 'q', name: 'Queued', kind: 'reel', date: '2026-12-21', time: '12:30', state: 'queued', dateSource: 'queue' },
-      { id: 'published/a#image', cf: 'published/a', name: 'No time', kind: 'image', date: '2026-12-21', state: 'published' },
+      { id: queueCalendarId('q'), cf: 'q', name: 'Queued', kind: 'reel', date: '2026-12-21', time: '12:30', state: 'queued', dateSource: 'queue' },
+      { id: calendarId('published/a', 'image'), cf: 'published/a', name: 'No time', kind: 'image', date: '2026-12-21', state: 'published' },
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 
@@ -95,9 +96,9 @@ describe('CalendarMonth', () => {
 
   it('links a published outcome to its permalink, or shows its media id without one', async () => {
     const posts = [
-      { id: 'queue#a', cf: 'a', name: 'Linked', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1789', permalink: 'https://www.instagram.com/reel/DAbc/' } },
-      { id: 'queue#b', cf: 'b', name: 'Media only', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1790' } },
-      { id: 'queue#c', cf: 'c', name: 'Queued', kind: 'reel', date: '2026-12-21', state: 'queued' },
+      { id: queueCalendarId('a'), cf: 'a', name: 'Linked', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1789', permalink: 'https://www.instagram.com/reel/DAbc/' } },
+      { id: queueCalendarId('b'), cf: 'b', name: 'Media only', kind: 'reel', date: '2026-12-21', state: 'published', published: { media: '1790' } },
+      { id: queueCalendarId('c'), cf: 'c', name: 'Queued', kind: 'reel', date: '2026-12-21', state: 'queued' },
     ] as const
     const wrapper = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [...posts] } })
 

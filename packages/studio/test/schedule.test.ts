@@ -11,7 +11,7 @@ import { createScheduler } from '../server/publishing/scheduling'
 import { localQueueStore } from '../server/publishing/scheduling/localStore'
 import { needsSymlinks } from './symlinks'
 import { createProfileCalendar } from '../server/publishing/profileCalendar'
-import { queueCalendarId } from '../shared/postIdentity'
+import { queueCalendarId, calendarId } from '../shared/postIdentity'
 
 let root: string
 let contentDir: string
@@ -23,9 +23,9 @@ let mediaRoots: string[]
 const timeZone = process.env.TZ
 
 const now = new Date('2027-03-01T10:00:00Z')
-const reel = 'approved/2027-03-05-harbour-lights#reel'
-const carousel = 'approved/2027-03-05-harbour-lights#carousel'
-const draft = 'drafts/2027-03-06-old-mill#image'
+const reel = calendarId('approved/2027-03-05-harbour-lights', 'reel')
+const carousel = calendarId('approved/2027-03-05-harbour-lights', 'carousel')
+const draft = calendarId('drafts/2027-03-06-old-mill', 'image')
 
 async function write(path: string, content: string) {
   await mkdir(join(path, '..'), { recursive: true })
@@ -122,7 +122,7 @@ describe('POST /api/schedule', () => {
     await write(join(rendersDir, 'crlf-caption/image.jpg'), 'image bytes')
     await write(join(rendersDir, 'crlf-caption/caption.txt'), 'First line.\r\n\r\n#crlf\r\n')
 
-    const response = await post('/api/schedule', { post: 'approved/2027-03-09-crlf-caption#image', at: '2027-03-09T12:30:00Z' })
+    const response = await post('/api/schedule', { post: calendarId('approved/2027-03-09-crlf-caption', 'image'), at: '2027-03-09T12:30:00Z' })
 
     expect(response.status).toBe(200)
     expect((await manifest()).items[0].caption).toBe('First line.\n\n#crlf')
@@ -187,10 +187,10 @@ describe('scheduling guards', () => {
     await write(join(contentDir, 'approved/2027-03-07-linked-post/copy.json'), JSON.stringify({ formats: ['reel'], caption: 'Linked.' }))
     await symlink(outside, join(rendersDir, 'linked-post'), 'dir')
 
-    const checked = await post('/api/schedule/check', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
+    const checked = await post('/api/schedule/check', { post: calendarId('approved/2027-03-07-linked-post', 'reel'), at: '2027-03-07T12:30:00Z' })
     expect(await checked.json()).toEqual({ problems: ['A rendered file is outside the project: reel.mp4.'], warnings: [] })
 
-    const response = await post('/api/schedule', { post: 'approved/2027-03-07-linked-post#reel', at: '2027-03-07T12:30:00Z' })
+    const response = await post('/api/schedule', { post: calendarId('approved/2027-03-07-linked-post', 'reel'), at: '2027-03-07T12:30:00Z' })
 
     expect(response.status).toBe(422)
     expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
@@ -208,11 +208,11 @@ describe('scheduling guards', () => {
     const link = join(rendersDir, 'delivery-link')
     await symlink(trusted, link, 'dir')
 
-    expect(await (await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })).json())
+    expect(await (await post('/api/schedule/check', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })).json())
       .toEqual({ problems: [], warnings: [] })
     await rm(link)
     await symlink(untrusted, link, 'dir')
-    const response = await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    const response = await post('/api/schedule', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })
     expect(response.status).toBe(422)
     expect((await response.json()).problems).toEqual(['A rendered file is outside the project: reel.mp4.'])
     expect(await manifest()).toEqual({ version: 1, items: [] })
@@ -221,20 +221,20 @@ describe('scheduling guards', () => {
     await symlink(trusted, link, 'dir')
     await rm(join(trusted, 'reel.mp4'))
     await symlink(join(untrusted, 'reel.mp4'), join(trusted, 'reel.mp4'))
-    const nestedCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    const nestedCheck = await post('/api/schedule/check', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })
     expect(await nestedCheck.json()).toEqual({ problems: ['A rendered file is missing: reel.mp4.'], warnings: [] })
-    const nestedSchedule = await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    const nestedSchedule = await post('/api/schedule', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })
     expect(nestedSchedule.status).toBe(422)
     expect(await manifest()).toEqual({ version: 1, items: [] })
 
     await rm(join(trusted, 'reel.mp4'))
     // Keep the existing regular-file rule even under an allowed delivery directory.
     await symlink(trusted, join(trusted, 'reel.mp4'), 'dir')
-    const directoryCheck = await post('/api/schedule/check', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })
+    const directoryCheck = await post('/api/schedule/check', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })
     expect(await directoryCheck.json()).toEqual({ problems: ['A rendered file is missing: reel.mp4.'], warnings: [] })
     await rm(join(trusted, 'reel.mp4'))
     await write(join(trusted, 'reel.mp4'), 'trusted reel bytes')
-    const scheduled = await (await post('/api/schedule', { post: 'approved/2027-03-08-delivery-link#reel', at: '2027-03-08T12:30:00Z' })).json()
+    const scheduled = await (await post('/api/schedule', { post: calendarId('approved/2027-03-08-delivery-link', 'reel'), at: '2027-03-08T12:30:00Z' })).json()
     expect(scheduled.status).toBe('scheduled')
     expect(await readFile(join(queueDir, 'files', scheduled.item.keys[0]), 'utf8')).toBe('trusted reel bytes')
   })

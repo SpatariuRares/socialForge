@@ -6,6 +6,7 @@ import { createProfileCalendar } from '../server/publishing/profileCalendar'
 import type { R2Config } from '../server/publishing/scheduling/r2Store'
 import { fakeS3 } from './fakeS3'
 import { queueContractDir } from './queueContract'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 /** A stub of the Instagram Graph API answering one page of media, counting its calls. */
 function instagramStub(media: object[]) {
@@ -44,7 +45,7 @@ describe('the profile calendar', () => {
   it('shows each placed post with its details, readiness and the signals, in production order', async () => {
     const calendar = createProfileCalendar(profile())
     const data = await calendar.forDisplay()
-    expect(data.posts).toMatchObject([{ id: 'carousels/planned/2026-12-20-orbit#carousel', date: '2026-12-20', readiness: 'approved', hook: 'Orbit' }])
+    expect(data.posts).toMatchObject([{ id: calendarId('carousels/planned/2026-12-20-orbit', 'carousel'), date: '2026-12-20', readiness: 'approved', hook: 'Orbit' }])
     expect(data.signals).toBeDefined()
     expect(data.attention).toBeDefined()
   })
@@ -52,7 +53,7 @@ describe('the profile calendar', () => {
   it('gives the scheduler the placed posts with their readiness, without the page-only steps', async () => {
     const calendar = createProfileCalendar({ ...profile(), project: { contentDir: path('content') }, scheduling: { times: ['18:30'] }, recording: true })
     const data = await calendar.forScheduling()
-    expect(data.posts).toMatchObject([{ id: 'carousels/planned/2026-12-20-orbit#carousel', readiness: 'approved' }])
+    expect(data.posts).toMatchObject([{ id: calendarId('carousels/planned/2026-12-20-orbit', 'carousel'), readiness: 'approved' }])
     expect(data.posts[0].hook).toBeUndefined()
     expect(data.signals).toBeUndefined()
     expect(data.scheduling).toBeUndefined()
@@ -63,9 +64,9 @@ describe('the profile calendar', () => {
   it('places the Instagram media before the signals, so an off-plan reel counts for both views', async () => {
     const instagram = instagramStub([offPlanReel])
     const calendar = createProfileCalendar({ ...profile(), timeZone: 'UTC' }, { instagram: { token: 'secret', fetch: instagram.fetch } })
-    expect((await calendar.forScheduling()).posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'instagram/1001#reel', offPlan: true })]))
+    expect((await calendar.forScheduling()).posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: calendarId('instagram/1001', 'reel'), offPlan: true })]))
     const data = await calendar.forDisplay()
-    expect(data.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'instagram/1001#reel', offPlan: true })]))
+    expect(data.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: calendarId('instagram/1001', 'reel'), offPlan: true })]))
     expect(data).toMatchObject({ timeZone: 'UTC', instagramRefreshMs: expect.any(Number) })
     // The media are read once and kept, for both views and the recorder.
     expect(instagram.calls()).toBe(1)
@@ -78,7 +79,7 @@ describe('the profile calendar', () => {
     s3.put('queue/manifest.json', await readFile(join(queueContractDir, 'examples/valid/manifest.json'), 'utf8'))
     const calendar = createProfileCalendar({ ...profile(), r2, queue: { dir: path('missing-queue') } }, { r2: { fetch: s3.fetch } })
     const data = await calendar.forDisplay()
-    expect(data.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: 'queue#2027-01-13-river-ferry-post', state: 'queued' })]))
+    expect(data.posts).toEqual(expect.arrayContaining([expect.objectContaining({ id: queueCalendarId('2027-01-13-river-ferry-post'), state: 'queued' })]))
     expect(data.problems ?? []).toEqual([])
   })
 

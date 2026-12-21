@@ -2,17 +2,18 @@ import { describe, expect, it } from 'vitest'
 import type { CalendarData, CalendarPost, Candidate } from '../shared/calendar'
 import { dayRefusal, PAST_DAY_REFUSAL } from '../shared/postOffers'
 import { withOffers, type PlanTargets } from '../server/publishing/offers'
+import { calendarId, queueCalendarId } from '../shared/postIdentity'
 
 /** Every offer of a post decided over one calendar snapshot, as the server serves it. */
 const today = '2026-12-21'
 const base: CalendarPost = {
-  id: 'next/2026-12-22-foggy#carousel', cf: 'next/2026-12-22-foggy', name: 'foggy', kind: 'carousel',
+  id: calendarId('next/2026-12-22-foggy', 'carousel'), cf: 'next/2026-12-22-foggy', name: 'foggy', kind: 'carousel',
   date: '2026-12-22', state: 'planned', dateSource: 'folder',
 }
 const draft: CalendarPost = { ...base, readiness: 'draft' }
 const ready: CalendarPost = { ...base, readiness: 'approved' }
 const queued: CalendarPost = {
-  ...base, id: 'queue#2026-12-22-foggy-post', state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-22-foggy-post', readiness: 'approved',
+  ...base, id: queueCalendarId('2026-12-22-foggy-post'), state: 'queued', dateSource: 'queue', time: '18:30', queueItem: '2026-12-22-foggy-post', readiness: 'approved',
 }
 const published: CalendarPost = { ...queued, state: 'published', published: { media: '17' } }
 

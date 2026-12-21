@@ -30,8 +30,8 @@ describe('withAttention: overdue posts', () => {
       ['next/2026-12-19-today', undefined],
     ])
     expect(data.attention).toEqual([
-      { kind: 'overdue', post: 'queue/2026-12-17-queued#carousel', date: '2026-12-17', message: 'dated 2026-12-17 and not published' },
-      { kind: 'overdue', post: 'next/2026-12-18-forgotten#carousel', date: '2026-12-18', message: 'dated 2026-12-18 and not published' },
+      { kind: 'overdue', post: calendarId('queue/2026-12-17-queued', 'carousel'), date: '2026-12-17', message: 'dated 2026-12-17 and not published' },
+      { kind: 'overdue', post: calendarId('next/2026-12-18-forgotten', 'carousel'), date: '2026-12-18', message: 'dated 2026-12-18 and not published' },
     ])
   })
 })
@@ -61,8 +61,8 @@ describe('withAttention: scheduled drafts', () => {
       'next/2026-12-22-in-three',
     ])
     expect(data.attention).toEqual([
-      { kind: 'draft-soon', post: 'next/2026-12-19-today#carousel', date: '2026-12-19', message: 'scheduled 2026-12-19 and still a draft' },
-      { kind: 'draft-soon', post: 'next/2026-12-22-in-three#carousel', date: '2026-12-22', message: 'scheduled 2026-12-22 and still a draft' },
+      { kind: 'draft-soon', post: calendarId('next/2026-12-19-today', 'carousel'), date: '2026-12-19', message: 'scheduled 2026-12-19 and still a draft' },
+      { kind: 'draft-soon', post: calendarId('next/2026-12-22-in-three', 'carousel'), date: '2026-12-22', message: 'scheduled 2026-12-22 and still a draft' },
     ])
   })
 })
@@ -77,7 +77,7 @@ describe('withAttention: published twins', () => {
     expect(data.attention).toEqual([
       {
         kind: 'published-twin',
-        post: 'done/2026-12-21-twin#carousel',
+        post: calendarId('done/2026-12-21-twin', 'carousel'),
         date: '2026-12-21',
         path: 'done/2026-12-21-twin',
         message: 'in a published folder, but its content post is still approved',
@@ -128,10 +128,10 @@ describe('withAttention: queued items the publisher postponed or failed', () => 
     ]
     const data = await withAttention(async () => ({ posts }), { today })()
     expect(data.attention).toEqual([
-      { kind: 'publish-failed', post: 'b#carousel', date: '2026-12-18', message: 'failed in the round of 2026-12-18T12:15:00.000Z: 400: unsupported media' },
-      { kind: 'publish-postponed', post: 'a#carousel', date: '2026-12-20', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: over the content publishing limit' },
-      { kind: 'publish-postponed', post: 'c#carousel', date: '2026-12-21', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours' },
-      { kind: 'overdue', post: 'b#carousel', date: '2026-12-18', message: 'dated 2026-12-18 and not published' },
+      { kind: 'publish-failed', post: calendarId('b', 'carousel'), date: '2026-12-18', message: 'failed in the round of 2026-12-18T12:15:00.000Z: 400: unsupported media' },
+      { kind: 'publish-postponed', post: calendarId('a', 'carousel'), date: '2026-12-20', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: over the content publishing limit' },
+      { kind: 'publish-postponed', post: calendarId('c', 'carousel'), date: '2026-12-21', message: 'postponed in the round of 2026-12-19T09:00:00.000Z: inside the quiet hours' },
+      { kind: 'overdue', post: calendarId('b', 'carousel'), date: '2026-12-18', message: 'dated 2026-12-18 and not published' },
     ])
   })
 })
@@ -140,12 +140,12 @@ describe('withAttention: a reel published by Meta but not on the profile', () =>
   it('names the remedy, removing its containers.json entry by hand', async () => {
     const error =
       'reel container 17900000000000001 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
-    const posts = [post('r', '2026-12-20', { kind: 'reel', id: 'r#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error, reason: 'container-kept', at: '2026-12-19T09:00:00.000Z' } })]
+    const posts = [post('r', '2026-12-20', { kind: 'reel', id: calendarId('r', 'reel'), state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error, reason: 'container-kept', at: '2026-12-19T09:00:00.000Z' } })]
     const data = await withAttention(async () => ({ posts }), { today })()
     expect(data.attention).toEqual([
       {
         kind: 'publish-failed',
-        post: 'r#reel',
+        post: calendarId('r', 'reel'),
         date: '2026-12-20',
         message: `failed in the round of 2026-12-19T09:00:00.000Z: ${error}. It fails every round until its entry is removed by hand from containers.json in the private bucket: check the reel on Instagram first, then remove the entry so the next round creates a new container`,
       },
@@ -158,8 +158,8 @@ describe('withAttention: a reel published by Meta but not on the profile', () =>
       'reel container 17900000000000001 has status PUBLISHED and the reel is not on the profile: kept, never published again; check it on Instagram'
     const at = '2026-12-19T09:00:00.000Z'
     const posts = [
-      post('a', '2026-12-20', { kind: 'reel', id: 'a#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: kept, reason: 'container-kept', at } }),
-      post('b', '2026-12-21', { kind: 'reel', id: 'b#reel', state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: lookalike, at } }),
+      post('a', '2026-12-20', { kind: 'reel', id: calendarId('a', 'reel'), state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: kept, reason: 'container-kept', at } }),
+      post('b', '2026-12-21', { kind: 'reel', id: calendarId('b', 'reel'), state: 'queued', dateSource: 'queue', lastRound: { status: 'failed', error: lookalike, at } }),
     ]
     const data = await withAttention(async () => ({ posts }), { today })()
     expect(data.attention?.map((item) => item.message)).toEqual([
