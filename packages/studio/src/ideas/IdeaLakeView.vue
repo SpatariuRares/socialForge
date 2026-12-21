@@ -1,0 +1,130 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { CircleAlert, FileWarning } from 'lucide-vue-next'
+import type { IdeaLakeData } from '../../shared/ideaLake'
+import { api, profileSettingsUrl } from '../shell/profile'
+import IdeaBoard from './IdeaBoard.vue'
+
+/**
+ * The Idea Lake of the open profile: its ideas on a board, one column per
+ * stage of the flow, read from `GET /api/ideas`. Read only for now. Keyed
+ * by the profile's API in the shell, so switching profile loads anew.
+ */
+const lake = ref<IdeaLakeData>()
+const failed = ref<string>()
+
+onMounted(async () => {
+  try {
+    const response = await fetch(api('/api/ideas'))
+    if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `status ${response.status}`)
+    lake.value = (await response.json()) as IdeaLakeData
+  } catch (error) {
+    failed.value = (error as Error).message
+  }
+})
+</script>
+
+<template>
+  <main class="idea-lake">
+    <header>
+      <h1>Idea Lake</h1>
+      <p class="summary">Every idea of the profile, from the first spark to the post out.</p>
+    </header>
+
+    <p v-if="failed" role="alert" class="notice alert">
+      <CircleAlert :size="16" aria-hidden="true" />The ideas cannot be loaded: {{ failed }}.
+    </p>
+    <section v-else-if="lake && !lake.configured" class="idea-unconfigured" aria-labelledby="idea-unconfigured-title">
+      <h2 id="idea-unconfigured-title">No ideas source yet</h2>
+      <p>{{ lake.reason }}</p>
+      <p class="where">
+        <code>{{ lake.setting }}</code> is set where this profile's other <code>STUDIO_*</code> settings are; the profile's
+        <a :href="profileSettingsUrl()">Settings</a> will hold the ideas paths too.
+      </p>
+    </section>
+    <template v-else-if="lake?.configured">
+      <section v-if="lake.problems.length" class="notice warn idea-problems" aria-labelledby="idea-problems-title">
+        <h2 id="idea-problems-title"><FileWarning :size="16" aria-hidden="true" />{{ lake.problems.length }} {{ lake.problems.length === 1 ? 'note' : 'notes' }} cannot be read</h2>
+        <ul>
+          <li v-for="problem in lake.problems" :key="problem.path">{{ problem.path }}: {{ problem.reason }}</li>
+        </ul>
+      </section>
+      <IdeaBoard :stages="lake.stages" :ideas="lake.ideas" />
+    </template>
+    <p v-else class="loading" aria-live="polite">Loading the ideas…</p>
+  </main>
+</template>
+
+<style scoped>
+.idea-lake {
+  max-width: 1800px;
+  margin: 0 auto;
+  padding: 1.75rem var(--gutter) 3rem;
+}
+header {
+  margin-bottom: 1.25rem;
+}
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 720;
+  letter-spacing: -0.03em;
+}
+.summary {
+  margin: 0.25rem 0 0;
+  color: var(--ink-soft);
+}
+.notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1.5px solid;
+  border-radius: var(--radius-md);
+}
+.notice.alert {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-color: var(--alert);
+  background: var(--alert-soft);
+  color: var(--alert-ink);
+  font-weight: 650;
+}
+.notice.warn {
+  border-color: var(--warn);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.notice h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.95rem;
+}
+.notice ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.4rem;
+  overflow-wrap: anywhere;
+}
+.idea-unconfigured {
+  max-width: 44rem;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  background: var(--sheet);
+  box-shadow: var(--shadow-sm);
+}
+.idea-unconfigured h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+.idea-unconfigured p {
+  margin: 0.4rem 0 0;
+}
+.where {
+  color: var(--ink-soft);
+}
+.loading {
+  color: var(--ink-soft);
+}
+</style>

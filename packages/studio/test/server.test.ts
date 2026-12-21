@@ -42,7 +42,7 @@ describe('Studio server', () => {
     expect(await response.text()).toContain('<title>Studio</title>')
   })
 
-  it.each(['/publishing', '/analytics', '/community', '/research', '/distribution'])(
+  it.each(['/ideas', '/publishing', '/analytics', '/community', '/research', '/distribution'])(
     'serves the web app page at the area route %s',
     async (path) => {
       const response = await fetch(`${baseUrl}${path}`)

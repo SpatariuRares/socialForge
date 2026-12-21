@@ -43,8 +43,9 @@ http://127.0.0.1:4321: the first time, Studio shows its setup (see
 Windows, a launcher that stops on an error keeps its window open until you
 press a key.
 
-Studio is organised by area. The sidebar lists every area. On smaller screens, open the navigation menu beside the profile. The areas are **Publishing**
-(`/publishing`, also at `/`), and **Analytics** (`/analytics`), **Community**
+Studio is organised by area. The sidebar lists every area. On smaller screens, open the navigation menu beside the profile. The areas are the
+**Idea Lake** (`/ideas`, see [Idea Lake](#idea-lake)), **Publishing**
+(`/publishing`, also at `/`: it stays the area that opens by default), and **Analytics** (`/analytics`), **Community**
 (`/community`), **Research** (`/research`) and **Distribution**
 (`/distribution`), marked `Next`: they are not built yet, so each shows what
 it will do and links the issues that will build it, with no data. Moving
@@ -1121,6 +1122,33 @@ signal and the Idea Lake share. Besides the notes, it tells apart:
 ReelForge's post contract (`copy.json`) has no theme field, so themes come
 only from the ideas source.
 
+## Idea Lake
+
+The Idea Lake (`/ideas`, before Publishing in the navigation) shows every
+idea of the open profile's ideas source on a board, one column per stage of
+the flow: Idea, Outline, Script, To shoot, Scheduled, Published. The notes
+keep the vault's Italian values (`stato: Bozza` is shown as Outline, see
+`shared/ideaStages.ts`); ideas On hold (`In attesa di novità`) and
+Discarded (`Scartata`) are not in the columns. Each card shows:
+
+- the **title**: the note name without `Idea - ` or `Bozza - `;
+- the **section**: the folder directly below the ideas source;
+- the **proposed format**: `formato_proposto`;
+- the **priority**: `Subito` when `priorità` (or `priorita`) is `subito`,
+  nothing otherwise;
+- the **hook**: `gancio`, else the first paragraph below the note's `# `
+  title when it is all bold (`**Quanto costa un kit di phishing?**`).
+
+Idea notes Studio cannot read (an unclosed frontmatter, no `stato`, an
+unknown stage) are listed above the board with the reason. Switching
+profile shows the other profile's ideas. The board is read only for now:
+nothing is written to the vault.
+
+The ideas source is `STUDIO_IDEAS`, the folder of the idea notes (the same
+one the [same-theme signal](#themes-and-the-same-theme-signal) reads).
+Without it, or when it is an ideas file rather than a folder, the area says
+what to set instead of showing an empty board.
+
 ## Instagram published media
 
 With an Instagram token Studio also reads the media already published on the
@@ -1537,7 +1565,7 @@ POSIX shell (Git Bash on Windows).
 - `server/` is a small Node HTTP server, organised by area like the web
   app: each area owns its sources, rules and routes under `server/<area>/`,
   and `server/app.ts` tries the routes of each area, then serves the web
-  app, at `/` and at every area route (`/publishing`, `/analytics`,
+  app, at `/` and at every area route (`/ideas`, `/publishing`, `/analytics`,
   `/community`, `/research`, `/distribution`, listed in `shared/areas.ts`).
   `server/http.ts` holds the HTTP helpers the areas share.
   `server/profiles.ts` reads the [profiles](#several-profiles) and
@@ -1547,8 +1575,15 @@ POSIX shell (Git Bash on Windows).
   posts, and the view each consumer takes (`forScheduling` for the scheduler and
   the recorder, `forDisplay` for the page, `forPlanning` for the editorial
   changes); no other code chains those steps. `server/app.ts` serves each profile under `/api/p/<id>/` (and
-  without the prefix when there is only one). Only Publishing
-  has routes so far, in `server/publishing/routes.ts`: it serves
+  without the prefix when there is only one). The Idea Lake's routes are in
+  `server/ideas/routes.ts`: `GET /api/ideas` reads the profile's ideas
+  source through `readIdeasSource` and returns
+  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"? }], "problems": [{ "path", "reason" }] }`
+  (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
+  idea's id), or `{ "configured": false, "setting": "STUDIO_IDEAS", "reason" }`
+  without a folder to read. Its options travel with Publishing's
+  (`ideaLake` of `PublishingOptions`, set by `compose.ts` from
+  `STUDIO_IDEAS`). Publishing has its routes in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
   `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is
@@ -1593,7 +1628,10 @@ POSIX shell (Git Bash on Windows).
 - `src/` is the Vue 3 web app, built with Vite. `src/App.vue` is the
   shell: the masthead with every area (`src/shell/AreaNav.vue`), the open
   area read from the page path (`src/shell/useArea.ts`), and the screen of
-  that area. Areas not built yet show `src/shell/ComingArea.vue`. The
+  that area. Areas not built yet show `src/shell/ComingArea.vue`. The Idea
+  Lake lives in `src/ideas/`: `IdeaLakeView.vue` loads `GET /api/ideas`,
+  `IdeaBoard.vue` lays out the stage columns and `IdeaCard.vue` is one
+  idea. The
   Publishing screens live in `src/publishing/`: `PublishingView.vue` asks
   the server for the calendar once and shows one month at a time, with
   each post in its day.

@@ -1,6 +1,7 @@
 /**
  * The Studio server: the routes of each area, then the web app. Each area
- * owns its routes under `server/<area>/`; only Publishing has some so far.
+ * owns its routes under `server/<area>/`: Publishing and the Idea Lake
+ * (`server/ideas/`) have some so far.
  *
  * Every profile (`server/profiles.ts`) has its own routes under
  * `/api/p/<profile>/`, built from its own options: nothing a request to one
@@ -16,6 +17,7 @@ import { localWriteRefusal, sendFile, sendJson, sendNotFound, type AreaRoutes } 
 import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
+import { ideaLakeRoutes } from './ideas/routes'
 
 /** A profile the server serves, with the options of its areas. */
 export interface StudioProfile extends ProfileSummary {
@@ -72,11 +74,16 @@ export function createStudioServer(options: StudioServerOptions): Server {
 
 function serve({ id, label, problem, publishing, credentials }: StudioProfile): ServedProfile {
   let routes = publishingRoutes(publishing)
+  let ideas = ideaLakeRoutes(publishing.ideaLake ?? {})
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
     routes = publishingRoutes(next)
+    ideas = ideaLakeRoutes(next.ideaLake ?? {})
   })
-  const areas: AreaRoutes[] = [(request, response, url) => routes(request, response, url)]
+  const areas: AreaRoutes[] = [
+    (request, response, url) => ideas(request, response, url),
+    (request, response, url) => routes(request, response, url),
+  ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
   return { summary: { id, label, ...(problem && { problem }) }, areas }
 }

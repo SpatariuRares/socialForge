@@ -28,10 +28,11 @@ const navLinks = (wrapper: Awaited<ReturnType<typeof mountAt>>['wrapper']) =>
   }))
 
 describe('App shell', () => {
-  it('shows every area in the navigation, Publishing open by default', async () => {
+  it('shows every area in the navigation, the Idea Lake before Publishing, Publishing open by default', async () => {
     const { wrapper, fetchMock } = await mountAt('/')
 
     expect(navLinks(wrapper)).toEqual([
+      { text: 'Idea Lake', href: '/ideas', current: undefined },
       { text: 'Publishing', href: '/publishing', current: 'page' },
       { text: 'Analytics Next', href: '/analytics', current: undefined },
       { text: 'Community Next', href: '/community', current: undefined },

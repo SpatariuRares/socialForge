@@ -5,7 +5,7 @@
  * and shows no data.
  */
 
-export type AreaId = 'publishing' | 'analytics' | 'community' | 'research' | 'distribution'
+export type AreaId = 'ideas' | 'publishing' | 'analytics' | 'community' | 'research' | 'distribution'
 
 export interface AreaIssue {
   number: number
@@ -29,6 +29,14 @@ export interface Area {
 export const ISSUES_URL = 'https://github.com/SpatariuRares/socialForge/issues'
 
 export const AREAS: readonly Area[] = [
+  {
+    id: 'ideas',
+    label: 'Idea Lake',
+    path: '/ideas',
+    built: true,
+    summary: 'Every idea of the profile, from the first spark to the post out.',
+    issues: [],
+  },
   {
     id: 'publishing',
     label: 'Publishing',
@@ -84,8 +92,8 @@ export const AREAS: readonly Area[] = [
   },
 ]
 
-/** The area that opens by default, at `/`. */
-export const DEFAULT_AREA: Area = AREAS[0]
+/** The area that opens by default, at `/`: Publishing, even though the Idea Lake comes first upstream of it. */
+export const DEFAULT_AREA: Area = AREAS.find((area) => area.id === 'publishing')!
 
 /** The area a page path names, the default one for `/`, or none. */
 export function areaOfPath(pathname: string): Area | undefined {
