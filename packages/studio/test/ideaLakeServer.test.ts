@@ -70,6 +70,8 @@ beforeEach(async () => {
     '**Not the hook: below another heading.**',
   ])
   await note('spati', 'Sicurezza/Idea - Deepfake calls.md', ['---', 'tipo: idea', 'stato: Da girare', 'priorità: dopo', '---', '# Deepfake calls', '', 'Plain text, no hook.'])
+  await note('spati', 'Modelli/Idea - Quantum chips.md', ['---', 'tipo: idea', 'stato: In attesa di novità', 'riprendere_se: "Google annuncia Willow 2"', '---'])
+  await note('spati', 'Modelli/Idea - Crypto ETF.md', ['---', 'tipo: idea', 'stato: Scartata', 'motivo: Già fatto da tutti', '---'])
   await note('spati', 'Scienza/Idea - Broken.md', ['---', 'tipo: idea', 'stato: Forse', '---'])
   await note('spati', 'Indice.md', ['---', 'tipo: indice', '---'])
   await note('auxio', 'Business/Idea - Pricing.md', ['---', 'tipo: idea', 'stato: Pubblicato', '---'])
@@ -81,7 +83,7 @@ afterEach(async () => {
 })
 
 describe('GET /api/ideas', () => {
-  it('lists the ideas of the source with their stage, section, proposed format, priority and hook, and the notes it cannot read', async () => {
+  it('lists the ideas of the source with their stage, section, proposed format, priority and hook, when to pick an idea On hold up again, why one was discarded, and the notes it cannot read', async () => {
     await listen(undefined, { ideas: join(scratch, 'spati') })
 
     const { status, body } = await ideas()
@@ -101,6 +103,8 @@ describe('GET /api/ideas', () => {
       ],
       sections: ['Modelli', 'Sicurezza'],
       ideas: [
+        { path: 'Modelli/Idea - Crypto ETF.md', title: 'Crypto ETF', section: 'Modelli', stage: 'Scartata', reason: 'Già fatto da tutti' },
+        { path: 'Modelli/Idea - Quantum chips.md', title: 'Quantum chips', section: 'Modelli', stage: 'In attesa di novità', resumeIf: 'Google annuncia Willow 2' },
         { path: 'Modelli/Idea - Seed round.md', title: 'Seed round', section: 'Modelli', stage: 'Idea', format: 'Carosello', priority: 'subito', hook: 'Chi paga il seed?' },
         { path: 'Sicurezza/Bozza - Phishing kits.md', title: 'Phishing kits', section: 'Sicurezza', stage: 'Bozza', format: 'Reel', priority: 'subito', hook: 'Quanto costa un kit di phishing?' },
         { path: 'Sicurezza/Idea - Deepfake calls.md', title: 'Deepfake calls', section: 'Sicurezza', stage: 'Da girare' },
@@ -113,7 +117,7 @@ describe('GET /api/ideas', () => {
     const profile = (id: string) => ({ id, label: id, publishing: {}, ideaLake: { ideas: join(scratch, id) } })
     await listen([profile('spati'), profile('auxio')])
 
-    expect((await ideas('/api/p/spati/ideas')).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Seed round', 'Phishing kits', 'Deepfake calls'])
+    expect((await ideas('/api/p/spati/ideas')).body.ideas.map((idea: { title: string }) => idea.title)).toEqual(['Crypto ETF', 'Quantum chips', 'Seed round', 'Phishing kits', 'Deepfake calls'])
     expect((await ideas('/api/p/auxio/ideas')).body.ideas).toEqual([
       { path: 'Business/Idea - Pricing.md', title: 'Pricing', section: 'Business', stage: 'Pubblicato' },
     ])

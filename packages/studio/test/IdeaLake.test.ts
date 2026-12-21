@@ -118,6 +118,100 @@ describe('the Idea Lake', () => {
     wrapper.unmount()
   })
 
+  it('narrows the board by section, proposed format and priority, the filters combined, and clears them', async () => {
+    const deepfake: IdeaCard = { path: 'Sicurezza/Idea - Deepfake calls.md', title: 'Deepfake calls', section: 'Sicurezza', stage: 'Idea', format: 'Carosello', priority: 'subito' }
+    const audit: IdeaCard = { path: 'Sicurezza/Idea - Audit.md', title: 'Audit', section: 'Sicurezza', stage: 'Idea', format: 'Carosello' }
+    stubFetch({ '/api/ideas': lake([seed, phishing, deepfake, audit]) })
+    const wrapper = await mountAt('/ideas')
+    const titles = () => columns(wrapper).flatMap((column) => column.titles)
+
+    const section = wrapper.get<HTMLSelectElement>('.idea-filters select[name="section"]')
+    expect(section.findAll('option').map((option) => option.text())).toEqual(['All sections', 'Modelli', 'Sicurezza'])
+    const format = wrapper.get<HTMLSelectElement>('.idea-filters select[name="format"]')
+    expect(format.findAll('option').map((option) => option.text())).toEqual(['All formats', 'Carosello', 'Reel'])
+
+    await section.setValue('Sicurezza')
+    expect(titles()).toEqual(['Deepfake calls', 'Audit', 'Phishing kits'])
+    await format.setValue('Carosello')
+    expect(titles()).toEqual(['Deepfake calls', 'Audit'])
+    await wrapper.get('.idea-filters select[name="priority"]').setValue('subito')
+    expect(titles()).toEqual(['Deepfake calls'])
+    await wrapper.get('.idea-filters select[name="priority"]').setValue('none')
+    expect(titles()).toEqual(['Audit'])
+
+    await wrapper.get('.idea-filters button.clear').trigger('click')
+    expect(titles()).toEqual(['Seed round', 'Deepfake calls', 'Audit', 'Phishing kits'])
+    expect(section.element.value).toBe('')
+    expect(wrapper.find('.idea-filters button.clear').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  it('finds an idea by its title among more than a hundred, with the filters', async () => {
+    const many: IdeaCard[] = Array.from({ length: 120 }, (_, index) => ({ path: `Modelli/Idea - Topic ${index}.md`, title: `Topic ${index}`, section: 'Modelli', stage: 'Idea' }))
+    const deepfake: IdeaCard = { path: 'Sicurezza/Idea - Deepfake calls.md', title: 'Deepfake calls', section: 'Sicurezza', stage: 'Da girare' }
+    stubFetch({ '/api/ideas': lake([...many, deepfake, phishing]) })
+    const wrapper = await mountAt('/ideas')
+    expect(wrapper.findAll('.idea-card')).toHaveLength(122)
+
+    await wrapper.get('.idea-filters input[type="search"]').setValue('  deepFAKE ')
+    expect(columns(wrapper).flatMap((column) => column.titles)).toEqual(['Deepfake calls'])
+    expect(columns(wrapper)[3]).toEqual({ stage: 'To shoot 1', titles: ['Deepfake calls'] })
+
+    await wrapper.get('.idea-filters input[type="search"]').setValue('topic 11')
+    expect(columns(wrapper)[0].titles).toEqual(['Topic 11', 'Topic 110', 'Topic 111', 'Topic 112', 'Topic 113', 'Topic 114', 'Topic 115', 'Topic 116', 'Topic 117', 'Topic 118', 'Topic 119'])
+    await wrapper.get('.idea-filters select[name="section"]').setValue('Sicurezza')
+    expect(wrapper.findAll('.idea-card')).toHaveLength(0)
+
+    await wrapper.get('.idea-filters button.clear').trigger('click')
+    expect(wrapper.get<HTMLInputElement>('.idea-filters input[type="search"]').element.value).toBe('')
+    expect(wrapper.findAll('.idea-card')).toHaveLength(122)
+    wrapper.unmount()
+  })
+
+  it('keeps the ideas On hold apart from the columns, each with when to pick it up again', async () => {
+    const quantum: IdeaCard = { path: 'Modelli/Idea - Quantum chips.md', title: 'Quantum chips', section: 'Modelli', stage: 'In attesa di novità', resumeIf: 'Google annuncia Willow 2' }
+    const waiting: IdeaCard = { path: 'Sicurezza/Idea - Waiting.md', title: 'Waiting', section: 'Sicurezza', stage: 'In attesa di novità' }
+    stubFetch({ '/api/ideas': lake([seed, quantum, waiting]) })
+    const wrapper = await mountAt('/ideas')
+
+    expect(columns(wrapper).flatMap((column) => column.titles)).toEqual(['Seed round'])
+    const onHold = wrapper.get('.idea-on-hold')
+    expect(onHold.get('h2').text()).toBe('On hold 2')
+    expect(onHold.findAll('.idea-card h3').map((title) => title.text())).toEqual(['Quantum chips', 'Waiting'])
+    expect(onHold.findAll('.idea-card')[0].get('.resume-if').text()).toBe('Pick up again if: Google annuncia Willow 2')
+    expect(onHold.findAll('.idea-card')[1].find('.resume-if').exists()).toBe(false)
+
+    await wrapper.get('.idea-filters select[name="section"]').setValue('Sicurezza')
+    expect(wrapper.get('.idea-on-hold').findAll('.idea-card h3').map((title) => title.text())).toEqual(['Waiting'])
+    wrapper.unmount()
+  })
+
+  it('hides the Discarded ideas until the toggle is on, and then shows them with their reason', async () => {
+    const crypto: IdeaCard = { path: 'Modelli/Idea - Crypto ETF.md', title: 'Crypto ETF', section: 'Modelli', stage: 'Scartata', reason: 'Già fatto da tutti' }
+    stubFetch({ '/api/ideas': lake([seed, crypto]) })
+    const wrapper = await mountAt('/ideas')
+    const shown = () => wrapper.findAll('.idea-card h3').map((title) => title.text())
+
+    expect(shown()).toEqual(['Seed round'])
+    expect(wrapper.find('.idea-discarded').exists()).toBe(false)
+    const toggle = wrapper.get<HTMLInputElement>('.idea-filters input[name="discarded"]')
+    expect(toggle.element.checked).toBe(false)
+
+    await toggle.setValue(true)
+    const discarded = wrapper.get('.idea-discarded')
+    expect(discarded.get('h2').text()).toBe('Discarded 1')
+    expect(discarded.get('.idea-card h3').text()).toBe('Crypto ETF')
+    expect(discarded.get('.discard-reason').text()).toBe('Discarded because: Già fatto da tutti')
+    expect(columns(wrapper).flatMap((column) => column.titles)).toEqual(['Seed round'])
+
+    await wrapper.get('.idea-filters input[type="search"]').setValue('seed')
+    expect(wrapper.get('.idea-discarded').findAll('.idea-card')).toHaveLength(0)
+
+    await toggle.setValue(false)
+    expect(wrapper.find('.idea-discarded').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
   it('says so when the ideas cannot be loaded', async () => {
     stubFetch({})
     const wrapper = await mountAt('/ideas')
