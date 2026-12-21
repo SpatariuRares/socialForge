@@ -2011,9 +2011,13 @@ POSIX shell (Git Bash on Windows).
   the recorder, `forDisplay` for the page, `forPlanning` for the editorial
   changes); no other code chains those steps. `server/app.ts` serves each profile under `/api/p/<id>/` (and
   without the prefix when there is only one). The Idea Lake's routes are in
-  `server/ideas/routes.ts`: `GET /api/ideas` reads the profile's ideas
+  `server/ideas/routes.ts` (the bodies they take are read by `requests.ts`,
+  an idea is mapped to its card and details by `ideaView.ts`, a stage change
+  is applied by `applyStageChange.ts`, which the follow-Publishing sync uses
+  too, a note is saved by `noteSave.ts`, and the script note a move to Script
+  creates is checked by `scriptCreate.ts`, beside `scriptMove.ts`): `GET /api/ideas` reads the profile's ideas
   source through `readIdeasSource` and returns
-  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"?, "posts"? }], "problems": [{ "path", "reason" }] }`
+  `{ "configured": true, "stages": [{ "value", "label" }], "sections": [name], "ideas": [{ "path", "title", "section"?, "stage", "format"?, "priority"?, "hook"?, "posts"?, "version" }], "problems": [{ "path", "reason" }] }`
   (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
   idea's id), or `{ "configured": false, "reason" }`
   without a folder to read. It reads the `ideas` path of the profile's
@@ -2025,8 +2029,8 @@ POSIX shell (Git Bash on Windows).
   `[[wikilink]]` read as the folder it names, absent when none).
   `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"?, "section"? }, "body"? }`
   (`IdeaUpdate`; a field left out is kept, an empty one removed; a new
-  `section` moves the note, 400 `unknown-section`, 409 `name-collision`, 500
-  `not-writable` or `failed`) saves the note and answers its new
+  `section` moves the note, 400 `unknown-section` or `no-vault`, 409
+  `name-collision`, 500 `not-writable` or `failed`) saves the note and answers its new
   `IdeaDetails`, whose `path` is the new one after a move. Refusals are
   `{ "code", "error" }` (`IdeaRefusal`): 409 `changed-outside-studio` when
   the note no longer has `version`, 404 `not-found` for no idea note at the
