@@ -35,6 +35,10 @@ export interface IdeaLakeRouteOptions {
   today?: () => string
   /** The posts an idea can link (`postChoices` of `postLinks.ts`, over the profile's Publishing calendar); none without it. */
   postChoices?: () => Promise<PostChoice[]>
+  /** Lets the ideas follow their posts before the list is read (`followPublishing.ts`); a failure leaves the list as it is. */
+  follow?: () => Promise<void>
+  /** The vault writer of the ideas folder, when the profile shares it; one of its own without it. */
+  writer?: VaultWriter
 }
 
 /**
@@ -52,10 +56,11 @@ export interface IdeaLakeRouteOptions {
  *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`; refused like a save.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
-  const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
+  const writer = options.writer ?? (paths.ideas ? createVaultWriter(paths.ideas) : undefined)
   return async (request, response, url) => {
     if (url.pathname === '/api/ideas' && request.method === 'GET') {
       try {
+        await options.follow?.().catch(() => undefined)
         sendJson(response, 200, await readLake(paths.ideas))
       } catch (error) {
         sendJson(response, 500, { error: `The ideas source cannot be read: ${(error as Error).message}` })

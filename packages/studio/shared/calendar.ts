@@ -240,7 +240,9 @@ export interface ProfileSummary {
  * - `not-rendered`: a planned post of the horizon with no rendered file, to render in ReelForge;
  * - `publish-failed`: a queued item the latest recent publisher round failed to publish;
  * - `publish-postponed`: a queued item the latest recent publisher round postponed;
- * - `queue-skipped`: a queue manifest entry the publisher skips every round, with the reason.
+ * - `queue-skipped`: a queue manifest entry the publisher skips every round, with the reason;
+ * - `idea-stage`: an idea of the Idea Lake whose stage disagrees with its linked post, left as it is (`server/ideas/followPublishing.ts`);
+ * - `idea-unreadable`: a note of the ideas folder Studio cannot read, with the reason.
  */
 export type AttentionKind =
   | 'queue-skipped'
@@ -254,6 +256,8 @@ export type AttentionKind =
   | 'over-10-slides'
   | 'not-rendered'
   | 'unreachable-media'
+  | 'idea-stage'
+  | 'idea-unreadable'
 
 /** One thing that needs the owner's attention. Studio only reports it. */
 export interface AttentionItem {

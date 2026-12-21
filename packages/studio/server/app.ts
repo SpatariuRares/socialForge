@@ -19,6 +19,9 @@ import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
 import { ideaLakeRoutes } from './ideas/routes'
 import { postChoices } from './ideas/postLinks'
+import { withIdeasFollowing, type IdeasFollowing } from './ideas/followPublishing'
+import { createVaultWriter } from './ideas/vaultWriter'
+import { todayIn } from '../shared/timeZone'
 import { ideaLakePathsRoutes } from './setup/ideaLake'
 import type { IdeaLakePaths } from '../shared/setup'
 
@@ -80,17 +83,27 @@ export function createStudioServer(options: StudioServerOptions): Server {
 }
 
 function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
-  let routes = publishingRoutes(publishing)
+  // The ideas follow the posts on every load of the calendar Publishing serves (`server/ideas/followPublishing.ts`).
+  const writer = ideaLake?.ideas ? createVaultWriter(ideaLake.ideas) : undefined
+  const following: IdeasFollowing | undefined = writer && { folder: ideaLake!.ideas!, writer, today: publishing.today ?? (() => todayIn(undefined)) }
+  const followed = (options: PublishingOptions): PublishingOptions =>
+    options.loadCalendar ? { ...options, loadCalendar: withIdeasFollowing(options.loadCalendar, following) } : options
+  let routes = publishingRoutes(followed(publishing))
   let current = publishing
   // Keys saved or removed: the profile's Publishing is rebuilt, scheduling connects or disconnects.
   credentials?.onChange((next) => {
-    routes = publishingRoutes(next)
+    routes = publishingRoutes(followed(next))
     current = next
   })
   // An idea links the posts Publishing lists: its calendar's post folders and candidates.
   const choices = () => (current.loadCalendar ? postChoices(current.loadCalendar)() : Promise.resolve([]))
+  // The ideas list first lets the ideas follow the calendar, as a load of Publishing would.
+  const follow = async () => {
+    const load = followed(current).loadCalendar
+    if (load) await load()
+  }
   const areas: AreaRoutes[] = [
-    ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today, postChoices: choices }),
+    ideaLakeRoutes(ideaLake ?? {}, { today: publishing.today, postChoices: choices, follow, ...(writer && { writer }) }),
     (request, response, url) => routes(request, response, url),
   ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
