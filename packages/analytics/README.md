@@ -135,7 +135,13 @@ profile it reads, in the profile's private bucket (the publisher's):
   checkpoint of the schedule (2, 7 and 28 days, or 1, 3 and 7 days, after
   the actual publication time), taken only inside that checkpoint's
   day-wide window and written once. Day 7, in both schedules, is one
-  reading; a switch of schedule keeps the readings already taken.
+  reading; a switch of schedule keeps the readings already taken;
+- and `analytics/status.json` when Instagram stops the collection: a
+  missing permission, an expired or revoked token, or a rate limit. Studio
+  shows it, with what to do. A refused permission or token stops the run
+  and is tried again every hour; a rate limit pauses the collection until
+  the time Meta gives (or one hour), then the next run takes the readings
+  still missing. Readings already stored are never touched.
 
 The files and the reading rules: [`contracts/analytics`](../../contracts/analytics/README.md).
 Carousels and reels are read alike, each with its own metric list; a post
@@ -153,7 +159,10 @@ Once, after the publisher is deployed:
    `deploy:check`, a dry run).
 
 Each run logs one JSON line per profile with counts (`followed`, `read`,
-`already`, `empty`, `failed`) and, on trouble, `problems`, never the token.
+`already`, `empty`, `failed`) and, on trouble, `problems`, never the token
+nor a URL with it. A run stopped by Instagram adds `stopped` (the state of
+`analytics/status.json`); a run skipped during a rate-limit pause adds
+`paused` (the moment it resumes).
 
 ## Develop
 

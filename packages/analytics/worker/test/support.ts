@@ -42,13 +42,14 @@ export interface InsightsCall {
   token: string | null
 }
 
-type Answer = { status: number; body: unknown }
+/** A reply of the simulated API; `headers` carries the usage headers (X-App-Usage, X-Business-Use-Case-Usage). */
+type Answer = { status: number; body: unknown; headers?: Record<string, string> }
 
 /**
  * A simulated `GET /v27.0/<media>/insights` of graph.instagram.com. `values`
  * gives each media's metric values; a metric it does not name is absent from
  * the answer, as Meta leaves out an unavailable one. `answer` overrides the
- * reply of one call.
+ * reply of one call, with its status, body and headers.
  */
 export function simulatedInsights(options: {
   values?: Record<string, Record<string, number>>
@@ -66,7 +67,7 @@ export function simulatedInsights(options: {
     }
     calls.push(call)
     const custom = options.answer?.(call)
-    if (custom) return new Response(JSON.stringify(custom.body), { status: custom.status })
+    if (custom) return new Response(JSON.stringify(custom.body), { status: custom.status, headers: custom.headers ?? {} })
     const values = options.values?.[call.media] ?? {}
     const data = call.metrics
       .filter((name) => name in values)

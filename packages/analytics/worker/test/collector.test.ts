@@ -191,7 +191,7 @@ describe('the token and the stored readings stay safe', () => {
     expect(lines.join('\n')).toContain('[token]')
   })
 
-  it('calls nothing and writes nothing while there is no usable token', async () => {
+  it('calls nothing and writes no reading while there is no usable token, only the status that says so', async () => {
     for (const files of [{}, { 'token.json': '{oops' }, { 'token.json': JSON.stringify({ version: 1, token: TEST_TOKEN, expires_at: '2026-12-02T00:00:00Z' }) }]) {
       const store = memoryBucket({ ...files, [FOLLOW]: follow(carousel) })
       const api = simulatedInsights({ values: { '17900000001': { views: 1 } } })
@@ -199,7 +199,7 @@ describe('the token and the stored readings stay safe', () => {
       const lines = await runCollector('2026-12-03T09:00:00Z', { QUEUE: store.bucket }, api.fetch)
 
       expect(api.calls).toEqual([])
-      expect(store.puts).toEqual([])
+      expect(store.puts).toEqual(['analytics/status.json'])
       expect(JSON.parse(lines.at(-1)!)).toMatchObject({ error: true })
     }
   })

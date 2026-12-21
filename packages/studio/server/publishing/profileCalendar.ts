@@ -23,6 +23,7 @@ import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
 import { withOffers } from './offers'
 import { r2ReadingsReader, readingsPath } from './collectedReadings'
+import { r2StatusReader, statusPath, withCollectorStatus } from './collectorStatus'
 import { followPath, r2FollowWriter } from './followList'
 import { withMediaResolution } from './mediaResolution'
 import type { ReadingSchedule } from '../../../../contracts/analytics/follow'
@@ -124,6 +125,8 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
   ])
 
   const forDisplay = pipeline(forScheduling, [
+    // Why the Insights collector stopped, if it did, with what to do (`collectorStatus.ts`).
+    r2 && ((source) => withCollectorStatus(source, { read: r2StatusReader(r2, adapters.r2), path: statusPath(r2) })),
     (source) => withPostDetails(source, files),
     // The signals count every placed post, off-plan Instagram posts included.
     (source) => withSignals(source, { ...signals, today }),

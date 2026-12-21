@@ -13,6 +13,14 @@ import readingsUnknownVersion from '../../../../contracts/analytics/examples/inv
 import readingsMetricNotANumber from '../../../../contracts/analytics/examples/invalid/readings-metric-not-a-number.json'
 import readingsWithoutAt from '../../../../contracts/analytics/examples/invalid/readings-without-at.json'
 import readingsDayZero from '../../../../contracts/analytics/examples/invalid/readings-day-zero.json'
+import { readStatus, scrubToken } from '../../../../contracts/analytics/status'
+import statusOk from '../../../../contracts/analytics/examples/valid/status-ok.json'
+import statusPermission from '../../../../contracts/analytics/examples/valid/status-permission.json'
+import statusToken from '../../../../contracts/analytics/examples/valid/status-token.json'
+import statusRateLimited from '../../../../contracts/analytics/examples/valid/status-rate-limited.json'
+import statusUnknownState from '../../../../contracts/analytics/examples/invalid/status-unknown-state.json'
+import statusWithoutAction from '../../../../contracts/analytics/examples/invalid/status-without-action.json'
+import statusRateLimitedWithoutResume from '../../../../contracts/analytics/examples/invalid/status-rate-limited-without-resume.json'
 
 const text = (value: unknown) => JSON.stringify(value)
 
@@ -55,5 +63,28 @@ describe('the analytics contract examples', () => {
     ['readings-day-zero', readingsDayZero, 'checkpoint "0" is not a positive day'],
   ])('refuses %s', (_name, example, reason) => {
     expect(readReadings(text(example))).toEqual({ ok: false, reason })
+  })
+
+  it.each([
+    ['status-ok', statusOk],
+    ['status-permission', statusPermission],
+    ['status-token', statusToken],
+    ['status-rate-limited', statusRateLimited],
+  ])('reads the valid status file %s', (_name, example) => {
+    expect(readStatus(text(example))).toEqual({ ok: true, status: example })
+  })
+
+  it.each([
+    ['status-unknown-state', statusUnknownState, '`state` is not one of ok, permission, token, rate-limited'],
+    ['status-without-action', statusWithoutAction, 'state permission has no `message` and `action`'],
+    ['status-rate-limited-without-resume', statusRateLimitedWithoutResume, 'state rate-limited has no `resume_after` moment'],
+  ])('refuses %s', (_name, example, reason) => {
+    expect(readStatus(text(example))).toEqual({ ok: false, reason })
+  })
+
+  it('scrubs the token from any URL a status text quotes', () => {
+    expect(scrubToken('GET https://graph.instagram.com/v27.0/1/insights?metric=views&access_token=IGabc123 failed')).toBe(
+      'GET https://graph.instagram.com/v27.0/1/insights?metric=views&access_token=[token] failed',
+    )
   })
 })

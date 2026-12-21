@@ -1072,6 +1072,20 @@ readings file that cannot be read, is refused, or names another media or
 format, and an entry whose `readings` is not an object, change nothing: each
 is shown as a problem of the calendar naming the readings file.
 
+When Instagram stops the collector, it writes why in
+`analytics/status.json`: a missing `instagram_business_manage_insights`
+permission, an expired or revoked token, or a rate limit. With a connected
+queue, every calendar load reads that file and shows the stop as a problem
+of the calendar naming it, with what happened and what to do, for example
+`Insights collection stopped since <moment>: Instagram refused the Insights:
+the token lacks the instagram_business_manage_insights permission (...).
+What to do: seed a new token: log in again with the publisher ...`, or
+`Insights collection paused until <moment>: ...` for a rate limit, which
+needs nothing from you. The problem goes away at the load after the
+collector clears the stop. A status file that cannot be read or is refused
+is a problem too. No token appears in these messages: any `access_token=`
+value is replaced by `[token]`.
+
 ### Clean up the queue
 
 With a published item in the queue, the calendar shows **Clean up the

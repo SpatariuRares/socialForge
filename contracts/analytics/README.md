@@ -15,21 +15,25 @@ relative source path; neither `package.json` names the other.
 | File | Rules | Used by |
 | --- | --- | --- |
 | [`follow.ts`](follow.ts) | reading the follow list (`readFollow`, which refuses with a `reason` and skips a bad entry), an entry's rules (`followProblem`), its stable text (`followText`), the reading schedules (`READING_SCHEDULES`, `DEFAULT_SCHEDULE`) | the collector; Studio, which writes it |
+| [`status.ts`](status.ts) | reading the collector's status (`readStatus`), its states, the Insights permission (`INSIGHTS_PERMISSION`), removing a token from a URL (`scrubToken`) | the collector, which writes it; Studio, which shows it |
 | [`readings.ts`](readings.ts) | the default checkpoints (2, 7, 28 days), their windows (`openCheckpoint`), the age (`ageDays`), the metrics asked per format (`FEED_METRICS`, `REELS_METRICS`, `METRICS`), reading a readings file (`readReadings`) | the collector; Studio when it merges readings (#70) |
 
 | File | Written by | Read by | Schema |
 | --- | --- | --- | --- |
 | `analytics/follow.json` | Studio | collector | [`schema/follow.schema.json`](schema/follow.schema.json) |
 | `analytics/readings/<media id>.json` | collector | Studio | [`schema/readings.schema.json`](schema/readings.schema.json) |
+| `analytics/status.json` | collector | Studio | [`schema/status.schema.json`](schema/status.schema.json) |
 | `token.json` | publisher | publisher, Studio, collector (read only) | [`../queue/schema/token.schema.json`](../queue/schema/token.schema.json) |
 
 One writer per file: Studio and the collector never write the same key.
 
 ## Versions
 
-Both files have `"version": 1`. A reader refuses a version it does not know.
+All three files have `"version": 1`. A reader refuses a version it does not know.
 A refused follow list stops the collector for that profile; a refused
 readings file is left as it is, never overwritten, and its media is not read.
+A refused status file is replaced by the collector at its next change, and
+shown by Studio as a problem.
 
 ## The files
 
@@ -94,6 +98,29 @@ Values are kept as Instagram gives them. Meta states no unit for
 to confirm with one real reel. Since the raw value is stored, a different
 unit changes only the report's conversion, not the readings.
 
+## The status file
+
+`analytics/status.json`: `{ "version": 1, "state", "since", "message", "action", "permission", "code", "subcode", "resume_after" }`.
+
+| `state` | When | What the collector does |
+| --- | --- | --- |
+| `ok` | collecting | written only to clear an earlier stop, once Instagram answers again or a pause ends |
+| `permission` | Instagram answers code 10 or 200-299: the token lacks `instagram_business_manage_insights` (`permission` names it) | stops the run at the first refusal; tries again at the next hourly run |
+| `token` | `token.json` is missing, unreadable or past `expires_at`, or Instagram answers code 190 (subcode 463 expired, 460 password changed, 458 app removed, 467 or none revoked or invalid) | stops the run; tries again at the next hourly run |
+| `rate-limited` | HTTP 429, codes 4, 17, 32, 341, 613 or 80002, or a usage header (`X-App-Usage`, `X-Business-Use-Case-Usage`) at 95% or more of a limit | stops the run and makes no call before `resume_after`: now plus Meta's `estimated_time_to_regain_access`, or one hour without it |
+
+- A metric refused for the media's type (code 100, "does not support the
+  <metric> metric") is not a stop: the metric stays `null` (above).
+- `since` is when the state began. The file is written only when its
+  content changes, never while the collection has never stopped.
+- `message` says what happened, with Meta's message; `action` what the
+  owner must do. Both are free of the token: the collector replaces it,
+  and any `access_token=` value of a quoted URL, by `[token]`.
+- A stop loses nothing: the readings already stored stay as they are, and
+  since each checkpoint is written once, the run after the stop takes only
+  the readings still missing whose window is still open. A window that
+  closes during a pause stays missing, as any missed checkpoint.
+
 ## Examples
 
 `examples/valid/` holds files every reader must accept (`follow-schedule.json`
@@ -110,6 +137,9 @@ files the readers refuse. All data is invented.
 | `readings-metric-not-a-number.json` | a metric value that is a string |
 | `readings-without-at.json` | a reading without `at` |
 | `readings-day-zero.json` | a checkpoint day that is not positive |
+| `status-unknown-state.json` | a state the readers do not know |
+| `status-without-action.json` | a stop without `action` |
+| `status-rate-limited-without-resume.json` | a rate limit without `resume_after` |
 
 When you add or change a file here, add its examples and update the tests of
 both packages that read it.

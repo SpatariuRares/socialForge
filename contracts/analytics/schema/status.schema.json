@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Collector status (analytics/status.json), version 1",
+  "description": "Why the Insights collector stopped, what the owner must do, and for a rate limit when it resumes, in a profile's private bucket. Written by the collector only, and only when the state changes; read by Studio. It never holds the token nor a URL with it.",
+  "type": "object",
+  "required": ["version", "state", "since"],
+  "properties": {
+    "version": { "const": 1 },
+    "state": {
+      "enum": ["ok", "permission", "token", "rate-limited"],
+      "description": "ok: collecting. permission: Instagram refused a permission (code 10 or 200-299). token: the token is missing, expired or revoked (token.json, or code 190). rate-limited: Instagram limits the calls (HTTP 429, codes 4, 17, 32, 341, 613, 80002, or usage headers at 95% or more)."
+    },
+    "since": { "type": "string", "format": "date-time", "description": "When this state began: unchanged while it lasts." },
+    "message": { "type": "string", "description": "What happened, with Meta's message; required unless ok." },
+    "action": { "type": "string", "description": "What the owner must do; required unless ok." },
+    "permission": { "type": "string", "description": "The missing permission (state permission)." },
+    "code": { "type": "integer", "description": "Meta's error code." },
+    "subcode": { "type": "integer", "description": "Meta's error subcode." },
+    "resume_after": { "type": "string", "format": "date-time", "description": "State rate-limited: no call before this moment; the first run after it resumes where the last one stopped." }
+  },
+  "allOf": [
+    { "if": { "properties": { "state": { "not": { "const": "ok" } } } }, "then": { "required": ["message", "action"] } },
+    { "if": { "properties": { "state": { "const": "rate-limited" } } }, "then": { "required": ["resume_after"] } }
+  ]
+}
