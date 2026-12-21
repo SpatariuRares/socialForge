@@ -35,7 +35,8 @@ or with the launcher of your system, which runs the same command:
 | Windows | double-click `start.cmd`, or run `start.cmd` in Command Prompt or PowerShell |
 
 The launcher (`scripts/start.mjs`) builds the web app when `dist/` is
-missing or older than its sources, then starts the Studio server. It needs
+missing or older than its sources (the queue contract in `contracts/queue/`
+included), then starts the Studio server. It needs
 no settings and passes your environment to the server unchanged. Open
 http://127.0.0.1:4321: the first time, Studio shows its setup (see
 [Set Studio up](#set-studio-up)); after that, the calendar. Stop it with `Ctrl+C`; on
@@ -1107,7 +1108,7 @@ source.
 | Variable | Default |
 | --- | --- |
 | `STUDIO_INSTAGRAM_TOKEN` | none: without it the Instagram source is skipped and the calendar works as before |
-| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) of the profile. It gives a media its day, today's date of the signals and attention, and the offset of the slots Studio suggests and schedules |
+| `STUDIO_TIMEZONE` | the system time zone: the IANA zone (e.g. `Europe/Rome`) of the profile. It gives a media its day, today's date of the signals and attention, and the offset of the slots Studio suggests and schedules. The quiet hours (`STUDIO_QUIET_HOURS`) are read in it; without it they are read in UTC, as the publisher's |
 
 ```sh
 STUDIO_CONTENT=/path/to/my-page/content STUDIO_INSTAGRAM_TOKEN=... npm start
