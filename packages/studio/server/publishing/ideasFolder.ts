@@ -1,7 +1,7 @@
-import { readdir, readFile, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { readFile, stat } from 'node:fs/promises'
 import { parseIdeas } from './ideas'
-import { parseFrontmatter, type FrontmatterValue } from './ideasFrontmatter'
+import { readIdeasSource, type IdeasSourceNote } from './ideaNotes'
+import type { FrontmatterValue } from './ideasFrontmatter'
 
 /**
  * Frontmatter fields that name a note's themes: dedicated topic fields only.
@@ -22,8 +22,9 @@ export interface IdeasOptions {
  *
  * - a Markdown file: the heading format of `parseIdeas`;
  * - a folder: every `.md` note below it (hidden folders left out) whose
- *   frontmatter links a post, with the themes of its frontmatter (see
- *   `noteIdeas`). Several notes linking one post add up their themes.
+ *   frontmatter links a post, with the themes of its frontmatter, read
+ *   through the shared reader of the ideas source (`readIdeasSource`).
+ *   Several notes linking one post add up their themes.
  *
  * Ignored themes are left out of both. Throws when `path` cannot be read.
  */
@@ -40,7 +41,7 @@ export async function readIdeas(path: string, options: IdeasOptions = {}): Promi
 
 /**
  * The posts one note links and the themes it gives them, from its
- * frontmatter:
+ * frontmatter `fields`:
  *
  * - themes: `themes` and `temi`, a list or one value; a leading `#` is
  *   dropped (`tags` are not read);
@@ -48,8 +49,7 @@ export async function readIdeas(path: string, options: IdeasOptions = {}): Promi
  *   folder (`seed-round`) or a wikilink to it (`[[seed-round|label]]`, whose
  *   last path segment is the folder).
  */
-export function noteIdeas(markdown: string): { posts: string[]; themes: string[] } {
-  const fields = parseFrontmatter(markdown)
+function noteIdeas(fields: Record<string, FrontmatterValue>): { posts: string[]; themes: string[] } {
   const themes = THEME_FIELDS.flatMap((field) => list(fields[field]))
     .map((theme) => theme.replace(/^#/, '').trim())
     .filter((theme) => theme !== '')
@@ -77,18 +77,13 @@ function postName(link: string): string {
  */
 export async function readIdeaNoteLinks(path: string): Promise<string[][]> {
   if (!(await stat(path)).isDirectory()) return []
-  const notes: string[][] = []
-  for (const file of await markdownFiles(path)) {
-    const { posts } = noteIdeas(await readFile(file, 'utf8'))
-    if (posts.length > 1) notes.push(posts)
-  }
-  return notes
+  return (await readNotes(path)).map((note) => noteIdeas(note.fields).posts).filter((posts) => posts.length > 1)
 }
 
 async function readFolder(dir: string): Promise<Map<string, string[]>> {
   const ideas = new Map<string, string[]>()
-  for (const file of await markdownFiles(dir)) {
-    const { posts, themes } = noteIdeas(await readFile(file, 'utf8'))
+  for (const note of await readNotes(dir)) {
+    const { posts, themes } = noteIdeas(note.fields)
     for (const post of posts) {
       const postThemes = ideas.get(post) ?? []
       for (const theme of themes) if (!postThemes.includes(theme)) postThemes.push(theme)
@@ -98,16 +93,14 @@ async function readFolder(dir: string): Promise<Map<string, string[]>> {
   return ideas
 }
 
-/** The `.md` files below `dir`, hidden entries left out, in name order. */
-async function markdownFiles(dir: string): Promise<string[]> {
-  const entries = (await readdir(dir, { withFileTypes: true }))
-    .filter((entry) => !entry.name.startsWith('.'))
-    .sort((a, b) => a.name.localeCompare(b.name))
-  const files: string[] = []
-  for (const entry of entries) {
-    const path = join(dir, entry.name)
-    if (entry.isDirectory()) files.push(...(await markdownFiles(path)))
-    else if (entry.isFile() && entry.name.endsWith('.md')) files.push(path)
-  }
-  return files
+/**
+ * Every readable note of the ideas folder, from the shared reader. A note
+ * that cannot be opened fails the whole read, as the themes of a partly read
+ * source would be wrong without a word.
+ */
+async function readNotes(dir: string): Promise<IdeasSourceNote[]> {
+  const source = await readIdeasSource(dir)
+  const unreadable = source.problems.find((problem) => problem.reason.startsWith('cannot be read'))
+  if (unreadable) throw new Error(`${unreadable.path} ${unreadable.reason}`)
+  return source.notes
 }

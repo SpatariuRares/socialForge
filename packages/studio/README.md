@@ -1102,6 +1102,22 @@ With `STUDIO_IDEAS_IGNORE=my-page`, the post `seed-round` has the theme
 `funding`. Only the frontmatter subset above is read (plain or quoted
 values, flow and block lists); other YAML is left out.
 
+The folder is read by one reader of the ideas source
+(`server/publishing/ideaNotes.ts`, `readIdeasSource`), which the same-theme
+signal and the Idea Lake share. Besides the notes, it tells apart:
+
+- **Ideas**: notes with `tipo: idea`, each with its section (the folder
+  directly below the ideas source), its stage (`stato`, one of the vault
+  values in `shared/ideaStages.ts`), its title (the note name without
+  `Idea - ` or `Bozza - `) and its frontmatter fields. `priorita` without the
+  accent is read as `priorità`.
+- **Scripts**: notes with `tipo: copione`.
+- **Problems**: notes it cannot read, with the reason: a frontmatter block
+  not closed by `---`, an idea without `stato` or with an unknown stage, a
+  file that cannot be opened. Themes still come from every readable note,
+  whatever its type; a file that cannot be opened makes the calendar load
+  without themes, as before.
+
 ReelForge's post contract (`copy.json`) has no theme field, so themes come
 only from the ideas source.
 

@@ -44,6 +44,12 @@ export function parseFrontmatter(markdown: string): Record<string, FrontmatterVa
   return fields
 }
 
+/** Whether the note opens a frontmatter block (a first line `---`) that no later `---` line closes. */
+export function hasUnclosedFrontmatter(markdown: string): boolean {
+  const lines = markdown.split(/\r?\n/)
+  return lines[0]?.trim() === '---' && !lines.some((line, index) => index > 0 && line.trim() === '---')
+}
+
 /** The items of a flow list, split on commas outside quotes. */
 function flowItems(inner: string): string[] {
   const items: string[] = []
