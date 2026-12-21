@@ -8,6 +8,7 @@ import { activeProfile } from '../src/shell/profile'
 import { nextStep } from '../shared/postStates'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
+import { offered, offeredPost } from './offered'
 
 const ready: CalendarPost = {
   id: 'planned/2026-12-23-seed#carousel', cf: 'planned/2026-12-23-seed', name: 'Seed', kind: 'carousel',
@@ -34,19 +35,18 @@ describe('the next step without a queue or over 10 slides', () => {
   it('asks to connect the queue in Settings when none is connected', () => {
     expect(nextStep(ready, { queue: false })).toEqual({
       text: 'Connect the queue in Settings to publish it: until then nothing goes out.',
-      actions: ['connect-queue', 'return-to-draft'],
     })
   })
 
   it('asks to publish a carousel over 10 slides by hand, with or without a queue', () => {
-    const byHand = { text: 'Publish it by hand: the Instagram API takes at most 10 slides. Export it, post it, then mark it as published.', actions: ['export', 'mark-published'] }
+    const byHand = { text: 'Publish it by hand: the Instagram API takes at most 10 slides. Export it, post it, then mark it as published.' }
     expect(nextStep(long, { queue: true })).toEqual(byHand)
     expect(nextStep(long, { queue: false })).toEqual(byHand)
   })
 })
 
-const mountMonth = (posts: CalendarPost[], extra = {}) =>
-  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts, ...extra }, attachTo: document.body })
+const mountMonth = (posts: CalendarPost[], extra: { scheduling?: { times: string[] }; recording?: true; [prop: string]: unknown } = {}) =>
+  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: offered(posts, extra), ...extra }, attachTo: document.body })
 
 describe('the details of a ready post with no queue connected', () => {
   it('shows the slot choice and the options, with Publish disabled and the way to connect the queue', async () => {
@@ -111,16 +111,16 @@ describe('a carousel over 10 slides', () => {
 
 describe('publishing options prepared before the queue is connected', () => {
   it('keeps them for the profile and the post until the post is scheduled', async () => {
-    const first = mount(ScheduleControl, { props: { post: ready, today: '2026-12-19', media, connected: false } })
+    const first = mount(ScheduleControl, { props: { post: offeredPost(ready), today: '2026-12-19', media, connected: false } })
     await first.get('.publishing-options input.collaborators').setValue('ada lin')
     first.unmount()
 
-    const again = mount(ScheduleControl, { props: { post: ready, today: '2026-12-19', media, connected: false } })
+    const again = mount(ScheduleControl, { props: { post: offeredPost(ready), today: '2026-12-19', media, connected: false } })
     expect(again.get('.publishing-options input.collaborators').element).toHaveProperty('value', 'ada lin')
     again.unmount()
 
     activeProfile.id = 'auxio'
-    const other = mount(ScheduleControl, { props: { post: ready, today: '2026-12-19', media, connected: false } })
+    const other = mount(ScheduleControl, { props: { post: offeredPost(ready), today: '2026-12-19', media, connected: false } })
     expect(other.get('.publishing-options input.collaborators').element).toHaveProperty('value', '')
     other.unmount()
     activeProfile.id = 'spati'
@@ -131,7 +131,7 @@ describe('publishing options prepared before the queue is connected', () => {
       if (path.includes('/schedule/slots')) return new Response(JSON.stringify({ slots: [] }))
       return new Response(JSON.stringify({ status: 'scheduled', problems: [], warnings: [] }))
     }))
-    const connected = mount(ScheduleControl, { props: { post: ready, today: '2026-12-19', media, connected: true, defaultTime: '12:30' } })
+    const connected = mount(ScheduleControl, { props: { post: offeredPost(ready, { scheduling: { times: ['12:30'] } }), today: '2026-12-19', media, connected: true, defaultTime: '12:30' } })
     await flushPromises()
     await connected.get('button.confirm').trigger('click')
     await flushPromises()

@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { activeProfile } from '../src/shell/profile'
+import { offeredPost } from './offered'
 
 const elsewhere: CalendarPost = {
   id: 'drafts/2026-12-20-freehand-bitter-lesson#carousel',
@@ -42,7 +43,7 @@ function stubFetch(replies: Record<string, unknown>) {
 }
 
 const mountDetails = (post: CalendarPost, recording = true) =>
-  mount(PostDetails, { props: { post, today: '2026-12-20', ...(recording && { recording: true as const }) } })
+  mount(PostDetails, { props: { post: offeredPost(post, { today: '2026-12-20', ...(recording && { recording: true as const }) }), today: '2026-12-20', ...(recording && { recording: true as const }) } })
 
 afterEach(() => {
   vi.unstubAllGlobals()

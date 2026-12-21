@@ -20,7 +20,7 @@ const emit = defineEmits<{
   dragend: []
 }>()
 
-const draggable = (candidate: Candidate) => Boolean(props.planning) && candidate.editable?.move === true
+const draggable = (candidate: Candidate) => Boolean(props.planning) && candidate.offers?.move.ok === true
 
 function startDrag(event: DragEvent, candidate: Candidate) {
   if (!draggable(candidate) || !event.dataTransfer) return

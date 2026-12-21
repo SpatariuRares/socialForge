@@ -2,8 +2,9 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CalendarDays, CalendarX2, ChevronLeft, ChevronRight, List, PanelsTopLeft, Search, SlidersHorizontal } from 'lucide-vue-next'
 import type { Candidate, CalendarPost, CalendarSignals, DayCandidates, Format, SameThemePair } from '../../../shared/calendar'
-import { PAST_DAY_REFUSAL, POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES, postState, shortDay, type PostState } from '../../../shared/postStates'
+import { POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES, postState, shortDay, type PostState } from '../../../shared/postStates'
 import { follow as followPost } from '../../../shared/postIdentity'
+import { dayRefusal } from '../../../shared/postOffers'
 import { monthGrid, type GridDay } from '../calendar/monthGrid'
 import { daysApart, formatDay, formatLabels, monthTitle } from '../calendar/labels'
 import { useMediaQuery } from '../calendar/useMediaQuery'
@@ -70,12 +71,12 @@ function finishDrag() {
   hoverDate.value = ''
 }
 
-/** A queued item that has not gone out moves with the scheduler; the server refuses one the publisher is processing. */
-function queueMovable(post: CalendarPost): boolean {
-  return Boolean(props.scheduling) && post.queueItem !== undefined && post.state === 'queued' && post.time !== undefined
+/** How the post moves to another day, when it offers to: its folder (`plan`) or its queue item (`queue`). */
+function movesBy(post: CalendarPost): 'plan' | 'queue' | undefined {
+  return post.offers?.move.ok ? post.offers.move.by : undefined
 }
 function canDrag(post: CalendarPost): boolean {
-  return (Boolean(props.planning) && post.editable?.move === true) || queueMovable(post)
+  return movesBy(post) !== undefined
 }
 
 function beginPostDrag(event: DragEvent, post: CalendarPost) {
@@ -115,21 +116,21 @@ async function dropOnDay(event: DragEvent, date: string) {
   const started = activeDrag.value
   finishDrag()
   if (planSaving.value || !started || !event.dataTransfer) return
-  if (date < props.today) {
-    planError.value = PAST_DAY_REFUSAL
+  const past = dayRefusal(date, props.today)
+  if (past) {
+    planError.value = past
     return
   }
   const postId = event.dataTransfer.getData('application/x-studio-post')
-  const queuedPost = props.posts.find((p) => p.id === postId && queueMovable(p))
+  const queuedPost = props.posts.find((p) => p.id === postId && movesBy(p) === 'queue')
   if (queuedPost) {
     if (started !== 'post:' + queuedPost.id || queuedPost.date === date) return
     event.preventDefault()
     return moveQueued(queuedPost, date)
   }
-  if (!props.planning) return
   const candidateId = event.dataTransfer.getData('application/x-studio-candidate')
-  const post = props.posts.find((p) => p.id === postId && p.editable?.move)
-  const candidate = props.candidatePool?.find((c) => c.id === candidateId && c.editable?.move)
+  const post = props.posts.find((p) => p.id === postId && movesBy(p) === 'plan')
+  const candidate = props.candidatePool?.find((c) => c.id === candidateId && c.offers?.move.ok)
   if (Boolean(post) === Boolean(candidate)) return
   if (post && (started !== 'post:' + post.id || post.date === date)) return
   if (candidate && started !== 'candidate:' + candidate.id) return

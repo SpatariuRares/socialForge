@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { CircleX, Send } from 'lucide-vue-next'
 import type { CalendarPost } from '../../../shared/calendar'
-import { postState, shortDay } from '../../../shared/postStates'
+import { shortDay } from '../../../shared/postStates'
 import { api } from '../../shell/profile'
 import { loadDraftOptions, saveDraftOptions } from '../calendar/draftOptions'
 import { postJson, stringList } from './api'
@@ -23,9 +23,10 @@ interface Planned {
   at?: string
 }
 
+/** The posts that offer Publish on their own day, as the server decided. */
 const ready = computed(() =>
   props.posts
-    .filter((post) => post.date >= props.today && postState(post) === 'ready' && !post.overSlideLimit && !post.queueItem)
+    .filter((post) => post.offers?.publish.ok === true && post.offers.publish.onItsDay)
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id)),
 )
 const plan = ref<Planned[]>()

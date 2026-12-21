@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PostDetails from '../src/publishing/components/PostDetails.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { PostMedia } from '../shared/postMedia'
+import { offeredPost } from './offered'
 
 const carousel: CalendarPost = {
   id: 'approved/2027-03-05-harbour-lights#carousel',
@@ -44,7 +45,7 @@ function stubFetch(media: PostMedia) {
 }
 
 async function mountDetails(post: CalendarPost) {
-  const wrapper = mount(PostDetails, { props: { post, scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
+  const wrapper = mount(PostDetails, { props: { post: offeredPost(post, { scheduling: { times: ['12:30'] }, today: '2027-03-01' }), scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
   await wrapper.get('input[type="time"]').setValue('12:30')
   await flushPromises()
   return wrapper
@@ -114,7 +115,7 @@ describe('the publishing options of the post details', () => {
       queueItem: '2027-03-05-harbour-lights-carousel',
       options: { alt_text: ['Harbour lights from the pier.', null, null], collaborators: ['harbour.bakers'], location_id: '110123456789012' },
     }
-    const wrapper = mount(PostDetails, { props: { post: queued, scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
+    const wrapper = mount(PostDetails, { props: { post: offeredPost(queued, { scheduling: { times: ['12:30'] }, today: '2027-03-01' }), scheduling: { times: ['12:30'] }, today: '2027-03-01' } })
     await flushPromises()
 
     const summary = wrapper.get('[aria-label="Publishing options"]')

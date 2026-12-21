@@ -11,6 +11,7 @@ import SettingsView from '../src/setup/SettingsView.vue'
 import PublishAll from '../src/publishing/components/PublishAll.vue'
 import type { CalendarPost } from '../shared/calendar'
 import type { StoredProfile } from '../shared/setup'
+import { offered } from './offered'
 
 const S3 = 'https://' + 'a'.repeat(32) + '.r2.cloudflarestorage.com'
 let queueDir: string
@@ -71,9 +72,9 @@ describe('a saved public media address Instagram cannot download from', () => {
   })
 
   it('turns off Publish all, with the reason', () => {
-    const posts: CalendarPost[] = [{
+    const posts: CalendarPost[] = offered([{
       id: 'a#carousel', cf: 'a', name: 'a', kind: 'carousel', date: '2026-12-22', state: 'planned', readiness: 'approved', dateSource: 'folder',
-    }]
+    }], { scheduling: { times: [] }, today: '2026-12-21' })
     const wrapper = mount(PublishAll, { props: { posts, today: '2026-12-21', problem: 'The public media address is wrong.' } })
     expect(wrapper.get('button.publish-all').attributes('disabled')).toBeDefined()
     expect(wrapper.get('.blocked').text()).toBe('The public media address is wrong.')

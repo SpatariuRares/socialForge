@@ -5,6 +5,7 @@ import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import NeedsAttention from '../src/publishing/components/NeedsAttention.vue'
 import { nextStep, postState, POST_STATES, POST_STATE_MEANINGS, POST_STATE_NAMES } from '../shared/postStates'
 import type { CalendarPost } from '../shared/calendar'
+import { offered, type Local } from './offered'
 
 const base: CalendarPost = {
   id: 'next/2026-12-21-foggy#carousel', cf: 'next/2026-12-21-foggy', name: 'foggy', kind: 'carousel',
@@ -32,8 +33,8 @@ describe('a post with nothing rendered', () => {
   it('is never Ready nor publishable, approved or not', () => {
     expect(postState(unrendered)).toBe('draft')
     expect(postState({ ...draft, unrendered: true })).toBe('draft')
-    expect(nextStep(unrendered)).toEqual({ text: 'Not rendered: render it in ReelForge.', actions: [] })
-    expect(nextStep(unrendered, { queue: false })).toEqual({ text: 'Not rendered: render it in ReelForge.', actions: [] })
+    expect(nextStep(unrendered)).toEqual({ text: 'Not rendered: render it in ReelForge.' })
+    expect(nextStep(unrendered, { queue: false })).toEqual({ text: 'Not rendered: render it in ReelForge.' })
   })
 })
 
@@ -53,19 +54,19 @@ describe('the state vocabulary', () => {
     expect(postState(base)).toBe('draft')
   })
 
-  it('says the next step of each state and the actions that take it', () => {
-    expect(nextStep(draft)).toEqual({ text: 'Approve it when the content is done.', actions: ['approve'] })
-    expect(nextStep(draftSoon)).toEqual({ text: 'Approve by Mon 21 Dec: it is planned for that day.', actions: ['approve'] })
-    expect(nextStep(ready)).toEqual({ text: 'Publish it to put it in the queue: until then nothing goes out.', actions: ['publish', 'return-to-draft'] })
-    expect(nextStep(queued)).toEqual({ text: 'Goes out Mon 21 Dec at 18:30. Until then it can be moved or unscheduled.', actions: ['move', 'unschedule'] })
-    expect(nextStep(failed)).toEqual({ text: 'The publisher could not post it. The next round tries again; move or unschedule it to change that.', actions: ['move', 'unschedule'] })
-    expect(nextStep(published)).toEqual({ text: 'Out on Instagram.', actions: ['open'] })
-    expect(nextStep(elsewhere)).toEqual({ text: 'Published outside Studio, by hand or in Business Suite.', actions: ['open'] })
+  it('says the next step of each state in words', () => {
+    expect(nextStep(draft)).toEqual({ text: 'Approve it when the content is done.' })
+    expect(nextStep(draftSoon)).toEqual({ text: 'Approve by Mon 21 Dec: it is planned for that day.' })
+    expect(nextStep(ready)).toEqual({ text: 'Publish it to put it in the queue: until then nothing goes out.' })
+    expect(nextStep(queued)).toEqual({ text: 'Goes out Mon 21 Dec at 18:30. Until then it can be moved or unscheduled.' })
+    expect(nextStep(failed)).toEqual({ text: 'The publisher could not post it. The next round tries again; move or unschedule it to change that.' })
+    expect(nextStep(published)).toEqual({ text: 'Out on Instagram.' })
+    expect(nextStep(elsewhere)).toEqual({ text: 'Published outside Studio, by hand or in Business Suite.' })
   })
 })
 
-const mountMonth = (posts: CalendarPost[], extra = {}) =>
-  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts, ...extra }, attachTo: document.body })
+const mountMonth = (posts: CalendarPost[], extra: { scheduling?: { times: string[] }; recording?: true; [prop: string]: unknown } = {}, local?: Record<string, Local[]>) =>
+  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: offered(posts, { ...extra, local }), ...extra }, attachTo: document.body })
 
 describe('states on the calendar', () => {
   it('labels each chip with its state', () => {
@@ -115,7 +116,7 @@ describe('states on the calendar', () => {
   })
 
   it('offers no Mark as published on a post with nothing rendered, and names what Return to draft does', async () => {
-    const wrapper = mountMonth([{ ...unrendered, editable: { status: true } }], { planning: true, recording: true })
+    const wrapper = mountMonth([unrendered], { planning: true, recording: true }, { [unrendered.id]: ['status'] })
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
     const panel = wrapper.get('[aria-label="Post details"]')
     expect(panel.text()).not.toContain('Mark as published')
@@ -125,7 +126,7 @@ describe('states on the calendar', () => {
   })
 
   it('offers Return to draft on a ready post of the calendar, at the top of its details', async () => {
-    const wrapper = mountMonth([{ ...ready, editable: { status: true } }], { planning: true })
+    const wrapper = mountMonth([ready], { planning: true }, { [ready.id]: ['status'] })
     await wrapper.get('[data-date="2026-12-21"] button.chip').trigger('click')
     const step = wrapper.get('[aria-label="Post details"] [aria-label="Next step"]')
     expect(step.get('.status-control button').text()).toBe('Return to draft')

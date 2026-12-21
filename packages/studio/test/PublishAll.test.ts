@@ -4,13 +4,15 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PublishAll from '../src/publishing/components/PublishAll.vue'
 import type { CalendarPost } from '../shared/calendar'
 import { calendarId } from '../shared/postIdentity'
+import { offered } from './offered'
 
 const post = (folder: string, date: string, extra: Partial<CalendarPost> = {}): CalendarPost => ({
   id: calendarId(`scheduled/${folder}`, 'carousel'), cf: `scheduled/${folder}`, name: folder, kind: 'carousel',
   date, state: 'planned', readiness: 'approved', dateSource: 'folder', ...extra,
 })
 
-const posts: CalendarPost[] = [
+/** As the server serves them with a queue on 2026-12-21: each with its offers. */
+const posts: CalendarPost[] = offered([
   post('2026-12-20-past', '2026-12-20'),
   post('2026-12-21-first', '2026-12-21'),
   post('2026-12-21-second', '2026-12-21'),
@@ -19,7 +21,7 @@ const posts: CalendarPost[] = [
   post('2026-12-24-big', '2026-12-24', { overSlideLimit: true }),
   post('2026-12-25-full', '2026-12-25'),
   { ...post('2026-12-26-queued', '2026-12-26'), state: 'queued', queueItem: '2026-12-26-queued-carousel' },
-]
+], { scheduling: { times: ['12:30', '18:30'] }, today: '2026-12-21' })
 
 /** The free slots of each day, as GET /api/schedule/slots answers them. */
 const slots: Record<string, string[]> = {

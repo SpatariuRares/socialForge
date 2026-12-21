@@ -78,7 +78,7 @@ describe('Studio editorial planning', () => {
 
   it('moves a planned delivery to a new date and keeps its preview after a reload', async () => {
     await listen()
-    expect(await load()).toMatchObject({ planning: true, posts: [{ id: post, editable: { move: true, status: true } }] })
+    expect(await load()).toMatchObject({ planning: true, posts: [{ id: post, offers: { move: { ok: true, by: 'plan' }, approve: { ok: true } } }] })
     const response = await save({ ...current, date: day })
     expect(response.status).toBe(200)
     const id = 'carousels/planned/2026-12-23-orbit#carousel'
@@ -103,14 +103,14 @@ describe('Studio editorial planning', () => {
 
   it('takes a planned post off the calendar and back to the drafts, approved or not', async () => {
     await listen()
-    expect((await load()).posts[0].editable).toEqual({ move: true, status: true, unplan: true })
+    expect((await load()).posts[0].offers).toMatchObject({ move: { ok: true, by: 'plan' }, approve: { ok: true }, unplan: { ok: true } })
     expect((await save({ ...current, readiness: 'approved' })).status).toBe(200)
     const response = await save({ ...current, current: 'approved', date: null })
     expect(response.status).toBe(200)
     expect(await response.json()).toEqual({ id: 'orbit', readiness: 'draft' })
     const after = await load()
     expect(after.posts).toEqual([])
-    expect(after.candidatePool).toMatchObject([{ id: 'orbit', state: 'drafts', editable: { status: true, move: true } }])
+    expect(after.candidatePool).toMatchObject([{ id: 'orbit', state: 'drafts', offers: { approve: { ok: true }, move: { ok: true, by: 'plan' } } }])
     expect(await readFile(join(content('drafts'), 'copy.json'), 'utf8')).toContain('Orbit')
     expect(JSON.parse(await readFile(path('drafts/orbit/delivery.json'), 'utf8'))).toEqual({ state: 'drafts', custom: 3 })
     expect(await readlink(path('renders/orbit'))).toBe(join('..', 'drafts', 'orbit'))
@@ -124,10 +124,12 @@ describe('Studio editorial planning', () => {
     server = createStudioServer({ staticDir: path('public'), loadCalendar: () => calendar(), planning: { ...planning, draftFolders: [] } })
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
     url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port
-    expect((await load()).posts[0].editable).toEqual({ move: true, status: true })
+    const offers = (await load()).posts[0].offers
+    expect(offers).toMatchObject({ move: { ok: true, by: 'plan' }, approve: { ok: true } })
+    expect(offers?.unplan).toEqual({ ok: false, reason: 'This post has no drafts folder of its format to go back to.' })
     const refused = await save({ ...current, date: null })
     expect(refused.status).toBe(409)
-    expect(await refused.json()).toEqual({ error: 'This post has no drafts folder of its format to go back to.' })
+    expect(await refused.json()).toEqual({ error: offers?.unplan.ok === false && offers.unplan.reason })
     expect((await save({ candidate: 'orbit', current: 'draft', date: null })).status).toBe(400)
     expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', '2026-12-20-orbit'))
     expect((await load()).posts).toMatchObject([{ id: post, date: current.from }])
@@ -140,7 +142,7 @@ describe('Studio editorial planning', () => {
     await symlink(join('..', 'drafts', 'senza-data-cloud'), path('renders/cloud'), 'dir')
     await listen()
     const before = await load()
-    expect(before.candidatePool).toMatchObject([{ id: 'cloud', state: 'drafts', editable: { status: true, move: true } }])
+    expect(before.candidatePool).toMatchObject([{ id: 'cloud', state: 'drafts', offers: { approve: { ok: true }, move: { ok: true, by: 'plan' } } }])
     const promote = await save({ candidate: 'cloud', current: 'draft', readiness: 'approved' })
     expect(promote.status).toBe(200)
     expect(await promote.json()).toEqual({ id: 'cloud', readiness: 'approved' })
@@ -158,7 +160,7 @@ describe('Studio editorial planning', () => {
     await listen(false)
     const data = await load()
     expect(data.planning).toBeUndefined()
-    expect(data.posts[0].editable).toBeUndefined()
+    expect(data.posts[0].offers?.move).toEqual({ ok: false, reason: 'Local editorial changes are off for this profile.' })
     expect((await save({ ...current, date: day })).status).toBe(404)
     expect(await load()).toEqual(data)
   })
@@ -193,7 +195,7 @@ describe('Studio editorial planning', () => {
 
   it.each(['queued', 'published', 'unknown-queue', 'queued-alias'] as const)('locks %s on a stale client', async (state) => {
     await listen()
-    expect((await load()).posts[0].editable?.move).toBe(true)
+    expect((await load()).posts[0].offers?.move).toEqual({ ok: true, by: 'plan' })
     const original = calendar
     calendar = async () => {
       const view = await original()
@@ -203,11 +205,21 @@ describe('Studio editorial planning', () => {
       else item.state = state
       return view
     }
-    expect((await load()).posts[0].editable).toBeUndefined()
+    expect((await load()).posts[0].offers).toMatchObject({ move: { ok: false }, approve: { ok: false }, unplan: { ok: false } })
     expect((await save({ ...current, date: day })).status).toBe(409)
     expect((await save({ ...current, readiness: 'approved' })).status).toBe(409)
     expect(await readFile(join(content('drafts'), 'copy.json'), 'utf8')).toContain('Orbit')
     expect(await readlink(path('renders/orbit'))).toBe(join('..', 'planned', '2026-12-20-orbit'))
+  })
+
+  it('refuses a change the post does not offer, with the reason its offers give', async () => {
+    await listen()
+    expect((await save({ ...current, readiness: 'approved' })).status).toBe(200)
+    const offers = (await load()).posts[0].offers
+    expect(offers?.approve).toEqual({ ok: false, reason: 'It is already approved.' })
+    const refused = await save({ ...current, current: 'approved', readiness: 'approved' })
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toEqual({ error: 'It is already approved.' })
   })
 
   it('refuses a collision or a linked delivery file before changing approval', async () => {
@@ -231,6 +243,6 @@ describe('Studio editorial planning', () => {
     await listen()
     const data = await load()
     expect(data.candidates).toEqual([])
-    expect(data.candidatePool?.find((c) => c.id === 'cloud')).toMatchObject({ editable: { status: true } })
+    expect(data.candidatePool?.find((c) => c.id === 'cloud')?.offers).toMatchObject({ approve: { ok: true }, move: { ok: false, reason: 'This post has no movable delivery.' } })
   })
 })

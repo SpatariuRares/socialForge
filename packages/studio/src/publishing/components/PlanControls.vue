@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import type { PlanControls } from '../../../shared/calendar'
+import { computed, ref } from 'vue'
+import { dayRefusal, type PlanOffers } from '../../../shared/postOffers'
 import { savePlan, type PlanResult } from '../calendar/plan'
 
 const props = defineProps<{
@@ -13,12 +13,17 @@ const props = defineProps<{
   current: 'draft' | 'approved'
   /** Nothing is rendered: the post shows as Draft, so the content's own state is named. */
   unrendered?: boolean
-  editable?: PlanControls
+  /** What the post or candidate offers: only those changes are shown. */
+  offers?: PlanOffers
 }>()
 const emit = defineEmits<{ changed: [result: PlanResult] }>()
 const saving = ref(false)
 const error = ref('')
 const targetDate = ref(props.date ?? props.suggested ?? '')
+const movable = computed(() => props.offers?.move.ok === true && props.offers.move.by === 'plan')
+/** Approve and Return to draft are one control, the one the current state offers. */
+const status = computed(() => props.offers?.approve.ok || props.offers?.returnToDraft.ok)
+const canSaveDate = computed(() => targetDate.value && targetDate.value !== props.date && !(props.today && dayRefusal(targetDate.value, props.today)))
 
 async function save(change: { date: string | null } | { readiness: 'draft' | 'approved' }) {
   if (saving.value) return
@@ -35,21 +40,21 @@ async function save(change: { date: string | null } | { readiness: 'draft' | 'ap
 </script>
 
 <template>
-  <section class="plan-controls" aria-label="Editorial planning">
-    <form v-if="editable?.move" class="date-control" @submit.prevent="targetDate && targetDate !== date && !(today && targetDate < today) && save({ date: targetDate })">
+  <section v-if="movable || status || offers?.unplan?.ok" class="plan-controls" aria-label="Editorial planning">
+    <form v-if="movable" class="date-control" @submit.prevent="canSaveDate && save({ date: targetDate })">
       <label for="plan-date">{{ date ? 'Move to date' : 'Add to calendar' }}</label>
       <input id="plan-date" v-model="targetDate" type="date" :min="today" required :disabled="saving" />
       <button type="submit" class="button" :disabled="saving || !targetDate || targetDate === date">
         {{ date ? 'Move' : 'Add' }}
       </button>
     </form>
-    <div v-if="editable?.status" class="status-control">
+    <div v-if="status" class="status-control">
       <span>{{ current === 'draft' ? 'When the content is done' : unrendered ? 'Approved, but nothing is rendered yet' : 'If the content needs changes' }}</span>
       <button type="button" :class="['button', { primary: current === 'draft' }]" :disabled="saving" @click="save({ readiness: current === 'draft' ? 'approved' : 'draft' })">
         {{ current === 'draft' ? 'Approve' : unrendered ? 'Move content back to drafts' : 'Return to draft' }}
       </button>
     </div>
-    <div v-if="editable?.unplan && date" class="status-control unplan-control">
+    <div v-if="offers?.unplan?.ok" class="status-control unplan-control">
       <span>Not for this day after all</span>
       <button type="button" class="button unplan" :disabled="saving" @click="save({ date: null })">Remove from calendar</button>
     </div>

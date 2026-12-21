@@ -4,6 +4,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import PublishingView from '../src/publishing/PublishingView.vue'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import { activeProfile } from '../src/shell/profile'
+import { served } from './offered'
+import type { CalendarPost } from '../shared/calendar'
 
 afterEach(() => {
   activeProfile.apiBase = '/api'
@@ -33,7 +35,7 @@ describe('the calendar while it loads', () => {
     let posts: unknown[] = [planned]
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       requests.push(`${init?.method ?? 'GET'} ${url}`)
-      return Response.json(url === '/api/calendar' ? { posts, recording: true, instagramRefreshMs: 300_000 } : {})
+      return Response.json(url === '/api/calendar' ? served({ posts: posts as CalendarPost[], recording: true, instagramRefreshMs: 300_000 }, { today: '2026-12-20' }) : {})
     })
     const wrapper = mount(PublishingView)
     await flushPromises()

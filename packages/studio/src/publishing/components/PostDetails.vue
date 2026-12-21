@@ -41,15 +41,20 @@ const previewFailed = ref(false)
 const { media, failed: mediaFailed } = usePostMedia(() => props.post)
 
 const failed = computed(() => props.post.lastRound?.status === 'failed')
-/** A rendered project post nothing published yet: the owner can mark it as published by hand, with its permalink. */
-const markable = computed(
-  () => !props.post.unrendered && !props.post.queueItem && !props.post.offPlan && props.post.state !== 'published' && props.post.readiness !== undefined && props.post.readiness !== 'published',
-)
+/** What the post offers, decided on the server; none without them. */
+const offers = computed(() => props.post.offers)
+/** Publish, or prepare it while the queue is missing, or change the queued item. */
+const schedules = computed(() => {
+  const publish = offers.value?.publish
+  return Boolean(publish && (publish.ok || publish.prepare)) || offers.value?.unschedule.ok === true
+})
+/** A queue item the publisher published: its publication is recorded from the queue. */
+const fromQueue = computed(() => Boolean(props.post.queueItem && props.post.state === 'published'))
 const permalink = computed(() => props.post.published?.permalink ?? props.post.permalink)
 const state = computed(() => postState(props.post))
 const step = computed(() => nextStep(props.post, { queue: Boolean(props.scheduling), instagramSync: props.instagramSync }))
 /** A carousel that needs to be exported and posted by hand. */
-const byHand = computed(() => step.value.actions.includes('export'))
+const byHand = computed(() => offers.value?.export.ok === true)
 const planned = computed(() => state.value === 'draft' || state.value === 'ready')
 /** The time of a post not yet queued is the default slot, the one Publish proposes. */
 const defaultSlot = computed(() => (planned.value ? (props.scheduling?.times ?? props.slotTimes)?.[0] : undefined))
@@ -85,8 +90,8 @@ const alsoIn = computed(() =>
       <div class="next-head"><StateBadge :state="state" :size="13" /><span class="next-label">Next step</span></div>
       <p class="next-text">{{ step.text }}</p>
       <PlanControls
-        v-if="post.editable && (post.readiness === 'draft' || post.readiness === 'approved')"
-        :id="post.id" :date="post.date" :current="post.readiness" :editable="post.editable" :today="today" :unrendered="post.unrendered"
+        v-if="post.readiness === 'draft' || post.readiness === 'approved'"
+        :id="post.id" :date="post.date" :current="post.readiness" :offers="offers" :today="today" :unrendered="post.unrendered"
         @changed="$emit('changed', $event)"
       />
       <PublishingOptionsSummary v-if="post.options" :options="post.options" />
@@ -95,17 +100,17 @@ const alsoIn = computed(() =>
         <p v-else class="next-hint">The export needs the post's slides, which have not loaded.</p>
       </template>
       <ScheduleControl
-        v-else-if="today && !post.unrendered && (scheduling || state === 'ready')"
+        v-else-if="today && schedules"
         :key="post.id" :post="post" :today="today" :default-time="defaultSlot" :media="media" :connected="Boolean(scheduling)"
         @changed="$emit('changed')"
       />
       <RecordPublication
-        v-if="scheduling && post.queueItem && post.state === 'published'"
+        v-if="offers?.markPublished.ok && fromQueue"
         :key="`record-${post.id}`"
         :post="post"
         @changed="$emit('changed')"
       />
-      <template v-else-if="recording && (post.publishedElsewhere || markable)">
+      <template v-else-if="offers?.markPublished.ok && !fromQueue">
         <details v-if="instagramSync" :key="post.publishedElsewhere ? 'save' : 'link'" class="record-option">
           <summary>{{ post.publishedElsewhere ? 'Save publication to project (optional)' : 'Link a post manually' }}</summary>
           <RecordPublication :post="post" :manual="!post.publishedElsewhere" @changed="$emit('changed')" />

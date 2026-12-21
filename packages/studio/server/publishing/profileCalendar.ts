@@ -21,6 +21,8 @@ import { readCaption, withPostDetails, type PostDetailsOptions } from './details
 import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from './attention'
 import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
+import { withOffers } from './offers'
+import { localToday } from './signals/days'
 import type { R2Config, R2StoreOptions } from './scheduling/r2Store'
 
 export interface ProfileCalendarConfig {
@@ -131,17 +133,18 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
 }
 
 export interface PlanningView {
-  /** The calendar with what each post allows, when planning is on; else the display calendar. */
+  /** The calendar the page shows, each post with what it offers. */
   load: CalendarSource
   planner?: Planner
 }
 
 /**
  * The last step: planning over the calendar the page shows (as served, with
- * any problem added on the way), so it sees every problem it must lock on.
+ * any problem added on the way), so it sees every problem it must lock on,
+ * then what each post offers. `today` is the profile's day.
  */
-export function forPlanning(display: CalendarSource, planning: PlanningConfig | undefined): PlanningView {
-  if (!planning) return { load: display }
+export function forPlanning(display: CalendarSource, planning: PlanningConfig | undefined, today: () => string = localToday): PlanningView {
+  if (!planning) return { load: async () => withOffers(await display(), { today: today() }) }
   const planner = createPlanner(planning, display)
   return { load: planner.load, planner }
 }

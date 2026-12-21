@@ -26,9 +26,12 @@ const props = withDefaults(defineProps<{
 }>(), { connected: true })
 const emit = defineEmits<{ changed: [] }>()
 
-/** A queued item that has not gone out can be unscheduled; an approved post not yet queued can be scheduled. */
-const queued = computed(() => props.post.queueItem !== undefined && props.post.state !== 'published')
-const schedulable = computed(() => !props.post.queueItem && props.post.state !== 'published' && props.post.readiness === 'approved')
+/** What the post offers: a queued item to change, or a post to publish (or prepare while the queue is missing). */
+const queued = computed(() => props.post.offers?.unschedule.ok === true)
+const schedulable = computed(() => {
+  const publish = props.post.offers?.publish
+  return Boolean(publish && (publish.ok || publish.prepare))
+})
 
 const date = ref(props.post.date >= props.today ? props.post.date : props.today)
 const time = ref(props.post.time ?? props.defaultTime ?? '')

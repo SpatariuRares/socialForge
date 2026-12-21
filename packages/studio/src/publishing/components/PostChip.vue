@@ -29,7 +29,7 @@ const time = computed(() => props.post.time ?? (state.value === 'draft' || state
 
 <template>
   <li
-    :class="['post', post.kind, `is-${state}`, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.editable?.move, 'with-cover': post.preview && !coverFailed }]"
+    :class="['post', post.kind, `is-${state}`, { 'same-theme': sameThemes?.length, 'off-plan': post.offPlan, late: post.overdue, selected, movable: movable || post.offers?.move.ok, 'with-cover': post.preview && !coverFailed }]"
   >
     <button
       type="button"

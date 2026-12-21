@@ -4,6 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import CalendarMonth from '../src/publishing/components/CalendarMonth.vue'
 import ScheduleControl from '../src/publishing/components/ScheduleControl.vue'
 import type { CalendarPost } from '../shared/calendar'
+import { offered, offeredPost } from './offered'
 
 const queued: CalendarPost = {
   id: 'queue#2026-12-21-harbour-lights-reel',
@@ -37,7 +38,7 @@ afterEach(() => {
 })
 
 const mountMonth = (posts: CalendarPost[]) =>
-  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts, scheduling: { times: ['12:30', '18:30'] } } })
+  mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: offered(posts, { scheduling: { times: ['12:30', '18:30'] } }), scheduling: { times: ['12:30', '18:30'] } } })
 
 async function dragTo(wrapper: ReturnType<typeof mountMonth>, id: string, date: string) {
   const transfer = { setData: vi.fn(), getData: vi.fn((type: string) => (type === 'application/x-studio-post' ? id : '')), effectAllowed: '', dropEffect: '' }
@@ -76,7 +77,7 @@ describe('dragging a queued post on the calendar', () => {
   it('does not let a published post, or a queued one without scheduling, be dragged', () => {
     stubFetch(200, {})
     const published = mountMonth([{ ...queued, state: 'published' }])
-    const readOnly = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: [queued] } })
+    const readOnly = mount(CalendarMonth, { props: { year: 2026, month: 12, today: '2026-12-19', posts: offered([queued]) } })
 
     expect(published.get('li.post').attributes('draggable')).not.toBe('true')
     expect(readOnly.get('li.post').attributes('draggable')).not.toBe('true')
@@ -86,7 +87,7 @@ describe('dragging a queued post on the calendar', () => {
 describe('moving a queued post from its details', () => {
   it('moves it to the day and time chosen', async () => {
     const requests = stubFetch(200, { status: 'moved', item: { id: queued.queueItem }, problems: [], warnings: [] })
-    const wrapper = mount(ScheduleControl, { props: { post: queued, today: '2026-12-19' } })
+    const wrapper = mount(ScheduleControl, { props: { post: offeredPost(queued, { scheduling: { times: ['12:30'] } }), today: '2026-12-19' } })
 
     await wrapper.get('input[type=date]').setValue('2026-12-24')
     await wrapper.get('input[type=time]').setValue('12:30')
