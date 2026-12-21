@@ -7,10 +7,11 @@
  * Only notes inside the ideas folder are read or written: a path that leaves
  * it (`..`, an absolute path, a hidden entry, a link out of the folder) names
  * no note. Writes are one at a time, each by a temporary file renamed over
- * the note, so a note is never left half written.
+ * the note, so a note is never left half written. A new note is created only
+ * where no file is: it is never written over one.
  */
 import { createHash, randomBytes } from 'node:crypto'
-import { readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
+import { link, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { basename, dirname, join, sep } from 'node:path'
 import { isMissing } from '../fs'
 
@@ -31,11 +32,16 @@ export type VaultRefusal =
 
 export type VaultWrite = { ok: true; note: VaultNote } | ({ ok: false } & VaultRefusal)
 
+/** A create: the new note, or why there is none (a file already at that path is left as it is). */
+export type VaultCreate = { ok: true; note: VaultNote } | { ok: false; code: 'exists' | 'not-found'; error: string }
+
 export interface VaultWriter {
   /** The note at `path`, or undefined when there is none inside the ideas folder. */
   read(path: string): Promise<VaultNote | undefined>
   /** Writes `markdown` over the note at `path` only if it is still at `version`. */
   write(path: string, markdown: string, version: string): Promise<VaultWrite>
+  /** Creates the note at `path` in a folder the ideas folder already holds; refused when a file is there. */
+  create(path: string, markdown: string): Promise<VaultCreate>
 }
 
 export const CHANGED_OUTSIDE_STUDIO = 'The note changed outside Studio since it was read: reload it before saving.'
@@ -77,6 +83,23 @@ export function createVaultWriter(folder: string): VaultWriter {
         }
         return { ok: true, note: { path, markdown, version: versionOf(markdown) } }
       }),
+    create: (path, markdown) =>
+      serial(async (): Promise<VaultCreate> => {
+        const file = await newFileOf(folder, path)
+        if (!file) return { ok: false, code: 'not-found', error: `No folder for ${path} in the ideas folder` }
+        // Written whole to a temporary file, then linked in place: a link never replaces an existing file.
+        const temporary = join(dirname(file), `.${basename(file)}.studio-${randomBytes(6).toString('hex')}.tmp`)
+        try {
+          await writeFile(temporary, markdown, { flag: 'wx' })
+          await link(temporary, file)
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === 'EEXIST') return { ok: false, code: 'exists', error: `A file is already at ${path}` }
+          throw error
+        } finally {
+          await rm(temporary, { force: true })
+        }
+        return { ok: true, note: { path, markdown, version: versionOf(markdown) } }
+      }),
   }
 }
 
@@ -93,6 +116,21 @@ async function fileOf(folder: string, path: string): Promise<string | undefined>
     const root = await realpath(folder)
     const file = await realpath(join(root, ...path.split('/')))
     return file.startsWith(root + sep) ? file : undefined
+  } catch (error) {
+    if (isMissing(error) || (error as NodeJS.ErrnoException).code === 'ENOTDIR') return undefined
+    throw error
+  }
+}
+
+/** The file a new note at `path` would be: its folder must exist inside the ideas folder, links resolved. */
+async function newFileOf(folder: string, path: string): Promise<string | undefined> {
+  if (!isNotePath(path)) return undefined
+  const segments = path.split('/')
+  try {
+    const root = await realpath(folder)
+    const parent = await realpath(join(root, ...segments.slice(0, -1)))
+    if (parent !== root && !parent.startsWith(root + sep)) return undefined
+    return join(parent, segments[segments.length - 1])
   } catch (error) {
     if (isMissing(error) || (error as NodeJS.ErrnoException).code === 'ENOTDIR') return undefined
     throw error

@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { CircleAlert, FileWarning } from 'lucide-vue-next'
+import { CircleAlert, FileWarning, Plus } from 'lucide-vue-next'
 import type { IdeaCard, IdeaDetails, IdeaLakeData } from '../../shared/ideaLake'
 import { stageLabel, stageQuestions, type IdeaStage, type StageQuestion } from '../../shared/ideaStages'
 import { api, profileSettingsUrl } from '../shell/profile'
 import IdeaBoard from './IdeaBoard.vue'
+import IdeaCaptureForm from './IdeaCaptureForm.vue'
 import IdeaDetailsPanel from './IdeaDetailsPanel.vue'
 import IdeaFilters from './IdeaFilters.vue'
 import IdeaShelf from './IdeaShelf.vue'
@@ -57,6 +58,21 @@ function closeIdea() {
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('button.idea-open')]
     buttons.find((button) => button.dataset.path === path)?.focus()
   })
+}
+
+/** Whether the New idea form is open, and what the last capture said. */
+const capturing = ref(false)
+const captured = ref<string>()
+const newIdeaButton = ref<HTMLButtonElement>()
+
+async function onCaptured(idea: IdeaDetails) {
+  captured.value = `"${idea.title}" is in the Idea column.`
+  await loadLake()
+}
+
+function closeCapture() {
+  capturing.value = false
+  void nextTick(() => newIdeaButton.value?.focus())
 }
 
 async function loadLake() {
@@ -140,6 +156,13 @@ onMounted(loadLake)
           <li v-for="problem in lake.problems" :key="problem.path">{{ problem.path }}: {{ problem.reason }}</li>
         </ul>
       </section>
+      <div class="capture">
+        <button v-if="!capturing" ref="newIdeaButton" type="button" class="button primary new-idea" @click="(capturing = true), (captured = undefined)">
+          <Plus :size="16" aria-hidden="true" />New idea
+        </button>
+        <p v-if="captured" role="status" class="captured">{{ captured }}</p>
+      </div>
+      <IdeaCaptureForm v-if="capturing" :sections="lake.sections" @captured="onCaptured" @close="closeCapture" />
       <IdeaFilters v-model="filter" v-model:discarded="showDiscarded" :sections="lake.sections" :formats="formatsOf(ideas)" />
       <div class="board-area" @click="openIdea">
         <IdeaBoard :stages="lake.stages" :ideas="shown" @move="dropIdea" />
@@ -230,5 +253,17 @@ h1 {
 }
 .loading {
   color: var(--ink-soft);
+}
+.capture {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.9rem;
+  margin: 0 0 1rem;
+}
+.captured {
+  margin: 0;
+  color: var(--state-published);
+  font-weight: 650;
 }
 </style>

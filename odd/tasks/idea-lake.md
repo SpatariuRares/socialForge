@@ -21,7 +21,7 @@ S12 · #65 · Follow Publishing and report in Needs attention. Blocked by S7, S1
 - T3 · S3 · #56 · delegated (worktree, parallel with T2) · done `49fd70c`, merged
 - T4 · S4 · #57 · delegated (worktree, parallel with T5) · done `a927e5a`, merged
 - T5 · S5 · #58 · delegated (worktree, parallel with T4) · done `8bf811d`, merged `3411515`, fix inline (profile today)
-- T6 · S6 · #59 · delegated (worktree, parallel with T7, T11) · in progress
+- T6 · S6 · #59 · delegated (worktree, parallel with T7, T11) · done `5817c52`, merged
 - T7 · S7 · #60 · delegated (worktree, parallel with T6, T11) · in progress
 - T11 · S11 · #64 · delegated (worktree, parallel with T6, T7) · in progress
 - T2 · S2 · #55 · delegated (parallel units, worktree) · done `8814450`, merged `0328dfe`
@@ -34,3 +34,4 @@ L4 · #55 merged: StudioProfile.ideaLake (IdeaLakePaths in shared/setup.ts), STU
 L5 · #56 merged: GET /api/ideas (shared/ideaLake.ts types), src/ideas/IdeaLakeView, IdeaBoard, IdeaCard; readIdeasSource({ bodies: true }). Studio 819/819. Frontier: #57, #58.
 L6 · #57 merged: IdeaFilters, IdeaShelf, ideaFilter.ts; /api/ideas returns resumeIf and reason. Studio 823/823.
 L7 · #58 merged: server/ideas/vaultWriter.ts read(path) → {path, markdown, version(sha256)}, write(path, markdown, version) → ok | changed-outside-studio | not-found, atomic temp+rename; noteEdit.ts edits frontmatter; GET/PUT /api/ideas/note. Gap fixed inline (RED first): routes take the profile's Publishing today for updated. Studio 837/837. Frontier: #59, #60, #64.
+L8 · #59 merged: POST /api/ideas → 201 details; 409 name-collision, 400 unknown-section; writer.create(path, markdown) links a temp file, never replaces. Open: an empty section folder is not offered.

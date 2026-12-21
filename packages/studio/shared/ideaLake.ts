@@ -87,7 +87,7 @@ export interface IdeaUpdate {
 
 /** Why the server did not save: the code says what kind, the error says it for the owner. */
 export interface IdeaRefusal {
-  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured'
+  code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured' | IdeaCaptureRefusal
   error: string
 }
 
@@ -105,3 +105,24 @@ export interface IdeaStageChange {
   /** The answers to what the change asks (`stageQuestions`), by question id. */
   answers?: Record<string, string>
 }
+
+/**
+ * What `POST /api/ideas` sends to capture a new idea: it creates
+ * `Idea - <title>.md` in the section's folder, at stage Idea with its format
+ * still to decide, and answers 201 with its `IdeaDetails`, or an `IdeaRefusal`.
+ */
+export interface IdeaCapture {
+  /** The idea's title, the note's name after `Idea - `. */
+  title: string
+  /** One of the board's sections. */
+  section: string
+  /** `formato_proposto`. */
+  format?: string
+  /** `fonte`. */
+  source?: string
+  /** `gancio`. */
+  hook?: string
+}
+
+/** Why a capture was refused: an idea of that title is already in the section, or the section is not one of the board's. */
+export type IdeaCaptureRefusal = 'name-collision' | 'unknown-section'
