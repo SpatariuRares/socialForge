@@ -242,7 +242,8 @@ export interface ProfileSummary {
  * - `publish-postponed`: a queued item the latest recent publisher round postponed;
  * - `queue-skipped`: a queue manifest entry the publisher skips every round, with the reason;
  * - `idea-stage`: an idea of the Idea Lake whose stage disagrees with its linked post, left as it is (`server/ideas/followPublishing.ts`);
- * - `idea-unreadable`: a note of the ideas folder Studio cannot read, with the reason.
+ * - `idea-unreadable`: a note of the ideas folder Studio cannot read, with the reason;
+ * - `media-unresolved`: a recorded publication with no single verified Instagram media (missing, ambiguous, another account or format), left untouched.
  */
 export type AttentionKind =
   | 'queue-skipped'
@@ -258,6 +259,7 @@ export type AttentionKind =
   | 'unreachable-media'
   | 'idea-stage'
   | 'idea-unreadable'
+  | 'media-unresolved'
 
 /** One thing that needs the owner's attention. Studio only reports it. */
 export interface AttentionItem {

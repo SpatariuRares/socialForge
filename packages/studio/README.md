@@ -464,6 +464,10 @@ changes nothing.
 - **Unreadable idea**: a note of the profile's Ideas folder Studio cannot
   read (a frontmatter not closed, an idea without `stato` or with an
   unknown one), with the reason. Listed before the idea stages.
+- **Media not found**: a recorded publication with no single verified
+  Instagram media of the account and format at its permalink (see
+  [Media of recorded posts](#media-of-recorded-posts)), with the reason, by
+  its `insights.json` path. Nothing is written. Listed last.
 
 - **Skipped**: a queue manifest entry the publisher skips every round (see
   [the queue](#point-studio-at-the-publishing-queue)), with its id, its day when its `at`
@@ -1005,6 +1009,38 @@ cached ones miss it), else it is refused; without one, or when Instagram
 cannot be read, the preview says the link could not be verified
 (`verified: false`). A queued post is recorded from its queue item instead.
 `GET /api/calendar` returns `recording: true` when this is on.
+
+### Media of recorded posts
+
+With an Instagram token, each load of the calendar resolves every recorded
+publication (`publication.json`, whoever wrote it) to the media of the
+connected account, so its Insights can be read later even when Studio never
+queued it. For each format of the record, the media at its permalink (same
+shortcode) must be the only one, published by the record's `account`, of the
+same format (carousel or reel). A verified media is kept beside the post in
+`insights.json`, the ReelForge inbound insights contract: one entry per format
+with `id` (the media ID), `permalink`, `published` (the media's time, ISO 8601
+with offset), `hook` (the caption's first line) and `readings: {}`:
+
+```json
+{
+  "carousel": {
+    "id": "17900000001",
+    "permalink": "https://www.instagram.com/p/BITTER/",
+    "published": "2026-12-20T08:15:00+00:00",
+    "hook": "The bitter lesson, drawn freehand.",
+    "readings": {}
+  }
+}
+```
+
+An existing entry is never overwritten: only the fields it lacks are added,
+its readings stay as they are, and a second load changes nothing. A missing
+match, more than one candidate, another account, another format, an entry
+that names another media or an `insights.json` that cannot be read changes
+no file: it is listed in [Needs attention](#needs-attention) as **Media not
+found**, with the reason. Studio reads the media with the same token and
+cache as the calendar: the token never reaches a response or the log.
 
 ### Clean up the queue
 

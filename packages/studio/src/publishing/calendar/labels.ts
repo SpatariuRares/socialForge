@@ -29,6 +29,7 @@ export const attentionLabels: Record<AttentionKind, string> = {
   'unreachable-media': 'Will fail',
   'idea-stage': 'Idea stage',
   'idea-unreadable': 'Unreadable idea',
+  'media-unresolved': 'Media not found',
 }
 
 const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']

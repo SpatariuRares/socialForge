@@ -47,7 +47,7 @@ describe('fetchPublishedMedia', () => {
     expect(api.asked).toHaveLength(2)
     const first = api.asked[0]
     expect(first.host).toBe('graph.instagram.com')
-    expect(first.searchParams.get('fields')).toBe('id,timestamp,media_type,media_product_type,permalink,caption')
+    expect(first.searchParams.get('fields')).toBe('id,timestamp,media_type,media_product_type,permalink,caption,username')
     expect(first.searchParams.get('access_token')).toBe('secret')
   })
 

@@ -17,7 +17,7 @@ import { parsePermalink } from '../permalink'
  */
 
 export const INSTAGRAM_API = 'https://graph.instagram.com/v27.0'
-const FIELDS = 'id,timestamp,media_type,media_product_type,permalink,caption'
+const FIELDS = 'id,timestamp,media_type,media_product_type,permalink,caption,username'
 
 /** One published media, with the fields Studio asks for. */
 export interface InstagramMedia {
@@ -31,6 +31,8 @@ export interface InstagramMedia {
   permalink?: string
   /** The caption as published, absent when it has none. */
   caption?: string
+  /** The username of the account that published it. */
+  username?: string
 }
 
 /** The part of `fetch` this source uses; tests pass a simulated API. */
@@ -174,7 +176,7 @@ export function placeInstagramMedia(
   return [...posts, ...offPlan]
 }
 
-function firstCaptionLine(caption: string | undefined): string | undefined {
+export function firstCaptionLine(caption: string | undefined): string | undefined {
   return caption?.split(/\r?\n/).map((part) => part.trim()).find((part) => part !== '')
 }
 
@@ -191,7 +193,7 @@ function sameCaption(post: string | undefined, media: string | undefined): boole
 }
 
 /** The calendar format of a media; undefined for stories, ads and unknown kinds. */
-function formatOf(media: InstagramMedia): Format | undefined {
+export function formatOf(media: InstagramMedia): Format | undefined {
   const product = media.media_product_type
   if (product === 'REELS') return 'reel'
   if (product !== undefined && product !== 'FEED') return undefined
@@ -204,7 +206,7 @@ function shortcode(permalink: string | undefined): string | undefined {
 }
 
 /** Meta writes `+0000`; `Date.parse` wants `+00:00`. */
-function toIso(timestamp: string): string {
+export function toIso(timestamp: string): string {
   return timestamp.replace(/([+-]\d{2})(\d{2})$/, '$1:$2')
 }
 
