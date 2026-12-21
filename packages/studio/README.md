@@ -1141,8 +1141,40 @@ Discarded (`Scartata`) are not in the columns. Each card shows:
 
 Idea notes Studio cannot read (an unclosed frontmatter, no `stato`, an
 unknown stage) are listed above the board with the reason. Switching
-profile shows the other profile's ideas. The board is read only for now:
-nothing is written to the vault.
+profile shows the other profile's ideas.
+
+### Idea details
+
+Clicking a card opens the idea in a side panel: its proposed format
+(`formato_proposto`), source (`fonte`), priority (`Subito`, `priorità:
+subito`, or none), hook (`gancio`) and the note's Markdown body in a plain
+text editor, with an **Open in Obsidian** link
+(`obsidian://open?vault=<vault folder name>&file=<note path in the vault>`)
+when the profile's **Vault** path holds its ideas folder. **Save** writes the
+note in the vault (ADR 0001), changing only what was edited:
+
+- only the frontmatter lines of the fields changed are rewritten, in place; a
+  field the note lacks is added at the end of the frontmatter, an emptied one
+  is removed. Every other line (fields Studio does not know, their order,
+  comments, lists) and the body, when it was not edited, stay byte for byte;
+- `priorita` (no accent) is always written as `priorità`;
+- `updated` is set to today: in the time zone `ideaLakeRoutes` is given
+  (`timeZone`), this machine's when it has none. (`server/app.ts` does not
+  pass the profile's time zone yet.)
+
+Every read carries the note's version (a hash of its bytes) and every save
+sends it back. When the note changed since the panel read it (edited in
+Obsidian, say), the save is refused: the panel says "This note changed
+outside Studio, so it was not saved" and reloads the note. Studio never
+reads or writes a file outside the ideas folder: a path with `..`, a hidden
+entry, or a link leading out of the folder names no note.
+
+All note writing goes through one module, the vault writer
+(`server/ideas/vaultWriter.ts`): `read(path)` gives `{ path, markdown,
+version }`, `write(path, markdown, version)` writes by a temporary file
+renamed over the note, one write at a time, or refuses with
+`changed-outside-studio` or `not-found`. The frontmatter edit itself is
+`server/ideas/noteEdit.ts`.
 
 The board reads the profile's **Ideas** folder, one of its Idea Lake paths
 (set in the profile's Settings, or `STUDIO_IDEAS` for a profile set up by
@@ -1619,7 +1651,19 @@ POSIX shell (Git Bash on Windows).
   (types in `shared/ideaLake.ts`; `path`, below the ideas source, is an
   idea's id), or `{ "configured": false, "reason" }`
   without a folder to read. It reads the `ideas` path of the profile's
-  Idea Lake paths (`ideaLake` of `StudioProfile`, `server/setup/ideaLake.ts`). Publishing has its routes in `server/publishing/routes.ts`: it serves
+  Idea Lake paths (`ideaLake` of `StudioProfile`, `server/setup/ideaLake.ts`).
+  `GET /api/ideas/note?path=<path>` reads one idea for its details panel:
+  `{ "path", "title", "section"?, "stage", "format", "source", "priority", "hook", "body", "version", "obsidian"? }`
+  (`IdeaDetails`; a field the note lacks is `""`, `priority` is `"subito"` or `""`).
+  `PUT /api/ideas/note` with `{ "path", "version", "fields"?: { "format"?, "source"?, "priority"?, "hook"? }, "body"? }`
+  (`IdeaUpdate`; a field left out is kept, an empty one removed) saves the
+  note and answers its new `IdeaDetails`. Refusals are
+  `{ "code", "error" }` (`IdeaRefusal`): 409 `changed-outside-studio` when
+  the note no longer has `version`, 404 `not-found` for no idea note at the
+  path inside the ideas folder, 404 `not-configured` without an ideas
+  folder, 400 `invalid` for a request without path and version or with a
+  field that is not text (or a priority other than `subito` or empty).
+  Publishing has its routes in `server/publishing/routes.ts`: it serves
   `GET /api/calendar`, which returns the calendar data as JSON:
   `{ "posts": [{ "id", "cf", "name", "kind", "date", "time"?, "state", "published"?, "themes"?, "themeHistory"?, "permalink"?, "offPlan"?, "dateSource", "alsoIn"?, "hook"?, "caption"?, "preview"?, "readiness"?, "overdue"?, "draftSoon"?, "queueItem"?, "options"? }], "problems": [{ "source", "path", "message" }], "signals", "candidates"?, "candidatePool"?, "attention", "scheduling"?, "timeZone"? }`,
   where `signals.sameTheme`, present when an ideas file is configured, is

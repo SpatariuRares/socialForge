@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { nextTick, onMounted, ref } from 'vue'
 import { CircleAlert, FileWarning } from 'lucide-vue-next'
 import type { IdeaLakeData } from '../../shared/ideaLake'
 import { api, profileSettingsUrl } from '../shell/profile'
 import IdeaBoard from './IdeaBoard.vue'
+import IdeaDetailsPanel from './IdeaDetailsPanel.vue'
 
 /**
  * The Idea Lake of the open profile: its ideas on a board, one column per
- * stage of the flow, read from `GET /api/ideas`. Read only for now. Keyed
+ * stage of the flow, read from `GET /api/ideas`. A card's title opens the
+ * idea's details in a side panel; a save there loads the board anew. Keyed
  * by the profile's API in the shell, so switching profile loads anew.
  */
 const emit = defineEmits<{ settings: [] }>()
@@ -22,7 +24,27 @@ function openSettings(event: MouseEvent) {
   emit('settings')
 }
 
-onMounted(async () => {
+/** The idea whose details are open, by its path. */
+const opened = ref<string>()
+
+/** A card's title button (`button.idea-open`, in IdeaCard) opens its idea; mouse and keyboard both click it. */
+function openIdea(event: MouseEvent) {
+  const button = (event.target as Element | null)?.closest?.('button.idea-open')
+  const path = button?.getAttribute('data-path')
+  if (path) opened.value = path
+}
+
+/** Closes the details, focus back on the card that opened them. */
+function closeIdea() {
+  const path = opened.value
+  opened.value = undefined
+  void nextTick(() => {
+    const buttons = [...document.querySelectorAll<HTMLButtonElement>('button.idea-open')]
+    buttons.find((button) => button.dataset.path === path)?.focus()
+  })
+}
+
+async function loadLake() {
   try {
     const response = await fetch(api('/api/ideas'))
     if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? `status ${response.status}`)
@@ -30,7 +52,9 @@ onMounted(async () => {
   } catch (error) {
     failed.value = (error as Error).message
   }
-})
+}
+
+onMounted(loadLake)
 </script>
 
 <template>
@@ -55,7 +79,10 @@ onMounted(async () => {
           <li v-for="problem in lake.problems" :key="problem.path">{{ problem.path }}: {{ problem.reason }}</li>
         </ul>
       </section>
-      <IdeaBoard :stages="lake.stages" :ideas="lake.ideas" />
+      <div class="board-area" @click="openIdea">
+        <IdeaBoard :stages="lake.stages" :ideas="lake.ideas" />
+      </div>
+      <IdeaDetailsPanel v-if="opened" :key="opened" :path="opened" @close="closeIdea" @saved="loadLake" />
     </template>
     <p v-else class="loading" aria-live="polite">Loading the ideas…</p>
   </main>

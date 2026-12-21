@@ -2,13 +2,17 @@
 import { Folder, Zap } from 'lucide-vue-next'
 import type { IdeaCard } from '../../shared/ideaLake'
 
-/** One idea on the board: its title, section, proposed format, priority and hook. */
+/**
+ * One idea on the board: its title, section, proposed format, priority and
+ * hook. Its title is a button that opens the idea's details: the Idea Lake
+ * view listens for it (`button.idea-open`), so the board passes nothing on.
+ */
 defineProps<{ idea: IdeaCard }>()
 </script>
 
 <template>
   <article class="idea-card" :data-path="idea.path">
-    <h3>{{ idea.title }}</h3>
+    <h3><button type="button" class="idea-open" :data-path="idea.path">{{ idea.title }}</button></h3>
     <p v-if="idea.hook" class="hook">{{ idea.hook }}</p>
     <p class="meta">
       <span v-if="idea.section" class="section"><Folder :size="13" aria-hidden="true" />{{ idea.section }}</span>
@@ -20,6 +24,7 @@ defineProps<{ idea: IdeaCard }>()
 
 <style scoped>
 .idea-card {
+  position: relative;
   padding: 0.65rem 0.75rem;
   border: 1px solid var(--rule);
   border-radius: var(--radius-sm);
@@ -32,6 +37,32 @@ h3 {
   font-weight: 650;
   line-height: 1.3;
   overflow-wrap: anywhere;
+}
+.idea-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.idea-open::after {
+  /* The whole card opens the details. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.idea-open:hover {
+  color: var(--brand);
+}
+.idea-open:focus-visible {
+  outline: none;
+}
+.idea-card:has(.idea-open:focus-visible) {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
 }
 .hook {
   margin: 0.3rem 0 0;

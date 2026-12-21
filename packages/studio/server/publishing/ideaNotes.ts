@@ -60,27 +60,46 @@ export async function readIdeasSource(folder: string, options: { bodies?: boolea
       source.problems.push({ path, reason: `cannot be read: ${(error as Error).message}` })
       continue
     }
-    if (hasUnclosedFrontmatter(markdown)) {
-      source.problems.push({ path, reason: 'the frontmatter is not closed by a "---" line' })
+    const read = readNote(path, markdown, options)
+    if ('reason' in read) {
+      source.problems.push(read)
       continue
     }
-    const fields = withPriority(parseFrontmatter(markdown))
-    const segments = path.split('/')
-    const name = segments[segments.length - 1].replace(/\.md$/, '')
-    const section = segments.length > 1 ? segments[0] : undefined
-    const type = typeof fields.tipo === 'string' ? fields.tipo.trim().toLowerCase() : undefined
-    const note: IdeasSourceNote = { path, section, title: type === 'idea' ? name.replace(IDEA_PREFIXES, '') : name, fields }
-    if (options.bodies) note.body = bodyOf(markdown)
-    source.notes.push(note)
-
-    if (type === 'copione') source.scripts.push(note)
-    if (type !== 'idea') continue
-    const stage = typeof fields.stato === 'string' ? fields.stato.trim() : undefined
-    if (stage === undefined) source.problems.push({ path, reason: 'no stage: the frontmatter has no "stato"' })
-    else if (!isIdeaStage(stage)) source.problems.push({ path, reason: `unknown stage "${stage}"` })
-    else source.ideas.push({ ...note, stage })
+    source.notes.push(read.note)
+    if (read.type === 'copione') source.scripts.push(read.note)
+    if (read.type !== 'idea') continue
+    if (read.problem) source.problems.push(read.problem)
+    else if (read.idea) source.ideas.push(read.idea)
   }
   return source
+}
+
+/**
+ * One idea note read on its own, as `readIdeasSource` reads it (with its
+ * body): undefined when the note is not an idea or Studio cannot read it.
+ */
+export function readIdea(path: string, markdown: string): Idea | undefined {
+  const read = readNote(path, markdown, { bodies: true })
+  return 'note' in read ? read.idea : undefined
+}
+
+type NoteRead = { note: IdeasSourceNote; type?: string; idea?: Idea; problem?: IdeasSourceProblem } | IdeasSourceProblem
+
+/** One note of the source: a problem when its frontmatter is not closed; an idea with its stage, or the problem with it. */
+function readNote(path: string, markdown: string, options: { bodies?: boolean }): NoteRead {
+  if (hasUnclosedFrontmatter(markdown)) return { path, reason: 'the frontmatter is not closed by a "---" line' }
+  const fields = withPriority(parseFrontmatter(markdown))
+  const segments = path.split('/')
+  const name = segments[segments.length - 1].replace(/\.md$/, '')
+  const section = segments.length > 1 ? segments[0] : undefined
+  const type = typeof fields.tipo === 'string' ? fields.tipo.trim().toLowerCase() : undefined
+  const note: IdeasSourceNote = { path, section, title: type === 'idea' ? name.replace(IDEA_PREFIXES, '') : name, fields }
+  if (options.bodies) note.body = bodyOf(markdown)
+  if (type !== 'idea') return { note, type }
+  const stage = typeof fields.stato === 'string' ? fields.stato.trim() : undefined
+  if (stage === undefined) return { note, type, problem: { path, reason: 'no stage: the frontmatter has no "stato"' } }
+  if (!isIdeaStage(stage)) return { note, type, problem: { path, reason: `unknown stage "${stage}"` } }
+  return { note, type, idea: { ...note, stage } }
 }
 
 /** The Markdown below the frontmatter block, the whole note when it has none. */
