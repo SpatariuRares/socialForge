@@ -9,14 +9,15 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { stat } from 'node:fs/promises'
 import { basename, join, relative, sep } from 'node:path'
 import { IDEA_STAGES } from '../../shared/ideaStages'
-import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
+import type { IdeaCard, IdeaDetails, IdeaFields, IdeaLakeData, IdeaRefusal, IdeaStageChange, IdeaUpdate } from '../../shared/ideaLake'
 import type { IdeaLakePaths } from '../../shared/setup'
 import { todayIn } from '../../shared/timeZone'
 import { localWriteRefusal, readJsonBody, sendJson, type AreaRoutes } from '../http'
 import { readIdea, readIdeasSource, type Idea } from '../publishing/ideaNotes'
 import type { FrontmatterValue } from '../publishing/ideasFrontmatter'
 import { editNote } from './noteEdit'
-import { createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
+import { planStageChange, type StageAnswers } from './stageChange'
+import { CHANGED_OUTSIDE_STUDIO, createVaultWriter, type VaultNote, type VaultWriter } from './vaultWriter'
 
 export const NO_IDEAS_FOLDER =
   "No ideas folder: set Ideas, the folder of the idea notes in your vault, in this profile's Settings (STUDIO_IDEAS for a profile set up by environment variables)."
@@ -38,7 +39,9 @@ export interface IdeaLakeRouteOptions {
  * - `GET /api/ideas`: every idea, as the board shows them;
  * - `GET /api/ideas/note?path=<path>`: one idea, as the details panel edits it (`IdeaDetails`);
  * - `PUT /api/ideas/note` with an `IdeaUpdate`: saves fields and body to the note, if it is
- *   still at the version read; else 409 with the `changed-outside-studio` refusal.
+ *   still at the version read; else 409 with the `changed-outside-studio` refusal;
+ * - `POST /api/ideas/stage` with an `IdeaStageChange`: moves the idea to another stage with the
+ *   answers the change asks (`stageQuestions`), as planned by `stageChange.ts`; refused like a save.
  */
 export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptions = {}): AreaRoutes {
   const writer = paths.ideas ? createVaultWriter(paths.ideas) : undefined
@@ -51,14 +54,16 @@ export function ideaLakeRoutes(paths: IdeaLakePaths, options: IdeaLakeRouteOptio
       }
       return true
     }
-    if (url.pathname !== '/api/ideas/note') return false
-    if (request.method !== 'GET' && request.method !== 'PUT') return false
+    const stage = url.pathname === '/api/ideas/stage' && request.method === 'POST'
+    if (!stage && url.pathname !== '/api/ideas/note') return false
+    if (!stage && request.method !== 'GET' && request.method !== 'PUT') return false
     if (!writer || !(await isFolder(paths.ideas))) {
       refuse(response, 404, { code: 'not-configured', error: NO_IDEAS_FOLDER })
       return true
     }
     const context = { writer, paths, today: options.today ?? (() => todayIn(undefined)) }
-    if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
+    if (stage) await changeStage(request, response, context)
+    else if (request.method === 'GET') await readDetails(response, url.searchParams.get('path') ?? '', context)
     else await saveDetails(request, response, context)
     return true
   }
@@ -95,6 +100,39 @@ async function saveDetails(request: IncomingMessage, response: ServerResponse, {
   const written = await writer.write(update.path, markdown, update.version)
   if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
   sendJson(response, 200, details(readIdea(update.path, markdown)!, written.note, paths))
+}
+
+async function changeStage(request: IncomingMessage, response: ServerResponse, { writer, paths, today }: NoteContext): Promise<void> {
+  const refused = localWriteRefusal(request, 'The Idea Lake')
+  if (refused) return sendJson(response, 403, { error: refused })
+  if (!/^application\/json\b/.test(request.headers['content-type'] ?? '')) return sendJson(response, 415, { error: 'Send application/json' })
+  const change = stageChange(await readJsonBody(request, MAX_BODY))
+  if (typeof change === 'string') return refuse(response, 400, { code: 'invalid', error: change })
+
+  const note = await writer.read(change.path)
+  const idea = note && readIdea(change.path, note.markdown)
+  if (!note || !idea) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
+  if (note.version !== change.version) return refuse(response, 409, { code: 'changed-outside-studio', error: CHANGED_OUTSIDE_STUDIO })
+  const plan = planStageChange(idea.stage, change.stage, change.answers)
+  if (!plan.ok) return refuse(response, 400, { code: 'invalid', error: plan.error })
+  const markdown = editNote(note.markdown, { fields: [...plan.fields, ['updated', today()]] })
+  if (markdown === undefined) return refuse(response, 404, { code: 'not-found', error: `No idea note at ${change.path}` })
+
+  const written = await writer.write(change.path, markdown, change.version)
+  if (!written.ok) return refuse(response, written.code === 'changed-outside-studio' ? 409 : 404, { code: written.code, error: written.error })
+  sendJson(response, 200, details(readIdea(change.path, markdown)!, written.note, paths))
+}
+
+/** The stage change a request sends, or why it cannot be read. */
+function stageChange(body: Record<string, unknown> | undefined): IdeaStageChange | string {
+  if (!body) return 'The body is not a JSON object'
+  const { path, version, stage, answers } = body
+  if (typeof path !== 'string' || typeof version !== 'string') return 'Send the path and the version of the note'
+  if (typeof stage !== 'string') return 'Send the stage to move the idea to'
+  if (answers !== undefined && (typeof answers !== 'object' || answers === null || Array.isArray(answers))) return 'The answers must be an object'
+  const given = (answers ?? {}) as Record<string, unknown>
+  for (const [key, value] of Object.entries(given)) if (typeof value !== 'string') return `The answer "${key}" must be text`
+  return { path, version, stage, answers: given as StageAnswers }
 }
 
 /** The update a save sends, or why it cannot be read. */

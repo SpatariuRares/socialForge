@@ -90,3 +90,18 @@ export interface IdeaRefusal {
   code: 'changed-outside-studio' | 'not-found' | 'invalid' | 'not-configured'
   error: string
 }
+
+/**
+ * What `POST /api/ideas/stage` sends to move an idea to another stage; it
+ * answers the moved `IdeaDetails`, or an `IdeaRefusal` (409 when the note
+ * changed outside Studio, 400 when an answer the change asks is missing).
+ */
+export interface IdeaStageChange {
+  path: string
+  /** The version of the note as read. */
+  version: string
+  /** The stage to move to, as the vault writes it (`IdeaStage`). */
+  stage: string
+  /** The answers to what the change asks (`stageQuestions`), by question id. */
+  answers?: Record<string, string>
+}

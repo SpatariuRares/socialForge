@@ -20,3 +20,35 @@ export type IdeaStage = (typeof IDEA_STAGES)[number]['value']
 export function isIdeaStage(value: string): value is IdeaStage {
   return IDEA_STAGES.some((stage) => stage.value === value)
 }
+
+/** The English label of a stage. */
+export function stageLabel(stage: IdeaStage): string {
+  return IDEA_STAGES.find((entry) => entry.value === stage)?.label ?? stage
+}
+
+/**
+ * One thing a stage change asks the owner before it happens, by its `id` in
+ * the answers `POST /api/ideas/stage` takes. `text` is a line of text; later
+ * transitions add other kinds (a choice of format, a date).
+ */
+export interface StageQuestion {
+  id: string
+  label: string
+  kind: 'text'
+}
+
+/** On hold: when to pick the idea up again, written in `riprendere_se`. */
+const RESUME_IF: StageQuestion = { id: 'resumeIf', label: 'Pick it up again if', kind: 'text' }
+/** Discarded: why, written in `motivo`. */
+const REASON: StageQuestion = { id: 'reason', label: 'Why discard it', kind: 'text' }
+
+/**
+ * What moving an idea from `from` to `to` asks, in order; nothing for most
+ * changes. The web app asks these before sending the change, the server
+ * refuses a change without them (`server/ideas/stageChange.ts`).
+ */
+export function stageQuestions(to: IdeaStage, _from?: IdeaStage): StageQuestion[] {
+  if (to === 'In attesa di novità') return [RESUME_IF]
+  if (to === 'Scartata') return [REASON]
+  return []
+}

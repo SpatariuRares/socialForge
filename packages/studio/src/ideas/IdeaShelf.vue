@@ -1,13 +1,25 @@
 <script setup lang="ts">
 import type { IdeaCard as Idea } from '../../shared/ideaLake'
+import { ref } from 'vue'
+import type { IdeaStage } from '../../shared/ideaStages'
 import IdeaCard from './IdeaCard.vue'
+import { IDEA_DRAG_TYPE } from './stageMove'
 
-/** Ideas kept apart from the columns of the flow (On hold, Discarded), as a row of cards. */
-defineProps<{ id: string; label: string; ideas: Idea[] }>()
+/** Ideas kept apart from the columns of the flow (On hold, Discarded), as a row of cards; a card dropped on it moves to its stage. */
+const props = defineProps<{ id: string; label: string; ideas: Idea[]; stage: IdeaStage }>()
+const emit = defineEmits<{ move: [path: string, stage: IdeaStage] }>()
+
+const over = ref(false)
+
+function drop(event: DragEvent) {
+  over.value = false
+  const path = event.dataTransfer?.getData(IDEA_DRAG_TYPE)
+  if (path) emit('move', path, props.stage)
+}
 </script>
 
 <template>
-  <section class="idea-shelf" :aria-labelledby="id">
+  <section class="idea-shelf" :class="{ 'drop-target': over }" :aria-labelledby="id" :data-stage="stage" @dragover.prevent="over = true" @dragleave="over = false" @drop.prevent="drop">
     <h2 :id="id">
       {{ label }} <span class="count" :aria-label="`${ideas.length} ideas`">{{ ideas.length }}</span>
     </h2>
@@ -19,6 +31,10 @@ defineProps<{ id: string; label: string; ideas: Idea[] }>()
 </template>
 
 <style scoped>
+.idea-shelf.drop-target {
+  border-color: var(--brand);
+  border-style: solid;
+}
 .idea-shelf {
   margin-top: 1rem;
   padding: 0.75rem;

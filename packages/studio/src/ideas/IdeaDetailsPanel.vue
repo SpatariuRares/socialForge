@@ -1,16 +1,20 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { CircleAlert, ExternalLink, Save, X } from 'lucide-vue-next'
+import { ArrowRight, CircleAlert, ExternalLink, Save, X } from 'lucide-vue-next'
 import type { IdeaDetails, IdeaFields, IdeaRefusal, IdeaUpdate } from '../../shared/ideaLake'
-import { IDEA_STAGES } from '../../shared/ideaStages'
+import { IDEA_STAGES, stageLabel, stageQuestions, type IdeaStage } from '../../shared/ideaStages'
 import { api } from '../shell/profile'
+import StageQuestions from './StageQuestions.vue'
+import { moveIdea } from './stageMove'
 
 /**
  * The details of one idea in a side panel: its proposed format, source,
  * priority and hook, and the note's Markdown body in a plain text editor,
  * read from `GET /api/ideas/note` and saved with `PUT /api/ideas/note`. A
  * save sends the version read; when the note changed outside Studio the
- * save is refused and the panel reloads the note.
+ * save is refused and the panel reloads the note. Its stage control moves the
+ * idea to another stage from the keyboard (`POST /api/ideas/stage`), asking
+ * what the change needs, with the same refusal.
  */
 const props = defineProps<{ path: string }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
@@ -39,8 +43,35 @@ const changedFields = computed(() => {
 const bodyChanged = computed(() => idea.value !== undefined && draft.value.body !== idea.value.body)
 const changed = computed(() => Object.keys(changedFields.value).length > 0 || bodyChanged.value)
 
+/** The stage the stage control would move the idea to, and the answers that change asks. */
+const nextStage = ref<IdeaStage>('Idea')
+const answers = ref<Record<string, string>>({})
+const questions = computed(() => (idea.value ? stageQuestions(nextStage.value, idea.value.stage) : []))
+const moving = ref(false)
+watch(questions, (asked) => (answers.value = Object.fromEntries(asked.map((question) => [question.id, answers.value[question.id] ?? '']))))
+
+async function changeStage() {
+  if (!idea.value || nextStage.value === idea.value.stage || moving.value) return
+  moving.value = true
+  failed.value = undefined
+  notice.value = undefined
+  const asked = questions.value.length ? { answers: { ...answers.value } } : {}
+  const moved = await moveIdea({ path: idea.value.path, version: idea.value.version, stage: nextStage.value, ...asked })
+  moving.value = false
+  if (moved.ok) {
+    show(moved.details)
+    notice.value = `Moved to ${stageLabel(moved.details.stage)}.`
+    emit('saved')
+  } else if (moved.conflict) {
+    failed.value = 'This note changed outside Studio, so its stage was not changed. It has been reloaded: try again.'
+    await load()
+  } else failed.value = `The stage cannot be changed: ${moved.error}.`
+}
+
 function show(details: IdeaDetails) {
   idea.value = details
+  nextStage.value = details.stage
+  answers.value = {}
   draft.value = { format: details.format, source: details.source, priority: details.priority, hook: details.hook, body: details.body }
 }
 
@@ -113,7 +144,7 @@ onMounted(() => {
     <p v-if="failed" role="alert" class="notice alert"><CircleAlert :size="16" aria-hidden="true" />{{ failed }}</p>
     <p v-if="notice" role="status" class="notice ok">{{ notice }}</p>
 
-    <form v-if="idea" @submit.prevent="save">
+    <form v-if="idea" class="fields" @submit.prevent="save">
       <label>
         <span>Proposed format</span>
         <input v-model="draft.format" name="format" list="idea-formats" autocomplete="off" />
@@ -143,6 +174,18 @@ onMounted(() => {
         <a v-if="idea.obsidian" class="button obsidian" :href="idea.obsidian"><ExternalLink :size="16" aria-hidden="true" />Open in Obsidian</a>
       </div>
       <p v-if="!idea.obsidian" class="no-obsidian">Set the Vault in this profile's Settings to open the note in Obsidian.</p>
+    </form>
+    <form v-if="idea" class="stage-change" @submit.prevent="changeStage">
+      <label>
+        <span>Stage</span>
+        <select v-model="nextStage" name="stage">
+          <option v-for="stage in IDEA_STAGES" :key="stage.value" :value="stage.value">{{ stage.label }}</option>
+        </select>
+      </label>
+      <StageQuestions v-model="answers" :questions="questions" />
+      <div class="actions">
+        <button type="submit" class="button move" :disabled="nextStage === idea.stage || moving"><ArrowRight :size="16" aria-hidden="true" />{{ moving ? 'Moving…' : 'Move' }}</button>
+      </div>
     </form>
     <p v-else-if="!failed" class="loading" aria-live="polite">Loading the idea…</p>
   </aside>
@@ -184,6 +227,10 @@ form {
   display: grid;
   gap: 0.85rem;
 }
+.stage-change {
+  padding-top: 0.85rem;
+  border-top: 1px solid var(--rule);
+}
 label {
   display: grid;
   gap: 0.3rem;
@@ -196,6 +243,7 @@ label.check {
   gap: 0.5rem;
 }
 input:not([type='checkbox']),
+select,
 textarea {
   width: 100%;
   padding: 0.5rem 0.6rem;
