@@ -51,6 +51,8 @@ export default defineConfig({
       { extends: false, test: { name: 'compose', include: ['test/compose/**/*.test.ts'], pool: 'forks', testTimeout: 60_000, env: SOURCES } },
       { extends: false, test: { name: 'render', include: ['test/render/**/*.test.ts'], exclude: POSIX_ONLY('test/render/hyperframes.test.ts'), pool: 'forks', testTimeout: 60_000 } },
       { extends: false, test: { name: 'reelforge', include: ['test/cli/**/*.test.ts'], exclude: POSIX_ONLY('test/cli/hook.test.ts'), pool: 'forks', testTimeout: 60_000, env: SOURCES } },
+      // The areas every format shares never import from reel/ or carousel/.
+      { extends: false, test: { name: 'boundaries', include: ['test/boundaries.test.ts'] } },
     ],
   },
 })
