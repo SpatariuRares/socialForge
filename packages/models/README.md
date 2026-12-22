@@ -48,7 +48,7 @@ errors with Python's class and message (`PyException`), a stop as `ModelsError`.
 | `composed`, `composedIn`, `firstScene`, `modelOf`, `allModels` | the post composed by its model |
 | `model`, `Model`, `requireFields`, `withSlides`, `slideProblems`, `reelSeconds`, `imageSlide`, … | the contract of the models; `EXPLAINER`, `EXPLAINER_FIELDS`, `explainer`, `meme`, `promo`, `newsRecap` |
 | `block`, `Block`, `check`, `fill`, `sound`, `variable`, `standardFill`, `part`, `written`, `Catalog`, … | the contract of the blocks; `image`, `cover`, `point`, `scene3d`, `who` |
-| `hookText`, `hookSize`, `readingScene`, `tooLong`, `bySource`, `captionProblems`, `slideThemes`, `coverMs`, `MAX_SLIDES` | the text and caption rules |
+| `hookText`, `hookSize`, `readingScene`, `tooLong`, `bySource`, `captionProblems`, `slideThemes`, `coverMs`, `MAX_SLIDES`, `WIPE` | the text and caption rules (`WIPE`: how long the wipe of a cut lasts) |
 | `project`, `postFolder`, `postFolders`, `slug`, `readJson`, `jsonLoads`, `joinPath`, `hostname` | the project and files as ReelForge reads them |
 | `py`, `PyException`, `ModelsError` | Python's values and errors |
 

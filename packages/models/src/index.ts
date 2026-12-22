@@ -87,7 +87,7 @@ export * as promo from './models/promo.ts'
 
 // The post.
 export { composed, composedIn, firstScene } from './content.ts'
-export { captionProblems, coverMs, MAX_SLIDES, referenceProblems, slideThemes } from './rules.ts'
+export { captionProblems, coverMs, MAX_SLIDES, referenceProblems, slideThemes, WIPE } from './rules.ts'
 export { bySource, hookText, MAX_WORDS, readingScene, Research, tooLong, unknownNumbers } from './texts.ts'
 export { hookSize } from './assets.ts'
 export * as postFormats from './post-formats.ts'
