@@ -1,5 +1,6 @@
 /**
- * The texts of ReelForge 0.16.0's command line, byte for byte (cli.py): its docstring, which
+ * The texts of ReelForge's command line, byte for byte (cli.py of 0.16.0 with the montage commands
+ * of develop, 94ab7a8): its docstring, which
  * `reelforge --help` prints and a wrong command line prints on stderr with exit 1, the usage of
  * `provider` and the lines of `variants` and `three` when their subcommand is wrong.
  * test/commands.test.ts checks them against contracts/reelforge/golden/cases.json.
@@ -38,6 +39,17 @@ publishing (queue, calendar, studio, which belong to the project). \`reelforge <
                             # changes on the word timings of timings.json), which
                             # render reads to lip sync the talking poses; without it she stays
                             # still; run it again when the audio is redone
+    montage assemble <name>  # a montage reel: the cuts of <post>/cuts.json (clip, in, out,
+                            # zoom, focus) from the footage folder (\`footage\` of copy.json,
+                            # relative to the project root) burned into
+                            # <renders>/<name>/montage/footage.mp4 (1080x1920, 30 fps, H.264,
+                            # punch-ins, 12 ms audio fades at each cut, HDR tone-mapped to SDR)
+                            # and the cut audio, cleaned, as <post>/voices/voice.wav; encodes
+                            # again only when cuts.json, a clip or the engine version change;
+                            # stops on a missing clip, in >= out, out past the clip's end
+    montage silences <name> [--json]  # the speech ranges of each clip of the footage folder
+                            # (silencedetect -38 dB, 0.32 s), the raw material of a cuts.json;
+                            # writes nothing
     fill <name>             # projects in <renders>/<name>/ for page.formats (reel, carousel, image)
                             # or, if copy.json has it, the \`formats\` of the post, e.g.
                             # {"formats": ["carousel"]} for a carousel-only post

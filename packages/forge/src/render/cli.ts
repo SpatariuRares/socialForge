@@ -9,9 +9,10 @@
 import { AssetsReadError } from '../assets/index.ts'
 import { ComposeError, main as composeMain, type Renderer as ComposeRenderer } from '../compose/index.ts'
 import { CAPTION, ContentError, main as contentMain, PARTS, postFormats } from '../content/index.ts'
-import { MediaError } from '../media/index.ts'
+import { duration, MediaError, montage, run as mediaRun } from '../media/index.ts'
 import { ModelsError, openScope, PyException, type Scope } from '../models/index.ts'
-import { ConfigError, pyjson, pypath } from '../project/index.ts'
+import { ConfigError, paths, py, pyjson, pypath } from '../project/index.ts'
+import { fixed } from '../util/pyformat.ts'
 import { ReaderTestError } from '../reader/errors.ts'
 import { ready } from '../reader/reader-test.ts'
 import { RenderError } from './errors.ts'
@@ -42,6 +43,12 @@ export const USAGE = `Usage: forge-render fill <name>
          # forge-content deliver, rendering through this package
        forge-render sync | reference | three check | three preview <model> [<control>=<value>…]
          # forge-compose's commands, rendering through this package
+       forge-render montage assemble <name>
+         # a montage reel: the cuts of <post>/cuts.json from the footage folder (\`footage\` of
+         # copy.json) into <renders>/<name>/montage/footage.mp4 and the cut audio, cleaned, as
+         # <post>/voices/voice.wav; encodes again only when cuts.json, a clip or the engine change
+       forge-render montage silences <name> [--json]
+         # the speech ranges of each clip of the footage folder; writes nothing
        forge-render browser ensure
          # download chrome-headless-shell for HyperFrames into the app data folder (it shows its
          # progress); the renders use it, or HYPERFRAMES_BROWSER_PATH when set
@@ -67,6 +74,8 @@ class Exit extends Error {
 }
 
 const usage = (): Exit => new Exit(2, USAGE)
+/** The line of a wrong `montage` command line, as ReelForge's cli.py says it (exit 1). */
+export const MONTAGE_USAGE = 'montage assemble <name>, montage silences <name> [--json]'
 
 function oneLine(error: unknown): [string, number] | null {
   if (error instanceof RenderError || error instanceof ContentError || error instanceof ComposeError) return [error.message, error.code]
@@ -135,11 +144,11 @@ async function run(argv: string[], io: Io, place: Place): Promise<string | null>
     return ensureBrowser(place.env ?? process.env, place.installer)
   }
   if (argv.slice(0, 3).some((arg) => HELP.includes(arg))) {
-    if (name === 'fill' || name === 'render') return USAGE
+    if (name === 'fill' || name === 'render' || name === 'montage') return USAGE
     throw usage()
   }
   const warn = (line: string): void => io.stderr(line + '\n')
-  const scope = await openScope(place.cwd, { cwd: place.cwd, warn })
+  const scope = await openScope(place.cwd, { cwd: place.cwd, warn, clips: place.clips ?? null })
   ready(scope)
   const example = argv.some((arg) => EXAMPLE.includes(arg))
   let content = example ? scope.config.examples : scope.config.content
@@ -151,6 +160,7 @@ async function run(argv: string[], io: Io, place: Place): Promise<string | null>
     else out = pypath.normal(given)
   }
   const args = argv.filter((arg) => !EXAMPLE.includes(arg) && !chosen.includes(arg))
+  if (args[0] === 'montage') return montageCommand(args.slice(1), content, out, scope, place)
   const renderer = new HyperFrames({ ...place, scope, stdout: io.stdout, stderr: io.stderr })
   const [command, cf, piece, ...rest] = args
   if (cf === undefined || rest.length) throw usage()
@@ -172,6 +182,60 @@ async function run(argv: string[], io: Io, place: Place): Promise<string | null>
     return pypath.join(out, cf)
   }
   throw usage()
+}
+
+/** `montage assemble|silences`: the footage of a montage reel (media's montage.ts). */
+async function montageCommand(args: readonly string[], content: string, out: string, scope: Scope, place: Place): Promise<string> {
+  const runner = place.runner ?? mediaRun
+  const clips = place.clips ?? montage.FFPROBE_CLIPS
+  const [command, cf, ...rest] = args
+  if (command === 'assemble' && cf !== undefined && !rest.length) {
+    const [folder, copy] = montagePost(cf, content, scope)
+    try {
+      const done = await montage.assemble(scope.config.root, folder, out, copy, { runner, clips })
+      return `${done.footage}\n${done.voice}\n${fixed(done.seconds, 2)} s`
+    } catch (error) {
+      if (error instanceof montage.MontageError) throw new Exit(1, error.message.split('\n').map((line) => `${cf}: ${line}`).join('\n'))
+      throw error
+    }
+  }
+  if (command === 'silences' && cf !== undefined && (!rest.length || (rest.length === 1 && rest[0] === '--json'))) {
+    const [, copy] = montagePost(cf, content, scope)
+    let footage: string
+    try {
+      footage = montage.footageFolder(scope.config.root, copy)
+    } catch (error) {
+      if (error instanceof montage.MontageError) throw new Exit(1, `${cf}: ${error.message}`)
+      throw error
+    }
+    const found: Array<{ clip: string; seconds: number; speech: Array<[number, number]> }> = []
+    for (const clip of montage.clips(footage)) {
+      const speech = await montage.silences(clip, {}, runner)
+      found.push({ clip: pypath.name(clip), seconds: await duration(clip, runner), speech })
+    }
+    if (rest.length) return py.dumps(found.map((item) => new Map<string, py.Py>([['clip', item.clip], ['seconds', item.seconds], ['speech', item.speech.map((range) => [...range])]])), undefined, true)
+    const lines: string[] = []
+    for (const item of found) {
+      lines.push(`${item.clip} (${fixed(item.seconds, 2)} s): ${item.speech.length} ranges`)
+      for (const [start, end] of item.speech) lines.push(`  ${fixed(start, 2)}-${fixed(end, 2)}  ${fixed(end - start, 2)} s`)
+    }
+    return lines.join('\n')
+  }
+  throw new Exit(1, MONTAGE_USAGE)
+}
+
+/** The folder and copy.json of the montage post `cf`; stops without copy.json. */
+function montagePost(cf: string, content: string, scope: Scope): [string, py.PyDict] {
+  const folder = paths.postFolder(scope.config, cf, content)
+  const file = pypath.join(folder, 'copy.json')
+  if (!pypath.isFile(file)) throw new Exit(1, `${cf}: ${file} is missing`)
+  try {
+    const copy = pyjson.loads(pypath.readText(file))
+    return [folder, py.isDict(copy) ? copy : new Map()]
+  } catch (error) {
+    if (error instanceof pyjson.JSONDecodeError) throw new Exit(1, `${cf}: copy.json is not JSON (${error.message})`)
+    throw error
+  }
 }
 
 /** The exit of a delegated command line, already printed. */

@@ -24,6 +24,7 @@ export const COMMANDS: Readonly<Record<string, { target: Target; via?: Target; b
   image: { target: 'media-gen', bin: 'forge-media-gen image' },
   illustration: { target: 'media-gen', bin: 'forge-media-gen illustration' },
   'presenter-track': { target: 'media-gen', bin: 'forge-media-gen presenter-track' },
+  montage: { target: 'render', bin: 'forge-render montage' },
   variants: { target: 'reader-test', bin: 'forge-reader-test variants' },
   check: { target: 'content', bin: 'forge-content check' },
   facts: { target: 'content', bin: 'forge-content facts' },
