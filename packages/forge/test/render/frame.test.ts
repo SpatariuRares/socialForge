@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { frameRoot, startTags, timeFrame } from '../src/frame.ts'
+import { frameRoot, startTags, timeFrame } from '../../src/render/frame.ts'
 
 describe('timeFrame', () => {
   it('retimes the root of the block, keeping the quotes and the rest', () => {

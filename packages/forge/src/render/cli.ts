@@ -6,13 +6,14 @@
  * stderr and exit 1 (2 for a usage error, 3 for checks after the render that could not run).
  */
 
-import { AssetsReadError } from '@social-forge/assets-read'
-import { ComposeError, main as composeMain, type Renderer as ComposeRenderer } from '@social-forge/compose'
-import { CAPTION, ContentError, main as contentMain, PARTS, postFormats } from '@social-forge/content'
-import { MediaError } from '@social-forge/media'
-import { ModelsError, openScope, PyException, type Scope } from '@social-forge/models'
-import { ConfigError, pyjson, pypath } from '@social-forge/project'
-import { ReaderTestError, ready } from '@social-forge/reader-test'
+import { AssetsReadError } from '../assets/index.ts'
+import { ComposeError, main as composeMain, type Renderer as ComposeRenderer } from '../compose/index.ts'
+import { CAPTION, ContentError, main as contentMain, PARTS, postFormats } from '../content/index.ts'
+import { MediaError } from '../media/index.ts'
+import { ModelsError, openScope, PyException, type Scope } from '../models/index.ts'
+import { ConfigError, pyjson, pypath } from '../project/index.ts'
+import { ReaderTestError } from '../reader/errors.ts'
+import { ready } from '../reader/reader-test.ts'
 import { RenderError } from './errors.ts'
 import { browserHome, ensureBrowser, type Installer } from './hyperframes.ts'
 import { HyperFrames, type RenderPlace } from './renderer.ts'

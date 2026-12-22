@@ -10,13 +10,13 @@
 import { readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CasesFile, CommandCase } from '../../../contracts/render/golden.ts'
-import { USAGE } from '../src/cli.ts'
+import type { CasesFile, CommandCase } from '../../../../contracts/render/golden.ts'
+import { USAGE } from '../../src/render/cli.ts'
 import { changes, cleanup, cli, materialize, snapshot } from './helpers.ts'
 
 // RENDER_GOLDEN: another file of the same shape, for a direct comparison with a fresh run of the
 // oracle on other projects.
-const GOLDEN = process.env.RENDER_GOLDEN ? pathToFileURL(process.env.RENDER_GOLDEN) : new URL('../../../contracts/render/golden/cases.json', import.meta.url)
+const GOLDEN = process.env.RENDER_GOLDEN ? pathToFileURL(process.env.RENDER_GOLDEN) : new URL('../../../../contracts/render/golden/cases.json', import.meta.url)
 const cases = JSON.parse(readFileSync(GOLDEN, 'utf8')) as CasesFile
 
 afterAll(cleanup)

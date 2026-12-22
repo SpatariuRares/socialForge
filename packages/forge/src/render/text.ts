@@ -4,9 +4,9 @@
  * `fnmatch` for `shutil.ignore_patterns`.
  */
 
-import { py } from '@social-forge/project'
-import { general, repr } from '@social-forge/pyformat'
-import type { Num } from '@social-forge/models'
+import { py } from '../project/index.ts'
+import { general, repr } from '../util/pyformat.ts'
+import type { Num } from '../models/index.ts'
 
 /** f"{x:g}" of an int (a bigint) or a float. */
 export const g = (value: Num): string => general(Number(value))

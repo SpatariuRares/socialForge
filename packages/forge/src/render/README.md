@@ -1,15 +1,15 @@
 # render
 
-`@social-forge/render` renders a ReelForge post with HyperFrames as ReelForge 0.16.0 does
+`@social-forge/forge` renders a ReelForge post with HyperFrames as ReelForge 0.16.0 does
 (`render.py`, `renderer.py`, `hyperframes.py`): the HyperFrames project of each format from its
 Scene Plan (the page with the fragments of its blocks, the theme, the fonts and the logo, the
 sounds, the talking presenter, the animated slides, the Three.js models), the HyperFrames check,
 the reel as MP4 with its level and motion checks, the slides and the image as JPEG (each slide
 cached under its key), the caption, handoff.json and the project's checks after the render. It is
-the command `forge-render` and the `HyperFrames` Renderer that packages/content (`deliver`) and
-packages/compose (`sync`, `reference`, `three preview`) plug in. The contract, the golden cases,
+the command `forge-render` and the `HyperFrames` Renderer that packages/forge/src/content (`deliver`) and
+packages/forge/src/compose (`sync`, `reference`, `three preview`) plug in. The contract, the golden cases,
 the manual browser steps and the differences from ReelForge are in
-[`contracts/render`](../../contracts/render/README.md).
+[`contracts/render`](../../../../contracts/render/README.md).
 
 ## Use
 
@@ -49,7 +49,7 @@ no browser for HyperFrames: run forge-render browser ensure (it downloads chrome
 ## Library
 
 ```ts
-import { HyperFrames, main } from '@social-forge/render'
+import { HyperFrames, main } from '@social-forge/forge'
 
 const renderer = new HyperFrames({ cwd: process.cwd() })   // the Renderer of content and compose
 await renderer.prepare(cf, content, out, ['carousel', 'reel'])
@@ -84,8 +84,8 @@ tree downloads one at install time.
 ## Tests
 
 ```sh
-npm --prefix packages/render ci
-npm --prefix packages/render test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project render
 ```
 
 `test/golden.test.ts` replays every case of `contracts/render/golden/` with the fakes of its

@@ -8,19 +8,19 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { MemoryProbe, type Runner } from '@social-forge/media'
-import type { Call } from '../../../contracts/render/golden.ts'
-import { main as own, type Place } from '../src/cli.ts'
-import { BUNDLED, type Done as HfDone, type Spawner } from '../src/hyperframes.ts'
+import { MemoryProbe, type Runner } from '../../src/media/index.ts'
+import type { Call } from '../../../../contracts/render/golden.ts'
+import { main as own, type Place } from '../../src/render/cli.ts'
+import { BUNDLED, type Done as HfDone, type Spawner } from '../../src/render/hyperframes.ts'
 
 // REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
-const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const shim = new URL('../../src/cli/compat.ts', import.meta.url).href
 const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('render') : own
 
 export type FileContent = string | { base64: string }
 
 /** The TypeScript twins of the engine's test brand pack (packages/models). */
-export const TWINS = fileURLToPath(new URL('../../models/test/fixtures/engine/brand', import.meta.url))
+export const TWINS = fileURLToPath(new URL('../models/fixtures/engine/brand', import.meta.url))
 
 let top: string | null = null
 let count = 0

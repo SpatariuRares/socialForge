@@ -17,14 +17,14 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { compose, stageCover, three as composeThree } from '@social-forge/compose'
-import { animation, type Runner } from '@social-forge/media'
-import { isAnimated, type PyDict, type Scope, type Sound } from '@social-forge/models'
-import { brand as brands, py, pyjson, pypath, type Brand } from '@social-forge/project'
+import { compose, stageCover, three as composeThree } from '../compose/index.ts'
+import { animation, type Runner } from '../media/index.ts'
+import { isAnimated, type PyDict, type Scope, type Sound } from '../models/index.ts'
+import { brand as brands, py, pyjson, pypath, type Brand } from '../project/index.ts'
 import { fnmatch, replaceOnce } from './text.ts'
 
 /** The folder of this package: its formats/, assets/ and three/ are ReelForge's, byte for byte. */
-export const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)))
+export const PACKAGE = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 /** The engine runtime that draws the Three.js models in a page (ReelForge's three/runtime.mjs). */
 export const RUNTIME = join(PACKAGE, 'three', 'runtime.mjs')
 /** Fonts, reset and brand, the same in all the formats; the font stacks come from the brand pack. */

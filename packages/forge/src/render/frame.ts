@@ -7,7 +7,7 @@
  * script and style as html.parser does, and stops where it would wait for more input.
  */
 
-import type { Num } from '@social-forge/models'
+import type { Num } from '../models/index.ts'
 import { g, sub } from './text.ts'
 
 const STARTTAG_OPEN = /<[a-zA-Z]/y

@@ -8,9 +8,9 @@ import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, w
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { RenderError } from '../src/errors.ts'
-import { appDataDir, binary, browserHome, browserPath, BUNDLED, check, ensureBrowser, FROM_CACHE, FROM_ENV, hyperframes, installedBrowser, layoutProblems, NO_BROWSER, pinned, runEnv, type Spawner } from '../src/hyperframes.ts'
-import { main } from '../src/cli.ts'
+import { RenderError } from '../../src/render/errors.ts'
+import { appDataDir, binary, browserHome, browserPath, BUNDLED, check, ensureBrowser, FROM_CACHE, FROM_ENV, hyperframes, installedBrowser, layoutProblems, NO_BROWSER, pinned, runEnv, type Spawner } from '../../src/render/hyperframes.ts'
+import { main } from '../../src/render/cli.ts'
 
 const top = realpathSync(mkdtempSync(join(tmpdir(), 'render-hf-')))
 afterAll(() => rmSync(top, { recursive: true, force: true }))
@@ -199,7 +199,7 @@ describe('browser ensure', () => {
 
 describe('a render without a browser', () => {
   it('stops with one line naming browser ensure and HYPERFRAMES_BROWSER_PATH', async () => {
-    const { HyperFrames } = await import('../src/renderer.ts')
+    const { HyperFrames } = await import('../../src/render/renderer.ts')
     const data = folder()
     const project = folder()
     writeFileSync(join(project, 'package.json'), '{"x": "hyperframes@0.8.204"}')

@@ -24,8 +24,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { homedir } from 'node:os'
 import { dirname, join, posix, resolve as resolveNative, win32 } from 'node:path'
-import { pypath } from '@social-forge/project'
-import { fixed } from '@social-forge/pyformat'
+import { pypath } from '../project/index.ts'
+import { fixed } from '../util/pyformat.ts'
 import { RenderError } from './errors.ts'
 
 /** The HyperFrames version this package runs. */
