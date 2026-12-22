@@ -8,11 +8,11 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { Case, CasesFile } from '../../../contracts/reelforge/golden.ts'
-import { notPorted } from '../src/commands.ts'
+import type { Case, CasesFile } from '../../../../contracts/reelforge/golden.ts'
+import { notPorted } from '../../src/cli/commands.ts'
 import { caseEnv, changes, cleanup, cli, materialize, snapshot } from './helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 afterAll(cleanup)
 
 /** The steps whose output is the port's own, by `<case>: <argv>`: what the port prints. */

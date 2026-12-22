@@ -4,8 +4,8 @@
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
-import type { FileContent } from '../../../contracts/reelforge/golden.ts'
-import { main, type Place } from '../src/cli.ts'
+import type { FileContent } from '../../../../contracts/reelforge/golden.ts'
+import { main, type Place } from '../../src/cli/cli.ts'
 
 const roots: string[] = []
 

@@ -5,7 +5,7 @@
  */
 
 import { appendFileSync } from 'node:fs'
-import type { MediaProbe } from '@social-forge/media'
+import type { MediaProbe } from '../media/index.ts'
 import { main, type Io, type Place } from './cli.ts'
 
 /** REELFORGE_SHIM_LOG: a file where each run appends `<package>\t<argv>` (test/compat.mjs). */

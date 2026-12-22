@@ -6,14 +6,14 @@
 
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import type { CasesFile } from '../../../contracts/reelforge/golden.ts'
-import { matched } from '../src/cli.ts'
-import { ALIASES, COMMANDS, NOT_PORTED, OTHER_ALIASES } from '../src/commands.ts'
-import { PROVIDER_USAGE, THREE_USAGE, USAGE, VARIANTS_USAGE } from '../src/usage.ts'
-import { VERSION } from '../src/version.ts'
+import type { CasesFile } from '../../../../contracts/reelforge/golden.ts'
+import { matched } from '../../src/cli/cli.ts'
+import { ALIASES, COMMANDS, NOT_PORTED, OTHER_ALIASES } from '../../src/cli/commands.ts'
+import { PROVIDER_USAGE, THREE_USAGE, USAGE, VARIANTS_USAGE } from '../../src/cli/usage.ts'
+import { VERSION } from '../../src/cli/version.ts'
 import { caseEnv, cleanup, cli, materialize } from './helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 const golden = cases.commands
 const mapped = (command: string): boolean => Object.hasOwn(COMMANDS, command) || Object.hasOwn(NOT_PORTED, command)
 
@@ -63,7 +63,7 @@ describe('the command map', () => {
 
   it('names a bin of the package that runs each command', () => {
     for (const [command, { target, via, bin }] of Object.entries(COMMANDS)) {
-      const manifest = JSON.parse(readFileSync(new URL(`../../${via ?? target}/package.json`, import.meta.url), 'utf8')) as { bin: Record<string, string> }
+      const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { bin: Record<string, string> }
       expect(Object.keys(manifest.bin), command).toContain(bin.split(' ')[0])
     }
   })
@@ -71,7 +71,7 @@ describe('the command map', () => {
 
 describe('info', () => {
   it('reports the version of this package as the engine', async () => {
-    const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as { version: string }
+    const manifest = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }
     expect(VERSION).toBe(manifest.version)
     const root = materialize(cases.cases.find((found) => found.case === 'info')!.files)
     const done = await cli(['info', '--json'], root, caseEnv(root))

@@ -6,13 +6,13 @@
 # (packages/content, hook.ts). Exit 0 and silent when valid or outside content, exit 0 with
 # stderr when extra project checks could not run, exit 2 with broken rules or failing checks.
 #
-# The bin is dist/bin.js beside this folder (the package built: npm ci), or REELFORGE_BIN; it runs
+# The bin is dist/cli/bin.js beside this folder (the package built: npm ci), or REELFORGE_BIN; it runs
 # with the node on the PATH, or REELFORGE_NODE.
 set -u
 input=$(cat)
 # Only payloads that edit a copy.json or facts.json reach reelforge.
 [[ $input =~ \"file_path\"[[:space:]]*:[[:space:]]*\"[^\"]*(copy|facts)\.json\" ]] || exit 0
-bin=${REELFORGE_BIN:-"$(cd "$(dirname "$0")/.." && pwd)/dist/bin.js"}
+bin=${REELFORGE_BIN:-"$(cd "$(dirname "$0")/.." && pwd)/dist/cli/bin.js"}
 node=${REELFORGE_NODE:-node}
 if [[ ! -f $bin ]] || ! command -v "$node" >/dev/null 2>&1; then
   {

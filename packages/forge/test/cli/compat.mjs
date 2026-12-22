@@ -9,15 +9,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const PACKAGES = fileURLToPath(new URL('../..', import.meta.url))
+const FORGE = fileURLToPath(new URL('../..', import.meta.url))
 const SUITES = [
-  ['project', ['test/golden.test.ts']],
-  ['presenter', ['test/golden.test.ts']],
-  ['media-gen', ['test/golden.test.ts']],
-  ['reader-test', ['test/golden.test.ts']],
-  ['content', ['test/golden.test.ts', 'test/repository.test.ts']],
-  ['compose', ['test/golden.test.ts']],
-  ['render', ['test/golden.test.ts']],
+  ['project', ['test/project/golden.test.ts']],
+  ['presenter', ['test/reel/presenter/golden.test.ts']],
+  ['media-gen', ['test/reel/golden.test.ts']],
+  ['reader-test', ['test/carousel/golden.test.ts']],
+  ['content', ['test/content/golden.test.ts', 'test/content/repository.test.ts']],
+  ['compose', ['test/compose/golden.test.ts']],
+  ['render', ['test/render/golden.test.ts']],
 ]
 const ALIASES = { riferimento: 'reference', livello: 'loudness', illustrazione: 'illustration', immagine: 'image', espressioni: 'expressions' }
 const OPTIONS = (arg) => arg === '--example' || arg === '--esempio' || arg.startsWith('--content=') || arg.startsWith('--out=')
@@ -29,8 +29,8 @@ try {
   for (const [name, files] of SUITES) {
     const log = join(scratch, `${name}.log`)
     const report = join(scratch, `${name}.json`)
-    const done = spawnSync('npx', ['vitest', 'run', ...files, '--reporter=json', `--outputFile=${report}`], {
-      cwd: join(PACKAGES, name),
+    const done = spawnSync('npx', ['vitest', 'run', '--project', name, ...files, '--reporter=json', `--outputFile=${report}`], {
+      cwd: FORGE,
       env: { ...process.env, REELFORGE_SHIM: '1', REELFORGE_SHIM_LOG: log },
       encoding: 'utf8',
     })

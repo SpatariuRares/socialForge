@@ -9,16 +9,16 @@
 import { readFileSync } from 'node:fs'
 import { basename } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CasesFile as RenderCases } from '../../../contracts/render/golden.ts'
-import type { CasesFile as RepositoryCases } from '../../../contracts/repository/golden.ts'
-import { changes, fakes, materialize as renderRoot, snapshot as renderSnapshot } from '../../render/test/helpers.ts'
-import { cleanup, GIT, gitPart, prepared, state } from '../../repository/test/golden-helpers.ts'
+import type { CasesFile as RenderCases } from '../../../../contracts/render/golden.ts'
+import type { CasesFile as RepositoryCases } from '../../../../contracts/repository/golden.ts'
+import { changes, fakes, materialize as renderRoot, snapshot as renderSnapshot } from '../render/helpers.ts'
+import { cleanup, GIT, gitPart, prepared, state } from '../repository/golden-helpers.ts'
 import { cli } from './helpers.ts'
 
 afterAll(cleanup)
 
-const repository = JSON.parse(readFileSync(new URL('../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as RepositoryCases
-const render = JSON.parse(readFileSync(new URL('../../../contracts/render/golden/cases.json', import.meta.url), 'utf8')) as RenderCases
+const repository = JSON.parse(readFileSync(new URL('../../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as RepositoryCases
+const render = JSON.parse(readFileSync(new URL('../../../../contracts/render/golden/cases.json', import.meta.url), 'utf8')) as RenderCases
 
 describe('reelforge approve and mark-published, with packages/repository', () => {
   for (const found of repository.cases.filter((item) => item.git === 'real')) {

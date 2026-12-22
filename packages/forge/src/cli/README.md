@@ -1,17 +1,17 @@
 # reelforge
 
-`@social-forge/reelforge` is ReelForge 0.16.0's `reelforge` command on the packages of this
+`@social-forge/forge` is ReelForge 0.16.0's `reelforge` command on the packages of this
 repository: every command and alias of cli.py runs in process through the `main` of the package
-that ported it, with ReelForge's USAGE, output and exit codes, git (packages/repository) and the
-render (packages/render) plugged in. Its version, which `reelforge info` reports, starts at
+that ported it, with ReelForge's USAGE, output and exit codes, git (packages/forge/src/repository) and the
+render (packages/forge/src/render) plugged in. Its version, which `reelforge info` reports, starts at
 0.16.0. The command map, the golden cases and the differences from ReelForge are in
-[`contracts/reelforge`](../../contracts/reelforge/README.md).
+[`contracts/reelforge`](../../../../contracts/reelforge/README.md).
 
 ## Use
 
 ```sh
-npm --prefix packages/reelforge ci       # builds every package it runs
-packages/reelforge/dist/bin.js --help    # or `reelforge` once linked (npm link)
+npm --prefix packages/forge ci       # builds the engine
+packages/forge/dist/cli/bin.js --help    # or `reelforge` once linked (npm link)
 reelforge check skydive
 reelforge render skydive
 FORGE_PUSH=always reelforge approve skydive   # commit and push, as ReelForge
@@ -19,14 +19,14 @@ FORGE_PUSH=always reelforge approve skydive   # commit and push, as ReelForge
 
 | Commands | Run by |
 | --- | --- |
-| `init`, `info`, `provider` | packages/project |
-| `motion`, `loudness` | packages/media |
-| `outfit`, `expressions`, `mouths`, `eyelids`, `import-mascot` | packages/presenter |
-| `image`, `illustration`, `presenter-track` | packages/media-gen |
-| `variants` | packages/reader-test |
-| `check`, `facts`, `handoff`, `deliver`, `approve`, `mark-published`, `hook-check` | packages/content (`deliver` through packages/render) |
-| `sync`, `reference`, `three` | packages/compose, through packages/render |
-| `fill`, `render` | packages/render |
+| `init`, `info`, `provider` | packages/forge/src/project |
+| `motion`, `loudness` | packages/forge/src/media |
+| `outfit`, `expressions`, `mouths`, `eyelids`, `import-mascot` | packages/forge/src/reel/presenter |
+| `image`, `illustration`, `presenter-track` | packages/forge (src/images, src/reel) |
+| `variants` | packages/forge (src/reader, src/carousel) |
+| `check`, `facts`, `handoff`, `deliver`, `approve`, `mark-published`, `hook-check` | packages/forge/src/content (`deliver` through packages/forge/src/render) |
+| `sync`, `reference`, `three` | packages/forge/src/compose, through packages/forge/src/render |
+| `fill`, `render` | packages/forge/src/render |
 | `record` | not ported: Studio records a post published by hand |
 
 The Italian names of the first release still work (`livello`, `immagine`, `riferimento`,
@@ -57,8 +57,8 @@ on that post. The mapping is in the contract.
 ## Tests
 
 ```sh
-npm --prefix packages/reelforge test           # the command map, the golden cases, approve and render end to end, the hook
-npm --prefix packages/reelforge run test:compat  # every package's golden cases through reelforge
+npm --prefix packages/forge test -- --project reelforge           # the command map, the golden cases, approve and render end to end, the hook
+npm --prefix packages/forge run test:compat  # every package's golden cases through reelforge
 ```
 
 They need git and ffmpeg.

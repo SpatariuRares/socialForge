@@ -10,14 +10,14 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CasesFile } from '../../../contracts/reelforge/golden.ts'
+import type { CasesFile } from '../../../../contracts/reelforge/golden.ts'
 import { cleanup, materialize } from './helpers.ts'
 
 afterAll(cleanup)
-const HOOKS = fileURLToPath(new URL('../hooks/', import.meta.url))
+const HOOKS = fileURLToPath(new URL('../../hooks/', import.meta.url))
 const SCRIPT = join(HOOKS, 'check-post.sh')
-const BIN = fileURLToPath(new URL('../dist/bin.js', import.meta.url))
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const BIN = fileURLToPath(new URL('../../dist/cli/bin.js', import.meta.url))
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/reelforge/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 
 const hook = (payload: string, env: Record<string, string> = {}) => spawnSync('bash', [SCRIPT], { input: payload, encoding: 'utf8', env: { ...process.env, ...env } })
 
