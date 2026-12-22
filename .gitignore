@@ -3,3 +3,4 @@ dist/
 .atl/
 *.log
 .DS_Store
+packages/.prepare.lock/
