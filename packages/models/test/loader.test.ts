@@ -43,7 +43,11 @@ describe('a brand pack in TypeScript and JavaScript', () => {
     expect(scope.catalog.names()).toEqual(['cover', 'fact', 'image', 'list', 'number', 'photo', 'point', 'question', 'scene3d', 'who', 'closing', 'hook', 'meme'])
     expect(scope.catalog.get('meme').folder).toBe(join(scope.config.root, 'brand/blocks/meme'))
     expect(models.allModels(scope).map((model) => model.name)).toEqual(['explainer-meme', 'startup', 'explainer'])
-  })
+    // 30 s, not vitest's 5: the first openScope of the file has jiti transpile this package's whole
+    // TypeScript entry (the alias of @social-forge/models), about 0.25 s idle and over 1 s with 12
+    // runs at once; the later tests reuse jiti's cache and take ~10 ms. The fixture is copied into
+    // a root of its own and the loader is one per worker, so nothing races: only the time grows.
+  }, 30_000)
 
   it('composes with the default model of the brand pack and its meme block', async () => {
     const root = fixture('pack')
