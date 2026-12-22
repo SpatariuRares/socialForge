@@ -1,0 +1,19 @@
+/* A title and 3 to 5 rows, each with its emoji. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+  list-style: none;
+  font-size: 46px;
+  line-height: 1.25;
+}
+.list li {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+}
+.list .bullet {
+  flex: none;
+  width: 60px;
+  text-align: center;
+}

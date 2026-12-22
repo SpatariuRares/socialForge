@@ -1,0 +1,17 @@
+/* The cover: the brand pack art where its composition puts it (scaled into the safe zone),
+   the presenter waving and the hook at the bottom, readable at frame 0. The hook ends 40px above
+   the band of the scenes (down to 1250px): the bottom band of Instagram starts at 1248px, and at
+   frame 0 the hook comes in enlarged. */
+.cover-band {
+  height: 880px;
+  justify-content: var(--reel-justify, flex-end);
+}
+#cover-presenter {
+  top: 300px;
+  right: auto;
+  left: 50px;
+}
+#cover-presenter img {
+  height: 640px;
+  transform: none;
+}
