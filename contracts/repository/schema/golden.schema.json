@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/repository/golden.schema.json",
+  "title": "The golden cases of contracts/repository",
+  "description": "golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) with the real git, a local bare remote and a fixed git environment. <ROOT> stands for the temporary folder of a case. golden.ts has the same types.",
+  "type": "object",
+  "required": ["git_env", "git_version", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "git_env": { "type": "object", "additionalProperties": { "type": "string" } },
+    "git_version": { "type": "string" },
+    "cases": { "type": "array", "items": { "$ref": "#/$defs/case" } }
+  },
+  "$defs": {
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "head": { "type": "string" },
+        "changed": { "type": "string" },
+        "tree": { "type": "string" },
+        "status": { "type": "string" },
+        "remote": { "type": "string" }
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": ["case", "files", "setup", "git", "before", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "type": "object", "additionalProperties": { "type": "string" } },
+        "setup": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "object",
+                "required": ["write"],
+                "additionalProperties": false,
+                "properties": {
+                  "write": { "type": "object", "additionalProperties": { "type": "string" } },
+                  "mode": { "type": "object", "additionalProperties": { "type": "integer" } }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["git", "cwd"],
+                "additionalProperties": false,
+                "properties": { "git": { "type": "array", "items": { "type": "string" } }, "cwd": { "type": "string" } }
+              }
+            ]
+          }
+        },
+        "git": { "enum": ["real", "fake", "none"] },
+        "fake_git": { "type": "string" },
+        "before": { "$ref": "#/$defs/state" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["argv", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "argv": { "type": "array", "items": { "type": "string" } },
+              "expected": {
+                "allOf": [{ "$ref": "#/$defs/state" }],
+                "type": "object",
+                "required": ["stdout", "stderr", "exit"],
+                "properties": {
+                  "stdout": { "type": "string" },
+                  "stderr": { "type": "string" },
+                  "exit": { "type": "integer" },
+                  "head": { "type": "string" },
+                  "changed": { "type": "string" },
+                  "tree": { "type": "string" },
+                  "status": { "type": "string" },
+                  "remote": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "@social-forge/presenter",
+  "version": "0.1.0",
+  "description": "Cuts the presenter of a ReelForge project from its sheets: the outfit poses, the expressions, the mouth and eyelid patches of the talking poses with their fit files, and a Talking Explainer mascot as an outfit.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "bin": {
+    "forge-presenter": "dist/bin.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "licenses"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "node ../prepare-linked.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@social-forge/assets-read": "file:../assets-read",
+    "@social-forge/project": "file:../project",
+    "@social-forge/pyformat": "file:../pyformat",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

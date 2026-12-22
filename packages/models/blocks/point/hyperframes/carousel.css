@@ -1,0 +1,94 @@
+&.slide {
+  gap: 56px;
+}
+.body {
+  position: relative;
+}
+/* Beside a list the card is narrow: text and figure smaller. */
+.stage .list {
+  padding: 40px;
+  gap: 18px;
+  font-size: 34px;
+}
+.stage:has(.list) .presenter {
+  height: 470px;
+}
+/* A half-length expression (`stage--bust`): under the card, which takes the whole width, cut
+   at the waist by the edge of the slide. It is not mirrored: its marks (a question mark, a
+   battery) would read backwards. */
+.stage--bust {
+  flex-direction: column;
+  align-items: stretch;
+  padding-bottom: 330px;
+}
+.stage--bust .presenter,
+.stage--bust:not(.stage--left) .presenter {
+  position: absolute;
+  bottom: -96px;
+  right: 0;
+  height: 420px;
+  transform: none;
+}
+.stage--bust.stage--left .presenter {
+  right: auto;
+  left: 0;
+}
+/* The card has a single content: the text, the list, the figure or the illustration. */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  list-style: none;
+  font-size: 40px;
+  line-height: 1.25;
+}
+.list li {
+  display: flex;
+  gap: 24px;
+  align-items: baseline;
+}
+.list .bullet {
+  flex: none;
+  width: 52px;
+  text-align: center;
+}
+/* A research figure in place of the text: huge, with what it counts and the source. */
+.figure-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.figure {
+  font-size: 120px;
+  line-height: 0.9;
+  color: var(--color-action);
+}
+.figure-label {
+  font-size: 40px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+}
+.figure-card .source {
+  font-size: 28px;
+  opacity: 0.7;
+}
+/* An illustration in place of the text: the drawing, on white like the card, and the caption. */
+.illustration-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px;
+}
+.illustration {
+  display: block;
+  width: 100%;
+  max-height: 480px;
+  object-fit: contain;
+}
+.illustration-caption {
+  font-size: 34px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  text-align: center;
+}

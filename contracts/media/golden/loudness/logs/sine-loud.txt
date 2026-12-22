@@ -1,0 +1,52 @@
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.0999792  TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+Output #0, null, to 'pipe:':
+  Metadata:
+    encoder         : Lavf63.16.100
+  Stream #0:0: Audio: pcm_s16le, 48000 Hz, mono, s16, 768 kb/s
+    Metadata:
+      encoder         : Lavc63.24.100 pcm_s16le
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.199979   TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.299979   TARGET:-23 LUFS    M:-120.7 S:-120.7     I: -70.0 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.399979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.499979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.599979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.699979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.799979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.899979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 0.999979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.099979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.199979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.299979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.399979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.499979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.599979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.699979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.799979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.899979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 1.999979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.099979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.199979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.299979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.399979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.499979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.599979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.699979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.799979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.899979   TARGET:-23 LUFS    M: -23.8 S:-120.7     I: -23.8 LUFS       LRA:   0.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] t: 2.999979   TARGET:-23 LUFS    M: -23.8 S: -23.8     I: -23.8 LUFS       LRA:  20.0 LU  FTPK: -20.1 dBFS  TPK: -20.1 dBFS
+[Parsed_ebur128_0 @ 0xbacc18fc0] Summary:
+
+  Integrated loudness:
+    I:         -23.8 LUFS
+    Threshold: -33.8 LUFS
+
+  Loudness range:
+    LRA:        20.0 LU
+    Threshold: -43.8 LUFS
+    LRA low:   -43.8 LUFS
+    LRA high:  -23.8 LUFS
+
+  True peak:
+    Peak:      -20.1 dBFS
+[out#0/null @ 0xbacc18600] video:0KiB audio:281KiB subtitle:0KiB other streams:0KiB global headers:0KiB muxing overhead: unknown
+size=N/A time=00:00:03.00 bitrate=N/A speed= 199x elapsed=0:00:00.01    

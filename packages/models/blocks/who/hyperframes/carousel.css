@@ -1,0 +1,8 @@
+/* The big name above the card with what it does. */
+.name {
+  font-size: 136px;
+}
+/* Beside the card the presenter is smaller, so the text stays wide. */
+.stage .presenter {
+  height: 470px;
+}

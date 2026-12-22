@@ -1,0 +1,868 @@
+[
+ {
+  "function": "hook_text",
+  "args": [
+   "Equity, stock option? 📚"
+  ],
+  "expected": {
+   "value": "Equity, stock option?"
+  }
+ },
+ {
+  "function": "hook_text",
+  "args": [
+   "Solo testo"
+  ],
+  "expected": {
+   "value": "Solo testo"
+  }
+ },
+ {
+  "function": "hook_text",
+  "args": [
+   "  ✨☀️ "
+  ],
+  "expected": {
+   "value": ""
+  }
+ },
+ {
+  "function": "hook_text",
+  "args": [
+   "Ok 👍🏽‍"
+  ],
+  "expected": {
+   "value": "Ok"
+  }
+ },
+ {
+  "function": "hook_text",
+  "args": [
+   ""
+  ],
+  "expected": {
+   "value": ""
+  }
+ },
+ {
+  "function": "hook_text",
+  "args": [
+   5
+  ],
+  "expected": {
+   "error": {
+    "type": "TypeError",
+    "message": "expected string or bytes-like object, got 'int'"
+   }
+  }
+ },
+ {
+  "function": "hook_size",
+  "args": [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  "expected": {
+   "value": 100
+  }
+ },
+ {
+  "function": "hook_size",
+  "args": [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+  ],
+  "expected": {
+   "value": 88
+  }
+ },
+ {
+  "function": "hook_size",
+  "args": [
+   "èèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèèè"
+  ],
+  "expected": {
+   "value": 100
+  }
+ },
+ {
+  "function": "hook_size",
+  "args": [
+   ""
+  ],
+  "expected": {
+   "value": 100
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "uno due tre",
+   [
+    3,
+    4
+   ]
+  ],
+  "expected": {
+   "value": 3
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "w w w w w w w w w w w w",
+   [
+    3,
+    4
+   ]
+  ],
+  "expected": {
+   "value": 4
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "w w w w w w w w w",
+   [
+    5,
+    7.5
+   ]
+  ],
+  "expected": {
+   "value": 5
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "w w w w w w w w w w w w w w w w w w w",
+   [
+    5,
+    7.5
+   ]
+  ],
+  "expected": {
+   "value": 6.4
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "w w w w w w w w w w w w w w w w w w w w w w w w w w w w w w",
+   [
+    5,
+    7.5
+   ]
+  ],
+  "expected": {
+   "value": 7.5
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "",
+   [
+    3,
+    4
+   ]
+  ],
+  "expected": {
+   "value": 3
+  }
+ },
+ {
+  "function": "reading_scene",
+  "args": [
+   "w w w w w w w",
+   [
+    1,
+    10
+   ]
+  ],
+  "expected": {
+   "value": 3.0
+  }
+ },
+ {
+  "function": "too_long",
+  "args": [
+   {
+    "tag": "a b c d",
+    "title": 12345,
+    "label": null,
+    "caption": "c c c c c c c c c c c c c"
+   },
+   "slide 1",
+   {
+    "tag": 3,
+    "title": 6,
+    "label": 8,
+    "caption": 12
+   },
+   {
+    "tag": "etichetta"
+   }
+  ],
+  "expected": {
+   "value": [
+    "slide 1: «etichetta» over 3 words",
+    "slide 1: «caption» over 12 words"
+   ]
+  }
+ },
+ {
+  "function": "too_long",
+  "args": [
+   {
+    "text": "a b c\u001cd"
+   },
+   "w",
+   {
+    "text": 3
+   }
+  ],
+  "expected": {
+   "value": [
+    "w: «text» over 3 words"
+   ]
+  }
+ },
+ {
+  "function": "by_source",
+  "args": [
+   [
+    {
+     "url": "a",
+     "fact": "uno"
+    },
+    {
+     "url": "b",
+     "fact": "due"
+    },
+    {
+     "url": "a",
+     "fact": 3
+    }
+   ]
+  ],
+  "expected": {
+   "value": {
+    "a": "uno 3",
+    "b": "due"
+   }
+  }
+ },
+ {
+  "function": "by_source",
+  "args": [
+   [
+    {
+     "url": "a"
+    }
+   ]
+  ],
+  "expected": {
+   "error": {
+    "type": "KeyError",
+    "message": "'fact'"
+   }
+  }
+ },
+ {
+  "function": "unknown_numbers",
+  "args": [
+   {
+    "text": "Sono 1.200, 4,5 e ٣ su 12",
+    "items": [
+     [
+      "x",
+      "7 giorni"
+     ]
+    ],
+    "source": "a"
+   },
+   [
+    {
+     "url": "a",
+     "fact": "1.200 e 12"
+    },
+    {
+     "url": "b",
+     "fact": "7"
+    }
+   ]
+  ],
+  "expected": {
+   "value": [
+    "4,5",
+    "٣",
+    "7"
+   ]
+  }
+ },
+ {
+  "function": "unknown_numbers",
+  "args": [
+   {
+    "text": "Sono 7"
+   },
+   [
+    {
+     "url": "a",
+     "fact": "1"
+    },
+    {
+     "url": "b",
+     "fact": "7"
+    }
+   ]
+  ],
+  "expected": {
+   "value": []
+  }
+ },
+ {
+  "function": "cover_ms",
+  "args": [
+   3
+  ],
+  "expected": {
+   "value": 2700
+  }
+ },
+ {
+  "function": "cover_ms",
+  "args": [
+   4.2
+  ],
+  "expected": {
+   "value": 3900
+  }
+ },
+ {
+  "function": "cover_ms",
+  "args": [
+   7.5
+  ],
+  "expected": {
+   "value": 7200
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "Ok",
+   null
+  ],
+  "expected": {
+   "value": []
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "",
+   null
+  ],
+  "expected": {
+   "value": [
+    "the caption is empty"
+   ]
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "#a #b",
+   null
+  ],
+  "expected": {
+   "value": []
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "frase DA NON DIRE",
+   null
+  ],
+  "expected": {
+   "value": [
+    "the caption says «frase da non dire», to avoid"
+   ]
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxé",
+   null
+  ],
+  "expected": {
+   "value": [
+    "the caption has 2201 characters, more than 2200 (the Instagram limit)"
+   ]
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "#t0 #t1 #t2 #t3 #t4 #t5 #t6 #t7 #t8 #t9 #t10 #t11 #t12 #t13 #t14 #t15 #t16 #t17 #t18 #t19 #t20 #t21 #t22 #t23 #t24 #t25 #t26 #t27 #t28 #t29",
+   null
+  ],
+  "expected": {
+   "value": []
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "#ciao_mondo #città",
+   null
+  ],
+  "expected": {
+   "value": []
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "da Mario-Rossi e marioR",
+   {
+    "inspiration": [
+     {
+      "url": "https://a.example",
+      "author": "mario"
+     },
+     {
+      "url": "https://b.example",
+      "author": "Mario-Rossi"
+     }
+    ]
+   }
+  ],
+  "expected": {
+   "value": [
+    "the caption names the inspiration of facts.json (https://a.example): only research is cited",
+    "the caption names the inspiration of facts.json (https://b.example): only research is cited"
+   ]
+  }
+ },
+ {
+  "function": "caption_problems",
+  "args": [
+   "STRASSE",
+   {
+    "inspiration": [
+     {
+      "url": "https://c.example",
+      "author": "straße"
+     }
+    ]
+   }
+  ],
+  "expected": {
+   "value": [
+    "the caption names the inspiration of facts.json (https://c.example): only research is cited"
+   ]
+  }
+ },
+ {
+  "function": "slide_themes",
+  "args": [
+   [
+    {
+     "kind": "question"
+    },
+    {
+     "kind": "fact"
+    },
+    {
+     "kind": "who"
+    },
+    {
+     "kind": "number"
+    },
+    {
+     "kind": "list",
+     "theme": "nero"
+    },
+    {
+     "kind": "list"
+    }
+   ]
+  ],
+  "expected": {
+   "value": [
+    "nero",
+    "tenue",
+    "chiaro",
+    "lime",
+    "nero",
+    "chiaro"
+   ]
+  }
+ },
+ {
+  "function": "slide_themes",
+  "args": [
+   [
+    {
+     "kind": "photo"
+    },
+    {
+     "kind": "question"
+    },
+    {
+     "kind": "question",
+     "theme": "lime"
+    }
+   ]
+  ],
+  "expected": {
+   "value": [
+    "nero",
+    "tenue",
+    "lime"
+   ]
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "https://www.Example.ORG:8080/a?b#c"
+  ],
+  "expected": {
+   "value": "www.example.org"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "http://user:pw@Host.example/"
+  ],
+  "expected": {
+   "value": "host.example"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "www.x.example"
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "//cdn.example/x"
+  ],
+  "expected": {
+   "value": "cdn.example"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "https://[::1]:80/x"
+  ],
+  "expected": {
+   "value": "::1"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "https://[::1/x"
+  ],
+  "expected": {
+   "error": {
+    "type": "ValueError",
+    "message": "Invalid IPv6 URL"
+   }
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   " \thttps://a.example"
+  ],
+  "expected": {
+   "value": "a.example"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "mailto:a@b.example"
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "https://exa%41mple.com"
+  ],
+  "expected": {
+   "value": "exa%41mple.com"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "HTTPS://WWW.X.EXAMPLE"
+  ],
+  "expected": {
+   "value": "www.x.example"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   ""
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   0
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   null
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   5
+  ],
+  "expected": {
+   "error": {
+    "type": "AttributeError",
+    "message": "'int' object has no attribute 'decode'"
+   }
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   [
+    "x"
+   ]
+  ],
+  "expected": {
+   "error": {
+    "type": "TypeError",
+    "message": "unhashable type: 'list'"
+   }
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "https://ｅxample.com/"
+  ],
+  "expected": {
+   "value": "ｅxample.com"
+  }
+ },
+ {
+  "function": "hostname",
+  "args": [
+   "1http://x.example"
+  ],
+  "expected": {
+   "value": null
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   [
+    1,
+    2,
+    3
+   ]
+  ],
+  "expected": {
+   "value": 6
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   [
+    1,
+    2.5,
+    3
+   ]
+  ],
+  "expected": {
+   "value": 6.5
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   [
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1,
+    0.1
+   ]
+  ],
+  "expected": {
+   "value": 1.0
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   [
+    3,
+    0.1,
+    0.2,
+    7
+   ]
+  ],
+  "expected": {
+   "value": 10.3
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   []
+  ],
+  "expected": {
+   "value": 0
+  }
+ },
+ {
+  "function": "sum",
+  "args": [
+   [
+    1e+100,
+    1.0,
+    -1e+100
+   ]
+  ],
+  "expected": {
+   "value": 1.0
+  }
+ },
+ {
+  "function": "casefold",
+  "args": [
+   "Straße ΣΑΣ İstanbul ﬁ"
+  ],
+  "expected": {
+   "value": "strasse σασ i̇stanbul fi"
+  }
+ },
+ {
+  "function": "lower",
+  "args": [
+   "Straße ΣΑΣ İstanbul ﬁ"
+  ],
+  "expected": {
+   "value": "straße σας i̇stanbul ﬁ"
+  }
+ },
+ {
+  "function": "casefold",
+  "args": [
+   "ǅ ᾼ Ꭰ"
+  ],
+  "expected": {
+   "value": "ǆ αι Ꭰ"
+  }
+ },
+ {
+  "function": "lower",
+  "args": [
+   "ǅ ᾼ Ꭰ"
+  ],
+  "expected": {
+   "value": "ǆ ᾳ ꭰ"
+  }
+ },
+ {
+  "function": "casefold",
+  "args": [
+   "ʼn ΐ"
+  ],
+  "expected": {
+   "value": "ʼn ΐ"
+  }
+ },
+ {
+  "function": "lower",
+  "args": [
+   "ʼn ΐ"
+  ],
+  "expected": {
+   "value": "ʼn ΐ"
+  }
+ },
+ {
+  "function": "reference_problems",
+  "args": [
+   {
+    "research": [
+     {
+      "url": "u"
+     },
+     "x"
+    ],
+    "inspiration": [
+     {
+      "url": "u"
+     },
+     {
+      "url": " "
+     },
+     3
+    ]
+   },
+   [
+    {
+     "source": "u"
+    },
+    {
+     "source": "v"
+    }
+   ]
+  ],
+  "expected": {
+   "value": [
+    "facts.json: inspiration[1].url is missing or not a string",
+    "facts.json: inspiration[2].url is missing or not a string",
+    "u is both research and inspiration in facts.json: keep it in one of them",
+    "slide 1: the source u is an inspiration of facts.json: only research is cited"
+   ]
+  }
+ }
+]

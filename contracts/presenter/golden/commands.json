@@ -1,0 +1,3101 @@
+[
+ {
+  "case": "a PNG mouth sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/2d9174773f84ef28.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/43838b677ba00510.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/ccd92af7e60cbda2.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/35aff4ab9142d7b6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/0a1c460e997edf88.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/69954fab740450e9.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/6f65fda5634a76eb.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a JPEG mouth sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.jpg": {
+    "file": "files/5473c82cf9524774.jpg"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.jpg",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.jpg\",\n  \"scale\": 0.5041,\n  \"match\": 0.9739,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.jpg": {
+     "file": "files/5473c82cf9524774.jpg"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/0e1f587b3eb6da98.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/fb341c95cb8adc28.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/eb1af2d3ffaeefb6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/260ab29bb3850402.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/bdd17e129abaee89.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/7295efcb85cef20f.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a WebP mouth sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "sheets/bocche.webp": {
+    "file": "files/2ffa755a00badba1.webp"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "./sheets//bocche.webp",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.webp\",\n  \"scale\": 0.5041,\n  \"match\": 0.9739,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.webp": {
+     "file": "files/2ffa755a00badba1.webp"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/2f502500baa23143.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/25eaeb328c063db7.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/877fe792adce3450.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/8bd679a5f2293d27.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/38e2b742fc626eec.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/1c6ba870c848766a.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "the eyelids of the pose stay in its fit file",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   },
+   "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"eyelids\": {\n    \"file\": \"eyelids/spiega.png\",\n    \"sheet\": \"eyelid-sheet-spiega.png\",\n    \"scale\": 0.5,\n    \"match\": 0.97,\n    \"x\": 96,\n    \"y\": 52,\n    \"w\": 63,\n    \"h\": 22\n  }\n}"
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/spiega.png\",\n    \"sheet\": \"eyelid-sheet-spiega.png\",\n    \"scale\": 0.5,\n    \"match\": 0.97,\n    \"x\": 96,\n    \"y\": 52,\n    \"w\": 63,\n    \"h\": 22\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/2d9174773f84ef28.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/43838b677ba00510.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/ccd92af7e60cbda2.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/35aff4ab9142d7b6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/0a1c460e997edf88.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/69954fab740450e9.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/6f65fda5634a76eb.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a fit file that is not JSON is written anew",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   },
+   "brand/presenter/base/mouth-fit-spiega.json": "{not json"
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/2d9174773f84ef28.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/43838b677ba00510.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/ccd92af7e60cbda2.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/35aff4ab9142d7b6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/0a1c460e997edf88.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/69954fab740450e9.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/6f65fda5634a76eb.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "the kept sheet cut again",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "brand/presenter/base/mouth-sheet-spiega.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "brand/presenter/base/mouth-sheet-spiega.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/43838b677ba00510.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/ccd92af7e60cbda2.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/35aff4ab9142d7b6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/0a1c460e997edf88.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/69954fab740450e9.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/6f65fda5634a76eb.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a pose twice as large (searched on a smaller copy)",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/71dda7337f5d7287.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.9981,\n  \"match\": 1.0,\n  \"head\": {\n    \"x\": 182,\n    \"y\": 82,\n    \"w\": 147,\n    \"h\": 147\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 223,\n      \"y\": 171,\n      \"w\": 64,\n      \"h\": 37\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/2d9174773f84ef28.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/a7e990e72e979697.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/5a2bdf9deac4d06f.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/128213b6cabc0f07.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/c269407bd116ae42.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/bc41b38f0bce5f36.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/2641562843646f80.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a sheet of small cells",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/f7c1372ae7ea24ed.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.843,\n  \"match\": 0.963,\n  \"head\": {\n    \"x\": 89,\n    \"y\": 39,\n    \"w\": 78,\n    \"h\": 78\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 33,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/f7c1372ae7ea24ed.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/56fc14362a323240.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/3db0ba4c746afbd6.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/a5a7b3a8afbdf437.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/80a7a4e0074c4a39.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/78c552a418db1186.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/7704e05edbf4de2c.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "from a subfolder, with the engine options",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "content",
+  "argv": [
+   "mouths",
+   "../bocche.png",
+   "base",
+   "spiega",
+   "--example"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+    "brand/presenter/base/mouth-sheet-spiega.png": {
+     "file": "files/2d9174773f84ef28.png"
+    },
+    "brand/presenter/base/mouths/spiega/closed.png": {
+     "file": "files/43838b677ba00510.png"
+    },
+    "brand/presenter/base/mouths/spiega/fv.png": {
+     "file": "files/ccd92af7e60cbda2.png"
+    },
+    "brand/presenter/base/mouths/spiega/open.png": {
+     "file": "files/35aff4ab9142d7b6.png"
+    },
+    "brand/presenter/base/mouths/spiega/round.png": {
+     "file": "files/0a1c460e997edf88.png"
+    },
+    "brand/presenter/base/mouths/spiega/small.png": {
+     "file": "files/69954fab740450e9.png"
+    },
+    "brand/presenter/base/mouths/spiega/wide.png": {
+     "file": "files/6f65fda5634a76eb.png"
+    }
+   }
+  },
+  "dirs": [
+   "content"
+  ]
+ },
+ {
+  "case": "an unknown pose",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "vola"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no pose «vola» (presenter.poses of brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "an outfit without the pose",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "formale",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "outfit «formale» without the pose spiega (<ROOT>/brand/presenter/formale)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a sheet that is not an image",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/099bbc119a99c1a6.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "bocche.png: not an image\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a sheet that does not exist",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "manca.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "manca.png: not an image\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a sheet with an empty cell",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/b641c2f87bfba34f.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "bocche.png: cell 6 (round) is empty: a mouth sheet is a 4×2 grid of the same head on white, neutral, closed, small, open, wide, round, fv and an empty cell\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a sheet whose mouths do not change",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/de018769fb1754e5.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "bocche.png: the mouths do not differ from the neutral head (cell 1)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a pose without the head of the sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/f1f11cf0e7f83f67.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "<ROOT>/brand/presenter/base/spiega.png: the neutral head of bocche.png is not on the pose (match 0.10, needs 0.5)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a brand pack without a presenter",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n",
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no presenter ([presenter] in brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "--provider is not for this command",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega",
+   "--provider=codex"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "--provider=<name> is only for the commands that draw images: illustration, image\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "no reelforge.toml",
+  "files": {
+   "bocche.png": {
+    "file": "files/2d9174773f84ef28.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "mouths",
+   "bocche.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "reelforge.toml is missing: it is not in <ROOT> nor in a folder above. Write it at the root of the project (reelforge/config.py has an example)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a PNG eyelid sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "palpebre.png": {
+    "file": "files/ba9d83436fe8a34e.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/eyelid-sheet-spiega.png": {
+     "file": "files/ba9d83436fe8a34e.png"
+    },
+    "brand/presenter/base/eyelids/spiega.png": {
+     "file": "files/c65b95b2acebc066.png"
+    },
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"eyelids\": {\n    \"file\": \"eyelids/spiega.png\",\n    \"sheet\": \"eyelid-sheet-spiega.png\",\n    \"scale\": 0.5041,\n    \"match\": 0.9746,\n    \"x\": 105,\n    \"y\": 64,\n    \"w\": 46,\n    \"h\": 16\n  }\n}\n"
+   }
+  }
+ },
+ {
+  "case": "a WebP eyelid sheet",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "palpebre.webp": {
+    "file": "files/24f0959db2790ecf.webp"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.webp",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/eyelid-sheet-spiega.webp": {
+     "file": "files/24f0959db2790ecf.webp"
+    },
+    "brand/presenter/base/eyelids/spiega.png": {
+     "file": "files/c65b95b2acebc066.png"
+    },
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"eyelids\": {\n    \"file\": \"eyelids/spiega.png\",\n    \"sheet\": \"eyelid-sheet-spiega.webp\",\n    \"scale\": 0.5041,\n    \"match\": 0.9746,\n    \"x\": 105,\n    \"y\": 64,\n    \"w\": 46,\n    \"h\": 16\n  }\n}\n"
+   }
+  }
+ },
+ {
+  "case": "the mouths of the pose stay in its fit file",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  }\n}\n",
+   "brand/presenter/base/mouth-sheet-spiega.png": {
+    "file": "files/2d9174773f84ef28.png"
+   },
+   "brand/presenter/base/mouths/spiega/closed.png": {
+    "file": "files/43838b677ba00510.png"
+   },
+   "brand/presenter/base/mouths/spiega/fv.png": {
+    "file": "files/ccd92af7e60cbda2.png"
+   },
+   "brand/presenter/base/mouths/spiega/open.png": {
+    "file": "files/35aff4ab9142d7b6.png"
+   },
+   "brand/presenter/base/mouths/spiega/round.png": {
+    "file": "files/0a1c460e997edf88.png"
+   },
+   "brand/presenter/base/mouths/spiega/small.png": {
+    "file": "files/69954fab740450e9.png"
+   },
+   "brand/presenter/base/mouths/spiega/wide.png": {
+    "file": "files/6f65fda5634a76eb.png"
+   },
+   "palpebre.png": {
+    "file": "files/ba9d83436fe8a34e.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base/mouth-fit-spiega.json\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/eyelid-sheet-spiega.png": {
+     "file": "files/ba9d83436fe8a34e.png"
+    },
+    "brand/presenter/base/eyelids/spiega.png": {
+     "file": "files/c65b95b2acebc066.png"
+    },
+    "brand/presenter/base/mouth-fit-spiega.json": "{\n  \"pose\": \"spiega\",\n  \"sheet\": \"mouth-sheet-spiega.png\",\n  \"scale\": 0.5041,\n  \"match\": 0.9746,\n  \"head\": {\n    \"x\": 91,\n    \"y\": 41,\n    \"w\": 74,\n    \"h\": 74\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/spiega/closed.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"small\": {\n      \"file\": \"mouths/spiega/small.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"open\": {\n      \"file\": \"mouths/spiega/open.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"wide\": {\n      \"file\": \"mouths/spiega/wide.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"round\": {\n      \"file\": \"mouths/spiega/round.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    },\n    \"fv\": {\n      \"file\": \"mouths/spiega/fv.png\",\n      \"x\": 112,\n      \"y\": 86,\n      \"w\": 32,\n      \"h\": 19\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/spiega.png\",\n    \"sheet\": \"eyelid-sheet-spiega.png\",\n    \"scale\": 0.5041,\n    \"match\": 0.9746,\n    \"x\": 105,\n    \"y\": 64,\n    \"w\": 46,\n    \"h\": 16\n  }\n}\n"
+   }
+  }
+ },
+ {
+  "case": "a sheet without the closed eyes",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "palpebre.png": {
+    "file": "files/87a94f4105c9cf91.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "palpebre.png: cell 2 (blink) is empty: an eyelid sheet is a 2×1 grid of the same head on white, neutral and blink (eyes closed)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "an unknown pose",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "palpebre.png": {
+    "file": "files/ba9d83436fe8a34e.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "base",
+   "vola"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no pose «vola» (presenter.poses of brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "an outfit without the pose",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "brand/presenter/base/spiega.png": {
+    "file": "files/d958d60d53cab70a.png"
+   },
+   "palpebre.png": {
+    "file": "files/ba9d83436fe8a34e.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "formale",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "outfit «formale» without the pose spiega (<ROOT>/brand/presenter/formale)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a brand pack without a presenter",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n",
+   "palpebre.png": {
+    "file": "files/ba9d83436fe8a34e.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "eyelids",
+   "palpebre.png",
+   "base",
+   "spiega"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no presenter ([presenter] in brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a mascot with talking and plain poses",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: none (the mascot has no faces/)\nfx: none (the mascot has no fx/)\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 50\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a mascot with faces, stickers and sources",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "mascot/faces/blink.png": {
+    "file": "files/8c2a4c275f7bcdcc.png"
+   },
+   "mascot/faces/happy.png": {
+    "file": "files/603d085051105b6c.png"
+   },
+   "mascot/faces/neutral.png": {
+    "file": "files/5c93c1efbcb0b1ff.png"
+   },
+   "mascot/faces/thinking.png": {
+    "file": "files/2c46a11c959b2871.png"
+   },
+   "mascot/faces/mouth-open.png": {
+    "file": "files/d28102951c862ce1.png"
+   },
+   "mascot/faces/mouth-closed.png": {
+    "file": "files/824f9dc316d802df.png"
+   },
+   "mascot/fx/coffee-ring.png": {
+    "file": "files/e0f89dc98bc3cd5e.png"
+   },
+   "mascot/fx/confetti.png": {
+    "file": "files/40b6660622b1331e.png"
+   },
+   "mascot/fx/question.png": {
+    "file": "files/4992d1f192612a0a.png"
+   },
+   "mascot/fx/sparkle-burst.png": {
+    "file": "files/a1263a2db8e84047.png"
+   },
+   "mascot/fx/steam.png": {
+    "file": "files/0de42458d7e23e9c.png"
+   },
+   "mascot/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+   "mascot/_review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_mouth-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_blink-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/poses.jpg": {
+    "file": "files/82c445f32ccc8593.jpg"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: blink, happy, neutral, thinking\nfx: coffee-ring, confetti, question, sparkle-burst, steam in <ROOT>/brand/fx\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\nexpressions = [[\"blink\", \"happy\", \"neutral\", \"thinking\"]]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/fx/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/fx/coffee-ring.png": {
+     "file": "files/e0f89dc98bc3cd5e.png"
+    },
+    "brand/fx/confetti.png": {
+     "file": "files/40b6660622b1331e.png"
+    },
+    "brand/fx/question.png": {
+     "file": "files/4992d1f192612a0a.png"
+    },
+    "brand/fx/sparkle-burst.png": {
+     "file": "files/a1263a2db8e84047.png"
+    },
+    "brand/fx/steam.png": {
+     "file": "files/0de42458d7e23e9c.png"
+    },
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/blink.png": {
+     "file": "files/8c2a4c275f7bcdcc.png"
+    },
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/happy.png": {
+     "file": "files/603d085051105b6c.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 30\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/neutral.png": {
+     "file": "files/5c93c1efbcb0b1ff.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/thinking.png": {
+     "file": "files/2c46a11c959b2871.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/_blink-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_mouth-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    },
+    "brand/presenter/base-source/poses.jpg": {
+     "file": "files/82c445f32ccc8593.jpg"
+    }
+   }
+  }
+ },
+ {
+  "case": "a pose with a low fit score is imported plain",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/sit.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/poses/sit-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/sit/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/sit/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/sit/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/sit/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/sit/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/sit/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"sit\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.3}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}, \"sit\": {\"score\": 0.3, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: sit (fit score 0.3 under 0.5)\nplain: walk (no mouths)\nexpressions: none (the mascot has no faces/)\nfx: none (the mascot has no fx/)\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"sit\", \"walk\"]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 50\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/sit.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}, \"sit\": {\"score\": 0.3, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"sit\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.3}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    },
+    "brand/presenter/base-source/poses/sit-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "without faces the head is the pose times the scale",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/11cfa007627b7bd3.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: none (the mascot has no faces/)\nfx: none (the mascot has no fx/)\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 50\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/11cfa007627b7bd3.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a mouth patch the size of the pose is cut to its box",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/0fc4ab280271f9fe.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: none (the mascot has no faces/)\nfx: none (the mascot has no fx/)\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 50\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 26,\n      \"y\": 31,\n      \"w\": 8,\n      \"h\": 4\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/4f317e9944926a3c.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "an existing outfit stops the import",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "brand/presenter/base/explain.png": {
+    "file": "files/2687f86ed6784b8a.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "outfit «base» already exists (<ROOT>/brand/presenter/base): add --force to import over it\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "--force replaces the existing outfit and sources",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "mascot/faces/blink.png": {
+    "file": "files/8c2a4c275f7bcdcc.png"
+   },
+   "mascot/faces/happy.png": {
+    "file": "files/603d085051105b6c.png"
+   },
+   "mascot/faces/neutral.png": {
+    "file": "files/5c93c1efbcb0b1ff.png"
+   },
+   "mascot/faces/thinking.png": {
+    "file": "files/2c46a11c959b2871.png"
+   },
+   "mascot/faces/mouth-open.png": {
+    "file": "files/d28102951c862ce1.png"
+   },
+   "mascot/faces/mouth-closed.png": {
+    "file": "files/824f9dc316d802df.png"
+   },
+   "mascot/fx/coffee-ring.png": {
+    "file": "files/e0f89dc98bc3cd5e.png"
+   },
+   "mascot/fx/confetti.png": {
+    "file": "files/40b6660622b1331e.png"
+   },
+   "mascot/fx/question.png": {
+    "file": "files/4992d1f192612a0a.png"
+   },
+   "mascot/fx/sparkle-burst.png": {
+    "file": "files/a1263a2db8e84047.png"
+   },
+   "mascot/fx/steam.png": {
+    "file": "files/0de42458d7e23e9c.png"
+   },
+   "mascot/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+   "mascot/_review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_mouth-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_blink-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/poses.jpg": {
+    "file": "files/82c445f32ccc8593.jpg"
+   },
+   "brand/presenter/base/explain.png": {
+    "file": "files/2687f86ed6784b8a.png"
+   },
+   "brand/presenter/base/stale.png": {
+    "file": "files/980055f326034623.png"
+   },
+   "brand/presenter/base-source/old.txt": "old"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base",
+   "--force"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: blink, happy, neutral, thinking\nfx: coffee-ring, confetti, question, sparkle-burst, steam in <ROOT>/brand/fx\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\nexpressions = [[\"blink\", \"happy\", \"neutral\", \"thinking\"]]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/fx/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/fx/coffee-ring.png": {
+     "file": "files/e0f89dc98bc3cd5e.png"
+    },
+    "brand/fx/confetti.png": {
+     "file": "files/40b6660622b1331e.png"
+    },
+    "brand/fx/question.png": {
+     "file": "files/4992d1f192612a0a.png"
+    },
+    "brand/fx/sparkle-burst.png": {
+     "file": "files/a1263a2db8e84047.png"
+    },
+    "brand/fx/steam.png": {
+     "file": "files/0de42458d7e23e9c.png"
+    },
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/blink.png": {
+     "file": "files/8c2a4c275f7bcdcc.png"
+    },
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/happy.png": {
+     "file": "files/603d085051105b6c.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 30\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/neutral.png": {
+     "file": "files/5c93c1efbcb0b1ff.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/thinking.png": {
+     "file": "files/2c46a11c959b2871.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/_blink-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_mouth-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    },
+    "brand/presenter/base-source/poses.jpg": {
+     "file": "files/82c445f32ccc8593.jpg"
+    }
+   },
+   "removed": [
+    "brand/presenter/base-source/old.txt",
+    "brand/presenter/base/stale.png"
+   ]
+  }
+ },
+ {
+  "case": "the stickers are added to an fx folder already there",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "mascot/faces/blink.png": {
+    "file": "files/8c2a4c275f7bcdcc.png"
+   },
+   "mascot/faces/happy.png": {
+    "file": "files/603d085051105b6c.png"
+   },
+   "mascot/faces/neutral.png": {
+    "file": "files/5c93c1efbcb0b1ff.png"
+   },
+   "mascot/faces/thinking.png": {
+    "file": "files/2c46a11c959b2871.png"
+   },
+   "mascot/faces/mouth-open.png": {
+    "file": "files/d28102951c862ce1.png"
+   },
+   "mascot/faces/mouth-closed.png": {
+    "file": "files/824f9dc316d802df.png"
+   },
+   "mascot/fx/coffee-ring.png": {
+    "file": "files/e0f89dc98bc3cd5e.png"
+   },
+   "mascot/fx/confetti.png": {
+    "file": "files/40b6660622b1331e.png"
+   },
+   "mascot/fx/question.png": {
+    "file": "files/4992d1f192612a0a.png"
+   },
+   "mascot/fx/sparkle-burst.png": {
+    "file": "files/a1263a2db8e84047.png"
+   },
+   "mascot/fx/steam.png": {
+    "file": "files/0de42458d7e23e9c.png"
+   },
+   "mascot/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+   "mascot/_review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_mouth-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_blink-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/poses.jpg": {
+    "file": "files/82c445f32ccc8593.jpg"
+   },
+   "brand/fx/other.png": {
+    "file": "files/9792b9c36e71a87c.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/base\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: blink, happy, neutral, thinking\nfx: coffee-ring, confetti, question, sparkle-burst, steam in <ROOT>/brand/fx\nsources: <ROOT>/brand/presenter/base-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\nexpressions = [[\"blink\", \"happy\", \"neutral\", \"thinking\"]]\n\n[presenter.talking]\nbase = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/fx/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/fx/coffee-ring.png": {
+     "file": "files/e0f89dc98bc3cd5e.png"
+    },
+    "brand/fx/confetti.png": {
+     "file": "files/40b6660622b1331e.png"
+    },
+    "brand/fx/question.png": {
+     "file": "files/4992d1f192612a0a.png"
+    },
+    "brand/fx/sparkle-burst.png": {
+     "file": "files/a1263a2db8e84047.png"
+    },
+    "brand/fx/steam.png": {
+     "file": "files/0de42458d7e23e9c.png"
+    },
+    "brand/presenter/base/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base/blink.png": {
+     "file": "files/8c2a4c275f7bcdcc.png"
+    },
+    "brand/presenter/base/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/base/happy.png": {
+     "file": "files/603d085051105b6c.png"
+    },
+    "brand/presenter/base/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../base-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 30\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../base-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/base/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/base/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/base/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/base/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/base/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/base/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/base/neutral.png": {
+     "file": "files/5c93c1efbcb0b1ff.png"
+    },
+    "brand/presenter/base/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base/thinking.png": {
+     "file": "files/2c46a11c959b2871.png"
+    },
+    "brand/presenter/base/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/base-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/base-source/_blink-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_mouth-review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/_review.png": {
+     "file": "files/a929811ea8282797.png"
+    },
+    "brand/presenter/base-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/base-source/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+    "brand/presenter/base-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/base-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    },
+    "brand/presenter/base-source/poses.jpg": {
+     "file": "files/82c445f32ccc8593.jpg"
+    }
+   }
+  }
+ },
+ {
+  "case": "into a new outfit beside the base",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "brand/presenter/base/explain.png": {
+    "file": "files/2687f86ed6784b8a.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "./mascot/",
+   "nuovo"
+  ],
+  "expected": {
+   "stdout": "<ROOT>/brand/presenter/nuovo\ntalking: explain (mouths and eyelids)\nplain: point (no blink frame)\nplain: walk (no mouths)\nexpressions: none (the mascot has no faces/)\nfx: none (the mascot has no fx/)\nsources: <ROOT>/brand/presenter/nuovo-source\n\n# paste into brand.toml, beside folder and base_outfit:\n[presenter]\nposes = [\"explain\", \"point\", \"walk\"]\n\n[presenter.talking]\nnuovo = [\"explain\"]\n",
+   "stderr": "",
+   "exit": 0,
+   "written": {
+    "brand/presenter/nuovo/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/nuovo/explain.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/nuovo/eyelids/explain.png": {
+     "file": "files/45b1649502521856.png"
+    },
+    "brand/presenter/nuovo/mouth-fit-explain.json": "{\n  \"pose\": \"explain\",\n  \"sheet\": \"../nuovo-source/mouth-fit.json\",\n  \"scale\": 0.5,\n  \"match\": 0.9,\n  \"head\": {\n    \"x\": 15,\n    \"y\": 10,\n    \"w\": 30,\n    \"h\": 50\n  },\n  \"mouths\": {\n    \"closed\": {\n      \"file\": \"mouths/explain/closed.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"small\": {\n      \"file\": \"mouths/explain/small.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"open\": {\n      \"file\": \"mouths/explain/open.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"wide\": {\n      \"file\": \"mouths/explain/wide.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"round\": {\n      \"file\": \"mouths/explain/round.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    },\n    \"fv\": {\n      \"file\": \"mouths/explain/fv.png\",\n      \"x\": 24,\n      \"y\": 30,\n      \"w\": 12,\n      \"h\": 6\n    }\n  },\n  \"eyelids\": {\n    \"file\": \"eyelids/explain.png\",\n    \"sheet\": \"../nuovo-source/poses/explain-blink.png\",\n    \"scale\": 0.5,\n    \"match\": 0.9,\n    \"x\": 15,\n    \"y\": 14,\n    \"w\": 30,\n    \"h\": 8\n  }\n}\n",
+    "brand/presenter/nuovo/mouths/explain/closed.png": {
+     "file": "files/b6f432b6f9b530d2.png"
+    },
+    "brand/presenter/nuovo/mouths/explain/fv.png": {
+     "file": "files/3b63afc625c0f96e.png"
+    },
+    "brand/presenter/nuovo/mouths/explain/open.png": {
+     "file": "files/ff162ea34237af19.png"
+    },
+    "brand/presenter/nuovo/mouths/explain/round.png": {
+     "file": "files/261ef6ff849221ba.png"
+    },
+    "brand/presenter/nuovo/mouths/explain/small.png": {
+     "file": "files/261b594625cb4bba.png"
+    },
+    "brand/presenter/nuovo/mouths/explain/wide.png": {
+     "file": "files/ed5090413d01bc49.png"
+    },
+    "brand/presenter/nuovo/point.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/nuovo/walk.png": {
+     "file": "files/4d708569f529ff1d.png"
+    },
+    "brand/presenter/nuovo-source/LICENSE-talking-explainer.txt": "MIT License\n\nCopyright (c) 2026 Kenneth Villar\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n\n---\n\nExceptions - these files are NOT covered by the MIT licence above:\n\n- Talking demo presenter artwork (skills/talking-explainer/assets/mascot/, and the pictures of it in docs/): Copyright (c) 2026 Kenneth Villar.\n  You may use it as the on-screen presenter in videos you make with these skills, including videos you\n  publish or monetise. You may not use it as your own logo, brand character or avatar, sell or redistribute\n  the artwork on its own, or use it to train image models.\n- Montserrat, Poppins and Geist fonts: SIL Open Font License 1.1 - see the OFL text files next to each font.\n- Solar icons (fetched at scaffold time, not bundled): 480 Design, CC BY 4.0 - credit them in your video\n  description as \"Icons: Solar by 480 Design (CC BY 4.0)\".\n",
+    "brand/presenter/nuovo-source/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+    "brand/presenter/nuovo-source/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+    "brand/presenter/nuovo-source/poses/explain-blink.png": {
+     "file": "files/32b3bc61a79cb487.png"
+    }
+   }
+  }
+ },
+ {
+  "case": "a blink frame of another size writes nothing",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/0c384837a297a57d.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}",
+   "mascot/faces/blink.png": {
+    "file": "files/8c2a4c275f7bcdcc.png"
+   },
+   "mascot/faces/happy.png": {
+    "file": "files/603d085051105b6c.png"
+   },
+   "mascot/faces/neutral.png": {
+    "file": "files/5c93c1efbcb0b1ff.png"
+   },
+   "mascot/faces/thinking.png": {
+    "file": "files/2c46a11c959b2871.png"
+   },
+   "mascot/faces/mouth-open.png": {
+    "file": "files/d28102951c862ce1.png"
+   },
+   "mascot/faces/mouth-closed.png": {
+    "file": "files/824f9dc316d802df.png"
+   },
+   "mascot/fx/coffee-ring.png": {
+    "file": "files/e0f89dc98bc3cd5e.png"
+   },
+   "mascot/fx/confetti.png": {
+    "file": "files/40b6660622b1331e.png"
+   },
+   "mascot/fx/question.png": {
+    "file": "files/4992d1f192612a0a.png"
+   },
+   "mascot/fx/sparkle-burst.png": {
+    "file": "files/a1263a2db8e84047.png"
+   },
+   "mascot/fx/steam.png": {
+    "file": "files/0de42458d7e23e9c.png"
+   },
+   "mascot/manifest.json": "{\"poses/explain\": {\"sheet\": \"poses.jpg\"}}",
+   "mascot/_review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_mouth-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/_blink-review.png": {
+    "file": "files/a929811ea8282797.png"
+   },
+   "mascot/poses.jpg": {
+    "file": "files/82c445f32ccc8593.jpg"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot/poses/explain-blink.png: not the size of its pose\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a blink frame with the eyes open",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot/poses/explain-blink.png: the eyes do not differ from the pose in the head of blink-fit.json\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a missing pose PNG",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: no pose PNG poses/point.png\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a missing mouth patch",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: no mouth patch mouths/explain/wide.png\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a missing mouth fit entry",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: mouth-fit.json has no entry for point\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a missing blink fit entry",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: blink-fit.json has no entry for explain\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "mouth patches without a mouth fit entry",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"ghost\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: no pose PNG poses/ghost.png\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a fit file that is not JSON",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot/mouth-fit.json: not JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a fit file that is not UTF-8",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": {
+    "file": "files/b3d510ef04275ca8.json"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot/blink-fit.json: not JSON ('utf-8' codec can't decode byte 0xff in position 0: invalid start byte)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a fit file that is not a table of poses",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"x\": 1}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot/blink-fit.json: not a table pose = {x, y, …, score}\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a folder that is not a mascot",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "mascot/readme.txt": "no poses"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "mascot: not a Talking Explainer mascot (no poses/ folder)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "a brand pack without a presenter",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n",
+   "mascot/poses/walk.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/point.png": {
+    "file": "files/4d708569f529ff1d.png"
+   },
+   "mascot/poses/explain-blink.png": {
+    "file": "files/32b3bc61a79cb487.png"
+   },
+   "mascot/mouths/explain/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/explain/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/explain/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/explain/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/explain/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/explain/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouths/point/closed.png": {
+    "file": "files/b6f432b6f9b530d2.png"
+   },
+   "mascot/mouths/point/small.png": {
+    "file": "files/261b594625cb4bba.png"
+   },
+   "mascot/mouths/point/open.png": {
+    "file": "files/ff162ea34237af19.png"
+   },
+   "mascot/mouths/point/wide.png": {
+    "file": "files/ed5090413d01bc49.png"
+   },
+   "mascot/mouths/point/round.png": {
+    "file": "files/261ef6ff849221ba.png"
+   },
+   "mascot/mouths/point/fv.png": {
+    "file": "files/3b63afc625c0f96e.png"
+   },
+   "mascot/mouth-fit.json": "{\"explain\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}, \"point\": {\"x\": 24, \"y\": 30, \"w\": 12, \"h\": 6, \"score\": 0.9}}",
+   "mascot/blink-fit.json": "{\"explain\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": true}, \"point\": {\"score\": 0.9, \"scale\": 0.5, \"x\": 15, \"y\": 10, \"blink\": false}, \"walk\": {\"score\": 0.65, \"scale\": 0.2, \"x\": 15, \"y\": 10, \"blink\": false}}"
+  },
+  "cwd": "",
+  "argv": [
+   "import-mascot",
+   "mascot",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no presenter ([presenter] in brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "outfit: a brand pack without a presenter",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n",
+   "foglio.png": {
+    "file": "files/11073dac27a9bc33.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "outfit",
+   "foglio.png",
+   "base"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no presenter ([presenter] in brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "expressions: a brand pack without a presenter",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n",
+   "e.png": {
+    "file": "files/11073dac27a9bc33.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "expressions",
+   "e.png",
+   "base",
+   "1"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has no presenter ([presenter] in brand.toml)\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "expressions: a sheet the brand pack does not have",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "e.png": {
+    "file": "files/11073dac27a9bc33.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "expressions",
+   "e.png",
+   "base",
+   "2"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has 1 expression sheets\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "espressioni, the older name",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "e.png": {
+    "file": "files/11073dac27a9bc33.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "espressioni",
+   "e.png",
+   "base",
+   "3"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "the brand pack has 1 expression sheets\n",
+   "exit": 1,
+   "written": {}
+  }
+ },
+ {
+  "case": "outfit: --provider is not for this command",
+  "files": {
+   "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+   "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"ciao\", \"spiega\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n",
+   "foglio.png": {
+    "file": "files/11073dac27a9bc33.png"
+   }
+  },
+  "cwd": "",
+  "argv": [
+   "outfit",
+   "foglio.png",
+   "base",
+   "--provider=codex"
+  ],
+  "expected": {
+   "stdout": "",
+   "stderr": "--provider=<name> is only for the commands that draw images: illustration, image\n",
+   "exit": 1,
+   "written": {}
+  }
+ }
+]

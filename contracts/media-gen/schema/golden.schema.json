@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/media-gen/golden.schema.json",
+  "title": "The golden cases of contracts/media-gen",
+  "description": "golden/commands.json (an array of command cases) and golden/library.json, written by ReelForge (golden/generate.py). A binary file is {\"file\": \"files/<name>\"}, a file of golden/files/; <ROOT> stands for the folder of the case, <SERVER> for the local fake server, <ELEVENLABS> for the stand-in of ElevenLabs, <VOICE> for the folder of the voice skill, <BOUNDARY> for a multipart boundary.",
+  "$defs": {
+    "stored": { "type": "object", "required": ["file"], "additionalProperties": false, "properties": { "file": { "type": "string", "pattern": "^files/[0-9a-f]{16}\\.[A-Za-z0-9]+$" } } },
+    "content": { "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/stored" }] },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "reply": {
+      "type": "object",
+      "required": ["status", "body"],
+      "additionalProperties": false,
+      "properties": { "status": { "type": "integer" }, "type": { "type": "string" }, "name": { "type": "string" }, "body": { "$ref": "#/$defs/content" } }
+    },
+    "request": {
+      "type": "object",
+      "required": ["to", "method", "path", "headers", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "to": { "enum": ["elevenlabs", "server"] },
+        "method": { "enum": ["GET", "POST"] },
+        "path": { "type": "string" },
+        "headers": { "type": "object", "propertyNames": { "enum": ["content-type", "authorization", "xi-api-key"] }, "additionalProperties": { "type": "string" } },
+        "body": { "$ref": "#/$defs/content" }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": ["case", "files", "cwd", "argv", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "cwd": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } },
+        "replies": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "elevenlabs": { "type": "array", "items": { "$ref": "#/$defs/reply" } }, "server": { "type": "array", "items": { "$ref": "#/$defs/reply" } } }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["stdout", "stderr", "exit", "written", "requests"],
+          "additionalProperties": false,
+          "properties": {
+            "stdout": { "type": "string" },
+            "stderr": { "type": "string" },
+            "exit": { "type": "integer" },
+            "written": { "$ref": "#/$defs/files" },
+            "removed": { "type": "array", "items": { "type": "string" } },
+            "requests": { "type": "array", "items": { "$ref": "#/$defs/request" } }
+          }
+        }
+      }
+    },
+    "numbers": { "type": "array", "items": { "type": "number" } },
+    "words": { "type": "array", "items": { "type": "string" } }
+  },
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/$defs/command" } },
+    {
+      "type": "object",
+      "required": ["ffmpeg", "fakes", "hash", "ratio", "spoken", "words", "scenes", "waves", "signals", "across"],
+      "additionalProperties": false,
+      "properties": {
+        "ffmpeg": { "type": "string" },
+        "fakes": { "type": "object", "additionalProperties": { "type": "string" } },
+        "hash": { "type": "array", "items": { "type": "object", "required": ["text", "hash"], "properties": { "text": { "type": "string" }, "hash": { "type": "string", "pattern": "^-?[0-9]+$" } } } },
+        "ratio": { "type": "array", "items": { "type": "object", "required": ["a", "b", "ratio"], "properties": { "a": { "$ref": "#/$defs/words" }, "b": { "$ref": "#/$defs/words" }, "ratio": { "type": "number" } } } },
+        "spoken": { "type": "array", "items": { "type": "object", "required": ["text", "spoken"] } },
+        "words": { "type": "array", "items": { "type": "object", "required": ["text", "same", "words"] } },
+        "scenes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["start", "end", "cues", "seed", "on_words", "evenly"],
+            "properties": { "start": { "type": "number" }, "end": { "type": "number" }, "cues": { "$ref": "#/$defs/numbers" }, "seed": { "type": "string" }, "on_words": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/numbers" }] }, "evenly": { "$ref": "#/$defs/numbers" } }
+          }
+        },
+        "waves": { "type": "array", "items": { "type": "object", "required": ["name", "file", "expected"], "properties": { "file": { "$ref": "#/$defs/stored" } } } },
+        "signals": { "type": "array", "items": { "type": "object", "required": ["name", "samples", "envelope", "visemes"], "properties": { "samples": { "$ref": "#/$defs/stored" }, "envelope": { "$ref": "#/$defs/numbers" }, "visemes": { "$ref": "#/$defs/words" } } } },
+        "across": { "type": "array", "items": { "type": "object", "required": ["last", "fits", "end", "at"] } }
+      }
+    }
+  ]
+}

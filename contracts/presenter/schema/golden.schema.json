@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/presenter/golden.schema.json",
+  "title": "The golden cases of contracts/presenter",
+  "description": "golden/commands.json (an array of command cases) and golden/library.json, written by ReelForge (golden/generate.py). A binary file is {\"file\": \"files/<name>\"}, a file of golden/files/; <ROOT> stands for the folder of the case.",
+  "$defs": {
+    "stored": { "type": "object", "required": ["file"], "additionalProperties": false, "properties": { "file": { "type": "string", "pattern": "^files/[0-9a-f]{16}\\.[A-Za-z0-9]+$" } } },
+    "content": { "oneOf": [{ "type": "string" }, { "$ref": "#/$defs/stored" }] },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "raw": {
+      "type": "object",
+      "required": ["shape", "dtype", "data"],
+      "additionalProperties": false,
+      "properties": {
+        "shape": { "type": "array", "items": { "type": "integer", "minimum": 1 }, "minItems": 2, "maxItems": 3 },
+        "dtype": { "enum": ["uint8", "float32"] },
+        "data": { "type": "string", "contentEncoding": "base64" }
+      }
+    },
+    "patch": {
+      "type": "object",
+      "required": ["src", "x", "y", "w", "h"],
+      "additionalProperties": false,
+      "properties": { "src": { "type": "string" }, "x": { "type": "number" }, "y": { "type": "number" }, "w": { "type": "number" }, "h": { "type": "number" } }
+    },
+    "error": { "type": "object", "required": ["error"], "additionalProperties": false, "properties": { "error": { "type": "string" } } },
+    "commandCase": {
+      "type": "object",
+      "required": ["case", "files", "cwd", "argv", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "dirs": { "type": "array", "items": { "type": "string" } },
+        "cwd": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "expected": {
+          "type": "object",
+          "required": ["stdout", "stderr", "exit", "written"],
+          "additionalProperties": false,
+          "properties": {
+            "stdout": { "type": "string" },
+            "stderr": { "type": "string" },
+            "exit": { "type": "integer" },
+            "written": { "$ref": "#/$defs/files" },
+            "removed": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "library": {
+      "type": "object",
+      "required": ["resample", "decode", "blinks", "talking"],
+      "additionalProperties": false,
+      "properties": {
+        "resample": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["mode", "filter", "size", "input", "output"],
+            "additionalProperties": false,
+            "properties": {
+              "mode": { "enum": ["L", "RGB", "RGBA", "F"] },
+              "filter": { "enum": ["bilinear", "bicubic", "lanczos"] },
+              "size": { "type": "array", "prefixItems": [{ "type": "integer" }, { "type": "integer" }], "items": false, "minItems": 2 },
+              "input": { "$ref": "#/$defs/raw" },
+              "output": { "$ref": "#/$defs/raw" }
+            }
+          }
+        },
+        "decode": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "file", "rgb"],
+            "additionalProperties": false,
+            "properties": { "name": { "type": "string" }, "file": { "$ref": "#/$defs/stored" }, "rgb": { "$ref": "#/$defs/stored" } }
+          }
+        },
+        "blinks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["seed", "seconds", "starts", "track"],
+            "additionalProperties": false,
+            "properties": {
+              "seed": { "type": "string" },
+              "seconds": { "type": "number" },
+              "starts": { "type": "array", "items": { "type": "number" } },
+              "track": {
+                "type": "object",
+                "required": ["duration", "times"],
+                "additionalProperties": false,
+                "properties": { "duration": { "type": "number" }, "times": { "type": "array", "items": { "type": "number" } } }
+              }
+            }
+          }
+        },
+        "talking": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case", "fit", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "case": { "type": "string" },
+              "fit": { "$ref": "#/$defs/content" },
+              "expected": {
+                "type": "object",
+                "required": ["talking", "eyelids"],
+                "additionalProperties": false,
+                "properties": {
+                  "talking": {
+                    "oneOf": [
+                      { "type": "null" },
+                      { "$ref": "#/$defs/error" },
+                      {
+                        "type": "object",
+                        "required": ["pose", "width", "height", "mouths"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "pose": { "type": "string" },
+                          "width": { "type": "integer" },
+                          "height": { "type": "integer" },
+                          "mouths": { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "string" }, { "$ref": "#/$defs/patch" }], "items": false, "minItems": 2 } }
+                        }
+                      }
+                    ]
+                  },
+                  "eyelids": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/error" }, { "$ref": "#/$defs/patch" }] }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [{ "type": "array", "items": { "$ref": "#/$defs/commandCase" } }, { "$ref": "#/$defs/library" }]
+}
