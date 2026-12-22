@@ -114,7 +114,7 @@ export class HyperFrames implements Renderer {
 
   private spawner: Spawner | null = null
   private get hf(): Spawner {
-    this.spawner ??= this.place.hyperframes ?? defaultSpawner(this.place.env ?? process.env)
+    this.spawner ??= this.place.hyperframes ?? defaultSpawner(this.place.env ?? process.env, this.warn)
     return this.spawner
   }
 

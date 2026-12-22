@@ -4,12 +4,12 @@
  * stands in for `hyperframes browser ensure`).
  */
 
-import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { RenderError } from '../src/errors.ts'
-import { appDataDir, binary, browserHome, browserPath, BUNDLED, check, ensureBrowser, hyperframes, installedBrowser, layoutProblems, NO_BROWSER, pinned, runEnv, type Spawner } from '../src/hyperframes.ts'
+import { appDataDir, binary, browserHome, browserPath, BUNDLED, check, ensureBrowser, FROM_CACHE, FROM_ENV, hyperframes, installedBrowser, layoutProblems, NO_BROWSER, pinned, runEnv, type Spawner } from '../src/hyperframes.ts'
 import { main } from '../src/cli.ts'
 
 const top = realpathSync(mkdtempSync(join(tmpdir(), 'render-hf-')))
@@ -88,35 +88,64 @@ describe('the browser', () => {
     expect(browserHome({ STUDIO_APP_DATA: '/data' })).toBe('/data/browser')
   })
 
-  it('is HYPERFRAMES_BROWSER_PATH when set', () => {
+  const host = process.platform === 'darwin' && process.arch === 'arm64'
+
+  it('is HYPERFRAMES_BROWSER_PATH when set, said on stderr, before the app data and the cache', () => {
     const chrome = join(folder(), 'chrome')
     writeFileSync(chrome, 'x')
-    expect(browserPath({ HYPERFRAMES_BROWSER_PATH: chrome, STUDIO_APP_DATA: folder() })).toBe(chrome)
-    expect(() => browserPath({ HYPERFRAMES_BROWSER_PATH: '/nowhere/chrome' })).toThrow('HYPERFRAMES_BROWSER_PATH: /nowhere/chrome does not exist')
+    const [data, home] = [folder(), folder()]
+    installed(join(data, 'browser'), '152.0.7977.30')
+    installed(home, '152.0.7977.30')
+    const said: string[] = []
+    expect(browserPath({ HYPERFRAMES_BROWSER_PATH: chrome, STUDIO_APP_DATA: data, HOME: home }, (line) => said.push(line))).toBe(chrome)
+    expect(said).toEqual([FROM_ENV(chrome)])
+    expect(() => browserPath({ HYPERFRAMES_BROWSER_PATH: '/nowhere/chrome', HOME: home }, () => {})).toThrow('HYPERFRAMES_BROWSER_PATH: /nowhere/chrome does not exist')
   })
 
-  it('is the newest one `browser ensure` installed', () => {
-    const data = folder()
-    const home = join(data, 'browser')
+  it('is the newest one `browser ensure` installed, before the cache, and says nothing', () => {
+    const [data, home] = [folder(), folder()]
+    installed(join(data, 'browser'), '150.0.7871.124')
+    const newest = installed(join(data, 'browser'), '152.0.7977.30')
+    installed(home, '153.0.0.1')
+    expect(installedBrowser(join(data, 'browser'), 'darwin', 'arm64')).toBe(newest)
+    const said: string[] = []
+    if (host) expect(browserPath({ STUDIO_APP_DATA: data, HOME: home }, (line) => said.push(line))).toBe(newest)
+    expect(said).toEqual([])
+  })
+
+  it("is the newest one of the host's platform in HyperFrames' own cache, said on stderr, which it leaves as it is", () => {
+    const [data, home] = [folder(), folder()]
     installed(home, '150.0.7871.124')
     const newest = installed(home, '152.0.7977.30')
+    // A newer one of another platform is not taken.
+    const linux = join(home, '.cache/hyperframes/chrome/chrome-headless-shell/linux-160.0.0.0/chrome-headless-shell-linux64/chrome-headless-shell')
+    mkdirSync(join(linux, '..'), { recursive: true })
+    writeFileSync(linux, 'x')
     expect(installedBrowser(home, 'darwin', 'arm64')).toBe(newest)
-    expect(browserPath({ STUDIO_APP_DATA: data })).toBe(process.platform === 'darwin' && process.arch === 'arm64' ? newest : expect.any(String))
+    expect(installedBrowser(home, 'linux', 'x64')).toBe(linux)
+    const before = readdirSync(join(home, '.cache/hyperframes/chrome/chrome-headless-shell')).sort()
+    const said: string[] = []
+    if (host) {
+      expect(browserPath({ STUDIO_APP_DATA: data, HOME: home }, (line) => said.push(line))).toBe(newest)
+      expect(said).toEqual([FROM_CACHE(newest)])
+    }
+    expect(readdirSync(join(home, '.cache/hyperframes/chrome/chrome-headless-shell')).sort()).toEqual(before)
+    expect(readdirSync(data)).toEqual([])
   })
 
   it('is missing: the render stops before it starts, naming the command and the variable', () => {
-    const data = folder()
+    const [data, home] = [folder(), folder()]
     const message = NO_BROWSER(join(data, 'browser'))
-    expect(() => browserPath({ STUDIO_APP_DATA: data })).toThrow(RenderError)
-    expect(() => browserPath({ STUDIO_APP_DATA: data })).toThrow(message)
+    expect(() => browserPath({ STUDIO_APP_DATA: data, HOME: home })).toThrow(RenderError)
+    expect(() => browserPath({ STUDIO_APP_DATA: data, HOME: home })).toThrow(message)
     expect(message.split('\n')).toHaveLength(1)
     expect(message).toContain('forge-render browser ensure')
     expect(message).toContain('HYPERFRAMES_BROWSER_PATH')
   })
 
-  it('goes to every run, with no update check nor auto install', () => {
+  it('goes to every run, with no update check, auto install nor telemetry', () => {
     const env = runEnv('/b/chrome', { PATH: '/bin' })
-    expect(env).toEqual({ PATH: '/bin', HYPERFRAMES_BROWSER_PATH: '/b/chrome', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_AUTO_INSTALL: '1' })
+    expect(env).toEqual({ PATH: '/bin', HYPERFRAMES_BROWSER_PATH: '/b/chrome', HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_AUTO_INSTALL: '1', HYPERFRAMES_NO_TELEMETRY: '1', DO_NOT_TRACK: '1' })
   })
 })
 
@@ -137,6 +166,8 @@ describe('browser ensure', () => {
     expect(env.HYPERFRAMES_BROWSER_PATH).toBeUndefined()
     expect(env.PRODUCER_HEADLESS_SHELL_PATH).toBeUndefined()
     expect(env.PATH).toBe('/bin')
+    expect(env.HYPERFRAMES_NO_TELEMETRY).toBe('1')
+    expect(env.DO_NOT_TRACK).toBe('1')
     if (process.platform === 'darwin' && process.arch === 'arm64') expect(found).toContain(join(data, 'browser/.cache/hyperframes/chrome'))
   })
 
@@ -172,7 +203,7 @@ describe('a render without a browser', () => {
     const data = folder()
     const project = folder()
     writeFileSync(join(project, 'package.json'), '{"x": "hyperframes@0.8.204"}')
-    const renderer = new HyperFrames({ cwd: project, env: { STUDIO_APP_DATA: data }, scope: {} as never })
+    const renderer = new HyperFrames({ cwd: project, env: { STUDIO_APP_DATA: data, HOME: folder() }, scope: {} as never })
     await expect(renderer.check(project, 'p/reel')).rejects.toThrow(NO_BROWSER(join(data, 'browser')))
   })
 })

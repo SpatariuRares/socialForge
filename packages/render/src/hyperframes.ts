@@ -10,10 +10,13 @@
  *     snapshot --at <times> --no-end --output <dir> # the slides, the image, a Three.js still
  *     browser ensure                                # forge-render browser ensure
  *
- * The browser: HYPERFRAMES_BROWSER_PATH when set, otherwise the chrome-headless-shell that
- * `forge-render browser ensure` installed in the app data folder. Every run gets it as
+ * The browser, in this order: HYPERFRAMES_BROWSER_PATH when set; the chrome-headless-shell that
+ * `forge-render browser ensure` installed in the app data folder; the newest one in HyperFrames'
+ * own cache, ~/.cache/hyperframes/chrome (read only: nothing is written, copied or deleted there).
+ * The first and the last are said in one line on stderr. Every run gets it as
  * HYPERFRAMES_BROWSER_PATH, so HyperFrames never looks for one nor downloads one; without one the
- * render stops before it starts. The update check and the auto install of HyperFrames are off.
+ * render stops before it starts. The update check, the auto install and the telemetry of
+ * HyperFrames are off (HYPERFRAMES_NO_TELEMETRY=1, DO_NOT_TRACK=1).
  */
 
 import { spawn } from 'node:child_process'
@@ -104,18 +107,34 @@ export function installedBrowser(home: string, platform: string = process.platfo
 export const NO_BROWSER = (home: string): string =>
   `no browser for HyperFrames: run forge-render browser ensure (it downloads chrome-headless-shell into ${home}), or set HYPERFRAMES_BROWSER_PATH to a Chrome or Chromium`
 
+/** The user's home, as `env` gives it (HOME, USERPROFILE), else the system's. */
+const homeOf = (env: NodeJS.ProcessEnv): string => env.HOME?.trim() || env.USERPROFILE?.trim() || homedir()
+
+/** The line on stderr when the browser comes from HYPERFRAMES_BROWSER_PATH. */
+export const FROM_ENV = (path: string): string => `forge-render: the browser is HYPERFRAMES_BROWSER_PATH, ${path}`
+/** The line on stderr when the browser comes from HyperFrames' own cache. */
+export const FROM_CACHE = (path: string): string => `forge-render: the browser is HyperFrames' own, ${path}`
+
 /** The browser the renders use: HYPERFRAMES_BROWSER_PATH, else the one `browser ensure`
- * installed; stops without one. */
-export function browserPath(env: NodeJS.ProcessEnv = process.env): string {
+ * installed in the app data folder, else the newest one in HyperFrames' own cache
+ * (~/.cache/hyperframes/chrome, only read); stops without one. The first and the last are said on
+ * `warn`. */
+export function browserPath(env: NodeJS.ProcessEnv = process.env, warn: (line: string) => void = (line) => void process.stderr.write(line + '\n')): string {
   const given = env.HYPERFRAMES_BROWSER_PATH?.trim()
   if (given) {
     if (!existsSync(given)) throw new RenderError(`HYPERFRAMES_BROWSER_PATH: ${given} does not exist`)
+    warn(FROM_ENV(given))
     return given
   }
   const home = browserHome(env)
   const found = installedBrowser(home)
-  if (found === null) throw new RenderError(NO_BROWSER(home))
-  return found
+  if (found !== null) return found
+  const cached = installedBrowser(homeOf(env))
+  if (cached !== null) {
+    warn(FROM_CACHE(cached))
+    return cached
+  }
+  throw new RenderError(NO_BROWSER(home))
 }
 
 /** Runs `node <bin> <args>` from `cwd` with `env`; `inherit` shows its output as it goes. */
@@ -131,16 +150,24 @@ export function run(args: readonly string[], cwd: string, env: NodeJS.ProcessEnv
   })
 }
 
-/** The environment of a run: the browser given, no update check nor auto install. */
+/** What every HyperFrames run gets: no update check, no auto install, no telemetry. */
+export const QUIET: Readonly<Record<string, string>> = {
+  HYPERFRAMES_NO_UPDATE_CHECK: '1',
+  HYPERFRAMES_NO_AUTO_INSTALL: '1',
+  HYPERFRAMES_NO_TELEMETRY: '1',
+  DO_NOT_TRACK: '1',
+}
+
+/** The environment of a run: the browser given, no update check, auto install nor telemetry. */
 export function runEnv(browser: string, env: NodeJS.ProcessEnv = process.env): NodeJS.ProcessEnv {
-  return { ...env, HYPERFRAMES_BROWSER_PATH: browser, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_AUTO_INSTALL: '1' }
+  return { ...env, HYPERFRAMES_BROWSER_PATH: browser, ...QUIET }
 }
 
 /** The default Spawner: the bundled bin, with the browser looked up once, at the first run. */
-export function defaultSpawner(env: NodeJS.ProcessEnv = process.env): Spawner {
+export function defaultSpawner(env: NodeJS.ProcessEnv = process.env, warn?: (line: string) => void): Spawner {
   let browser: string | null = null
   return async (args, cwd) => {
-    browser ??= browserPath(env)
+    browser ??= browserPath(env, warn)
     return run(args, cwd, runEnv(browser, env))
   }
 }
@@ -214,7 +241,7 @@ export const defaultInstaller: Installer = async (args, env) => (await run(args,
  * path of the browser the renders will use. */
 export async function ensureBrowser(env: NodeJS.ProcessEnv = process.env, installer: Installer = defaultInstaller): Promise<string> {
   const home = browserHome(env)
-  const child: NodeJS.ProcessEnv = { ...env, HOME: home, USERPROFILE: home, HYPERFRAMES_NO_UPDATE_CHECK: '1', HYPERFRAMES_NO_AUTO_INSTALL: '1' }
+  const child: NodeJS.ProcessEnv = { ...env, HOME: home, USERPROFILE: home, ...QUIET }
   delete child.HYPERFRAMES_BROWSER_PATH
   delete child.PRODUCER_HEADLESS_SHELL_PATH
   const status = await installer(['browser', 'ensure'], child)

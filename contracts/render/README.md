@@ -90,8 +90,10 @@ through the CLI:
 | the slides, the image, a still of a model | CLI | `snapshot --at <times> --no-end --output <dir>`, then `ffmpeg -loglevel error -y -i <png> -q:v 2 <jpg>` |
 | the browser | CLI | `browser ensure` (only `forge-render browser ensure`) |
 
-Every run gets `HYPERFRAMES_BROWSER_PATH` (the browser found, below), `HYPERFRAMES_NO_UPDATE_CHECK=1`
-and `HYPERFRAMES_NO_AUTO_INSTALL=1`. ReelForge runs `npx --yes hyperframes@<pin>` with the version
+Every run (`browser ensure` too) gets `HYPERFRAMES_BROWSER_PATH` (the browser found, below; not
+`browser ensure`), `HYPERFRAMES_NO_UPDATE_CHECK=1`, `HYPERFRAMES_NO_AUTO_INSTALL=1`,
+`HYPERFRAMES_NO_TELEMETRY=1` and `DO_NOT_TRACK=1`: HyperFrames sends no telemetry. The golden
+cases record the argv and the cwd of each run, not its environment, so they did not change. ReelForge runs `npx --yes hyperframes@<pin>` with the version
 the scripts of the project's package.json pin (copied from the format: 0.8.204); it stops when
 they pin none or several, and so does the port, with the same line. **A pin other than 0.8.204**
 does not change the version: the bundled one runs, after one line on stderr:
@@ -111,8 +113,18 @@ app data folder is Studio's: `STUDIO_APP_DATA`, else `~/Library/Application Supp
 Studio` (macOS), `%APPDATA%\Social Forge Studio` (Windows), `$XDG_CONFIG_HOME/social-forge-studio`
 (others). It runs only when asked.
 
-A render takes `HYPERFRAMES_BROWSER_PATH` when set (it must exist), else the newest
-chrome-headless-shell there; without one it stops before any HyperFrames run, exit 1:
+A render looks for its browser in this order:
+
+1. `HYPERFRAMES_BROWSER_PATH`, when set (it must exist); one line on stderr:
+   `forge-render: the browser is HYPERFRAMES_BROWSER_PATH, <path>`;
+2. the newest chrome-headless-shell in the app data folder, where `browser ensure` installs
+   (`<app data>/browser/.cache/hyperframes/chrome/`), with nothing on stderr;
+3. the newest chrome-headless-shell of the host's platform and arch in HyperFrames' own cache,
+   `~/.cache/hyperframes/chrome/chrome-headless-shell/` (`~` is `HOME`, or `USERPROFILE`); one
+   line on stderr: `forge-render: the browser is HyperFrames' own, <path>`. That cache is only
+   read: nothing is written, copied or deleted there.
+
+Without one it stops before any HyperFrames run, exit 1:
 
 ```
 no browser for HyperFrames: run forge-render browser ensure (it downloads chrome-headless-shell into <app data>/browser), or set HYPERFRAMES_BROWSER_PATH to a Chrome or Chromium
@@ -196,7 +208,8 @@ content=drawable attribute`; a reel needs chrome-headless-shell.
 | ReelForge | Here | Why |
 | --- | --- | --- |
 | `npx --yes hyperframes@<pin>`, the pin of the project | `node <bin>` of the bundled 0.8.204; another pin warns in one line | one version, no download at render time |
-| HyperFrames finds (or downloads) its browser | the browser is found before the run and given to it; none stops with one line | no download outside `browser ensure` |
+| HyperFrames finds (or downloads) its browser | the browser is found before the run (HYPERFRAMES_BROWSER_PATH, the app data folder, HyperFrames' cache, the first and the last said on stderr) and given to it; none stops with one line | no download outside `browser ensure` |
+| HyperFrames runs with its telemetry on | `HYPERFRAMES_NO_TELEMETRY=1` and `DO_NOT_TRACK=1` on every run | nothing leaves the machine; the outputs do not change |
 | `render <post> <unknown>` prints the whole help, exit 1 | the usage of forge-render, exit 2 | usage errors exit 2 in this repository |
 | the key of a cached slide hashes ReelForge's engine digest | it hashes this engine's (`delivery.slideFingerprint` with this package's formats, assets, three and code) | the digest is of the engine code; a cache of one engine is not the other's |
 | a photo by URL: `urllib.request.urlopen(url, timeout=60)`, a traceback when it fails | a fetch with 60 s in a child Node, a stop in one line `<url>: the photo cannot be downloaded (…)` | the download of a fill is synchronous in packages/models |

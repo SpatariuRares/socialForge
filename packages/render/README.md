@@ -34,9 +34,13 @@ HyperFrames renders in a Chrome. `forge-render browser ensure` is the only step 
 one: it runs the bundled `hyperframes browser ensure` (its progress on the terminal) with the
 app data folder of Social Forge as its home, so chrome-headless-shell goes to
 `<app data>/browser/.cache/hyperframes/chrome/` (on macOS `~/Library/Application Support/Social
-Forge Studio/browser/…`; `STUDIO_APP_DATA` moves it). A render finds it there, or takes
-`HYPERFRAMES_BROWSER_PATH` when it is set, and gives it to every HyperFrames run, which then never
-looks for a browser of its own nor downloads one. Without either, a render stops before it starts:
+Forge Studio/browser/…`; `STUDIO_APP_DATA` moves it). A render takes, in this order,
+`HYPERFRAMES_BROWSER_PATH` when it is set, the one in the app data folder, then the newest
+chrome-headless-shell of this platform in HyperFrames' own cache `~/.cache/hyperframes/chrome`
+(only read, never written to); the first and the last are said in one line on stderr. It gives
+the browser to every HyperFrames run, which then never looks for one of its own nor downloads
+one. Every run also gets `HYPERFRAMES_NO_TELEMETRY=1` and `DO_NOT_TRACK=1` (and no update check
+nor auto install). Without a browser, a render stops before it starts:
 
 ```
 no browser for HyperFrames: run forge-render browser ensure (it downloads chrome-headless-shell into <app data>/browser), or set HYPERFRAMES_BROWSER_PATH to a Chrome or Chromium
