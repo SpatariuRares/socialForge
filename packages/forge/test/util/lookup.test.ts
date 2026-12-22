@@ -5,7 +5,7 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { executable, find, locations, loginShell, ToolLookupError } from '../src/index.ts'
+import { executable, find, locations, loginShell, ToolLookupError } from '../../src/util/tool-lookup.ts'
 
 let tmp: string
 beforeEach(() => void (tmp = realpathSync(mkdtempSync(join(tmpdir(), 'tool-lookup-')))))
