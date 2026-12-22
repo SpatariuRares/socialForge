@@ -90,9 +90,10 @@ export { composed, composedIn, firstScene } from './content.ts'
 export { captionProblems, coverMs, MAX_SLIDES, referenceProblems, slideThemes } from './rules.ts'
 export { bySource, hookText, MAX_WORDS, readingScene, Research, tooLong, unknownNumbers } from './texts.ts'
 export { hookSize } from './assets.ts'
+export * as postFormats from './post-formats.ts'
 
 // The project, the Scope and the loader.
-export { catalogOf, loadBlocks, loadModels, makeScope, openScope, type OpenOptions, type Warn, type ScopeValues } from './loader.ts'
+export { catalogOf, loadBlocks, loadModels, loadModule, makeScope, openScope, type OpenOptions, type Warn, type ScopeValues } from './loader.ts'
 export type { CaptionRules, Scope } from './scope.ts'
 export { ModelsError } from './errors.ts'
 export { PyException } from './py.ts'

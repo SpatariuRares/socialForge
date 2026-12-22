@@ -1,0 +1,40 @@
+{
+  "name": "@social-forge/content",
+  "version": "0.1.0",
+  "description": "The offline core of the ReelForge engine on a post: check with the [checks] of the project, the hook of the Claude Code plugin, the Handoff contract, the delivery, the Scene Plan timing of the reel and the moves between the states, as the forge-content command.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "bin": {
+    "forge-content": "dist/bin.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "node ../prepare-linked.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@social-forge/media": "file:../media",
+    "@social-forge/media-gen": "file:../media-gen",
+    "@social-forge/models": "file:../models",
+    "@social-forge/presenter": "file:../presenter",
+    "@social-forge/project": "file:../project",
+    "@social-forge/pyformat": "file:../pyformat",
+    "@social-forge/reader-test": "file:../reader-test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -128,6 +128,12 @@ async function imported(file: string): Promise<Record<string, unknown>> {
   }
 }
 
+/** The exports of one brand pack module (`.ts`, `.js` or `.mjs`), loaded as the models and blocks
+ * are: BrandError `<file>: cannot be loaded (…)` when it throws. */
+export async function loadModule(file: string): Promise<Record<string, unknown>> {
+  return imported(file)
+}
+
 /** The models of the `folder` of a brand pack, one per file with `MODEL`, in the order of the
  * file names. */
 export async function loadModels(folder: string, warn: Warn = stderrWarn): Promise<Model[]> {
