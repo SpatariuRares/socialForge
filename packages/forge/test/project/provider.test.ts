@@ -8,8 +8,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { imageSettings, load, PROVIDERS } from '../src/config.ts'
-import { VOICE_SECTIONS, voiceFileSection } from '../src/registry.ts'
+import { imageSettings, load, PROVIDERS } from '../../src/project/config.ts'
+import { VOICE_SECTIONS, voiceFileSection } from '../../src/project/registry.ts'
 import { cleanScratch, cli, scratch } from './helpers-a.ts'
 
 // A project as a person writes it, with comments that must survive a change.

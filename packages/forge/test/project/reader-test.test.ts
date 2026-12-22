@@ -6,10 +6,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { main } from '../src/cli.ts'
-import { ConfigError, load } from '../src/config.ts'
-import * as readerSettings from '../src/reader-settings.ts'
-import { SettingsError, type Settings } from '../src/reader-settings.ts'
+import { main } from '../../src/project/cli.ts'
+import { ConfigError, load } from '../../src/project/config.ts'
+import * as readerSettings from '../../src/project/reader-settings.ts'
+import { SettingsError, type Settings } from '../../src/project/reader-settings.ts'
 import { append, handoffProject, read, remove, temporary, writeConfig } from './helpers-b.ts'
 
 const DEV = ['clear', 'useful', 'new', 'concrete', 'worth saving']

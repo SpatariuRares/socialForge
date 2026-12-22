@@ -10,11 +10,11 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import * as brand from '../src/brand.ts'
-import { BrandError } from '../src/brand.ts'
-import * as brandTexts from '../src/brand-texts.ts'
-import { imageSettings, load, states } from '../src/config.ts'
-import { voiceFileSection } from '../src/registry.ts'
+import * as brand from '../../src/project/brand.ts'
+import { BrandError } from '../../src/project/brand.ts'
+import * as brandTexts from '../../src/project/brand-texts.ts'
+import { imageSettings, load, states } from '../../src/project/config.ts'
+import { voiceFileSection } from '../../src/project/registry.ts'
 import { cleanScratch, files, plain, Project, PYTHON, readToml, scratch, writeExampleBrand } from './helpers-a.ts'
 
 const quiet = (): void => {}

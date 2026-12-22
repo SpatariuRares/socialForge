@@ -6,19 +6,19 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CommandCase, FileContent, Project, ProjectCase } from '../../../contracts/project/golden.ts'
-import * as brand from '../src/brand.ts'
-import * as brandTexts from '../src/brand-texts.ts'
-import { main as own } from '../src/cli.ts'
-import { ConfigError, load } from '../src/config.ts'
-import { dumps, type Json } from '../src/py.ts'
-import { loads } from '../src/pyjson.ts'
+import type { CommandCase, FileContent, Project, ProjectCase } from '../../../../contracts/project/golden.ts'
+import * as brand from '../../src/project/brand.ts'
+import * as brandTexts from '../../src/project/brand-texts.ts'
+import { main as own } from '../../src/project/cli.ts'
+import { ConfigError, load } from '../../src/project/config.ts'
+import { dumps, type Json } from '../../src/project/py.ts'
+import { loads } from '../../src/project/pyjson.ts'
 
 // REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
-const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const shim = new URL('../../src/cli/compat.ts', import.meta.url).href
 const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('project') : own
 
-const GOLDEN = fileURLToPath(new URL('../../../contracts/project/golden/', import.meta.url))
+const GOLDEN = fileURLToPath(new URL('../../../../contracts/project/golden/', import.meta.url))
 const top = realpathSync(mkdtempSync(join(tmpdir(), 'project-golden-')))
 const staging = join(top, 'staging')
 mkdirSync(staging)

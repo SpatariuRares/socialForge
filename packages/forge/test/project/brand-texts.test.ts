@@ -4,8 +4,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import * as brandTexts from '../src/brand-texts.ts'
-import { BrandError } from '../src/brand-texts.ts'
+import * as brandTexts from '../../src/project/brand-texts.ts'
+import { BrandError } from '../../src/project/brand-texts.ts'
 import { remove, temporary } from './helpers-b.ts'
 
 // The fake brand pack: a recipe page, nothing of the test brand pack.

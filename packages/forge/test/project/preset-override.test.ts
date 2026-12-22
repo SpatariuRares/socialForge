@@ -5,7 +5,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { loads } from '../src/toml.ts'
+import { loads } from '../../src/project/toml.ts'
 import { Project } from './helpers-a.ts'
 
 describe('PresetOverrideTest', () => {

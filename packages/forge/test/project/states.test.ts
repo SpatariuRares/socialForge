@@ -4,8 +4,8 @@
 import { mkdirSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { load, type Config } from '../src/config.ts'
-import { StateError, stateOf } from '../src/states.ts'
+import { load, type Config } from '../../src/project/config.ts'
+import { StateError, stateOf } from '../../src/project/states.ts'
 import { remove, temporary, write } from './helpers-b.ts'
 
 const CF = '00000000001'

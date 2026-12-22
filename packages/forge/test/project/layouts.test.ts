@@ -4,11 +4,11 @@
 // how brand.toml declares them and what info reports.
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import * as brand from '../src/brand.ts'
-import { BrandError } from '../src/brand.ts'
-import * as brandTexts from '../src/brand-texts.ts'
-import { load } from '../src/config.ts'
-import * as info from '../src/info.ts'
+import * as brand from '../../src/project/brand.ts'
+import { BrandError } from '../../src/project/brand.ts'
+import * as brandTexts from '../../src/project/brand-texts.ts'
+import { load } from '../../src/project/config.ts'
+import * as info from '../../src/project/info.ts'
 import { append, handoffProject, read, remove, write, writeConfig } from './helpers-b.ts'
 
 const LAYOUTS = `

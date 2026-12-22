@@ -24,7 +24,7 @@
  * threshold and variants have no default.
  */
 
-import { repr as floatRepr, round, sum } from '@social-forge/pyformat'
+import { repr as floatRepr, round, sum } from '../util/pyformat.ts'
 import { isLanguage, CODES } from './language.ts'
 import { distinct, filled, isDict, isInt, isList, isNumber, sorted, splitlines, str, strip, type Py, type PyDict } from './py.ts'
 import { isFile, join, name, readText } from './pypath.ts'

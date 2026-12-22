@@ -11,8 +11,8 @@
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { ConfigError, load, PROVIDERS, type Config } from '../src/config.ts'
-import { IMAGE_SETTINGS, names, register, schema, type Setting } from '../src/registry.ts'
+import { ConfigError, load, PROVIDERS, type Config } from '../../src/project/config.ts'
+import { IMAGE_SETTINGS, names, register, schema, type Setting } from '../../src/project/registry.ts'
 import { cleanScratch, cli, plain, readToml, scratch, type Done } from './helpers-a.ts'
 
 const PROJECT = `[folders]

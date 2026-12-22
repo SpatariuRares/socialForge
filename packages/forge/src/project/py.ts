@@ -5,7 +5,7 @@
  * `str.strip`, `sorted` of strings and the OSError lines.
  */
 
-import { repr as floatRepr } from '@social-forge/pyformat'
+import { repr as floatRepr } from '../util/pyformat.ts'
 
 /** A Python value as tomllib or json.loads gives it. */
 export type Py = string | bigint | number | boolean | null | Py[] | PyDict | PyDate | PyTime | PyDateTime

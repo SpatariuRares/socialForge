@@ -1,10 +1,10 @@
 # project
 
-`@social-forge/project` reads and checks a ReelForge project as ReelForge 0.16.0 does:
+`@social-forge/forge` reads and checks a ReelForge project as ReelForge 0.16.0 does:
 reelforge.toml, the brand pack (brand.toml and its `[texts]`), the Page Type Presets and the
 Providers. Its command, `forge-project`, takes over `reelforge init`, `reelforge info` and
 `reelforge provider` with the same output, byte for byte; the contract and its golden cases are in
-[`contracts/project`](../../contracts/project/README.md).
+[`contracts/project`](../../../../contracts/project/README.md).
 
 ## Commands
 
@@ -27,7 +27,7 @@ stderr with exit code 1; a wrong command line prints the usage with exit code 2.
 | `brand`, `brandTexts` | `load` of brand.toml and of its `[texts]` |
 | `pageTypes`, `language`, `registry`, `readerSettings`, `three`, `facts`, `texts` | the presets, the content languages, the Provider registries, `[reader_test]`, `[three]`, the fields of the facts, the hashtag |
 | `paths`, `states` | the folders of the posts and of their states |
-| `info`, `init`, `provider`, `main` | the commands, as functions and as the command line; `Place.engine` is the version `info` reports (`info.ENGINE`, 0.16.0, without; packages/reelforge gives its own) |
+| `info`, `init`, `provider`, `main` | the commands, as functions and as the command line; `Place.engine` is the version `info` reports (`info.ENGINE`, 0.16.0, without; packages/forge/src/cli gives its own) |
 | `toml`, `pyjson`, `shlex`, `py`, `pypath` | Python's tomllib, json, shlex.split, values and paths, for the messages and values to read as Python's |
 | `ConfigError` | the one-line error of every reader |
 
@@ -42,8 +42,8 @@ brand pack are not loaded. They stay in ReelForge.
 ## Tests
 
 ```sh
-npm --prefix packages/project ci
-npm --prefix packages/project test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project project
 ```
 
 `test/golden.test.ts` runs every case of `contracts/project/golden/` exactly; the other tests are

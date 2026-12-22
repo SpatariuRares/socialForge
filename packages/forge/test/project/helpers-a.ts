@@ -6,8 +6,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach } from 'vitest'
-import { main } from '../src/cli.ts'
-import { loads } from '../src/toml.ts'
+import { main } from '../../src/project/cli.ts'
+import { loads } from '../../src/project/toml.ts'
 
 const made: string[] = []
 

@@ -13,7 +13,7 @@ import { comparePaths, readText } from './pypath.ts'
 import { loads } from './toml.ts'
 
 /** The folder of the preset files, next to src/ and dist/. */
-export const FOLDER = fileURLToPath(new URL('../page_types/', import.meta.url))
+export const FOLDER = fileURLToPath(new URL('../../page_types/', import.meta.url))
 /** The page type of a project that does not choose one (init). */
 export const DEFAULT = 'educational'
 /** The formats a page can produce: the reel, the carousel and the single image. */

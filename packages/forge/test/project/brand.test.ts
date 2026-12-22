@@ -4,8 +4,8 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import * as brand from '../src/brand.ts'
-import { BrandError } from '../src/brand.ts'
+import * as brand from '../../src/project/brand.ts'
+import { BrandError } from '../../src/project/brand.ts'
 import { FAKE_TOML, read, remove, temporary, writeFakeBrand } from './helpers-b.ts'
 
 const FAKE_BLOCKS = `

@@ -16,7 +16,7 @@
  * `source`, `defaults`, `limits` and `values`, and keeps the others for the brand's own tools.
  */
 
-import { general } from '@social-forge/pyformat'
+import { general } from '../util/pyformat.ts'
 import { ConfigError } from './errors.ts'
 import { dumps, filled, isDict, isList, isNumber, oserror, sorted, str, within, type Py, type PyDict } from './py.ts'
 import { isDir, isFile, join, parent, readText, relativeTo, resolve } from './pypath.ts'

@@ -6,10 +6,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import * as brand from '../src/brand.ts'
-import { BrandError } from '../src/brand.ts'
-import type { Py, PyDict } from '../src/py.ts'
-import * as three from '../src/three.ts'
+import * as brand from '../../src/project/brand.ts'
+import { BrandError } from '../../src/project/brand.ts'
+import type { Py, PyDict } from '../../src/project/py.ts'
+import * as three from '../../src/project/three.ts'
 import { append, handoffProject, read, remove, write, writeConfig } from './helpers-b.ts'
 
 const THREE = `

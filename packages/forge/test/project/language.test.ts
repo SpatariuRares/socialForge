@@ -2,7 +2,7 @@
 // reelforge.toml, picks the fixed texts the engine writes into a post (language.ts). The examples
 // composed in English (EnglishPostTest) are left out: composing posts is ReelForge's.
 import { describe, expect, it } from 'vitest'
-import { LANGUAGES, localized } from '../src/language.ts'
+import { LANGUAGES, localized } from '../../src/project/language.ts'
 
 describe('TablesTest', () => {
   it('test_every_language_has_the_same_texts', () => {

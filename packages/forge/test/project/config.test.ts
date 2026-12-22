@@ -11,8 +11,8 @@ import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { ConfigError, imageSettings, load, states } from '../src/config.ts'
-import { joined } from '../src/registry.ts'
+import { ConfigError, imageSettings, load, states } from '../../src/project/config.ts'
+import { joined } from '../../src/project/registry.ts'
 import { cleanScratch, cli, files, plain, scratch, writeExampleBrand } from './helpers-a.ts'
 
 // The brand pack of the readers' tests, outside every project, with absolute paths.
