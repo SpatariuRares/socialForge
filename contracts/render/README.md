@@ -157,12 +157,39 @@ The comparison of the frames, at three levels, against ReelForge's render of the
    halfway compared as the stills (PSNR ≥ 40 dB, the encoder's tolerance), and the audio
    checks of `render` passing on both.
 
-Done once, by hand, on ReelForge's test project with the system Chrome
-(`HYPERFRAMES_BROWSER_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-forge-render render faro`, Chrome installed on the machine, nothing downloaded): the check passed
-on the three projects, `render faro carousel` and `render faro image` wrote real JPEGs of
-1080×1350; the reel stopped in HyperFrames (`DrawElementImage requires the canvas to have the
-content=drawable attribute`): its fast capture needs chrome-headless-shell, not a desktop Chrome.
+### Done by hand (2026-12-22)
+
+On ReelForge's test project (`tests/fixture/brand`, the post `faro`), one copy per engine, both
+with **the same browser**: the chrome-headless-shell **154.0.8037.57** already on the machine in
+`~/.cache/puppeteer/chrome-headless-shell/mac_arm-154.0.8037.57/` (not the 152.0.7977.30 that
+hyperframes 0.8.204 manages: so the comparison is about the two engines, not about a browser
+HyperFrames supports), given as `HYPERFRAMES_BROWSER_PATH`; nothing was downloaded and
+`~/.cache/puppeteer` was the same before and after. ReelForge's `npx --yes hyperframes@0.8.204`
+went through a shim that runs the same bundled `node <bin>`, so both ran one hyperframes.
+
+```sh
+export HYPERFRAMES_BROWSER_PATH=~/.cache/puppeteer/chrome-headless-shell/mac_arm-154.0.8037.57/chrome-headless-shell-mac-arm64/chrome-headless-shell
+(cd oracle && reelforge fill faro) ; (cd port && forge-render fill faro) ; diff -r oracle/out port/out
+(cd <side>/out/faro/<format> && node <bin> check --json)       # carousel, reel, image, both sides
+(cd oracle && PATH=shim:$PATH reelforge render faro [carousel|image]) ; (cd port && forge-render render faro [carousel|image])
+python frames.py oracle/out/faro port/out/faro                  # decoded with ffmpeg, compared with numpy
+```
+
+| Case | Result |
+| --- | --- |
+| `fill faro`: the three projects | `diff -r` empty |
+| `check --json` of carousel, reel, image | `ok: true` on both, the same findings (lint 9/17/1, runtime 8 each); only HyperFrames' run id and the paths differ |
+| `render faro` | both stop at the same reel check, the same lines (`faro/reel: too slow`, `3.4 s without a beat, at most 3`): the test project's reel is slow by design; reel.mp4 written by both, **byte for byte the same**, 26.0 s |
+| `render faro carousel`, `render faro image` | post-1…7.jpg and image.jpg byte for byte the same; handoff.json the same; the same stdout |
+| 12 frames of the reel, at (i + ½)/12 of its length | all the same (difference 0) |
+
+The declared tolerance (for another browser or machine): per pixel and channel |a − b| ≤ 8 is
+equal; a pair passes with at most 0.5 % of its pixels beyond that and no channel more than 64
+apart; the reel within one frame (1/30 s) of the same length. Observed: maximum 0, share 0.
+
+The system Chrome (`/Applications/Google Chrome.app`) does the check and the stills, but not the
+reel: HyperFrames' fast capture stops with `DrawElementImage requires the canvas to have the
+content=drawable attribute`; a reel needs chrome-headless-shell.
 
 ## Differences from ReelForge
 
