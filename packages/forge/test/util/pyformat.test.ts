@@ -2,13 +2,13 @@
 // ReelForge's Python): the ties, the whole floats, the infinities and the exponents.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { fixed, general, percent, repr, round, sum } from '../src/index.ts'
-import type { FormatCases, GoldenNumber } from '../../../contracts/media/golden.ts'
+import { fixed, general, percent, repr, round, sum } from '../../src/util/pyformat.ts'
+import type { FormatCases, GoldenNumber } from '../../../../contracts/media/golden.ts'
 
 type Pairs = FormatCases['repr']
 
 const cases = JSON.parse(
-  readFileSync(new URL('../../../contracts/media/golden/format.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../../../../contracts/media/golden/format.json', import.meta.url), 'utf8'),
 ) as FormatCases
 
 /** A golden number: JSON has no infinities, the generator writes them as strings. */
