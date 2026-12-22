@@ -1,9 +1,11 @@
 /**
  * @social-forge/reader-test: the reader test of a ReelForge carousel (reader_test.py and the
- * `variants` command of ReelForge 0.16.0). The commands as functions and the files they read and
- * write.
+ * `variants` command of ReelForge 0.16.0). The commands as functions, the files they read and
+ * write, and the seam with the engine: what choice.json means for `check`, `render` and the
+ * publication record (choice.ts).
  */
 
+export { chosen, choiceFile, guard, readerSummary } from './choice.ts'
 export { unifiedDiff } from './difflib.ts'
 export { ReaderTestError } from './errors.ts'
 export { canonical, type Num } from './py.ts'
