@@ -9,6 +9,7 @@ and version, and can be installed and run on its own.
 | [`packages/studio`](packages/studio) | Local editorial calendar with optional [scheduling](packages/studio/README.md#schedule-a-post) and publication records. |
 | [`packages/publisher`](packages/publisher) | Publisher: a Cloudflare Worker that publishes the queued posts on a 15-minute cron. |
 | [`packages/analytics`](packages/analytics) | `forge-analytics report`: the Insights of published posts beside their creative choices. |
+| [`packages/media`](packages/media) | `forge-media motion` and `loudness`: the motion and the loudness of a rendered reel, with ffmpeg. |
 
 ## Run from the root
 
@@ -29,6 +30,7 @@ Each package can also be run on its own:
 | `npm run publisher:test`, `publisher:typecheck` | the same scripts of `packages/publisher` |
 | `npm run publisher:deploy:check`, `publisher:deploy` | a dry run, then the real deploy of the Worker |
 | `npm run analytics:test`, `analytics:typecheck` | the same scripts of `packages/analytics` |
+| `npm run media:test`, `media:typecheck` | the same scripts of `packages/media` |
 
 The root has no dependencies of its own: every package keeps its own
 `package.json` and lockfile.
