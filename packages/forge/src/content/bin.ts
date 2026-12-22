@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { gitTransition } from '@social-forge/repository'
+import { gitTransition } from '../repository/index.ts'
 import { main } from './cli.ts'
 
 const stderr = (text: string): void => void process.stderr.write(text)

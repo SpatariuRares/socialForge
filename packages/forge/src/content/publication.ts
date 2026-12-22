@@ -4,7 +4,7 @@
  * Studio is its one writer (README, "The publication record").
  */
 
-import { py, pyjson, pypath } from '@social-forge/project'
+import { py, pyjson, pypath } from '../project/index.ts'
 
 export const FILE = 'publication.json'
 

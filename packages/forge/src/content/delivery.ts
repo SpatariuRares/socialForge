@@ -21,10 +21,10 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join as joinNative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { composed, type PyDict, type Scope } from '@social-forge/models'
-import { videoSize } from '@social-forge/media'
-import { config as configs, paths, py, pyjson, pypath } from '@social-forge/project'
-import { zipped, type Member } from '@social-forge/reader-test'
+import { composed, type PyDict, type Scope } from '../models/index.ts'
+import { videoSize } from '../media/index.ts'
+import { config as configs, paths, py, pyjson, pypath } from '../project/index.ts'
+import { zipped, type Member } from '../reader/zip.ts'
 import { DeliveryError } from './errors.ts'
 import * as handoff from './handoff.ts'
 import * as postFormats from './post-formats.ts'
@@ -44,7 +44,7 @@ export const ENGINE_VERSION = '0.16.0'
 /** The engine files of this package's side of the render: the built-in blocks of packages/models
  * (their templates) and this package. */
 export function enginePlaces(): string[] {
-  const models = dirname(dirname(fileURLToPath(import.meta.resolve('@social-forge/models'))))
+  const models = dirname(dirname(dirname(fileURLToPath(import.meta.resolve('../models/index.ts')))))
   return [joinNative(models, 'blocks')]
 }
 
@@ -52,7 +52,7 @@ export function enginePlaces(): string[] {
  * keep those of the source, and the zip takes them). */
 const copyFile = (source: string, target: string): void => writeFileSync(target, readFileSync(source))
 
-const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)))
+const PACKAGE = dirname(dirname(dirname(fileURLToPath(import.meta.url))))
 
 const resolved = (path: string): string => pypath.resolve(path, process.cwd())
 

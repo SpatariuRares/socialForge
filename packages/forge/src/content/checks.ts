@@ -8,8 +8,8 @@
 
 import { spawnSync } from 'node:child_process'
 import { constants } from 'node:os'
-import { py } from '@social-forge/project'
-import { general } from '@social-forge/pyformat'
+import { py } from '../project/index.ts'
+import { general } from '../util/pyformat.ts'
 
 /** Seconds before one check counts as stuck, and the budget of all of them, so that hanging
  * commands never trip the 60 seconds of the hook. */

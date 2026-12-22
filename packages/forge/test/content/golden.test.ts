@@ -9,12 +9,12 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import type { Case, CasesFile } from '../../../contracts/content/golden.ts'
-import { USAGE } from '../src/cli.ts'
-import { digestOf } from '../src/delivery.ts'
+import type { Case, CasesFile } from '../../../../contracts/content/golden.ts'
+import { USAGE } from '../../src/content/cli.ts'
+import { digestOf } from '../../src/content/delivery.ts'
 import { changes, cli, materialize, snapshot } from './helpers.ts'
 
-const GOLDEN = new URL('../../../contracts/content/golden/cases.json', import.meta.url)
+const GOLDEN = new URL('../../../../contracts/content/golden/cases.json', import.meta.url)
 const cases = JSON.parse(readFileSync(GOLDEN, 'utf8')) as CasesFile
 
 /** delivery.json with its hashes as the golden cases keep them. */

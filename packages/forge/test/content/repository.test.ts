@@ -8,12 +8,12 @@
 
 import { readFileSync } from 'node:fs'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { Case, CasesFile } from '../../../contracts/repository/golden.ts'
-import { fixedGit, gitTransition, NO_GIT } from '@social-forge/repository'
-import { cleanup, GIT, gitPart, prepared, state } from '../../repository/test/golden-helpers.ts'
+import type { Case, CasesFile } from '../../../../contracts/repository/golden.ts'
+import { fixedGit, gitTransition, NO_GIT } from '../../src/repository/index.ts'
+import { cleanup, GIT, gitPart, prepared, state } from '../repository/golden-helpers.ts'
 import { cli } from './helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 afterAll(cleanup)
 
 async function replay(found: Case): Promise<void> {
@@ -40,7 +40,7 @@ describe('the forge-content bin', () => {
     const { spawnSync } = await import('node:child_process')
     const found = cases.cases.find((item) => item.case === 'publish a draft by hand')!
     const { root, env } = await prepared(cases, found)
-    const bin = new URL('../src/bin.ts', import.meta.url).pathname
+    const bin = new URL('../../src/content/bin.ts', import.meta.url).pathname
     const before = await state(root, env)
     const { FORGE_PUSH: _, ...plain } = env
     const done = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', bin, 'approve', 'post'], { cwd: root, env: { ...plain, FORGE_GIT: GIT }, encoding: 'utf8' })

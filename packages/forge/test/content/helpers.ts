@@ -8,16 +8,16 @@ import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, real
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { composed, modelOf, openScope } from '@social-forge/models'
-import { pypath } from '@social-forge/project'
-import { main as own, type Place } from '../src/cli.ts'
-import * as handoff from '../src/handoff.ts'
-import * as postFormats from '../src/post-formats.ts'
-import type { Renderer } from '../src/renderer.ts'
-import type { OnTransition } from '../src/states.ts'
+import { composed, modelOf, openScope } from '../../src/models/index.ts'
+import { pypath } from '../../src/project/index.ts'
+import { main as own, type Place } from '../../src/content/cli.ts'
+import * as handoff from '../../src/content/handoff.ts'
+import * as postFormats from '../../src/content/post-formats.ts'
+import type { Renderer } from '../../src/content/renderer.ts'
+import type { OnTransition } from '../../src/content/states.ts'
 
 // REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
-const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const shim = new URL('../../src/cli/compat.ts', import.meta.url).href
 const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('content') : own
 
 /** A temporary root with `files`. */
@@ -126,7 +126,7 @@ export const fakeRepository: OnTransition = (event) => {
 }
 
 /** The command hook-check runs in the tests: this package's bin from its sources. */
-export const CHECK_COMMAND = [process.execPath, '--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('../src/bin.ts', import.meta.url))]
+export const CHECK_COMMAND = [process.execPath, '--no-warnings', '--experimental-strip-types', fileURLToPath(new URL('../../src/content/bin.ts', import.meta.url))]
 
 export interface Done {
   stdout: string

@@ -12,7 +12,7 @@
  */
 
 import { mkdirSync, renameSync } from 'node:fs'
-import { pypath, states as projectStates, type Config } from '@social-forge/project'
+import { pypath, states as projectStates, type Config } from '../project/index.ts'
 
 export const { StateError } = projectStates
 export const NOT_COMMITTED = 'not committed: the content folder is not a git repo of its own, commit it by hand'

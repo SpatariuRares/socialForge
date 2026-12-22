@@ -13,7 +13,7 @@
  */
 
 import { fileURLToPath } from 'node:url'
-import { config as configs, ConfigError, py, pyjson, pypath, type Config } from '@social-forge/project'
+import { config as configs, ConfigError, py, pyjson, pypath, type Config } from '../project/index.ts'
 import * as checks from './checks.ts'
 
 /** The files of a post that `check` reads. */

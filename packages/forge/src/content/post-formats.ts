@@ -4,8 +4,8 @@
  * stops with `<cf>: <reason>`.
  */
 
-import { postFormats, type Py } from '@social-forge/models'
-import { paths, pyjson, pypath, type Config } from '@social-forge/project'
+import { postFormats, type Py } from '../models/index.ts'
+import { paths, pyjson, pypath, type Config } from '../project/index.ts'
 import { ContentError } from './errors.ts'
 
 export const FormatsError = postFormats.FormatsError

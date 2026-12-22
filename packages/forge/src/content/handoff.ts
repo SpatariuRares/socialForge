@@ -6,14 +6,14 @@
  */
 
 import { readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
-import { AssetsReadError } from '@social-forge/assets-read'
-import { composed, coverMs, ModelsError, modelOf, PyException, type PyDict, type Scope } from '@social-forge/models'
-import { config as configs, facts, py, pyjson, pypath } from '@social-forge/project'
+import { AssetsReadError } from '../assets/index.ts'
+import { composed, coverMs, ModelsError, modelOf, PyException, type PyDict, type Scope } from '../models/index.ts'
+import { config as configs, facts, py, pyjson, pypath } from '../project/index.ts'
 import { HandoffError } from './errors.ts'
 import { reelTiming } from './plans.ts'
 import * as postFormats from './post-formats.ts'
 import * as publication from './publication.ts'
-import { series } from '@social-forge/reader-test'
+import * as series from '../reader/series.ts'
 import { creativeSummary } from './summary.ts'
 
 export const HANDOFF_VERSION = 1n

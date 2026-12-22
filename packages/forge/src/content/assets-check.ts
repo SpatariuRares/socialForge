@@ -11,8 +11,8 @@
  */
 
 import { statSync } from 'node:fs'
-import { modelOf, type PyDict, type Scope } from '@social-forge/models'
-import { paths, py, pyjson, pypath } from '@social-forge/project'
+import { modelOf, type PyDict, type Scope } from '../models/index.ts'
+import { paths, py, pyjson, pypath } from '../project/index.ts'
 import { ContentError } from './errors.ts'
 
 export const FILE = 'assets.json'

@@ -8,7 +8,7 @@
  * the level fails, the motion is not measured.
  */
 
-import { loudness, motion, type MediaProbe } from '@social-forge/media'
+import { loudness, motion, type MediaProbe } from '../media/index.ts'
 
 /** The facts of the reel its checks need: the source of its music track (null without one) and
  * whether it has its Voiceover. */

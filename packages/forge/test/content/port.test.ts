@@ -7,18 +7,18 @@
 import { readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { MemoryProbe } from '@social-forge/media'
-import { openScope } from '@social-forge/models'
-import { config as configs, pyjson } from '@social-forge/project'
-import * as checks from '../src/checks.ts'
-import { fileStamp, filesOf, jpegSize, slideProblems } from '../src/delivery.ts'
-import * as handoff from '../src/handoff.ts'
-import * as hook from '../src/hook.ts'
-import { reelTiming } from '../src/plans.ts'
-import * as reelChecks from '../src/reel-checks.ts'
-import { NO_REPOSITORY } from '../src/states.ts'
+import { MemoryProbe } from '../../src/media/index.ts'
+import { openScope } from '../../src/models/index.ts'
+import { config as configs, pyjson } from '../../src/project/index.ts'
+import * as checks from '../../src/content/checks.ts'
+import { fileStamp, filesOf, jpegSize, slideProblems } from '../../src/content/delivery.ts'
+import * as handoff from '../../src/content/handoff.ts'
+import * as hook from '../../src/content/hook.ts'
+import { reelTiming } from '../../src/content/plans.ts'
+import * as reelChecks from '../../src/content/reel-checks.ts'
+import { NO_REPOSITORY } from '../../src/content/states.ts'
 import { cli, jpeg, materialize } from './helpers.ts'
-import { unzip } from '../../reader-test/test/unzip.ts'
+import { unzip } from '../reader/unzip.ts'
 
 const CONFIG = `[folders]
 content = "content"
@@ -236,7 +236,7 @@ describe('the reel', () => {
   it('without a Voiceover each scene lasts as its block says', async () => {
     const root = made(project())
     const scope = await openScope(root, { cwd: root })
-    const post = (await import('@social-forge/models')).composed('post', scope)
+    const post = (await import('../../src/models/index.ts')).composed('post', scope)
     const timing = reelTiming('post', post, join(root, 'content'), scope)
     expect(timing.voiced).toBe(false)
     expect(timing.scenes[0]).toEqual({ kind: 'cover', start: 0, seconds: 3 })
@@ -246,7 +246,7 @@ describe('the reel', () => {
     const root = made(project({ 'content/drafts/post/voices/timings.json': JSON.stringify([{ start: 0 }, { start: 1.5 }, { start: 2.25 }]), 'out/post/.keep': '' }))
     writeFileSync(join(root, 'content/drafts/post/voices/voice.wav'), wav(4))
     const scope = await openScope(root, { cwd: root })
-    const post = (await import('@social-forge/models')).composed('post', scope)
+    const post = (await import('../../src/models/index.ts')).composed('post', scope)
     const timing = reelTiming('post', post, join(root, 'content'), scope)
     expect(timing.voiced).toBe(true)
     expect(timing.scenes.slice(0, 3).map((scene) => [scene.start, scene.seconds])).toEqual([[0, 1.5], [1.5, 0.75], [2.25, 1.75]])

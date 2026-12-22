@@ -4,8 +4,8 @@
  * the kinds of the carousel slides.
  */
 
-import { hookText, modelOf, ModelsError, PyException, type Model, type PyDict, type Scope } from '@social-forge/models'
-import { py, type Presenter } from '@social-forge/project'
+import { hookText, modelOf, ModelsError, PyException, type Model, type PyDict, type Scope } from '../models/index.ts'
+import { py, type Presenter } from '../project/index.ts'
 
 /** The outfit of the post: its own `outfit`, otherwise the base outfit of the presenter; null
  * without either (ReelForge's presenter.outfit_of; packages/presenter has the same, with the

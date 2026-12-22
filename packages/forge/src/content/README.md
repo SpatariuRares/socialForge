@@ -1,16 +1,16 @@
 # content
 
-`@social-forge/content` is the offline core of the ReelForge engine on one post, as ReelForge
+`@social-forge/forge` is the offline core of the ReelForge engine on one post, as ReelForge
 0.16.0 has it: `check` with the project checks of `[checks]`, the facts of a post, the Claude Code
 plugin hook, the Handoff contract (handoff.json v1), the delivery of a post and the moves between
 its states. It is the command `forge-content` (ReelForge's `reelforge check`, `facts`,
 `hook-check`, `handoff`, `deliver`, `approve` and `mark-published`) and a library. The render and
 git are not here: they plug in through the `Renderer` and `onTransition` seams; the
-`forge-content` bin plugs in packages/repository's git for `approve` and `mark-published` (the
+`forge-content` bin plugs in packages/forge/src/repository's git for `approve` and `mark-published` (the
 commit as ReelForge's, then the push by `FORGE_PUSH`: `never`, `ask`, the provisional default,
 which prints the `forge-repository push` command, or `always`, as ReelForge). The contract, the
 golden cases, the seams and the differences from ReelForge are in
-[`contracts/content`](../../contracts/content/README.md).
+[`contracts/content`](../../../../contracts/content/README.md).
 
 ## Use
 
@@ -35,8 +35,8 @@ delivery.json still matches) and stops with one line when something must be rend
 program that has the render passes it:
 
 ```ts
-import { main, type Renderer } from '@social-forge/content'
-import { gitTransition } from '@social-forge/repository'
+import { main, type Renderer } from '@social-forge/forge'
+import { gitTransition } from '@social-forge/forge'
 
 const renderer: Renderer = { prepare: async (cf, content, out, formats) => { … }, render: async (cf, content, out, parts) => { … } }
 await main(['deliver', 'skydive'], io, { cwd: process.cwd(), renderer, onTransition: gitTransition({ push: 'always' }) })
@@ -64,14 +64,16 @@ assets-read (the Voiceover, the presenter track and the wardrobe). It never depe
 or presenter, so no native module (`@napi-rs/keyring`, `sharp`) comes into its tree; the stops of
 those readers are `AssetsReadError`.
 
-The plugin hook calls the compiled `dist/bin.js`; only the test harness uses
-`node --experimental-strip-types src/bin.ts`.
+The plugin hook calls the compiled `dist/content/bin.js`; only the test harness uses
+`node --experimental-strip-types src/content/bin.ts` (with `--experimental-transform-types` in
+`NODE_OPTIONS`, set by vitest.config.ts: the sources of the other areas it imports use parameter
+properties).
 
 ## Tests
 
 ```sh
-npm --prefix packages/content ci
-npm --prefix packages/content test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project content
 ```
 
 `test/golden.test.ts` replays every case of `contracts/content/golden/` with the fakes of its

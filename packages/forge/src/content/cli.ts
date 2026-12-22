@@ -7,10 +7,11 @@
  * bin plugs in with packages/repository's git.
  */
 
-import { AssetsReadError } from '@social-forge/assets-read'
-import { ModelsError, openScope, PyException, type Scope } from '@social-forge/models'
-import { ConfigError, py, pyjson, pypath, states as projectStates } from '@social-forge/project'
-import { ReaderTestError, ready } from '@social-forge/reader-test'
+import { AssetsReadError } from '../assets/index.ts'
+import { ModelsError, openScope, PyException, type Scope } from '../models/index.ts'
+import { ConfigError, py, pyjson, pypath, states as projectStates } from '../project/index.ts'
+import { ReaderTestError } from '../reader/errors.ts'
+import { ready } from '../reader/reader-test.ts'
 import { checked } from './check.ts'
 import type { Spawn } from './checks.ts'
 import { asDict, deliver, text as deliveryText, type VideoSize, type ZipStamp } from './delivery.ts'

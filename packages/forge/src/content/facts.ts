@@ -10,7 +10,7 @@
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { facts as projectFacts, py, pyjson, pypath, type Config } from '@social-forge/project'
+import { facts as projectFacts, py, pyjson, pypath, type Config } from '../project/index.ts'
 import { spawn, Timeout, type Spawn } from './checks.ts'
 import { FactsError } from './errors.ts'
 

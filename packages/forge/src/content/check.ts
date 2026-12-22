@@ -5,8 +5,9 @@
  * variant picked, packages/reader-test `guard`) and then the project checks of `[checks]`.
  */
 
-import { composed, type Scope } from '@social-forge/models'
-import { guard, series } from '@social-forge/reader-test'
+import { composed, type Scope } from '../models/index.ts'
+import { guard } from '../reader/choice.ts'
+import * as series from '../reader/series.ts'
 import * as assetsCheck from './assets-check.ts'
 import * as checks from './checks.ts'
 import { ContentError } from './errors.ts'

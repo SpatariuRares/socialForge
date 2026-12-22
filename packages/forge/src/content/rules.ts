@@ -8,8 +8,8 @@
  * `check` adds to the engine's) or `hashtags(facts, tags)` (the render's), or both.
  */
 
-import { loadModule, type CaptionRules, type PyDict } from '@social-forge/models'
-import { pypath, type Config, type Texts } from '@social-forge/project'
+import { loadModule, type CaptionRules, type PyDict } from '../models/index.ts'
+import { pypath, type Config, type Texts } from '../project/index.ts'
 import { ContentError } from './errors.ts'
 
 const MODULE = /\.(ts|js|mjs)$/

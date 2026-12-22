@@ -8,9 +8,9 @@
  * music, the sources the Renderer stages) are compose.py's, and the render's: not here.
  */
 
-import { blockSeconds, modelOf, type PyDict, type Scope } from '@social-forge/models'
-import { presenter as presenters, presenterTrack, voiceover } from '@social-forge/assets-read'
-import { round } from '@social-forge/pyformat'
+import { blockSeconds, modelOf, type PyDict, type Scope } from '../models/index.ts'
+import { presenter as presenters, presenterTrack, voiceover } from '../assets/index.ts'
+import { round } from '../util/pyformat.ts'
 import { outfitOf } from './summary.ts'
 
 /** One scene of the reel: its block, when it starts and how long it lasts, in seconds. */
