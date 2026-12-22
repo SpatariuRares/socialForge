@@ -3,12 +3,12 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Brand, Presenter } from '@social-forge/project'
+import type { Brand, Presenter } from '../../src/project/index.ts'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { eyelids, onChange } from '../src/blinks.ts'
-import { AssetsReadError } from '../src/errors.ts'
-import { outfitOf, pngSize, talking } from '../src/presenter.ts'
-import { talkingScene, track } from '../src/presenter-track.ts'
+import { eyelids, onChange } from '../../src/assets/blinks.ts'
+import { AssetsReadError } from '../../src/assets/errors.ts'
+import { outfitOf, pngSize, talking } from '../../src/assets/presenter.ts'
+import { talkingScene, track } from '../../src/assets/presenter-track.ts'
 
 let root: string
 let presenter: Presenter

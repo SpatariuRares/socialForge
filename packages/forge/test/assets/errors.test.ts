@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { AssetsReadError, rethrownAs } from '../src/errors.ts'
+import { AssetsReadError, rethrownAs } from '../../src/assets/errors.ts'
 
 class Theirs extends Error {}
 

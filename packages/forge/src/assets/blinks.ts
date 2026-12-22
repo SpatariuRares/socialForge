@@ -5,7 +5,7 @@
  * packages/presenter, which gives these again.
  */
 
-import { brand, py, pypath, type Presenter } from '@social-forge/project'
+import { brand, py, pypath, type Presenter } from '../project/index.ts'
 import { AssetsReadError } from './errors.ts'
 import { patch, typeName, type Patch } from './presenter.ts'
 import { PyError, readJson } from './pyio.ts'

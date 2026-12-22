@@ -5,7 +5,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve as absolute } from 'node:path'
-import { py, pyjson } from '@social-forge/project'
+import { py, pyjson } from '../project/index.ts'
 
 /** A Python exception, for the messages that quote it: `str(error)`. */
 export class PyError extends Error {}

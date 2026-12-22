@@ -16,8 +16,8 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
-import { py, pyjson, pypath, type Brand, type Presenter } from '@social-forge/project'
-import { round } from '@social-forge/pyformat'
+import { py, pyjson, pypath, type Brand, type Presenter } from '../project/index.ts'
+import { round } from '../util/pyformat.ts'
 import { AssetsReadError } from './errors.ts'
 import { eyelids, inScene, onChange, type Blink } from './blinks.ts'
 import { fixedPoses, outfitOf, REST, talking, typeName, VISEMES, type Patch, type Talking } from './presenter.ts'

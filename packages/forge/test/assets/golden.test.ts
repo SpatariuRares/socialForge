@@ -3,15 +3,15 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { brand, config } from '@social-forge/project'
+import { brand, config } from '../../src/project/index.ts'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { Outcome, ReaderCase } from '../../../contracts/assets-read/golden.ts'
-import { AssetsReadError } from '../src/errors.ts'
-import * as presenter from '../src/presenter.ts'
-import * as presenterTrack from '../src/presenter-track.ts'
-import * as voiceover from '../src/voiceover.ts'
+import type { Outcome, ReaderCase } from '../../../../contracts/assets-read/golden.ts'
+import { AssetsReadError } from '../../src/assets/errors.ts'
+import * as presenter from '../../src/assets/presenter.ts'
+import * as presenterTrack from '../../src/assets/presenter-track.ts'
+import * as voiceover from '../../src/assets/voiceover.ts'
 
-const CASES: ReaderCase[] = JSON.parse(readFileSync(new URL('../../../contracts/assets-read/golden/cases.json', import.meta.url), 'utf8'))
+const CASES: ReaderCase[] = JSON.parse(readFileSync(new URL('../../../../contracts/assets-read/golden/cases.json', import.meta.url), 'utf8'))
 const top = realpathSync(mkdtempSync(join(tmpdir(), 'assets-read-')))
 afterAll(() => rmSync(top, { recursive: true, force: true }))
 

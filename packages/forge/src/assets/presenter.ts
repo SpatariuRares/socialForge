@@ -8,7 +8,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve as absolute } from 'node:path'
-import { brand, py, pypath, type Presenter } from '@social-forge/project'
+import { brand, py, pypath, type Presenter } from '../project/index.ts'
 import { AssetsReadError } from './errors.ts'
 import { PyError, readJson } from './pyio.ts'
 

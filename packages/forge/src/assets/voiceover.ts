@@ -7,8 +7,8 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { paths, py, pyjson, pypath, toml, type Brand, type Config } from '@social-forge/project'
-import { general, round } from '@social-forge/pyformat'
+import { paths, py, pyjson, pypath, toml, type Brand, type Config } from '../project/index.ts'
+import { general, round } from '../util/pyformat.ts'
 import { AssetsReadError } from './errors.ts'
 import { read as readWav, WaveError } from './wav.ts'
 
