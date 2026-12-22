@@ -1,0 +1,69 @@
+{
+  "name": "@social-forge/forge",
+  "version": "0.16.0",
+  "description": "The ReelForge engine in one package: ReelForge 0.16.0's reelforge command line and the libraries it runs (the project, the models, the composition, the content checks, the render, the media, the images, the presenter's reel and the carousel's reader test).",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "bin": {
+    "reelforge": "dist/cli/bin.js",
+    "forge-project": "dist/project/bin.js",
+    "forge-media": "dist/media/bin.js",
+    "forge-presenter": "dist/reel/presenter/bin.js",
+    "forge-media-gen": "dist/reel/bin.js",
+    "forge-reader-test": "dist/carousel/bin.js",
+    "forge-content": "dist/content/bin.js",
+    "forge-render": "dist/render/bin.js",
+    "forge-repository": "dist/repository/bin.js"
+  },
+  "exports": {
+    ".": "./dist/cli/index.js",
+    "./assets": "./dist/assets/index.js",
+    "./carousel": "./dist/carousel/index.js",
+    "./compose": "./dist/compose/index.js",
+    "./content": "./dist/content/index.js",
+    "./media": "./dist/media/index.js",
+    "./models": "./dist/models/index.js",
+    "./project": "./dist/project/index.js",
+    "./reel": "./dist/reel/index.js",
+    "./reel/presenter": "./dist/reel/presenter/index.js",
+    "./render": "./dist/render/index.js",
+    "./repository": "./dist/repository/index.js"
+  },
+  "files": [
+    "dist",
+    "hooks",
+    "page_types",
+    "licenses",
+    "guides",
+    "speech-voice.toml",
+    "blocks",
+    "examples",
+    "formats",
+    "assets",
+    "three"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "test:compat": "node test/cli/compat.mjs"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.3",
+    "hyperframes": "0.8.204",
+    "jiti": "^2.7.0",
+    "pako": "2.2.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pako": "^2.0.4",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
