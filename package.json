@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the packages of this repository from its root. Each package keeps its own dependencies and lockfile.",
   "scripts": {
-    "setup": "npm --prefix packages/pyformat ci && npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/media ci && npm --prefix packages/project ci && npm --prefix packages/assets-read ci && npm --prefix packages/presenter ci && npm --prefix packages/media-gen ci && npm --prefix packages/models ci && npm --prefix packages/reader-test ci && npm --prefix packages/content ci",
+    "setup": "npm --prefix packages/pyformat ci && npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/media ci && npm --prefix packages/project ci && npm --prefix packages/assets-read ci && npm --prefix packages/presenter ci && npm --prefix packages/media-gen ci && npm --prefix packages/models ci && npm --prefix packages/reader-test ci && npm --prefix packages/content ci && npm --prefix packages/compose ci",
     "studio": "npm --prefix packages/studio start",
     "studio:test": "npm --prefix packages/studio test",
     "studio:typecheck": "npm --prefix packages/studio run typecheck",
@@ -34,7 +34,9 @@
     "reader-test:typecheck": "npm --prefix packages/reader-test run typecheck",
     "content:test": "npm --prefix packages/content test",
     "content:typecheck": "npm --prefix packages/content run typecheck",
-    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run pyformat:test && npm run media:test && npm run project:test && npm run assets-read:test && npm run presenter:test && npm run media-gen:test && npm run models:test && npm run reader-test:test && npm run content:test",
-    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run pyformat:typecheck && npm run media:typecheck && npm run project:typecheck && npm run assets-read:typecheck && npm run presenter:typecheck && npm run media-gen:typecheck && npm run models:typecheck && npm run reader-test:typecheck && npm run content:typecheck"
+    "compose:test": "npm --prefix packages/compose test",
+    "compose:typecheck": "npm --prefix packages/compose run typecheck",
+    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run pyformat:test && npm run media:test && npm run project:test && npm run assets-read:test && npm run presenter:test && npm run media-gen:test && npm run models:test && npm run reader-test:test && npm run content:test && npm run compose:test",
+    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run pyformat:typecheck && npm run media:typecheck && npm run project:typecheck && npm run assets-read:typecheck && npm run presenter:typecheck && npm run media-gen:typecheck && npm run models:typecheck && npm run reader-test:typecheck && npm run content:typecheck && npm run compose:typecheck"
   }
 }

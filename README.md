@@ -17,6 +17,7 @@ and version, and can be installed and run on its own.
 | [`packages/models`](packages/models) | The models and blocks of a post, how it is composed from copy.json and the facts, and the loader of a brand pack's own models and blocks in TypeScript or JavaScript, as ReelForge has them (a library). |
 | [`packages/reader-test`](packages/reader-test) | `forge-reader-test variants check`, `record`, `rank`, `pick` and `unpick`: the reader test of a carousel, its variants read by simulated ideal readers, ranked and picked, as ReelForge runs it. |
 | [`packages/content`](packages/content) | `forge-content check`, `facts`, `handoff`, `deliver`, `approve`, `mark-published` and `hook-check`: the rules and project checks of a post, its Handoff contract, its delivery and its moves between states, as ReelForge runs them, with the render and git as seams. |
+| [`packages/compose`](packages/compose) | `forge-compose sync`, `reference` and `three check\|preview`: the Scene Plans of a post, its cover, the reference of the example projects and the Three.js models, as ReelForge composes them, with the render as a seam. |
 | [`packages/pyformat`](packages/pyformat) | Numbers written as Python writes them, for the outputs that must read as ReelForge's did (a library). |
 
 ## Run from the root
@@ -46,6 +47,7 @@ Each package can also be run on its own:
 | `npm run models:test`, `models:typecheck` | the same scripts of `packages/models` |
 | `npm run reader-test:test`, `reader-test:typecheck` | the same scripts of `packages/reader-test` |
 | `npm run content:test`, `content:typecheck` | the same scripts of `packages/content` |
+| `npm run compose:test`, `compose:typecheck` | the same scripts of `packages/compose` |
 | `npm run pyformat:test`, `pyformat:typecheck` | the same scripts of `packages/pyformat` |
 
 The root has no dependencies of its own: every package keeps its own
