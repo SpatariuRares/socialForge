@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/project/golden.schema.json",
+  "title": "The golden cases of contracts/project",
+  "description": "golden/info.json, provider.json and init.json (command cases) and golden/project.json (reader cases): arrays of cases written by ReelForge 0.16.0 (golden/generate.py). <ROOT> and <STAGING> stand for the temporary folders of a case.",
+  "$defs": {
+    "content": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string", "contentEncoding": "base64" } } }
+      ]
+    },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "dirs": { "type": "array", "items": { "type": "string" } },
+    "commandCase": {
+      "type": "object",
+      "required": ["case", "files", "cwd", "argv", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "dirs": { "$ref": "#/$defs/dirs" },
+        "cwd": { "type": "string" },
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "expected": {
+          "type": "object",
+          "required": ["stdout", "stderr", "exit", "written"],
+          "additionalProperties": false,
+          "properties": {
+            "stdout": { "type": "string" },
+            "stderr": { "type": "string" },
+            "exit": { "type": "integer", "minimum": 0 },
+            "written": { "$ref": "#/$defs/files" }
+          }
+        }
+      }
+    },
+    "projectCase": {
+      "type": "object",
+      "required": ["case", "files", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "dirs": { "$ref": "#/$defs/dirs" },
+        "expected": {
+          "oneOf": [
+            { "type": "object", "required": ["error"], "additionalProperties": false, "properties": { "error": { "type": "string" } } },
+            {
+              "type": "object",
+              "required": ["config", "brand", "texts"],
+              "additionalProperties": false,
+              "properties": { "config": { "type": "object" }, "brand": { "type": "object" }, "texts": { "type": "object" } }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/$defs/commandCase" } },
+    { "type": "array", "items": { "$ref": "#/$defs/projectCase" } }
+  ]
+}

@@ -1,0 +1,2165 @@
+[
+  {
+    "case": "the test project of the engine",
+    "files": {
+      "reelforge.toml": "# The test project of the engine: the engine examples (reelforge/examples/) with the test brand\n# pack (tests/fixture/brand/). The tests and the commands run from the root of the repo read it\n# (`uv run reelforge sync`, `uv run reelforge reference`). Fields and allowed values in\n# src/reelforge/config.py. Its folders and states keep the names of the first project, to check\n# that they are configured, not built in.\n\n[folders]\n# No real posts: the tests write the trial content, each in its own temporary folder.\ncontent = \"tests/fixture/content\"\nrenders = \"out\"\nexamples = \"prove\"\nbrand = \"tests/fixture/brand\"\n# The reference of the example projects, in the folder of the Renderer, which\n# tests/test_reference.py compares them with.\nreference = \"tests/riferimento/hyperframes\"\n\n[states]\ndrafts = \"bozze\"\napproved = \"approvati\"\npublished = \"pubblicati\"\n\n[page]\ntype = \"educational\"\n# The examples are in Italian; tests/test_language.py composes them in English too.\nlanguage = \"it\"\nformats = [\"reel\", \"carousel\", \"image\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n",
+      "tests/fixture/brand/brand.toml": "# The test brand pack of the engine: the minimum to compose the engine examples and for the\n# tests, with nothing of a real project. The reelforge.toml at the root of the repo declares it.\n# Its texts are in Italian, the content language of the test project (`page.language = \"it\"`).\n\n[identity]\nname = \"Forgia\"\nmark = \"tests/fixture/brand/marchio.svg\"\n\n[style]\ntokens = \"tests/fixture/brand/tokens.css\"\n# Audio is optional and project-supplied; no effects or music are configured here.\n\n[style.fonts.display]\nfamily = \"Forgia Display\"\nfile = \"tests/fixture/brand/fonts/display.woff2\"\nweight = \"400 900\"\nstretch = \"75% 125%\"\n\n[style.fonts.body]\nfamily = \"Forgia Body\"\nfile = \"tests/fixture/brand/fonts/body.woff2\"\nweight = \"400 800\"\n\n[presenter]\nfolder = \"tests/fixture/brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"presenta\", \"ciao\", \"spiega\", \"indica\", \"pensa\", \"festeggia\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n\n[presenter.roles]\ngreet = \"ciao\"\ncelebrate = \"festeggia\"\nexplain = \"spiega\"\npoint = \"indica\"\nthink = \"pensa\"\npresent = \"presenta\"\n\n# A brand pack block, with the same contract as the engine ones: the closing of the explainers.\n# And a model, «scheda», with its example: it shows the engine blocks the explainer does not use,\n# and it is the model of a post without `format`.\n[blocks]\nfolder = \"tests/fixture/brand/blocks\"\n\n[models]\nfolder = \"tests/fixture/brand/models\"\ndefault = \"scheda\"\nclosing = \"closing\"\nexamples = \"tests/fixture/brand/esempi\"\n\n[texts]\nhashtags = [\"#forgia\", \"#reel\"]\nclosing = \"Un post di prova del motore: seguici!\"\nemoji = true\navoid = [\"frase da non dire\"]\nvoice = \"voce.md\"\n",
+      "tests/fixture/brand/voce.md": "# La voce del brand pack di prova\n\nFrasi brevi e concrete, del tu. È un file di prova: le skill di un progetto vero leggono qui voce e tono.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/tests/fixture/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/prove",
+        "brand": "<ROOT>/tests/fixture/brand",
+        "drafts": "bozze",
+        "approved": "approvati",
+        "published": "pubblicati",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel",
+          "image"
+        ],
+        "language": "it",
+        "post_types": {
+          "explainer": {
+            "model": "explainer",
+            "facts_command": null
+          }
+        },
+        "reference": "<ROOT>/tests/riferimento/hyperframes",
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/tests/fixture/brand",
+        "name": "Forgia",
+        "mark": "<ROOT>/tests/fixture/brand/marchio.svg",
+        "tokens": "<ROOT>/tests/fixture/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Forgia Display",
+            "file": "<ROOT>/tests/fixture/brand/fonts/display.woff2",
+            "weight": "400 900",
+            "stretch": "75% 125%"
+          },
+          {
+            "role": "body",
+            "family": "Forgia Body",
+            "file": "<ROOT>/tests/fixture/brand/fonts/body.woff2",
+            "weight": "400 800",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": {
+          "folder": "<ROOT>/tests/fixture/brand/presenter",
+          "base_outfit": "base",
+          "poses": [
+            "presenta",
+            "ciao",
+            "spiega",
+            "indica",
+            "pensa",
+            "festeggia"
+          ],
+          "expression_sheets": [
+            [
+              "sorpresa",
+              "sorride",
+              "perplessa",
+              "decisa",
+              "ride",
+              "boh"
+            ]
+          ],
+          "roles": {
+            "greet": "ciao",
+            "celebrate": "festeggia",
+            "explain": "spiega",
+            "point": "indica",
+            "think": "pensa",
+            "present": "presenta"
+          },
+          "talking": {}
+        },
+        "blocks": "<ROOT>/tests/fixture/brand/blocks",
+        "models": "<ROOT>/tests/fixture/brand/models",
+        "default_model": "scheda",
+        "closing": "closing",
+        "examples": "<ROOT>/tests/fixture/brand/esempi",
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#forgia",
+          "#reel"
+        ],
+        "closing": "Un post di prova del motore: seguici!",
+        "emoji": true,
+        "avoid": [
+          "frase da non dire"
+        ],
+        "voice": "<ROOT>/tests/fixture/brand/voce.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "the example brand pack",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "# The example brand pack of the engine: the minimum to compose and render a post, without a\n# presenter and without blocks or models of its own (the posts are explainers, the engine model).\n# Paths are relative to the project root and start with `brand/`, the folder this pack expects:\n# `reelforge init --brand-from <this folder>` copies it into the brand folder of a new project\n# and moves the paths there. Fields: src/reelforge/brand.py and src/reelforge/brand_texts.py.\n\n[identity]\nname = \"Plain Money\"\nmark = \"brand/mark.svg\"\n\n[style]\ntokens = \"brand/tokens.css\"\n# Audio is optional and project-supplied; no effects or music are configured here.\n\n# Space Grotesk and Inter, variable fonts under the SIL Open Font License (fonts/OFL-*.txt).\n[style.fonts.display]\nfamily = \"Space Grotesk\"\nfile = \"brand/fonts/space-grotesk.woff2\"\nweight = \"300 700\"\n\n[style.fonts.body]\nfamily = \"Inter\"\nfile = \"brand/fonts/inter.woff2\"\nweight = \"100 900\"\n\n[texts]\nhashtags = [\"#plainmoney\", \"#personalfinance\"]\nclosing = \"Follow for one money idea a week.\"\nemoji = true\navoid = [\"financial freedom\"]\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`); voice is the one of\n# [texts]. A real project adds lessons, swipe, hook_examples… as it writes them.\n[knowledge]\nniche = \"brand/knowledge/niche.md\"\n\n# Without [preset], the page type keeps the Engine's Page Type Preset. A brand pack can override\n# its model, formats, critiques, copy_rules and metric here (each one replaces the Engine value;\n# the others stay), for example:\n# [preset]\n# critiques = [\"copywriter\", \"substance\", \"director\", \"reel-critic\"]\n# metric = \"shares\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain Money explains personal finance to people in their twenties who never had it explained.\n\n- Short sentences, second person, no jargon without its meaning next to it.\n- One idea per post, with one number from a source.\n- Calm, never alarmist; no promises of getting rich.\n",
+      "brand/knowledge/niche.md": "# The niche\n\nPeople aged 20 to 30 with a first salary: rent, savings, a first investment. They follow\npersonal finance pages for short, concrete explanations, not for market news.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Plain Money",
+        "mark": "<ROOT>/brand/mark.svg",
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Space Grotesk",
+            "file": "<ROOT>/brand/fonts/space-grotesk.woff2",
+            "weight": "300 700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Inter",
+            "file": "<ROOT>/brand/fonts/inter.woff2",
+            "weight": "100 900",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {
+          "niche": "<ROOT>/brand/knowledge/niche.md"
+        },
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#plainmoney",
+          "#personalfinance"
+        ],
+        "closing": "Follow for one money idea a week.",
+        "emoji": true,
+        "avoid": [
+          "financial freedom"
+        ],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "the base project",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "every optional table",
+    "files": {
+      "reelforge.toml": "# Every optional table.\npython_path = [\"lib\"]\n\n[folders]\ncontent = \"social/./content/\"\nrenders = \"social/out\"\nexamples = \"social/examples\"\nbrand = \"social/brand\"\nreference = \"social/reference\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"news-recap\"\nlanguage = \"it\"\nformats = [\"carousel\", \"image\"]\naccount = \" @my.page \"\n\n[post_types.recap]\nmodel = \"news-recap\"\nfacts_command = \"python3 'facts source.py' --week \\\"this one\\\"\"\n\n[post_types.2024]\nmodel = \"custom\"\nfacts_command = [\"node\", \"facts.mjs\"]\n\n[providers]\nspeech = \"openai-compatible\"\nimages = [\"openai-compatible\", \"codex\"]\n\n[images.openai-compatible]\nurl = \"http://localhost:8080\"\nmodel = \"gpt-image-1\"\nkey_env = \"IMAGES_API_KEY\"\nsize = \"1024x1024\"\n\n[checks]\ncommands = [[\"python3\", \"check.py\"], [\"node\", \"lint.mjs\", \"--strict\"]]\nafter_render = [[\"python3\", \"layout.py\"]]\n\n[reader_test]\nvariants = 10\ncriteria = [\"clear\", \"useful\"]\nscale = { min = 0, max = 2, step = 0.5 }\nthreshold = 3.0\ncompare = \"mean\"\nreadings = 3\naggregate = \"median\"\nlanguage = \"en\"\nhidden = [\"note\"]\n\n[reader_test.profiles.dev-junior]\nfile = \"readers/dev-junior.md\"\n\n[reader_test.profiles.dev-senior]\nfile = \"readers/dev-senior.md\"\nthreshold = 7\nscale = { min = 1, max = 10, step = 1 }\n",
+      "social/brand/brand.toml": "[identity]\nname = \"Forgia «Full»\"\nmark = \"social/brand/mark.svg\"\n\n[style]\ntokens = \"social/brand/tokens.css\"\nsfx = \"social/brand/sfx\"\nmusic = \"social/brand/music\"\n\n[style.sfx_roles]\nsticker = \"chime.wav\"\ncut = \"sub/cut.wav\"\n\n[style.fonts.display]\nfamily = \"Full Display\"\nfile = \"social/brand/display.woff2\"\nweight = \"200 900\"\nstretch = \"75% 125%\"\n\n[style.fonts.body]\nfamily = \"Full Body\"\nfile = \"social/brand/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"social/brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"present\", \"hello\", \"explain\"]\nexpressions = [[\"happy\", \"sad\"], [\"angry\"]]\n\n[presenter.roles]\ngreet = \"hello\"\npresent = \"present\"\n\n[presenter.talking]\nbase = [\"explain\"]\n\n[blocks]\nfolder = \"social/brand/blocks\"\n\n[models]\nfolder = \"social/brand/models\"\ndefault = \"card\"\nclosing = \"closing\"\nexamples = \"social/brand/examples\"\n\n[cover]\nart = \"cover_art\"\n\n[facts]\nplaces = \"strings\"\nfounded = \"string\"\n\n[knowledge]\nlessons = \"social/lessons.md\"\nswipe = \"social/swipe.md\"\nmy_notes = \"social/notes\"\n\n[[assets.required]]\nfile = \"social/brand/logo.png\"\nblocks = [\"cover\"]\n\n[[assets.required]]\nfile = \"social/brand/frame.png\"\n\n[layouts.point]\nnumber = { needs = [\"value\"] }\nsplit = {}\n\n[layouts.cover]\nwide = { needs = [\"image\", \"title\"] }\n\n[variety]\ncompositions = 3\n\n[three]\nfolder = \"social/brand/three\"\nlibrary = \"social/brand/three/three.module.min.js\"\nstage = \"studio/lights\"\n\n[three.imports]\n\"studio/lights\" = \"lights.mjs\"\n\n[preset]\nmodel = \"card\"\ncritiques = [\"copywriter\", \"director\"]\nmetric = \"shares\"\n\n[texts]\nhashtags = [\"#forgia\", \"#città_2\"]\nclosing = \"Seguici!\"\nemoji = false\navoid = [\"Frase Da Non Dire\"]\nvoice = \"voce.md\"\nrules = [\"page_rules\"]\n",
+      "social/brand/voce.md": "Voce.\n",
+      "social/brand/sfx/chime.wav": "RIFF",
+      "social/brand/sfx/sub/cut.wav": "RIFF",
+      "social/brand/presenter/base/mouth-fit-explain.json": "{\"mouths\": {\"a\": [0, 0]}}",
+      "social/brand/three/three.module.min.js": "export {}\n",
+      "social/brand/three/catalog.json": "[\n  {\n    \"id\": \"robot\",\n    \"revision\": 3,\n    \"source\": \"models/robot.mjs\",\n    \"defaults\": {\n      \"gaze\": 0,\n      \"expression\": \"neutro\",\n      \"face\": {\n        \"pupil\": 50\n      }\n    },\n    \"limits\": {\n      \"gaze\": [\n        -30,\n        30\n      ],\n      \"face.pupil\": [\n        0,\n        100.5\n      ]\n    },\n    \"values\": {\n      \"expression\": [\n        \"neutro\",\n        \"felice\"\n      ]\n    },\n    \"notes\": \"kept for the brand's tools\"\n  },\n  {\n    \"id\": \"lamp\",\n    \"revision\": \"b\",\n    \"source\": \"lamp.js\",\n    \"defaults\": {}\n  }\n]",
+      "social/brand/three/lights.mjs": "export function illuminate() {}\n",
+      "social/brand/three/models/robot.mjs": "export function createModel() {}\n",
+      "social/brand/three/lamp.js": "export function createModel() {}\n",
+      "social/lessons.md": "Lessons.\n",
+      "lib/cover_art.py": "def art(project, post, cf, content):\n    pass\n",
+      "lib/page_rules.py": "def hashtags(facts, hashtags):\n    return hashtags\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/social/content",
+        "renders": "<ROOT>/social/out",
+        "examples": "<ROOT>/social/examples",
+        "brand": "<ROOT>/social/brand",
+        "drafts": "to-review",
+        "approved": "ready",
+        "published": "out",
+        "page_type": "news-recap",
+        "formats": [
+          "carousel",
+          "image"
+        ],
+        "language": "it",
+        "post_types": {
+          "recap": {
+            "model": "news-recap",
+            "facts_command": [
+              "python3",
+              "facts source.py",
+              "--week",
+              "this one"
+            ]
+          },
+          "2024": {
+            "model": "custom",
+            "facts_command": [
+              "node",
+              "facts.mjs"
+            ]
+          }
+        },
+        "reference": "<ROOT>/social/reference",
+        "providers": {
+          "speech": "openai-compatible",
+          "transcription": "openai-compatible",
+          "images": "openai-compatible",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "openai-compatible",
+          "codex"
+        ],
+        "image_settings_of": {
+          "openai-compatible": {
+            "url": "http://localhost:8080",
+            "model": "gpt-image-1",
+            "key_env": "IMAGES_API_KEY",
+            "size": "1024x1024"
+          }
+        },
+        "python_path": [
+          "<ROOT>/lib"
+        ],
+        "preset": {
+          "description": "The week's news in one short recap whose length follows the news: 3 to 5 items, a headline and one line each, every one with its source.",
+          "model": "card",
+          "post_type": "news-recap",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "director"
+          ],
+          "copy_rules": [
+            "Each news item is a headline and one line: what happened, not the opinion on it.",
+            "Every news item has its source, and the source is in facts.json."
+          ],
+          "metric": "shares"
+        },
+        "checks": [
+          [
+            "python3",
+            "check.py"
+          ],
+          [
+            "node",
+            "lint.mjs",
+            "--strict"
+          ]
+        ],
+        "after_render_checks": [
+          [
+            "python3",
+            "layout.py"
+          ]
+        ],
+        "account": "my.page",
+        "reader_test": {
+          "variants": 10,
+          "criteria": [
+            "clear",
+            "useful"
+          ],
+          "scale": {
+            "min": 0,
+            "max": 2,
+            "step": 0.5
+          },
+          "threshold": 3.0,
+          "compare": "mean",
+          "readings": 3,
+          "aggregate": "median",
+          "language": "en",
+          "hidden": [
+            "note"
+          ],
+          "profiles": {
+            "dev-junior": {
+              "file": "readers/dev-junior.md"
+            },
+            "dev-senior": {
+              "file": "readers/dev-senior.md",
+              "threshold": 7,
+              "scale": {
+                "min": 1,
+                "max": 10,
+                "step": 1
+              }
+            }
+          }
+        }
+      },
+      "brand": {
+        "folder": "<ROOT>/social/brand",
+        "name": "Forgia «Full»",
+        "mark": "<ROOT>/social/brand/mark.svg",
+        "tokens": "<ROOT>/social/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Full Display",
+            "file": "<ROOT>/social/brand/display.woff2",
+            "weight": "200 900",
+            "stretch": "75% 125%"
+          },
+          {
+            "role": "body",
+            "family": "Full Body",
+            "file": "<ROOT>/social/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": "<ROOT>/social/brand/sfx",
+        "music": "<ROOT>/social/brand/music",
+        "presenter": {
+          "folder": "<ROOT>/social/brand/presenter",
+          "base_outfit": "base",
+          "poses": [
+            "present",
+            "hello",
+            "explain"
+          ],
+          "expression_sheets": [
+            [
+              "happy",
+              "sad"
+            ],
+            [
+              "angry"
+            ]
+          ],
+          "roles": {
+            "greet": "hello",
+            "present": "present"
+          },
+          "talking": {
+            "base": [
+              "explain"
+            ]
+          }
+        },
+        "blocks": "<ROOT>/social/brand/blocks",
+        "models": "<ROOT>/social/brand/models",
+        "default_model": "card",
+        "closing": "closing",
+        "examples": "<ROOT>/social/brand/examples",
+        "art": "cover_art",
+        "facts": {
+          "places": "strings",
+          "founded": "string"
+        },
+        "knowledge": {
+          "lessons": "<ROOT>/social/lessons.md",
+          "swipe": "<ROOT>/social/swipe.md",
+          "my_notes": "<ROOT>/social/notes"
+        },
+        "sfx_roles": {
+          "sticker": "chime.wav",
+          "cut": "sub/cut.wav"
+        },
+        "required_assets": [
+          {
+            "file": "<ROOT>/social/brand/logo.png",
+            "blocks": [
+              "cover"
+            ]
+          },
+          {
+            "file": "<ROOT>/social/brand/frame.png",
+            "blocks": []
+          }
+        ],
+        "layouts": {
+          "point": {
+            "number": [
+              "value"
+            ],
+            "split": []
+          },
+          "cover": {
+            "wide": [
+              "image",
+              "title"
+            ]
+          }
+        },
+        "min_compositions": 3,
+        "three": {
+          "folder": "<ROOT>/social/brand/three",
+          "catalog": "<ROOT>/social/brand/three/catalog.json",
+          "library": "<ROOT>/social/brand/three/three.module.min.js",
+          "imports": {
+            "studio/lights": "lights.mjs"
+          },
+          "stage": "studio/lights",
+          "models": {
+            "robot": {
+              "id": "robot",
+              "revision": 3,
+              "source": "models/robot.mjs",
+              "defaults": {
+                "gaze": 0,
+                "expression": "neutro",
+                "face": {
+                  "pupil": 50
+                }
+              },
+              "limits": {
+                "gaze": [
+                  -30,
+                  30
+                ],
+                "face.pupil": [
+                  0,
+                  100.5
+                ]
+              },
+              "values": {
+                "expression": [
+                  "neutro",
+                  "felice"
+                ]
+              }
+            },
+            "lamp": {
+              "id": "lamp",
+              "revision": "b",
+              "source": "lamp.js",
+              "defaults": {},
+              "limits": {},
+              "values": {}
+            }
+          }
+        }
+      },
+      "texts": {
+        "hashtags": [
+          "#forgia",
+          "#città_2"
+        ],
+        "closing": "Seguici!",
+        "emoji": false,
+        "avoid": [
+          "frase da non dire"
+        ],
+        "voice": "<ROOT>/social/brand/voce.md",
+        "rules": [
+          "page_rules"
+        ]
+      }
+    }
+  },
+  {
+    "case": "renamed states and formats",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"bozze\"\napproved = \"approved\"\npublished = \"pubblicati\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"image\"]\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "bozze",
+        "approved": "approved",
+        "published": "pubblicati",
+        "page_type": "educational",
+        "formats": [
+          "image"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "a preset override",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\n[preset]\nformats = [\"reel\"]\ncopy_rules = []\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "an empty providers table",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\n[providers]\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "one image provider in a list",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\n[providers]\nimages = [\"agy\"]\nrenderer = \"hyperframes\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "agy",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "agy"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "image settings without the size",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\n[providers]\nimages = \"openai-compatible\"\n\n[images.openai-compatible]\nurl = \"http://x\"\nmodel = \"m\"\nkey_env = \"K\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "openai-compatible",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "openai-compatible"
+        ],
+        "image_settings_of": {
+          "openai-compatible": {
+            "url": "http://x",
+            "model": "m",
+            "key_env": "K",
+            "size": null
+          }
+        },
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "settings of a provider not chosen are ignored",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\n[images.openai-compatible]\nurl = 3\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "empty checks",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\n[checks]\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "sfx without roles",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\n[style.sfx_roles]\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "a presenter without expressions, roles or talking",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\n[presenter]\nfolder = \"brand/p\"\nbase_outfit = \"base\"\nposes = [\"a\"]\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": {
+          "folder": "<ROOT>/brand/p",
+          "base_outfit": "base",
+          "poses": [
+            "a"
+          ],
+          "expression_sheets": [],
+          "roles": {},
+          "talking": {}
+        },
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "knowledge declared, voice from the file",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\n[knowledge]\nvoice = \"brand/other-voice.md\"\nlessons = \"brand/l.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {
+          "voice": "<ROOT>/brand/other-voice.md",
+          "lessons": "<ROOT>/brand/l.md"
+        },
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "a presenter that is not a table is ignored",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\npresenter = \"no\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "an unknown table is allowed",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n\n[future]\nkey = 1\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  },
+  {
+    "case": "an empty python_path folder",
+    "files": {
+      "reelforge.toml": "python_path = [\"a\", \"b\"]\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "dirs": [
+      "a",
+      "b"
+    ],
+    "expected": {
+      "config": {
+        "root": "<ROOT>",
+        "content": "<ROOT>/content",
+        "renders": "<ROOT>/out",
+        "examples": "<ROOT>/examples",
+        "brand": "<ROOT>/brand",
+        "drafts": "drafts",
+        "approved": "approved",
+        "published": "published",
+        "page_type": "educational",
+        "formats": [
+          "reel",
+          "carousel"
+        ],
+        "language": "en",
+        "post_types": {},
+        "reference": null,
+        "providers": {
+          "speech": "elevenlabs",
+          "transcription": "openai-compatible",
+          "images": "codex",
+          "renderer": "hyperframes"
+        },
+        "image_providers": [
+          "codex"
+        ],
+        "image_settings_of": {},
+        "python_path": [
+          "<ROOT>/a",
+          "<ROOT>/b"
+        ],
+        "preset": {
+          "description": "One subject explained per post: the hook opens a question, the slides answer it with sourced facts.",
+          "model": "explainer",
+          "post_type": "explainer",
+          "formats": [
+            "reel",
+            "carousel"
+          ],
+          "critiques": [
+            "copywriter",
+            "substance",
+            "find-meme",
+            "director",
+            "reel-critic"
+          ],
+          "copy_rules": [
+            "The hook asks a question or sets a contrast, and the post answers it further on.",
+            "The post delivers what the hook promises, and facts.json holds it up."
+          ],
+          "metric": "saves"
+        },
+        "checks": [],
+        "after_render_checks": [],
+        "account": null,
+        "reader_test": null
+      },
+      "brand": {
+        "folder": "<ROOT>/brand",
+        "name": "Base",
+        "mark": null,
+        "tokens": "<ROOT>/brand/tokens.css",
+        "fonts": [
+          {
+            "role": "display",
+            "family": "Base Display",
+            "file": "<ROOT>/brand/display.woff2",
+            "weight": "700",
+            "stretch": null
+          },
+          {
+            "role": "body",
+            "family": "Base Body",
+            "file": "<ROOT>/brand/body.woff2",
+            "weight": "400",
+            "stretch": null
+          }
+        ],
+        "sfx": null,
+        "music": null,
+        "presenter": null,
+        "blocks": null,
+        "models": null,
+        "default_model": null,
+        "closing": null,
+        "examples": null,
+        "art": null,
+        "facts": {},
+        "knowledge": {},
+        "sfx_roles": {},
+        "required_assets": [],
+        "layouts": {},
+        "min_compositions": null,
+        "three": null
+      },
+      "texts": {
+        "hashtags": [
+          "#base"
+        ],
+        "closing": "See you.",
+        "emoji": true,
+        "avoid": [],
+        "voice": "<ROOT>/brand/voice.md",
+        "rules": []
+      }
+    }
+  }
+]

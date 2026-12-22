@@ -1,0 +1,1498 @@
+[
+  {
+    "case": "the smallest answers",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "My Page"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"My Page\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#mypage\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "all the answers in a file",
+    "files": {
+      "answers.json": "{\"language\": \"it\", \"page_type\": \"meme\", \"formats\": [\"image\"], \"name\": \"Città Nuova\", \"mark\": \"assets/mark.svg\", \"fonts\": {\"display\": {\"family\": \"Grotesk\", \"file\": \"assets/g.woff2\", \"weight\": \"300 700\"}, \"body\": {\"weight\": \"500\"}}, \"colors\": {\"background\": \"#fff\", \"accent\": \"#123456\"}, \"presenter\": true, \"post_types\": {\"meme\": {}, \"news\": {\"model\": \"news-recap\", \"facts_command\": \"python3 facts.py\"}}, \"hashtags\": [\"#città\", \"#nuova\"], \"closing\": \"Ciao!\", \"emoji\": false, \"voice\": \"  Diretta, ironica.  \", \"folders\": {\"content\": \"social/content\", \"brand\": \"social/pack\"}, \"states\": {\"drafts\": \"bozze\"}, \"providers\": {\"speech\": \"openai-compatible\", \"images\": \"openai-compatible\"}, \"images_settings\": {\"url\": \"http://localhost:8080\", \"model\": \"gpt-image-1\", \"key_env\": \"KEY\"}}",
+      "assets/mark.svg": "<svg viewBox=\"0 0 1 1\"></svg>",
+      "assets/g.woff2": {
+        "base64": "d09GMgAB/w=="
+      }
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "answers.json"
+    ],
+    "expected": {
+      "stdout": "wrote reelforge.toml\nwrote social/pack/brand.toml\nwrote social/pack/tokens.css\nwrote social/pack/voice.md\nto do:\n- put the body font, a woff2, at social/pack/fonts/body.woff2\n- draw the presenter with the init-presenter skill: one PNG per pose in social/pack/presenter/base/ (present, hello, explain, point, think, celebrate)\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server) (for example social/pack/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"social/content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"social/pack\"\n\n[states]\ndrafts = \"bozze\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"meme\"\nlanguage = \"it\"\nformats = [\"image\"]\n\n[post_types.meme]\nmodel = \"meme\"\n\n[post_types.news]\nmodel = \"news-recap\"\nfacts_command = \"python3 facts.py\"\n\n[providers]\nspeech = \"openai-compatible\"\ntranscription = \"openai-compatible\"\nimages = \"openai-compatible\"\nrenderer = \"hyperframes\"\n\n[images.openai-compatible]\nurl = \"http://localhost:8080\"\nmodel = \"gpt-image-1\"\nkey_env = \"KEY\"\n",
+        "social/pack/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"Città Nuova\"\nmark = \"assets/mark.svg\"\n\n[style]\ntokens = \"social/pack/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Grotesk\"\nfile = \"assets/g.woff2\"\nweight = \"300 700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"social/pack/fonts/body.woff2\"\nweight = \"500\"\n\n[presenter]\nfolder = \"social/pack/presenter\"\nbase_outfit = \"base\"\nposes = [\"present\", \"hello\", \"explain\", \"point\", \"think\", \"celebrate\"]\n\n[presenter.roles]\ngreet = \"hello\"\ncelebrate = \"celebrate\"\nexplain = \"explain\"\npoint = \"point\"\nthink = \"think\"\npresent = \"present\"\n\n[texts]\nhashtags = [\"#città\", \"#nuova\"]\nclosing = \"Ciao!\"\nemoji = false\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"social/pack/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"social/pack/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"social/pack/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"social/pack/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"social/pack/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"social/pack/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"social/pack/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"social/pack/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"social/pack/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"social/pack/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"social/pack/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"social/pack/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"social/pack/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"social/pack/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"social/pack/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"social/pack/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"social/pack/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"social/pack/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"social/pack/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"social/pack/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"social/pack/knowledge/speech_bench.md\"\n",
+        "social/pack/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #fff;\n  --color-bg-brand: #123456;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #123456;\n  --color-accent-border: #123456;\n  --lime-900: #1d1b18;\n  --font-display: 'Grotesk', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "social/pack/voice.md": "# Voice and tone\n\nDiretta, ironica.\n"
+      }
+    }
+  },
+  {
+    "case": "flags win over the file",
+    "files": {
+      "answers.json": "{\"language\": \"it\", \"name\": \"File\", \"providers\": {\"images\": \"openai-compatible\"}, \"images_settings\": {\"url\": \"u\", \"model\": \"m\", \"key_env\": \"K\"}}",
+      "assets/mark.svg": "<svg viewBox=\"0 0 1 1\"></svg>",
+      "assets/g.woff2": {
+        "base64": "d09GMgAB/w=="
+      }
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers=answers.json",
+      "--name",
+      "Flag",
+      "--images",
+      "agy",
+      "--emoji",
+      "no",
+      "--no-presenter",
+      "--formats",
+      "reel, image ,",
+      "--hashtags",
+      " #a, #b  #c ",
+      "--display-family",
+      "Disp",
+      "--body-file",
+      "assets/g.woff2",
+      "--content-folder",
+      "c",
+      "--published",
+      "fuori",
+      "--post-type",
+      "explainer",
+      "--post-type",
+      "custom=meme",
+      "--facts-command",
+      "custom=node f.mjs",
+      "--accent",
+      "#abcdef",
+      "--brand",
+      "#000"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"Flag\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Disp\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"assets/g.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#a\", \"#b\", \"#c\"]\nclosing = \"Seguici per non perderti il prossimo.\"\nemoji = false\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #000;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #abcdef;\n  --color-accent-border: #abcdef;\n  --lime-900: #1d1b18;\n  --font-display: 'Disp', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"c\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"fuori\"\n\n[page]\ntype = \"educational\"\nlanguage = \"it\"\nformats = [\"reel\", \"image\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[post_types.custom]\nmodel = \"meme\"\nfacts_command = \"node f.mjs\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"agy\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "a page type and its preset",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "Recap",
+      "--page-type",
+      "news-recap",
+      "--presenter"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- draw the presenter with the init-presenter skill: one PNG per pose in brand/presenter/base/ (present, hello, explain, point, think, celebrate)\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"Recap\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[presenter]\nfolder = \"brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"present\", \"hello\", \"explain\", \"point\", \"think\", \"celebrate\"]\n\n[presenter.roles]\ngreet = \"hello\"\ncelebrate = \"celebrate\"\nexplain = \"explain\"\npoint = \"point\"\nthink = \"think\"\npresent = \"present\"\n\n[texts]\nhashtags = [\"#recap\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"news-recap\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.news-recap]\nmodel = \"news-recap\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "image settings by flags",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language=en",
+      "--name=X",
+      "--images=openai-compatible",
+      "--images-url",
+      "http://x",
+      "--images-model",
+      "m",
+      "--images-key-env",
+      "K",
+      "--images-size",
+      "512x512"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"X\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#x\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"openai-compatible\"\nrenderer = \"hyperframes\"\n\n[images.openai-compatible]\nurl = \"http://x\"\nmodel = \"m\"\nkey_env = \"K\"\nsize = \"512x512\"\n"
+      }
+    }
+  },
+  {
+    "case": "a speech provider with its to-do",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"X\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#x\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"openai-compatible\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "a voice and tokens of the project",
+    "files": {
+      "t.css": ":root {}\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--voice",
+      "Short.",
+      "--tokens",
+      "t.css"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"X\"\n\n[style]\ntokens = \"t.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#x\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/voice.md": "# Voice and tone\n\nShort.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "brand_from a pack",
+    "files": {
+      "packs/brand/brand.toml": "# A pack.\n[identity]\nname = \"Plain\"\nmark = \"brand/mark.svg\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"D\"\nfile = \"brand/fonts/d.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"B\"\nfile = \"brand/fonts/b.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"Bye\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "packs/brand/voice.md": "Voice.\n",
+      "packs/brand/mark.svg": "<svg/>",
+      "packs/brand/fonts/d.woff2": {
+        "base64": "AAFiaW5hcnk="
+      },
+      "packs/brand/fonts/b.woff2": {
+        "base64": "AAJiaW5hcnk="
+      },
+      "packs/brand/a-b.txt": "sorted after a/ by parts\n",
+      "packs/brand/a/b.txt": "x\n",
+      "packs/brand/__pycache__/x.pyc": "x",
+      "packs/brand/nested/brand.toml": "skipped"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/brand",
+      "--brand-folder",
+      "mine"
+    ],
+    "expected": {
+      "stdout": "wrote mine/a/b.txt\nwrote mine/a-b.txt\nwrote mine/brand.toml\nwrote mine/fonts/b.woff2\nwrote mine/fonts/d.woff2\nwrote mine/mark.svg\nwrote mine/voice.md\nwrote reelforge.toml\nto do:\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example mine/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "mine/a/b.txt": "x\n",
+        "mine/a-b.txt": "sorted after a/ by parts\n",
+        "mine/brand.toml": "# A pack.\n[identity]\nname = \"Plain\"\nmark = \"mine/mark.svg\"\n\n[style]\ntokens = \"mine/tokens.css\"\n\n[style.fonts.display]\nfamily = \"D\"\nfile = \"mine/fonts/d.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"B\"\nfile = \"mine/fonts/b.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"Bye\"\nemoji = true\nvoice = \"voice.md\"\n",
+        "mine/fonts/b.woff2": "\u0000\u0002binary",
+        "mine/fonts/d.woff2": "\u0000\u0001binary",
+        "mine/mark.svg": "<svg/>",
+        "mine/voice.md": "Voice.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"mine\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "brand_from a pack with a new name",
+    "files": {
+      "packs/brand/brand.toml": "# A pack.\n[identity]\nname = \"Plain\"\nmark = \"brand/mark.svg\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"D\"\nfile = \"brand/fonts/d.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"B\"\nfile = \"brand/fonts/b.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"Bye\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "packs/brand/voice.md": "Voice.\n",
+      "packs/brand/mark.svg": "<svg/>",
+      "packs/brand/fonts/d.woff2": {
+        "base64": "AAFiaW5hcnk="
+      },
+      "packs/brand/fonts/b.woff2": {
+        "base64": "AAJiaW5hcnk="
+      },
+      "packs/brand/a-b.txt": "sorted after a/ by parts\n",
+      "packs/brand/a/b.txt": "x\n",
+      "packs/brand/__pycache__/x.pyc": "x",
+      "packs/brand/nested/brand.toml": "skipped"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/brand",
+      "--name",
+      "Renamed «x»"
+    ],
+    "expected": {
+      "stdout": "wrote brand/a/b.txt\nwrote brand/a-b.txt\nwrote brand/brand.toml\nwrote brand/fonts/b.woff2\nwrote brand/fonts/d.woff2\nwrote brand/mark.svg\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/a/b.txt": "x\n",
+        "brand/a-b.txt": "sorted after a/ by parts\n",
+        "brand/brand.toml": "# A pack.\n[identity]\nname = \"Renamed «x»\"\nmark = \"brand/mark.svg\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"D\"\nfile = \"brand/fonts/d.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"B\"\nfile = \"brand/fonts/b.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"Bye\"\nemoji = true\nvoice = \"voice.md\"\n",
+        "brand/fonts/b.woff2": "\u0000\u0002binary",
+        "brand/fonts/d.woff2": "\u0000\u0001binary",
+        "brand/mark.svg": "<svg/>",
+        "brand/voice.md": "Voice.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "brand_from with a brand answer",
+    "files": {
+      "packs/brand/brand.toml": "# A pack.\n[identity]\nname = \"Plain\"\nmark = \"brand/mark.svg\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"D\"\nfile = \"brand/fonts/d.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"B\"\nfile = \"brand/fonts/b.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"Bye\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "packs/brand/voice.md": "Voice.\n",
+      "packs/brand/mark.svg": "<svg/>",
+      "packs/brand/fonts/d.woff2": {
+        "base64": "AAFiaW5hcnk="
+      },
+      "packs/brand/fonts/b.woff2": {
+        "base64": "AAJiaW5hcnk="
+      },
+      "packs/brand/a-b.txt": "sorted after a/ by parts\n",
+      "packs/brand/a/b.txt": "x\n",
+      "packs/brand/__pycache__/x.pyc": "x",
+      "packs/brand/nested/brand.toml": "skipped"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/brand",
+      "--emoji",
+      "yes",
+      "--mark",
+      "m.svg"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: with brand_from the brand pack comes from that folder: drop mark, emoji (only name can change)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "brand_from without brand.toml",
+    "files": {
+      "packs/empty/x.txt": "x"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/empty"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: brand_from is <ROOT>/packs/empty, a folder without brand.toml\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "brand_from without a name to replace",
+    "files": {
+      "packs/p/brand.toml": "[identity]\nmark = 'x'\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/p",
+      "--name",
+      "N"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: <ROOT>/packs/p/brand.toml has no name in [identity] to replace\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "brand_from a pack the engine cannot read",
+    "files": {
+      "packs/p/brand.toml": "[identity]\nname = 'x'\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--brand-from",
+      "packs/p"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers make a project the engine cannot read: <STAGING>/brand/brand.toml: style.fonts.display.family is missing (the font family), a string\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a file in the way",
+    "files": {
+      "brand/voice.md": "mine\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: these files already exist, init changes none of them: brand/voice.md\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "files in the way",
+    "files": {
+      "reelforge.toml.bak": "",
+      "brand/voice.md": "mine\n",
+      "brand/brand.toml": "x"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: these files already exist, init changes none of them: brand/voice.md, brand/brand.toml\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "no language",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--name",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: language is the content language of the posts, one of it, en\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an unknown language",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "fr",
+      "--name",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: language is the content language of the posts, one of it, en, not «fr»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an unknown page type",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--page-type",
+      "vlog"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: page_type is «vlog», but the engine makes educational, meme, news-recap, promotional\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "wrong formats",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--formats",
+      "reel,story"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: formats is a list without repeats among reel, carousel, image\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "no name",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: name is the brand name, the one in the brand slot of every block\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an empty name",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name="
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: name is the brand name, the one in the brand slot of every block\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an unknown provider kind",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"providers\": {\"video\": \"x\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: providers.video is not a kind of Provider: the kinds are speech, transcription, images, renderer\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an unknown provider name",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--speech",
+      "say"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: providers.speech is «say», but the engine knows only elevenlabs, openai-compatible\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a list of image providers",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"providers\": {\"images\": [\"codex\"]}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: providers.images takes one Image Provider here: add the others later to providers.images of reelforge.toml, in order of preference\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "image settings for codex",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--images-url",
+      "u"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: images_settings are the settings of openai-compatible, but images is codex, which has none\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "image settings missing",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--images",
+      "openai-compatible",
+      "--images-url",
+      "u"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: images is openai-compatible, whose settings (images_settings, or the --images-<setting> flags) lack model (the image model of the server) and key_env (the name of the variable with the key)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "image settings wrong",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"providers\": {\"images\": \"openai-compatible\"}, \"images_settings\": {\"url\": \"u\", \"model\": \" \", \"key_env\": \"K\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: images_settings.model (the image model of the server) is a non-empty string\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "image settings with an unknown key",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"providers\": {\"images\": \"openai-compatible\"}, \"images_settings\": {\"url\": \"u\", \"token\": \"t\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: images_settings is a table with url, model, key_env, size\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a wrong hashtag",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--hashtags",
+      "#ok, bad"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: hashtags is a list of hashtags like «#word», not ['#ok', 'bad']\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "hashtags in the file not a list",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"hashtags\": \"#a\"}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: hashtags is a list of hashtags like «#word», not #a\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a wrong colour",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--accent",
+      "red"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: colors.accent is a hex colour like «#1d1b18», not «red»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "colours with an unknown key",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"colors\": {\"link\": \"#fff\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: colors is a table with background, text, accent and brand\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a wrong colour in the file",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"colors\": {\"text\": 3}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: colors.text is a hex colour like «#1d1b18», not «3»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a mark that does not exist",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--mark",
+      "nope.svg"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: mark is the logo, an SVG with its viewBox, a file that exists (not «nope.svg»)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "tokens that do not exist",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--tokens",
+      "nope.css"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: tokens is the CSS file of the tokens, a file that exists (not «nope.css»)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a font file that does not exist",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--display-file",
+      "nope.woff2"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: fonts.display.file is a woff2 file that exists, not «nope.woff2»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "fonts with an unknown role",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"fonts\": {\"title\": {}}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: fonts is a table with display and body\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a font with an unknown key",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"fonts\": {\"body\": {\"size\": \"1\"}}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: fonts.body is a table with family, file and weight, strings\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a font not an object",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"fonts\": {\"body\": \"Inter\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: fonts.display and fonts.body are objects with family, file and weight\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "emoji not a boolean",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"emoji\": \"yes\"}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: emoji is true or false\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "presenter not a boolean",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"presenter\": 1}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: presenter is true or false\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "voice empty",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"voice\": \" \"}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: voice is the voice and tone of the page, a text\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "unknown answers",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"zeta\": 1, \"alpha\": 2}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: unknown answers: alpha, zeta\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "folders with an unknown key",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"folders\": {\"cache\": \"c\"}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: folders is a table with content, renders, examples, brand\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a folder absolute",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--content-folder",
+      "/abs"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: folders.content is a folder relative to the project root\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a state not a string",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"states\": {\"drafts\": 1}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: states.drafts is a folder relative to the project root\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a table of the file not an object",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"colors\": \"red\"}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: colors in the answers file is a JSON object\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "fonts.display not an object",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"fonts\": {\"display\": 1}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: fonts.display and fonts.body are objects with family, file and weight\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "post types empty",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"post_types\": {}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: post_types is a table of post types, {name: {model, facts_command}}\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a post type name",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--post-type",
+      "my type"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: «my type» is not a post type name: letters, digits, «_» and «-»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a post type with an unknown key",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"post_types\": {\"a\": {\"source\": \"x\"}}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: post_types.a is a table with model and facts_command\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a facts command without a name",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--facts-command",
+      "python3 x.py"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: --facts-command is name=command, not «python3 x.py»\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a facts command empty",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "X",
+      "--facts-command",
+      "a= "
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: --facts-command is name=command, not «a= »\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an answers file that does not exist",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "nope.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers file nope.json cannot be read ([Errno 2] No such file or directory: 'nope.json')\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an answers file not json",
+    "files": {
+      "a.json": "{'language': 'en'}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers file a.json is not valid JSON (Expecting property name enclosed in double quotes: line 1 column 2 (char 1))\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an answers file with a trailing comma",
+    "files": {
+      "a.json": "{\"language\": \"en\",}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers file a.json is not valid JSON (Illegal trailing comma before end of object: line 1 column 18 (char 17))\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an answers file empty",
+    "files": {
+      "a.json": ""
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers file a.json is not valid JSON (Expecting value: line 1 column 1 (char 0))\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an answers file not an object",
+    "files": {
+      "a.json": "[1]"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers file a.json is a JSON object of answers\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an invalid choice",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--emoji",
+      "maybe"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: argument --emoji: invalid choice: 'maybe' (choose from 'yes', 'no')\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an option without its value",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: argument --name: expected one argument\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an option followed by another",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--name",
+      "--language",
+      "en"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: argument --name: expected one argument\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "an explicit value for a switch",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--presenter=yes"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: argument --presenter/--no-presenter: ignored explicit argument 'yes'\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "unknown arguments",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--foo",
+      "bar",
+      "--language",
+      "en",
+      "-x",
+      "extra",
+      "--nam",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: unknown arguments: --foo bar -x extra --nam X\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "unknown arguments after --",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--",
+      "--name",
+      "X"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: unknown arguments: -- --name X\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a negative number as a value",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "-1"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"-1\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#1\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "a value with a space that starts with a dash",
+    "files": {},
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en",
+      "--name",
+      "-a b"
+    ],
+    "expected": {
+      "stdout": "wrote brand/brand.toml\nwrote brand/tokens.css\nwrote brand/voice.md\nwrote reelforge.toml\nto do:\n- put the display font, a woff2, at brand/fonts/display.woff2\n- put the body font, a woff2, at brand/fonts/body.woff2\n- write the voice and tone of the page in brand/voice.md\n- no presenter: add one later with the init-presenter skill\n- for the voice of the reels: the brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API)) (for example brand/knowledge/speech-voice.toml; template: skills/voice/speech-voice.toml of the plugin)\nnext: reelforge info, then reelforge facts <type> <id>, copy.json, reelforge fill <id>\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "brand/brand.toml": "# The brand pack, written by `reelforge init`. Fields: src/reelforge/brand.py and\n# src/reelforge/brand_texts.py of the engine. Paths are relative to the project root,\n# except texts.voice, relative to this folder.\n\n[identity]\nname = \"-a b\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Brand Display\"\nfile = \"brand/fonts/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Brand Body\"\nfile = \"brand/fonts/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#ab\"]\nclosing = \"Follow for the next one.\"\nemoji = true\navoid = []\nvoice = \"voice.md\"\n\n# The project files the skills of the plugin read (`reelforge info --json`), relative to\n# the project root. All optional; voice defaults to texts.voice.\n[knowledge]\n# voice: voice and tone of the page (defaults to texts.voice)\n# voice = \"brand/knowledge/voice.md\"\n# lessons: what worked and what did not, from the numbers of the published posts\n# lessons = \"brand/knowledge/lessons.md\"\n# swipe: the hooks that work now in the niche, to try\n# swipe = \"brand/knowledge/swipe.md\"\n# niche: the niche: who the page talks to, the field and its roles\n# niche = \"brand/knowledge/niche.md\"\n# hook_examples: examples of good and bad hooks of the page\n# hook_examples = \"brand/knowledge/hook_examples.md\"\n# image_library: the folder of the approved images, reusable across posts\n# image_library = \"brand/images\"\n# presenter_character: who the presenter is: look, character, how she speaks\n# presenter_character = \"brand/knowledge/presenter_character.md\"\n# prepare_post: the project's rules for the post flow: sources, model fields, next steps\n# prepare_post = \"brand/knowledge/prepare_post.md\"\n# copy_rules: the project's rules on texts: what a post never says, what a type must hold\n# copy_rules = \"brand/knowledge/copy_rules.md\"\n# calendar: the publishing order of the posts, to find the neighbours of a post\n# calendar = \"brand/knowledge/calendar.md\"\n# images: the project's rules for images: where they may appear, how they are saved\n# images = \"brand/knowledge/images.md\"\n# meme_library: the folder of the approved memes (defaults to image_library)\n# meme_library = \"brand/memes\"\n# presenter_guide: the presenter's outfits, poses and expressions, and when to use each\n# presenter_guide = \"brand/knowledge/presenter_guide.md\"\n# presenter_prompts: prompts of the presenter's outfit, expression, mouth and eyelid sheets\n# presenter_prompts = \"brand/knowledge/presenter_prompts.md\"\n# reel_taste: the page's decisions on how its reels look: presenter, camera, cuts\n# reel_taste = \"brand/knowledge/reel_taste.md\"\n# reel_calibration: reference reels already judged, with why they pass or must be redone\n# reel_calibration = \"brand/knowledge/reel_calibration.md\"\n# direction_decisions: the direction proposals the user accepted or rejected, and why\n# direction_decisions = \"brand/knowledge/direction_decisions.md\"\n# accounts: the accounts watched for the swipe file, with the date of the last study\n# accounts = \"brand/knowledge/accounts.md\"\n# speech_voice: the presenter's synthetic voice settings, TOML (speech-voice.toml)\n# speech_voice = \"brand/knowledge/speech-voice.toml\"\n# speech_notes: notes on the spoken voice: respellings, names kept on screen\n# speech_notes = \"brand/knowledge/speech_notes.md\"\n# speech_bench: the test sentences for a new speech model, one per line with a code\n# speech_bench = \"brand/knowledge/speech_bench.md\"\n",
+        "brand/tokens.css": "/* The tokens of the brand pack: the roles the engine blocks and formats read. */\n:root {\n  --color-bg: #f7f4ee;\n  --color-bg-brand: #e0a526;\n  --color-surface: #ffffff;\n  --color-text: #1d1b18;\n  --color-text-secondary: #1d1b18;\n  --color-text-on-action: #ffffff;\n  --color-action: #1d1b18;\n  --color-accent: #e0a526;\n  --color-accent-border: #e0a526;\n  --lime-900: #1d1b18;\n  --font-display: 'Brand Display', sans-serif;\n  --font-body: 'Brand Body', sans-serif;\n  --display-stretch: 100%;\n  --display-weight: 800;\n  --weight-bold: 700;\n}\n",
+        "brand/voice.md": "# Voice and tone\n\nTo write: who the page talks to, and how.\n",
+        "reelforge.toml": "# The configuration of the project, written by `reelforge init`. Fields and allowed\n# values: src/reelforge/config.py of the engine. Paths are relative to this file.\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n\n[providers]\nspeech = \"elevenlabs\"\ntranscription = \"openai-compatible\"\nimages = \"codex\"\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "the answers make a project the engine cannot read",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"closing\": 5}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers make a project the engine cannot read: <STAGING>/brand/brand.toml: texts.closing is the closing of the caption, a non-empty string\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "a facts command that is not a string",
+    "files": {
+      "a.json": "{\"language\": \"en\", \"name\": \"X\", \"post_types\": {\"a\": {\"facts_command\": 1.5}}}"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--answers",
+      "a.json"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge init: the answers make a project the engine cannot read: <STAGING>/reelforge.toml: post_types.a.facts_command (the source of the facts) is a non-empty command, a list of strings or a string\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "on a configured project",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--language",
+      "en"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml already exists: init changes no file. Edit it by hand, or remove it to start over. The configuration:\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\nThe brand pack, <ROOT>/brand/brand.toml:\n\n[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "on a configured project, from a subfolder",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "brand/brand.toml": "[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "brand/voice.md": "# Voice and tone\n\nPlain.\n"
+    },
+    "cwd": "content/x",
+    "argv": [
+      "init"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml already exists: init changes no file. Edit it by hand, or remove it to start over. The configuration:\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n\nThe brand pack, <ROOT>/brand/brand.toml:\n\n[identity]\nname = \"Base\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Base Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Base Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#base\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "on a configuration that does not load",
+    "files": {
+      "reelforge.toml": "[folders]\r\ncontent = 1\r\n\r\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml already exists: init changes no file. Edit it by hand, or remove it to start over. The configuration:\n\n[folders]\ncontent = 1\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "on a configuration whose brand.toml is missing",
+    "files": {
+      "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n"
+    },
+    "cwd": "",
+    "argv": [
+      "init",
+      "--help"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml already exists: init changes no file. Edit it by hand, or remove it to start over. The configuration:\n\n[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  }
+]

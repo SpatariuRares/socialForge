@@ -1,0 +1,722 @@
+[
+  {
+    "case": "overview",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "speech         elevenlabs         (known: elevenlabs, openai-compatible)\ntranscription  openai-compatible  (known: openai-compatible)\nimages         codex              (known: codex, openai-compatible, agy)\nrenderer       hyperframes        (known: hyperframes)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "overview of the test project",
+    "files": {
+      "reelforge.toml": "# The test project of the engine: the engine examples (reelforge/examples/) with the test brand\n# pack (tests/fixture/brand/). The tests and the commands run from the root of the repo read it\n# (`uv run reelforge sync`, `uv run reelforge reference`). Fields and allowed values in\n# src/reelforge/config.py. Its folders and states keep the names of the first project, to check\n# that they are configured, not built in.\n\n[folders]\n# No real posts: the tests write the trial content, each in its own temporary folder.\ncontent = \"tests/fixture/content\"\nrenders = \"out\"\nexamples = \"prove\"\nbrand = \"tests/fixture/brand\"\n# The reference of the example projects, in the folder of the Renderer, which\n# tests/test_reference.py compares them with.\nreference = \"tests/riferimento/hyperframes\"\n\n[states]\ndrafts = \"bozze\"\napproved = \"approvati\"\npublished = \"pubblicati\"\n\n[page]\ntype = \"educational\"\n# The examples are in Italian; tests/test_language.py composes them in English too.\nlanguage = \"it\"\nformats = [\"reel\", \"carousel\", \"image\"]\n\n[post_types.explainer]\nmodel = \"explainer\"\n",
+      "tests/fixture/brand/brand.toml": "# The test brand pack of the engine: the minimum to compose the engine examples and for the\n# tests, with nothing of a real project. The reelforge.toml at the root of the repo declares it.\n# Its texts are in Italian, the content language of the test project (`page.language = \"it\"`).\n\n[identity]\nname = \"Forgia\"\nmark = \"tests/fixture/brand/marchio.svg\"\n\n[style]\ntokens = \"tests/fixture/brand/tokens.css\"\n# Audio is optional and project-supplied; no effects or music are configured here.\n\n[style.fonts.display]\nfamily = \"Forgia Display\"\nfile = \"tests/fixture/brand/fonts/display.woff2\"\nweight = \"400 900\"\nstretch = \"75% 125%\"\n\n[style.fonts.body]\nfamily = \"Forgia Body\"\nfile = \"tests/fixture/brand/fonts/body.woff2\"\nweight = \"400 800\"\n\n[presenter]\nfolder = \"tests/fixture/brand/presenter\"\nbase_outfit = \"base\"\nposes = [\"presenta\", \"ciao\", \"spiega\", \"indica\", \"pensa\", \"festeggia\"]\nexpressions = [[\"sorpresa\", \"sorride\", \"perplessa\", \"decisa\", \"ride\", \"boh\"]]\n\n[presenter.roles]\ngreet = \"ciao\"\ncelebrate = \"festeggia\"\nexplain = \"spiega\"\npoint = \"indica\"\nthink = \"pensa\"\npresent = \"presenta\"\n\n# A brand pack block, with the same contract as the engine ones: the closing of the explainers.\n# And a model, «scheda», with its example: it shows the engine blocks the explainer does not use,\n# and it is the model of a post without `format`.\n[blocks]\nfolder = \"tests/fixture/brand/blocks\"\n\n[models]\nfolder = \"tests/fixture/brand/models\"\ndefault = \"scheda\"\nclosing = \"closing\"\nexamples = \"tests/fixture/brand/esempi\"\n\n[texts]\nhashtags = [\"#forgia\", \"#reel\"]\nclosing = \"Un post di prova del motore: seguici!\"\nemoji = true\navoid = [\"frase da non dire\"]\nvoice = \"voce.md\"\n",
+      "tests/fixture/brand/voce.md": "# La voce del brand pack di prova\n\nFrasi brevi e concrete, del tu. È un file di prova: le skill di un progetto vero leggono qui voce e tono.\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "speech         elevenlabs         (known: elevenlabs, openai-compatible)\ntranscription  openai-compatible  (known: openai-compatible)\nimages         codex              (known: codex, openai-compatible, agy)\nrenderer       hyperframes        (known: hyperframes)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "overview with a list of image providers",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"openai-compatible\", \"agy\"]\n\n[images.openai-compatible]\nurl = \"http://localhost:8080\"\nmodel = \"gpt-image-1\"\nkey_env = \"IMAGES_TEST_KEY\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "speech         elevenlabs              (known: elevenlabs, openai-compatible)\ntranscription  openai-compatible       (known: openai-compatible)\nimages         openai-compatible, agy  (known: codex, openai-compatible, agy)\nrenderer       hyperframes             (known: hyperframes)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "overview without a configuration",
+    "files": {},
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge.toml is missing: it is not in <ROOT>/a nor in a folder above. Write it at the root of the project (reelforge/config.py has an example)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "overview of a broken configuration",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n[providers]\nspeech = 'say'\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.speech is «say», but the engine knows only elevenlabs, openai-compatible\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "overview reads the preset of brand.toml",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n",
+      "pack/brand.toml": "[preset]\nmetric = \"\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/pack/brand.toml: preset.metric is a non-empty string\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set a kind on its line",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «openai-compatible»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"openai-compatible\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+      }
+    }
+  },
+  {
+    "case": "set a kind not written yet",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "renderer",
+      "hyperframes"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.renderer is now «hyperframes»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\nrenderer = \"hyperframes\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+      }
+    }
+  },
+  {
+    "case": "set without a providers table",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "transcription",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.transcription is now «openai-compatible»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\ntranscription = \"openai-compatible\"\n"
+      }
+    }
+  },
+  {
+    "case": "set without a providers table nor a final newline",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = \"agy\"\n"
+      }
+    }
+  },
+  {
+    "case": "set on a file with CRLF line ends",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n\r\n# Who does the work.\r\n[providers]\r\nspeech = \"elevenlabs\"   # the presenter's voice\r\nimages = \"codex\"\r\n\r\n# Kept for later.\r\n[post_types.explainer]\r\nmodel = \"explainer\"\r\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n\r\n# Who does the work.\r\n[providers]\r\nspeech = \"elevenlabs\"   # the presenter's voice\r\nimages = \"agy\"\r\n\r\n# Kept for later.\r\n[post_types.explainer]\r\nmodel = \"explainer\"\r\n"
+      }
+    }
+  },
+  {
+    "case": "set a kind not written yet, CRLF",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n\r\n# Who does the work.\r\n[providers]\r\nspeech = \"elevenlabs\"   # the presenter's voice\r\nimages = \"codex\"\r\n\r\n# Kept for later.\r\n[post_types.explainer]\r\nmodel = \"explainer\"\r\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "renderer",
+      "hyperframes"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.renderer is now «hyperframes»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n\r\n# Who does the work.\r\n[providers]\r\nspeech = \"elevenlabs\"   # the presenter's voice\r\nimages = \"codex\"\r\nrenderer = \"hyperframes\"\r\n\r\n# Kept for later.\r\n[post_types.explainer]\r\nmodel = \"explainer\"\r\n"
+      }
+    }
+  },
+  {
+    "case": "set without a table, CRLF",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "elevenlabs"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «elevenlabs»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API))\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\r\n[folders]\r\ncontent = \"posts\"      # the texts\r\nrenders = \"built\"\r\nexamples = \"trials\"\r\nbrand = \"pack\"\r\n\r\n[states]\r\ndrafts = \"to-review\"\r\napproved = \"ready\"\r\npublished = \"out\"\r\n\r\n[page]\r\ntype = \"educational\"\r\nlanguage = \"en\"\r\nformats = [\"reel\", \"carousel\"]\r\n\r\n[providers]\r\nspeech = \"elevenlabs\"\r\n"
+      }
+    }
+  },
+  {
+    "case": "set an image provider that needs settings it has",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n\n[images.openai-compatible]\nurl = \"http://localhost:8080\"\nmodel = \"gpt-image-1\"\nkey_env = \"IMAGES_TEST_KEY\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «openai-compatible»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"openai-compatible\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n\n[images.openai-compatible]\nurl = \"http://localhost:8080\"\nmodel = \"gpt-image-1\"\nkey_env = \"IMAGES_TEST_KEY\"\n"
+      }
+    }
+  },
+  {
+    "case": "set an image provider without its settings",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.images «openai-compatible» needs its settings in [images.openai-compatible]: add the table with url (the address of the server, without /v1), model (the image model of the server) and key_env (the name of the variable with the key), then run again; nothing changed\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set an image provider with some of its settings",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n\n[images.openai-compatible]\nurl = \"x\"\nmodel = \"\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.images «openai-compatible» needs its settings in [images.openai-compatible]: add model (the image model of the server) and key_env (the name of the variable with the key), then run again; nothing changed\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set an image provider, images not a table",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n\nimages = 3\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.images «openai-compatible» needs its settings in [images.openai-compatible]: add the table with url (the address of the server, without /v1), model (the image model of the server) and key_env (the name of the variable with the key), then run again; nothing changed\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set the same provider",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "elevenlabs"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is already «elevenlabs»: nothing changed\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "set an unknown kind",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "video",
+      "x"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.video is not a kind of Provider: the kinds are speech, transcription, images, renderer\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set an unknown name",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "say"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.speech is «say», but the engine knows only elevenlabs, openai-compatible\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set in a list moves it first",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"codex\", \"agy\"]   # by preference\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy», then codex\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"agy\", \"codex\"]   # by preference\n"
+      }
+    }
+  },
+  {
+    "case": "set in a list adds it first",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"codex\"]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy», then codex\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"agy\", \"codex\"]\n"
+      }
+    }
+  },
+  {
+    "case": "set in a list already first",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"agy\", \"codex\"]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is already «agy», then codex: nothing changed\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "set in a list of one already first",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"agy\"]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is already «agy»: nothing changed\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {}
+    }
+  },
+  {
+    "case": "set in a list on several lines",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\n  \"codex\",  # first\n  \"agy\",\n]\nrenderer = \"hyperframes\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy», then codex\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = [\"agy\", \"codex\"]\nrenderer = \"hyperframes\"\n"
+      }
+    }
+  },
+  {
+    "case": "set a quoted key",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\n\"speech\" = 'elevenlabs'\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «openai-compatible»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\n\"speech\" = \"openai-compatible\"\n"
+      }
+    }
+  },
+  {
+    "case": "set with a comment on the header",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[ providers ]  # who\n\n# speech later\n\n[other]\nx = 1\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «openai-compatible»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[ providers ]  # who\nspeech = \"openai-compatible\"\n\n# speech later\n\n[other]\nx = 1\n"
+      }
+    }
+  },
+  {
+    "case": "set providers as an inline table",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\nproviders = { speech = \"elevenlabs\" }\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «openai-compatible»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [openai-compatible] with url (the address of the server, without /v1), voice (the name of the voice on the server) and model (the Speech Model of the server)\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\nproviders = { speech = \"elevenlabs\" }\n\n[providers]\nspeech = \"openai-compatible\"\n"
+      }
+    }
+  },
+  {
+    "case": "set providers as dotted keys",
+    "files": {
+      "reelforge.toml": "providers.speech = \"elevenlabs\"\n# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers is not written as a [providers] table: edit it by hand, or write it as a [providers] table; nothing changed\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set on a broken configuration",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nformats = [\"reel\", \"carousel\"]\n\n# Who does the work.\n[providers]\nspeech = \"elevenlabs\"   # the presenter's voice\nimages = \"codex\"\n\n# Kept for later.\n[post_types.explainer]\nmodel = \"explainer\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: page.language is missing (the language of the posts), a non-empty string (with providers.speech = «openai-compatible»; nothing changed)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set that fixes a wrong provider",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nspeech = \"say\"\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "elevenlabs"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.speech is now «elevenlabs»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [elevenlabs] with voice_id (the id of the voice at ElevenLabs (My Voices, or the API))\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nspeech = \"elevenlabs\"\n"
+      }
+    }
+  },
+  {
+    "case": "set on a file that is not toml",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n[providers\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "elevenlabs"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: not valid TOML (Expected ']' at the end of a table declaration (at line 17, column 11))\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set without a configuration",
+    "files": {},
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "elevenlabs"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "reelforge.toml is missing: it is not in <ROOT>/a nor in a folder above. Write it at the root of the project (reelforge/config.py has an example)\n",
+      "exit": 1,
+      "written": {}
+    }
+  },
+  {
+    "case": "set after a table that ends without newline",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nspeech = \"elevenlabs\""
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nspeech = \"elevenlabs\"\nimages = \"agy\"\n"
+      }
+    }
+  },
+  {
+    "case": "set in an empty table at the end",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = \"agy\"\n"
+      }
+    }
+  },
+  {
+    "case": "set in an empty table at the end without newline",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "images",
+      "agy"
+    ],
+    "expected": {
+      "stdout": "<ROOT>/reelforge.toml: providers.images is now «agy»\n",
+      "stderr": "",
+      "exit": 0,
+      "written": {
+        "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nimages = \"agy\"\n"
+      }
+    }
+  },
+  {
+    "case": "set with a nested providers table",
+    "files": {
+      "reelforge.toml": "# My page: the configuration of the engine.\n[folders]\ncontent = \"posts\"      # the texts\nrenders = \"built\"\nexamples = \"trials\"\nbrand = \"pack\"\n\n[states]\ndrafts = \"to-review\"\napproved = \"ready\"\npublished = \"out\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\"]\n\n[providers]\nspeech = \"elevenlabs\"\n[providers.extra]\nx = 1\n"
+    },
+    "cwd": "a",
+    "argv": [
+      "provider",
+      "set",
+      "speech",
+      "openai-compatible"
+    ],
+    "expected": {
+      "stdout": "",
+      "stderr": "<ROOT>/reelforge.toml: providers.extra is not a kind of Provider: the kinds are speech, transcription, images, renderer (with providers.speech = «openai-compatible»; nothing changed)\n",
+      "exit": 1,
+      "written": {}
+    }
+  }
+]
