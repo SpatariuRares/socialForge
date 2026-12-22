@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/models/golden.schema.json",
+  "title": "The golden cases of contracts/models",
+  "description": "golden/compose.json, blocks.json, library.json and loader.json, written by ReelForge 0.16.0 (golden/generate.py). <ROOT> stands for the temporary folder of a case, <BLOCKS> for the folder of the built-in blocks. golden.ts has the same types.",
+  "$defs": {
+    "content": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string", "contentEncoding": "base64" } } }
+      ]
+    },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "projects": { "type": "object", "additionalProperties": { "$ref": "#/$defs/files" } },
+    "outcome": {
+      "oneOf": [
+        { "type": "object", "required": ["value"], "additionalProperties": false, "properties": { "value": {} } },
+        {
+          "type": "object",
+          "required": ["error"],
+          "additionalProperties": false,
+          "properties": {
+            "error": {
+              "type": "object",
+              "required": ["type", "message"],
+              "additionalProperties": false,
+              "properties": { "type": { "type": "string" }, "message": { "type": "string" } }
+            }
+          }
+        }
+      ]
+    },
+    "composeCase": {
+      "type": "object",
+      "required": ["case", "project", "files", "cf", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "project": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "cf": { "type": "string" },
+        "expected": {
+          "type": "object",
+          "required": ["composed", "shortest_first_scene"],
+          "additionalProperties": false,
+          "properties": {
+            "composed": { "$ref": "#/$defs/outcome" },
+            "model": { "$ref": "#/$defs/outcome" },
+            "carousel": { "$ref": "#/$defs/outcome" },
+            "reel": { "$ref": "#/$defs/outcome" },
+            "reel_seconds": { "$ref": "#/$defs/outcome" },
+            "image_slide": { "$ref": "#/$defs/outcome" },
+            "first_scene": { "$ref": "#/$defs/outcome" },
+            "shortest_first_scene": { "$ref": "#/$defs/outcome" }
+          }
+        }
+      }
+    },
+    "loaderCase": {
+      "type": "object",
+      "required": ["case", "project", "python", "typescript", "renamed", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "project": { "type": "string" },
+        "python": { "$ref": "#/$defs/files" },
+        "typescript": { "$ref": "#/$defs/files" },
+        "renamed": { "type": "object", "additionalProperties": { "type": "string" } },
+        "expected": {
+          "type": "object",
+          "required": ["blocks", "models"],
+          "additionalProperties": false,
+          "properties": { "blocks": { "$ref": "#/$defs/outcome" }, "models": { "$ref": "#/$defs/outcome" } }
+        }
+      }
+    },
+    "libraryCase": {
+      "type": "object",
+      "required": ["function", "args", "expected"],
+      "additionalProperties": false,
+      "properties": { "function": { "type": "string" }, "args": { "type": "array" }, "expected": { "$ref": "#/$defs/outcome" } }
+    },
+    "blocksFile": {
+      "type": "object",
+      "required": ["projects", "describe", "parts", "check", "fill", "seconds", "offsets"],
+      "additionalProperties": false,
+      "properties": {
+        "projects": { "$ref": "#/$defs/projects" },
+        "describe": { "type": "array", "items": { "type": "object" } },
+        "parts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["project", "block", "format", "suffix", "expected"],
+            "additionalProperties": false,
+            "properties": { "project": { "type": "string" }, "block": { "type": "string" }, "format": { "enum": ["carousel", "reel"] }, "suffix": { "enum": ["html", "css", "js", "json"] }, "expected": { "type": "string" } }
+          }
+        },
+        "check": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case", "project", "block", "slide", "research", "photos", "previous", "names", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "case": { "type": "string" }, "project": { "type": "string" }, "block": { "type": "string" }, "slide": {}, "research": {}, "photos": { "type": "array" }, "previous": {},
+              "names": { "type": "object", "additionalProperties": { "type": "string" } }, "expected": { "$ref": "#/$defs/outcome" }
+            }
+          }
+        },
+        "fill": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["case", "project", "block", "format", "slide", "post", "files", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "case": { "type": "string" }, "project": { "type": "string" }, "block": { "type": "string" }, "format": { "enum": ["carousel", "reel"] }, "slide": {}, "post": {},
+              "files": { "$ref": "#/$defs/files" }, "expected": { "$ref": "#/$defs/outcome" }
+            }
+          }
+        },
+        "seconds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["project", "block", "slide", "post", "expected"],
+            "additionalProperties": false,
+            "properties": { "project": { "type": "string" }, "block": { "type": "string" }, "slide": {}, "post": {}, "expected": { "$ref": "#/$defs/outcome" } }
+          }
+        },
+        "offsets": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["block", "seconds", "expected"],
+            "additionalProperties": false,
+            "properties": { "block": { "type": "string" }, "seconds": { "type": "number" }, "expected": { "type": "object" } }
+          }
+        }
+      }
+    }
+  },
+  "oneOf": [
+    { "type": "object", "required": ["cases", "projects"], "properties": { "cases": { "type": "array", "items": { "$ref": "#/$defs/composeCase" } }, "projects": { "$ref": "#/$defs/projects" } } },
+    { "type": "object", "required": ["cases", "projects"], "properties": { "cases": { "type": "array", "items": { "$ref": "#/$defs/loaderCase" } }, "projects": { "$ref": "#/$defs/projects" } } },
+    { "$ref": "#/$defs/blocksFile" },
+    { "type": "array", "items": { "$ref": "#/$defs/libraryCase" } }
+  ]
+}
