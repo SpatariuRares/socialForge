@@ -1,0 +1,97 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/compose/golden.schema.json",
+  "title": "The golden cases of contracts/compose",
+  "description": "golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) with a fake Renderer prepare, a fake still of a Three.js model and no HyperFrames staging. <ROOT> stands for the temporary folder of a case. golden.ts has the same types.",
+  "type": "object",
+  "required": ["plans", "cover", "three", "differences", "commands"],
+  "additionalProperties": false,
+  "properties": {
+    "plans": { "type": "array", "items": { "$ref": "#/$defs/library" } },
+    "cover": { "type": "array", "items": { "$ref": "#/$defs/library" } },
+    "three": { "type": "array", "items": { "$ref": "#/$defs/library" } },
+    "differences": { "type": "array", "items": { "$ref": "#/$defs/library" } },
+    "commands": { "type": "array", "items": { "$ref": "#/$defs/command" } }
+  },
+  "$defs": {
+    "content": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string", "contentEncoding": "base64" } } }
+      ]
+    },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "port": { "type": "object", "additionalProperties": { "type": "string" } },
+    "library": {
+      "type": "object",
+      "required": ["case", "files", "call", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "port": { "$ref": "#/$defs/port" },
+        "call": {
+          "type": "object",
+          "required": ["fn"],
+          "additionalProperties": false,
+          "properties": {
+            "fn": { "enum": ["plans", "cover", "files", "staged_files", "differences"] },
+            "cf": { "type": "string" },
+            "formats": { "type": "array", "items": { "enum": ["carousel", "reel", "image"] } },
+            "music": { "type": "boolean" },
+            "project": { "type": "string" },
+            "folder": { "type": "string" }
+          }
+        },
+        "expected": {
+          "type": "object",
+          "required": ["stderr", "written", "removed"],
+          "additionalProperties": false,
+          "properties": {
+            "result": {},
+            "stop": { "type": "string" },
+            "raised": { "type": "string" },
+            "text": { "type": "string" },
+            "stderr": { "type": "string" },
+            "written": { "$ref": "#/$defs/files" },
+            "removed": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": ["case", "files", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "port": { "$ref": "#/$defs/port" },
+        "cwd": { "type": "string" },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["argv", "expected"],
+            "additionalProperties": false,
+            "properties": {
+              "argv": { "type": "array", "items": { "type": "string" } },
+              "expected": {
+                "type": "object",
+                "required": ["stdout", "stderr", "exit", "written", "removed"],
+                "additionalProperties": false,
+                "properties": {
+                  "stdout": { "type": "string" },
+                  "stderr": { "type": "string" },
+                  "exit": { "type": "integer" },
+                  "written": { "$ref": "#/$defs/files" },
+                  "removed": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
