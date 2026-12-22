@@ -11,6 +11,7 @@ and version, and can be installed and run on its own.
 | [`packages/analytics`](packages/analytics) | `forge-analytics report`: the Insights of published posts beside their creative choices. |
 | [`packages/media`](packages/media) | `forge-media motion` and `loudness`: the motion and the loudness of a rendered reel, with ffmpeg. |
 | [`packages/project`](packages/project) | `forge-project init`, `info` and `provider`: reads and checks a project (reelforge.toml, the brand pack), as ReelForge does. |
+| [`packages/assets-read`](packages/assets-read) | Reads what the media tools wrote: the Voiceover, the presenter track and the outfit poses of a post, with no native module (a library). |
 | [`packages/presenter`](packages/presenter) | `forge-presenter outfit`, `expressions`, `mouths`, `eyelids` and `import-mascot`: the presenter's outfits, mouth and eyelid patches, as ReelForge cuts them. |
 | [`packages/media-gen`](packages/media-gen) | `forge-media-gen illustration`, `image`, `presenter-track` and `voice`: the images, the presenter's voice and her lip sync track, with the project's Providers, as ReelForge makes them. |
 | [`packages/models`](packages/models) | The models and blocks of a post, how it is composed from copy.json and the facts, and the loader of a brand pack's own models and blocks in TypeScript or JavaScript, as ReelForge has them (a library). |
@@ -39,6 +40,7 @@ Each package can also be run on its own:
 | `npm run analytics:test`, `analytics:typecheck` | the same scripts of `packages/analytics` |
 | `npm run media:test`, `media:typecheck` | the same scripts of `packages/media` |
 | `npm run project:test`, `project:typecheck` | the same scripts of `packages/project` |
+| `npm run assets-read:test`, `assets-read:typecheck` | the same scripts of `packages/assets-read` |
 | `npm run presenter:test`, `presenter:typecheck` | the same scripts of `packages/presenter` |
 | `npm run media-gen:test`, `media-gen:typecheck` | the same scripts of `packages/media-gen` |
 | `npm run models:test`, `models:typecheck` | the same scripts of `packages/models` |
