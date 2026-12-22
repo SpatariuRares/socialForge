@@ -40,7 +40,7 @@ async function replay(found: CommandCase): Promise<void> {
     const label = `${found.case}: ${step.argv.join(' ')}`
     // ReelForge prints its whole help and exits 1 on an unknown piece; forge-render prints its
     // usage and exits 2, as the other packages do.
-    if (expected.stderr.startsWith('The engine command line')) {
+    if (expected.stderr.startsWith('The engine command line') && process.env.REELFORGE_SHIM !== '1') {
       expect(done.exit, label).toBe(2)
       expect(done.stderr, label).toBe(USAGE + '\n')
     } else {

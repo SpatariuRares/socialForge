@@ -51,11 +51,11 @@ export interface Described {
 }
 
 /** The resolved project, as `info --json` prints it. */
-export function describe(config: Config, pack: Brand, texts: Texts): Described {
+export function describe(config: Config, pack: Brand, texts: Texts, engine: string = ENGINE): Described {
   const keys = ['drafts', 'approved', 'published']
   return {
     info_version: INFO_VERSION,
-    engine: ENGINE,
+    engine,
     root: config.root,
     config: join(config.root, FILE),
     folders: new Map([

@@ -52,7 +52,8 @@ async function replay(found: Case): Promise<void> {
       const done = await cli(command.argv, join(root, found.cwd ?? ''), command.stdin ?? '')
       const stable = (text: string): string => text.replaceAll(root, '<ROOT>')
       const got = { stdout: stable(done.stdout), stderr: stable(done.stderr), exit: done.exit, ...changes(before, snapshot(root), root) }
-      if (found.usage) {
+      // Through reelforge (REELFORGE_SHIM=1) a wrong command line is ReelForge's, byte for byte.
+      if (found.usage && process.env.REELFORGE_SHIM !== '1') {
         // ReelForge prints its usage line and exits 1; the port prints its own usage, exit 2.
         expect(command.expected.exit, where).toBe(1)
         expect(got, where).toEqual({ stdout: '', stderr: USAGE + '\n', exit: 2, written: command.expected.written, removed: command.expected.removed })

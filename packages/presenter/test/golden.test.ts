@@ -11,12 +11,16 @@ import { brand } from '@social-forge/project'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CommandCase, FileContent, LibraryCases, RawArray } from '../../../contracts/presenter/golden.ts'
 import * as blinks from '../src/blinks.ts'
-import { main } from '../src/cli.ts'
+import { main as own } from '../src/cli.ts'
 import { PresenterError } from '../src/errors.ts'
 import { read } from '../src/image.ts'
 import { TOOLS } from '../src/outfit.ts'
 import { resize, resizeFloat, type Filter } from '../src/pillow.ts'
 import * as presenter from '../src/presenter.ts'
+
+// REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
+const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('presenter') : own
 
 /** The largest difference allowed on a channel of a pixel of a written image. */
 export const TOLERANCE = 0

@@ -10,11 +10,15 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { composed, modelOf, openScope } from '@social-forge/models'
 import { pypath } from '@social-forge/project'
-import { main, type Place } from '../src/cli.ts'
+import { main as own, type Place } from '../src/cli.ts'
 import * as handoff from '../src/handoff.ts'
 import * as postFormats from '../src/post-formats.ts'
 import type { Renderer } from '../src/renderer.ts'
 import type { OnTransition } from '../src/states.ts'
+
+// REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
+const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('content') : own
 
 /** A temporary root with `files`. */
 export function materialize(files: Record<string, string | null | undefined>, root = realpathSync(mkdtempSync(join(tmpdir(), 'content-')))): string {

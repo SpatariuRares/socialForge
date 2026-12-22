@@ -129,7 +129,8 @@ async function commands(found: CommandCase): Promise<void> {
       const { written, removed } = changes(before, snapshot(root), root)
       const got = { stdout: stable(done.stdout), stderr: stable(done.stderr), exit: done.exit, written, removed }
       // A wrong `three` command line is a usage error here: exit 2, the same line.
-      const exit = step.expected.stderr === THREE_USAGE ? 2 : step.expected.exit
+      // Through reelforge (REELFORGE_SHIM=1) it is ReelForge's exit 1.
+      const exit = step.expected.stderr === THREE_USAGE && process.env.REELFORGE_SHIM !== '1' ? 2 : step.expected.exit
       expect(got, where).toEqual({ ...step.expected, exit })
     }
   } finally {

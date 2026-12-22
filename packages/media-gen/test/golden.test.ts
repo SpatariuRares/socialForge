@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 import { PyRandom } from '@social-forge/presenter'
 import { afterAll, describe, expect, it } from 'vitest'
 import type { CommandCase, FileContent, LibraryCases, Reply } from '../../../contracts/media-gen/golden.ts'
-import { main } from '../src/cli.ts'
+import { main as own } from '../src/cli.ts'
 import { across, evenly, onWords } from '../src/pose-track.ts'
 import { fixedTools } from '../src/tools.ts'
 import { envelope, visemes } from '../src/visemes.ts'
@@ -22,6 +22,10 @@ import { spoken } from '../src/voice/speech-providers.ts'
 import { words } from '../src/voice/voice.ts'
 import { decode, WaveError } from '../src/wav.ts'
 import { fakeContext, fakeFetch, type Scripted } from './helpers.ts'
+
+// REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
+const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('media-gen') : own
 
 const GOLDEN = fileURLToPath(new URL('../../../contracts/media-gen/golden/', import.meta.url))
 const PACKAGE = fileURLToPath(new URL('..', import.meta.url)).replace(/\/$/, '')
@@ -90,7 +94,9 @@ function withoutFile(body: Buffer): string {
 describe('the command cases of golden/commands.json', () => {
   const cases = JSON.parse(readFileSync(join(GOLDEN, 'commands.json'), 'utf8')) as CommandCase[]
   for (const found of cases) {
-    it(`${found.argv.slice(0, found.argv[0] === 'voice' ? 2 : 1).join(' ')}: ${found.case}`, async () => {
+    // `voice` is the voice skill's script, not a command of ReelForge's cli.py: not through reelforge.
+    const test = process.env.REELFORGE_SHIM === '1' && found.argv[0] === 'voice' ? it.skip : it
+    test(`${found.argv.slice(0, found.argv[0] === 'voice' ? 2 : 1).join(' ')}: ${found.case}`, async () => {
       const root = join(top, `case-${++count}`)
       const files: Record<string, FileContent> = { ...library.fakes, ...found.files }
       for (const [name, content] of Object.entries(files)) {

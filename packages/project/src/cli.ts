@@ -16,6 +16,8 @@ export interface Io {
 export interface Place {
   cwd: string
   tmpdir: string
+  /** The engine version `info` reports (info.ENGINE): packages/reelforge gives its own. */
+  engine?: string
 }
 
 export const USAGE = `Usage: forge-project init [answers…]              # a new project here: reelforge.toml and a brand pack skeleton
@@ -90,7 +92,7 @@ function run(argv: string[], out: (text: string) => void, err: (text: string) =>
     throw stop(`${PROVIDER}<name> is only for the commands that draw images: ${DRAWING.join(', ')}`)
   }
   if (args[0] === 'info' && (args.length === 1 || (args.length === 2 && args[1] === '--json'))) {
-    return infoCommand(config, pack, args[1] === '--json', out, err)
+    return infoCommand(config, pack, args[1] === '--json', out, err, place.engine)
   }
   throw usage()
 }
@@ -108,10 +110,10 @@ function ready(cwd: string, err: (text: string) => void): [Config, brand.Brand] 
   }
 }
 
-function infoCommand(config: Config, pack: brand.Brand, asJson: boolean, out: (text: string) => void, err: (text: string) => void): void {
+function infoCommand(config: Config, pack: brand.Brand, asJson: boolean, out: (text: string) => void, err: (text: string) => void, engine?: string): void {
   let found: info.Described
   try {
-    found = info.describe(config, pack, brandTexts.load(config.brand))
+    found = info.describe(config, pack, brandTexts.load(config.brand), engine)
   } catch (error) {
     if (error instanceof ConfigError || error instanceof brandTexts.BrandError) throw stop(error.message)
     throw error

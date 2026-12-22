@@ -45,7 +45,8 @@ async function replay(found: Case): Promise<void> {
       const stable = (text: string): string => text.replaceAll(root, '<ROOT>')
       const { written, removed } = changes(before, snapshot(root), root)
       const got = { stdout: stable(done.stdout), stderr: stable(done.stderr), exit: done.exit, written: placeholders(written), removed }
-      if (found.usage) {
+      // Through reelforge (REELFORGE_SHIM=1) a wrong command line is ReelForge's, byte for byte.
+      if (found.usage && process.env.REELFORGE_SHIM !== '1') {
         // ReelForge prints its command list and exits 1; the port prints its usage, exit 2.
         expect(step.expected.exit, where).toBe(1)
         expect(got, where).toEqual({ stdout: '', stderr: USAGE + '\n', exit: 2, written: step.expected.written, removed: step.expected.removed })

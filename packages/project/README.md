@@ -27,7 +27,7 @@ stderr with exit code 1; a wrong command line prints the usage with exit code 2.
 | `brand`, `brandTexts` | `load` of brand.toml and of its `[texts]` |
 | `pageTypes`, `language`, `registry`, `readerSettings`, `three`, `facts`, `texts` | the presets, the content languages, the Provider registries, `[reader_test]`, `[three]`, the fields of the facts, the hashtag |
 | `paths`, `states` | the folders of the posts and of their states |
-| `info`, `init`, `provider`, `main` | the commands, as functions and as the command line |
+| `info`, `init`, `provider`, `main` | the commands, as functions and as the command line; `Place.engine` is the version `info` reports (`info.ENGINE`, 0.16.0, without; packages/reelforge gives its own) |
 | `toml`, `pyjson`, `shlex`, `py`, `pypath` | Python's tomllib, json, shlex.split, values and paths, for the messages and values to read as Python's |
 | `ConfigError` | the one-line error of every reader |
 

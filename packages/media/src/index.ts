@@ -1,3 +1,4 @@
+export { main, USAGE, type Io } from './cli.ts'
 export * as loudness from './loudness.ts'
 export type { Loudness } from './loudness.ts'
 export * as motion from './motion.ts'
