@@ -6,9 +6,9 @@
  * Handoff reads; this is the whole of it.
  */
 
-import { presenter as presenters, presenterTrack, voiceover as voiceovers } from '@social-forge/assets-read'
-import { outfitOf } from '@social-forge/content'
-import { hookSize, imageSlide, modelOf, py, type PyDict, type Scope } from '@social-forge/models'
+import { presenter as presenters, presenterTrack, voiceover as voiceovers } from '../assets/index.ts'
+import { outfitOf } from '../content/index.ts'
+import { hookSize, imageSlide, modelOf, py, type PyDict, type Scope } from '../models/index.ts'
 import * as compose from './compose.ts'
 import { coverArt, type Art } from './cover.ts'
 

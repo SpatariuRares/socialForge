@@ -8,10 +8,10 @@
  * when it is needed.
  */
 
-import type { Renderer as ContentRenderer } from '@social-forge/content'
-import type { PyDict, Scope } from '@social-forge/models'
-import type { Brand } from '@social-forge/project'
-import { postFormats } from '@social-forge/content'
+import type { Renderer as ContentRenderer } from '../content/index.ts'
+import type { PyDict, Scope } from '../models/index.ts'
+import type { Brand } from '../project/index.ts'
+import { postFormats } from '../content/index.ts'
 import { ComposeError } from './errors.ts'
 
 /** What compose asks of a prepare besides the post: `brand`, the brand pack to use instead of

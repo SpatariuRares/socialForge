@@ -13,9 +13,9 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { allModels, type Model, type Scope } from '@social-forge/models'
-import { ConfigError, py, pypath, type Brand, type Config } from '@social-forge/project'
-import { unifiedDiff } from '@social-forge/reader-test'
+import { allModels, type Model, type Scope } from '../models/index.ts'
+import { ConfigError, py, pypath, type Brand, type Config } from '../project/index.ts'
+import { unifiedDiff } from '../reader/difflib.ts'
 import { requiredFormats, type Renderer } from './renderer.ts'
 
 /** Text files are versioned whole; the others (images, sounds, fonts) only as a line of this
@@ -26,7 +26,7 @@ export const BINARIES = 'binari.txt'
  * carry its fingerprint. */
 export const FONT_STAND_IN = Buffer.from('segnaposto: il font vero viene da frontend/node_modules\n')
 /** The example posts of the engine models (ReelForge's reelforge/examples/), byte for byte. */
-export const ENGINE_EXAMPLES = pypath.normal(fileURLToPath(new URL('../examples', import.meta.url)))
+export const ENGINE_EXAMPLES = pypath.normal(fileURLToPath(new URL('../../examples', import.meta.url)))
 
 /** The reference folder of the project, `folders.reference` of reelforge.toml; ConfigError if
  * the project declares none. */

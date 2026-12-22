@@ -8,8 +8,8 @@
 
 import { readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
-import { PyException, type Py, type PyDict } from '@social-forge/models'
-import { py, pyjson, pypath, three } from '@social-forge/project'
+import { PyException, type Py, type PyDict } from '../models/index.ts'
+import { py, pyjson, pypath, three } from '../project/index.ts'
 import { ComposeError } from './errors.ts'
 
 /** What staging leaves out of the folder of the models: installed packages and tool caches. */

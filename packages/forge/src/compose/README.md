@@ -1,6 +1,6 @@
 # compose
 
-`@social-forge/compose` builds the Scene Plans of a ReelForge post as ReelForge 0.16.0 does: the
+`@social-forge/forge` builds the Scene Plans of a ReelForge post as ReelForge 0.16.0 does: the
 carousel, the single image and the reel with its Voiceover, the sounds of its blocks, the cuts,
 the music and the lip sync of the presenter, with the sources the Renderer stages (the presenter
 poses, the illustrations, the cover). It has the built-in cover and loads the brand pack's
@@ -8,7 +8,7 @@ poses, the illustrations, the cover). It has the built-in cover and loads the br
 models. It is the command `forge-compose` (ReelForge's `reelforge sync`, `reference` and
 `three check|preview`) and a library; the render plugs in through the `Renderer` seam. The
 contract, the golden cases, the seams and the differences from ReelForge are in
-[`contracts/compose`](../../contracts/compose/README.md).
+[`contracts/compose`](../../../../contracts/compose/README.md).
 
 ## Use
 
@@ -27,7 +27,7 @@ exit 2. The command line has no Renderer: `sync`, `reference` and `three preview
 line. A program that has the render passes it:
 
 ```ts
-import { main, plans, type Renderer } from '@social-forge/compose'
+import { main, plans, type Renderer } from '@social-forge/forge'
 
 const renderer: Renderer = { prepare: async (cf, content, out, formats, options) => { … }, render: async () => { … }, threePreview: async (project, model, controls) => png }
 await main(['sync'], io, { cwd: process.cwd(), renderer })
@@ -65,8 +65,8 @@ run time by `sync` and `reference`: keep it next to `dist/`.
 ## Tests
 
 ```sh
-npm --prefix packages/compose ci
-npm --prefix packages/compose test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project compose
 ```
 
 `test/golden.test.ts` replays every case of `contracts/compose/golden/` with the fakes of its

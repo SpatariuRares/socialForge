@@ -7,15 +7,15 @@
 import { copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import { composed, openScope, type Num, type PyDict, type Sound } from '@social-forge/models'
-import { py, pypath } from '@social-forge/project'
-import { main as own, type Place } from '../src/cli.ts'
-import type * as compose from '../src/compose.ts'
-import type { PostPlans } from '../src/plans.ts'
-import type { Renderer } from '../src/renderer.ts'
+import { composed, openScope, type Num, type PyDict, type Sound } from '../../src/models/index.ts'
+import { py, pypath } from '../../src/project/index.ts'
+import { main as own, type Place } from '../../src/compose/cli.ts'
+import type * as compose from '../../src/compose/compose.ts'
+import type { PostPlans } from '../../src/compose/plans.ts'
+import type { Renderer } from '../../src/compose/renderer.ts'
 
 // REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
-const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const shim = new URL('../../src/cli/compat.ts', import.meta.url).href
 const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('compose') : own
 
 export type FileContent = string | { base64: string }

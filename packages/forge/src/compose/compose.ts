@@ -8,11 +8,11 @@
  * does: the first scene starts at `0`, a scene as long as its block says `3`, a voiced one `1.5`.
  */
 
-import { blockSeconds, modelOf, py, sound, WIPE, type Num, type PyDict, type Scope, type Sound } from '@social-forge/models'
-import type { Voiceover as Spoken, Track, Wardrobe } from '@social-forge/assets-read'
-import { presenterTrack } from '@social-forge/assets-read'
-import { pypath } from '@social-forge/project'
-import { round as roundFloat } from '@social-forge/pyformat'
+import { blockSeconds, modelOf, py, sound, WIPE, type Num, type PyDict, type Scope, type Sound } from '../models/index.ts'
+import type { Voiceover as Spoken, Track, Wardrobe } from '../assets/index.ts'
+import { presenterTrack } from '../assets/index.ts'
+import { pypath } from '../project/index.ts'
+import { round as roundFloat } from '../util/pyformat.ts'
 import type { Art } from './cover.ts'
 
 export type TalkingScene = presenterTrack.TalkingScene

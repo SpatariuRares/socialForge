@@ -6,17 +6,17 @@
 
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
-import { composed, openScope, py } from '@social-forge/models'
+import { composed, openScope, py } from '../../src/models/index.ts'
 import { afterEach, describe, expect, it } from 'vitest'
-import type { CasesFile } from '../../../contracts/compose/golden.ts'
-import { USAGE } from '../src/cli.ts'
-import * as compose from '../src/compose.ts'
-import { coverArt, stageCover } from '../src/cover.ts'
-import * as plans from '../src/plans.ts'
-import { ENGINE_EXAMPLES, splitLines } from '../src/reference.ts'
+import type { CasesFile } from '../../../../contracts/compose/golden.ts'
+import { USAGE } from '../../src/compose/cli.ts'
+import * as compose from '../../src/compose/compose.ts'
+import { coverArt, stageCover } from '../../src/compose/cover.ts'
+import * as plans from '../../src/compose/plans.ts'
+import { ENGINE_EXAMPLES, splitLines } from '../../src/compose/reference.ts'
 import { cli, materialize, snapshot } from './helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/compose/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/compose/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 const project = (name: string, group: keyof CasesFile = 'commands'): Record<string, string | { base64: string }> => {
   const found = (cases[group] as Array<{ case: string; files: Record<string, string | { base64: string }>; port?: Record<string, string> }>).find((item) => item.case === name)!
   return { ...found.files, ...(found.port ?? {}) }
@@ -121,7 +121,7 @@ describe('the reference', () => {
 describe('the bin', () => {
   it('runs from its sources with Node alone, as the test harness of a plugin does', async () => {
     const { execFileSync } = await import('node:child_process')
-    const bin = new URL('../src/bin.ts', import.meta.url).pathname
+    const bin = new URL('../../src/compose/bin.ts', import.meta.url).pathname
     expect(execFileSync(process.execPath, ['--no-warnings', '--experimental-strip-types', bin, '--help'], { encoding: 'utf8' })).toBe(USAGE + '\n')
   })
 })

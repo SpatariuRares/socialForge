@@ -9,21 +9,21 @@
 import { mkdirSync, readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { composed, ModelsError, openScope } from '@social-forge/models'
-import { AssetsReadError } from '@social-forge/assets-read'
-import { py, pyjson } from '@social-forge/project'
+import { composed, ModelsError, openScope } from '../../src/models/index.ts'
+import { AssetsReadError } from '../../src/assets/index.ts'
+import { py, pyjson } from '../../src/project/index.ts'
 import { describe, expect, it } from 'vitest'
-import type { CasesFile, CommandCase, LibraryCase, LibraryExpected } from '../../../contracts/compose/golden.ts'
-import { stageCover } from '../src/cover.ts'
-import { ComposeError } from '../src/errors.ts'
-import * as plans from '../src/plans.ts'
-import * as reference from '../src/reference.ts'
-import * as three from '../src/three.ts'
+import type { CasesFile, CommandCase, LibraryCase, LibraryExpected } from '../../../../contracts/compose/golden.ts'
+import { stageCover } from '../../src/compose/cover.ts'
+import { ComposeError } from '../../src/compose/errors.ts'
+import * as plans from '../../src/compose/plans.ts'
+import * as reference from '../../src/compose/reference.ts'
+import * as three from '../../src/compose/three.ts'
 import { changes, cli, fakeRenderer, materialize, plainPlans, snapshot } from './helpers.ts'
 
 // COMPOSE_GOLDEN: another file of the same shape, for a direct comparison with a fresh run of the
 // oracle on other projects.
-const GOLDEN = process.env.COMPOSE_GOLDEN ? pathToFileURL(process.env.COMPOSE_GOLDEN) : new URL('../../../contracts/compose/golden/cases.json', import.meta.url)
+const GOLDEN = process.env.COMPOSE_GOLDEN ? pathToFileURL(process.env.COMPOSE_GOLDEN) : new URL('../../../../contracts/compose/golden/cases.json', import.meta.url)
 const text = readFileSync(GOLDEN, 'utf8')
 const cases = JSON.parse(text) as CasesFile
 // The same file read as Python reads it (ints and floats apart), for the Scene Plans as text.

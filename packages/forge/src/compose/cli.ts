@@ -6,10 +6,10 @@
  */
 
 import { copyFileSync, mkdirSync } from 'node:fs'
-import { AssetsReadError } from '@social-forge/assets-read'
-import { allModels, ModelsError, openScope, PyException, type Scope } from '@social-forge/models'
-import { ConfigError, pyjson, pypath, three as threes } from '@social-forge/project'
-import { ready } from '@social-forge/reader-test'
+import { AssetsReadError } from '../assets/index.ts'
+import { allModels, ModelsError, openScope, PyException, type Scope } from '../models/index.ts'
+import { ConfigError, pyjson, pypath, three as threes } from '../project/index.ts'
+import { ready } from '../reader/reader-test.ts'
 import { ComposeError } from './errors.ts'
 import { examplesOf, write as writeReference } from './reference.ts'
 import { NO_RENDERER, requiredFormats, type Renderer } from './renderer.ts'

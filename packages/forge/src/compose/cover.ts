@@ -15,8 +15,8 @@
  */
 
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { loadModule, type PyDict, type Scope } from '@social-forge/models'
-import { brand, pypath } from '@social-forge/project'
+import { loadModule, type PyDict, type Scope } from '../models/index.ts'
+import { brand, pypath } from '../project/index.ts'
 import type { Cover } from './compose.ts'
 import { ComposeError } from './errors.ts'
 
