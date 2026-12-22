@@ -2,9 +2,9 @@
 // the report, character for character.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import * as loudness from '../src/loudness.ts'
-import * as motion from '../src/motion.ts'
-import type { LoudnessCase, MotionCase } from '../../../contracts/media/golden.ts'
+import * as loudness from '../../src/media/loudness.ts'
+import * as motion from '../../src/media/motion.ts'
+import type { LoudnessCase, MotionCase } from '../../../../contracts/media/golden.ts'
 import { GOLDEN, golden, number } from './golden.ts'
 
 describe('motion golden cases', () => {

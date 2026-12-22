@@ -7,4 +7,4 @@ export { animation, duration, FFmpeg, FFMPEG, jpeg, LOOP_MAX, LOOP_MIN, loopSeco
 export type { MediaProbe } from './probe.ts'
 export { binary, MediaError, MISSING, run } from './run.ts'
 export type { Done, Runner, Tool } from './run.ts'
-export * as pyformat from '@social-forge/pyformat'
+export * as pyformat from '../util/pyformat.ts'

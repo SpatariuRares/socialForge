@@ -1,9 +1,9 @@
 // The golden cases of contracts/media, written by ReelForge (golden/generate.py).
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { GoldenNumber } from '../../../contracts/media/golden.ts'
+import type { GoldenNumber } from '../../../../contracts/media/golden.ts'
 
-export const GOLDEN = fileURLToPath(new URL('../../../contracts/media/golden/', import.meta.url))
+export const GOLDEN = fileURLToPath(new URL('../../../../contracts/media/golden/', import.meta.url))
 
 /** A golden number: JSON has no infinities, the generator writes them as strings. */
 export function number(value: GoldenNumber): number {

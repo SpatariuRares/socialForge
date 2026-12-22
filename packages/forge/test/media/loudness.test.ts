@@ -1,7 +1,7 @@
 // The audio level of a reel: the parse of the ffmpeg measure, the correction and the thresholds
 // (the cases of ReelForge's tests/test_loudness.py).
 import { describe, expect, it } from 'vitest'
-import * as loudness from '../src/loudness.ts'
+import * as loudness from '../../src/media/loudness.ts'
 
 // The tail of `ffmpeg -af ebur128=peak=true` on a reel rendered by HyperFrames.
 const LOG = `

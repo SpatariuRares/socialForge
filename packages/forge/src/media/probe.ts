@@ -14,7 +14,7 @@ import * as loudness from './loudness.ts'
 import type { Loudness } from './loudness.ts'
 import * as motion from './motion.ts'
 import type { Motion } from './motion.ts'
-import { fixed, repr } from '@social-forge/pyformat'
+import { fixed, repr } from '../util/pyformat.ts'
 import { MediaError, run, type Runner } from './run.ts'
 
 export interface MediaProbe {

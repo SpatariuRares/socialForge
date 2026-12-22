@@ -1,10 +1,10 @@
 // The forge-media command line, on the memory probe.
 import { describe, expect, it } from 'vitest'
-import { main, USAGE } from '../src/cli.ts'
-import { report as loudnessReport } from '../src/loudness.ts'
-import { report as motionReport } from '../src/motion.ts'
-import { MemoryProbe } from '../src/probe.ts'
-import { MediaError, MISSING } from '../src/run.ts'
+import { main, USAGE } from '../../src/media/cli.ts'
+import { report as loudnessReport } from '../../src/media/loudness.ts'
+import { report as motionReport } from '../../src/media/motion.ts'
+import { MemoryProbe } from '../../src/media/probe.ts'
+import { MediaError, MISSING } from '../../src/media/run.ts'
 
 async function cli(argv: string[], probe = new MemoryProbe()): Promise<{ code: number; out: string; err: string }> {
   let out = ''

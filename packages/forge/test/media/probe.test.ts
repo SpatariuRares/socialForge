@@ -6,9 +6,9 @@ import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { duration, FFmpeg, jpeg, loopSeconds, videoSize } from '../src/probe.ts'
-import { binary, MediaError, MISSING, run, type Runner } from '../src/run.ts'
-import type { FormatCases } from '../../../contracts/media/golden.ts'
+import { duration, FFmpeg, jpeg, loopSeconds, videoSize } from '../../src/media/probe.ts'
+import { binary, MediaError, MISSING, run, type Runner } from '../../src/media/run.ts'
+import type { FormatCases } from '../../../../contracts/media/golden.ts'
 import { golden } from './golden.ts'
 
 function available(tool: string): boolean {

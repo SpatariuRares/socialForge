@@ -12,7 +12,7 @@
  * Ported from ReelForge's reelforge/motion.py (contracts/media/README.md names the version).
  */
 
-import { fixed, general, percent, sum } from '@social-forge/pyformat'
+import { fixed, general, percent, sum } from '../util/pyformat.ts'
 
 export const FPS = 10
 export const WIDTH = 108

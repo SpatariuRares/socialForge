@@ -7,7 +7,7 @@
  * Ported from ReelForge's reelforge/loudness.py (contracts/media/README.md names the version).
  */
 
-import { repr, round } from '@social-forge/pyformat'
+import { repr, round } from '../util/pyformat.ts'
 
 // The social level: Instagram and TikTok sit between -16 and -14 integrated LUFS.
 export const TARGET = -15.0

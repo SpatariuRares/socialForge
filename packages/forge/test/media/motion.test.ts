@@ -1,6 +1,6 @@
 // The motion thresholds of a reel: the two cases of ReelForge's tests/test_motion.py.
 import { describe, expect, it } from 'vitest'
-import * as motion from '../src/motion.ts'
+import * as motion from '../../src/media/motion.ts'
 
 const STILL = 0.0
 const SMALL = 0.002 // a line lighting up
