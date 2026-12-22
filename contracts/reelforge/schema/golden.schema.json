@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/reelforge/golden.schema.json",
+  "title": "The golden cases of contracts/reelforge",
+  "description": "golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py): what cli.py knows and reelforge <argv> steps run with no fake. <ROOT> stands for the temporary folder of a case. golden.ts has the same types.",
+  "type": "object",
+  "required": ["version", "commands", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": "0.16.0" },
+    "commands": {
+      "type": "object",
+      "required": ["usage", "commands", "aliases", "help", "example", "folders", "provider_option", "drawing", "image_kinds", "render_parts", "provider_usage", "variants_usage", "three_usage", "before_run", "dispatch"],
+      "additionalProperties": false,
+      "properties": {
+        "usage": { "type": "string" },
+        "commands": { "type": "array", "items": { "type": "string" } },
+        "aliases": { "type": "object", "additionalProperties": { "type": "string" } },
+        "help": { "type": "array", "items": { "type": "string" } },
+        "example": { "type": "array", "items": { "type": "string" } },
+        "folders": { "type": "array", "items": { "type": "string" } },
+        "provider_option": { "type": "string" },
+        "drawing": { "type": "array", "items": { "type": "string" } },
+        "image_kinds": { "type": "array", "items": { "type": "string" } },
+        "render_parts": { "type": "array", "items": { "type": "string" } },
+        "provider_usage": { "type": "string" },
+        "variants_usage": { "type": "string" },
+        "three_usage": { "type": "string" },
+        "before_run": { "type": "array", "items": { "type": "string" } },
+        "dispatch": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["pattern", "command", "guard"],
+            "additionalProperties": false,
+            "properties": { "pattern": { "type": "string" }, "command": { "type": ["string", "null"] }, "guard": { "type": ["string", "null"] } }
+          }
+        }
+      }
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["case", "files", "steps"],
+        "additionalProperties": false,
+        "properties": {
+          "case": { "type": "string" },
+          "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["argv", "expected"],
+              "additionalProperties": false,
+              "properties": {
+                "argv": { "type": "array", "items": { "type": "string" } },
+                "cwd": { "type": "string" },
+                "stdin": { "type": "string" },
+                "expected": {
+                  "type": "object",
+                  "required": ["stdout", "stderr", "exit", "written", "removed"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "stdout": { "type": "string" },
+                    "stderr": { "type": "string" },
+                    "exit": { "type": "integer" },
+                    "written": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+                    "removed": { "type": "array", "items": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "content": { "oneOf": [{ "type": "string" }, { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string" } } }] }
+  }
+}
