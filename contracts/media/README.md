@@ -73,7 +73,7 @@ The numbers are written as Python writes them, and differ from JavaScript's:
 - the still time in all is Python's compensated `sum()` (Neumaier, Python 3.12 and later);
 - `gain` (the correction in dB) is `round(x, 1)`, ties to even.
 
-`golden/format.json` holds the cases; packages/media/src/pyformat.ts writes them.
+`golden/format.json` holds the cases; packages/pyformat (`@social-forge/pyformat`) writes them.
 
 ## Errors
 

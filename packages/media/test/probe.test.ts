@@ -6,8 +6,10 @@ import { copyFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { duration, FFmpeg, jpeg, videoSize } from '../src/probe.ts'
+import { duration, FFmpeg, jpeg, loopSeconds, videoSize } from '../src/probe.ts'
 import { binary, MediaError, MISSING, run, type Runner } from '../src/run.ts'
+import type { FormatCases } from '../../../contracts/media/golden.ts'
+import { golden } from './golden.ts'
 
 function available(tool: string): boolean {
   try {
@@ -110,5 +112,11 @@ describe('a missing binary', () => {
     expect(binary('ffmpeg', {})).toBe('ffmpeg')
     expect(binary('ffprobe', { FORGE_FFPROBE: '/opt/ffprobe' })).toBe('/opt/ffprobe')
     expect(binary('ffmpeg', { FORGE_FFMPEG: '  ' })).toBe('ffmpeg')
+  })
+})
+
+describe('loopSeconds', () => {
+  it('lasts loop_seconds as media_probe.loop_seconds does', () => {
+    for (const [length, seconds] of golden<FormatCases>('format.json').loop_seconds) expect(loopSeconds(length)).toBe(seconds)
   })
 })

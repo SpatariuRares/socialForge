@@ -41,7 +41,7 @@ exit code 1; a wrong command line prints the usage with exit code 2.
 | `duration`, `videoSize`, `jpeg`, `animation`, `loopSeconds` | the length of a file, the size of its video, a PNG as JPEG, an animated image as a looping MP4 |
 | `motion`, `loudness` | the measures and the thresholds, without ffmpeg |
 | `MediaError`, `MISSING`, `run`, `binary` | the one-line error, and how ffmpeg is found and run |
-| `pyformat` | numbers written as Python writes them (see the contract) |
+| `pyformat` | numbers written as Python writes them, re-exported from `@social-forge/pyformat` (packages/pyformat) |
 
 Every function that runs ffmpeg is async and takes a `Runner`, so a test can replace it.
 

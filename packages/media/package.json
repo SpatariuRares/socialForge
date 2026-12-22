@@ -18,10 +18,13 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build",
+    "prepare": "npm --prefix ../pyformat ci && npm --prefix ../pyformat run build && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@social-forge/pyformat": "file:../pyformat"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

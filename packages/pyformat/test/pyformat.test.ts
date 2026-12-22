@@ -1,14 +1,23 @@
-// The numbers as Python writes and adds them, from golden/format.json (written by ReelForge's
-// Python): the ties, the whole floats, the infinities and the exponents.
+// The numbers as Python writes and adds them, from contracts/media/golden/format.json (written by
+// ReelForge's Python): the ties, the whole floats, the infinities and the exponents.
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { loopSeconds } from '../src/probe.ts'
-import { fixed, general, percent, repr, round, sum } from '../src/pyformat.ts'
-import type { FormatCases } from '../../../contracts/media/golden.ts'
-import { golden, number } from './golden.ts'
+import { fixed, general, percent, repr, round, sum } from '../src/index.ts'
+import type { FormatCases, GoldenNumber } from '../../../contracts/media/golden.ts'
 
 type Pairs = FormatCases['repr']
 
-const cases = golden<FormatCases>('format.json')
+const cases = JSON.parse(
+  readFileSync(new URL('../../../contracts/media/golden/format.json', import.meta.url), 'utf8'),
+) as FormatCases
+
+/** A golden number: JSON has no infinities, the generator writes them as strings. */
+function number(value: GoldenNumber): number {
+  if (value === '-inf') return -Infinity
+  if (value === 'inf') return Infinity
+  return value
+}
+
 const formats: Array<[keyof FormatCases, (x: number) => string]> = [
   ['repr', repr],
   ['fixed1', (x) => fixed(x, 1)],
@@ -33,9 +42,5 @@ describe('pyformat', () => {
   it('adds as sum() does, compensated', () => {
     for (const [values, total] of cases.sum) expect(sum(values)).toBe(total)
     expect([1e16, 1.0, -1e16].reduce((a, b) => a + b)).not.toBe(sum([1e16, 1.0, -1e16]))
-  })
-
-  it('lasts loop_seconds as media_probe.loop_seconds does', () => {
-    for (const [length, seconds] of cases.loop_seconds) expect(loopSeconds(length)).toBe(seconds)
   })
 })
