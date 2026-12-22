@@ -7,6 +7,8 @@
     "lib": ["ES2024"],
     "types": ["node"],
     "strict": true,
+    // Only syntax Node's type stripping can erase: the tests run src/*/bin.ts with plain Node.
+    "erasableSyntaxOnly": true,
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
     "rewriteRelativeImportExtensions": true,

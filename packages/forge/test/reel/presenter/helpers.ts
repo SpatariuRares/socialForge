@@ -28,10 +28,14 @@ export const SHAPES: Record<string, [number, number, number, number]> = {
 /** An RGB image, every pixel white. */
 export class Canvas {
   readonly data: Uint8Array
+  readonly width: number
+  readonly height: number
   constructor(
-    readonly width: number,
-    readonly height: number,
+    width: number,
+    height: number,
   ) {
+    this.width = width
+    this.height = height
     this.data = new Uint8Array(width * height * 3).fill(255)
   }
   paint(where: (y: number, x: number) => boolean, colour: RGB): void {
@@ -140,11 +144,15 @@ export const FX = ['coffee-ring', 'confetti', 'question', 'sparkle-burst', 'stea
 /** An RGBA image, every pixel transparent black. */
 export class Rgba {
   readonly data: Uint8Array
+  readonly width: number
+  readonly height: number
   constructor(
-    readonly width: number,
-    readonly height: number,
+    width: number,
+    height: number,
     fill = 0,
   ) {
+    this.width = width
+    this.height = height
     this.data = new Uint8Array(width * height * 4).fill(fill)
   }
   rect(left: number, top: number, right: number, bottom: number, colour: [number, number, number, number]): this {

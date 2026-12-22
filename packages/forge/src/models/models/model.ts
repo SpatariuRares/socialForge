@@ -61,8 +61,10 @@ const FIELDS = ['name', 'carousel', 'reel', 'compose', 'kinds', 'musicAfterCuts'
 
 /** A field of Model that is gone: the loader says what to do instead, naming the file. */
 export class RemovedField extends Error {
-  constructor(readonly field: string) {
+  readonly field: string
+  constructor(field: string) {
     super(`Model(${field}=…) is the old style, ${field} is gone: ${REMOVED[field]}`)
+    this.field = field
     this.name = 'RemovedField'
   }
 }

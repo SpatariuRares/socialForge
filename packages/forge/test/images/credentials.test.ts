@@ -14,11 +14,18 @@ import { account, memoryStore, noStore, openKeyring, SERVICE, secret, storeName,
 function fakeBinding(held = new Map<string, string>(), fail: unknown = null): { load: Binding; calls: Array<[string, string, string, unknown]> } {
   const calls: Array<[string, string, string, unknown]> = []
   class AsyncEntry {
+    readonly service: string
+    readonly user: string
+    readonly options?: unknown
     constructor(
-      readonly service: string,
-      readonly user: string,
-      readonly options?: unknown,
-    ) {}
+      service: string,
+      user: string,
+      options?: unknown,
+    ) {
+      this.service = service
+      this.user = user
+      this.options = options
+    }
     async getPassword() {
       calls.push(['get', this.service, this.user, this.options])
       if (fail) throw fail

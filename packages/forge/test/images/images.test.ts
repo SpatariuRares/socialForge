@@ -109,7 +109,9 @@ class Fixture {
     throw new Error('no image API')
   }
 
-  constructor(readonly providers = '') {
+  readonly providers: string
+  constructor(providers = '') {
+    this.providers = providers
     mkdirSync(this.root)
     mkdirSync(this.bin)
     this.writeProject()

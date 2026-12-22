@@ -30,11 +30,13 @@ export class Unavailable extends Error {}
 
 /** A provider did not answer a request: the problem in words, and its HTTP status if any. */
 export class Failed extends Error {
+  readonly status: number | null
   constructor(
     problem: string,
-    readonly status: number | null = null,
+    status: number | null = null,
   ) {
     super(problem)
+    this.status = status
   }
 }
 

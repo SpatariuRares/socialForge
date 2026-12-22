@@ -16,11 +16,18 @@ const pad = (n: number, width = 2): string => String(n).padStart(width, '0')
 
 /** datetime.date */
 export class PyDate {
+  readonly year: number
+  readonly month: number
+  readonly day: number
   constructor(
-    readonly year: number,
-    readonly month: number,
-    readonly day: number,
-  ) {}
+    year: number,
+    month: number,
+    day: number,
+  ) {
+    this.year = year
+    this.month = month
+    this.day = day
+  }
   toString(): string {
     return `${pad(this.year, 4)}-${pad(this.month)}-${pad(this.day)}`
   }
@@ -31,12 +38,21 @@ export class PyDate {
 
 /** datetime.time */
 export class PyTime {
+  readonly hour: number
+  readonly minute: number
+  readonly second: number
+  readonly micro: number
   constructor(
-    readonly hour: number,
-    readonly minute: number,
-    readonly second: number,
-    readonly micro: number,
-  ) {}
+    hour: number,
+    minute: number,
+    second: number,
+    micro: number,
+  ) {
+    this.hour = hour
+    this.minute = minute
+    this.second = second
+    this.micro = micro
+  }
   toString(): string {
     const micro = this.micro ? `.${pad(this.micro, 6)}` : ''
     return `${pad(this.hour)}:${pad(this.minute)}:${pad(this.second)}${micro}`
@@ -55,11 +71,18 @@ function timeArgs(time: { hour: number; minute: number; second: number; micro: n
 
 /** datetime.datetime, naive (`offset` null) or with a fixed offset in minutes. */
 export class PyDateTime {
+  readonly date: PyDate
+  readonly time: PyTime
+  readonly offset: number | null
   constructor(
-    readonly date: PyDate,
-    readonly time: PyTime,
-    readonly offset: number | null,
-  ) {}
+    date: PyDate,
+    time: PyTime,
+    offset: number | null,
+  ) {
+    this.date = date
+    this.time = time
+    this.offset = offset
+  }
   private zone(): string {
     if (this.offset === null) return ''
     const sign = this.offset < 0 ? '-' : '+'

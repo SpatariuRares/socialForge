@@ -65,9 +65,7 @@ or presenter, so no native module (`@napi-rs/keyring`, `sharp`) comes into its t
 those readers are `AssetsReadError`.
 
 The plugin hook calls the compiled `dist/content/bin.js`; only the test harness uses
-`node --experimental-strip-types src/content/bin.ts` (with `--experimental-transform-types` in
-`NODE_OPTIONS`, set by vitest.config.ts: the sources of the other areas it imports use parameter
-properties).
+`node --experimental-strip-types src/content/bin.ts`.
 
 ## Tests
 

@@ -20,8 +20,10 @@ export const MISSING = (tool: Tool): string => `${tool} not found: install FFmpe
 
 /** A media step that cannot go on, in one line; `failed` when the binary ran and failed. */
 export class MediaError extends Error {
-  constructor(message: string, readonly failed = false) {
+  readonly failed: boolean
+  constructor(message: string, failed = false) {
     super(message)
+    this.failed = failed
     this.name = 'MediaError'
   }
 }

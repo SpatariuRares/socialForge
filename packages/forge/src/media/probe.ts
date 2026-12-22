@@ -89,7 +89,10 @@ export async function videoSize(media: string, runner: Runner = run): Promise<[n
 
 /** The probe on the ffprobe and ffmpeg binaries (run.ts says where it finds them). */
 export class FFmpeg implements MediaProbe {
-  constructor(private readonly runner: Runner = run) {}
+  private readonly runner: Runner
+  constructor(runner: Runner = run) {
+    this.runner = runner
+  }
 
   async hasAudio(media: string): Promise<boolean> {
     const done = await this.runner([

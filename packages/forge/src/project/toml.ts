@@ -13,12 +13,14 @@ type Key = string[]
 
 /** A document that is not valid TOML: `str(error)` is tomllib's line. */
 export class TOMLDecodeError extends Error {
+  readonly msg: string
   constructor(
-    readonly msg: string,
+    msg: string,
     doc: string,
     pos: number,
   ) {
     super(`${msg} (at ${coordinates(doc, pos)})`)
+    this.msg = msg
     this.name = 'TOMLDecodeError'
   }
 }

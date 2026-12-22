@@ -23,8 +23,10 @@ export type Failure =
   | { kind: 'lost'; reason: string }
 
 export class HttpFailure extends Error {
-  constructor(readonly failure: Failure) {
+  readonly failure: Failure
+  constructor(failure: Failure) {
     super(failure.kind)
+    this.failure = failure
   }
 }
 

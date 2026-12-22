@@ -54,11 +54,15 @@ const CONTENT = ['deliver']
 const COMPOSE = ['sync', 'reference', 'riferimento', 'three']
 
 class Exit extends Error {
+  readonly code: number
+  readonly text: string
   constructor(
-    readonly code: number,
-    readonly text: string,
+    code: number,
+    text: string,
   ) {
     super(text)
+    this.code = code
+    this.text = text
   }
 }
 
@@ -178,7 +182,9 @@ function finish(code: number): null {
 
 /** The exit code of a delegated command line, whose stop it printed itself. */
 class Delegated extends Error {
-  constructor(readonly code: number) {
+  readonly code: number
+  constructor(code: number) {
     super(String(code))
+    this.code = code
   }
 }

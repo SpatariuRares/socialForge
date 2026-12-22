@@ -70,11 +70,15 @@ const PARTS = ['reel', 'carousel', 'image', 'caption', 'carosello', 'immagine', 
 const KNOWN = new Set([...USAGE.matchAll(/^ {4}(\w[\w-]*)/gm)].map((found) => found[1]!))
 
 class Stop extends Error {
+  readonly code: number
+  readonly text: string
   constructor(
-    readonly code: number,
-    readonly text: string,
+    code: number,
+    text: string,
   ) {
     super(text)
+    this.code = code
+    this.text = text
   }
 }
 

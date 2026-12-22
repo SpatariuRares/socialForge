@@ -24,11 +24,13 @@ export type Num = bigint | number
 export class PyException extends Error {
   readonly [RAISED] = true
 
+  readonly type: string
   constructor(
-    readonly type: string,
+    type: string,
     message: string,
   ) {
     super(message)
+    this.type = type
     this.name = type
   }
 
