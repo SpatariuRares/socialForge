@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/content/golden.schema.json",
+  "title": "The golden cases of contracts/content",
+  "description": "golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) with a fake Renderer, a fake git and a fixed zip time. <ROOT> stands for the temporary folder of a case; <SOURCE> and <MEDIA> for the hashes of delivery.json. golden.ts has the same types.",
+  "type": "object",
+  "required": ["now", "digests", "groups"],
+  "additionalProperties": false,
+  "properties": {
+    "now": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\+00:00$" },
+    "digests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["extra", "files", "digest"],
+        "additionalProperties": false,
+        "properties": {
+          "extra": { "type": "string" },
+          "files": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "base64"],
+              "additionalProperties": false,
+              "properties": { "path": { "type": "string" }, "base64": { "type": "string", "contentEncoding": "base64" } }
+            }
+          },
+          "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        }
+      }
+    },
+    "groups": {
+      "type": "object",
+      "required": ["check", "checks", "facts", "hook", "handoff", "deliver", "states", "usage", "folders"],
+      "additionalProperties": false,
+      "patternProperties": { ".*": { "type": "array", "items": { "$ref": "#/$defs/case" } } }
+    }
+  },
+  "$defs": {
+    "content": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string", "contentEncoding": "base64" } } }
+      ]
+    },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "texts": { "type": "object", "additionalProperties": { "type": "string" } },
+    "removed": { "type": "array", "items": { "type": "string" } },
+    "case": {
+      "type": "object",
+      "required": ["case", "files", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/texts" },
+        "cwd": { "type": "string" },
+        "usage": { "const": true },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["argv", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "stdin": { "type": "string" },
+        "write": { "$ref": "#/$defs/texts" },
+        "remove": { "$ref": "#/$defs/removed" },
+        "expected": {
+          "type": "object",
+          "required": ["stdout", "stderr", "exit", "written", "removed"],
+          "additionalProperties": false,
+          "properties": {
+            "stdout": { "type": "string" },
+            "stderr": { "type": "string" },
+            "exit": { "type": "integer" },
+            "written": { "$ref": "#/$defs/files" },
+            "removed": { "$ref": "#/$defs/removed" }
+          }
+        }
+      }
+    }
+  }
+}
