@@ -27,7 +27,8 @@ function acquire() {
     } catch (error) {
       if (error.code !== 'EEXIST') throw error
     }
-    // A lock whose holder is gone (an install killed half way) is taken over.
+    // A lock whose holder is gone (an install killed half way) is taken over. Only ESRCH says the
+    // process is gone: EPERM means it exists under another user, so the lock is still held.
     let holder = NaN
     try {
       holder = Number(readFileSync(join(LOCK, 'pid'), 'utf8'))
@@ -35,9 +36,11 @@ function acquire() {
     if (holder) {
       try {
         process.kill(holder, 0)
-      } catch {
-        rmSync(LOCK, { recursive: true, force: true })
-        continue
+      } catch (error) {
+        if (error.code === 'ESRCH') {
+          rmSync(LOCK, { recursive: true, force: true })
+          continue
+        }
       }
     }
     if (Date.now() > until) throw new Error(`${LOCK} is still held after ${WAIT / 60_000} minutes: remove it if no install is running`)
