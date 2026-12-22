@@ -74,11 +74,18 @@ function roundInt(x: number): number {
 }
 
 export class Scale {
+  readonly low: bigint | number
+  readonly high: bigint | number
+  readonly step: bigint | number
   constructor(
-    readonly low: bigint | number,
-    readonly high: bigint | number,
-    readonly step: bigint | number,
-  ) {}
+    low: bigint | number,
+    high: bigint | number,
+    step: bigint | number,
+  ) {
+    this.low = low
+    this.high = high
+    this.step = step
+  }
 
   /** Whether `value` is a number of the scale: within it, on one of its steps. */
   holds(value: unknown): boolean {

@@ -80,11 +80,15 @@ export class Correlator {
   private readonly rowTwiddles: [Float64Array, Float64Array]
   private readonly colTwiddles: [Float64Array, Float64Array]
 
+  readonly height: number
+  readonly width: number
   constructor(
     data: ArrayLike<number>,
-    readonly height: number,
-    readonly width: number,
+    height: number,
+    width: number,
   ) {
+    this.height = height
+    this.width = width
     this.rows = power(height)
     this.cols = power(width)
     this.rowTwiddles = twiddles(this.cols)

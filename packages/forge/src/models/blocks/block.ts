@@ -449,7 +449,10 @@ export function renamedBlock(old: string): string {
  * `get` is Python's CATALOG[name] (an old name stops with its new one, an unknown one raises
  * KeyError), `find` its CATALOG.get(name). */
 export class Catalog {
-  constructor(readonly blocks: ReadonlyMap<string, Block>) {}
+  readonly blocks: ReadonlyMap<string, Block>
+  constructor(blocks: ReadonlyMap<string, Block>) {
+    this.blocks = blocks
+  }
 
   has(name: Py | undefined): boolean {
     hashable(name)

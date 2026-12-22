@@ -498,12 +498,18 @@ export class Search {
   private readonly total: Float64Array
   private readonly squares: Float64Array
 
+  readonly height: number
+  readonly width: number
+  readonly single: boolean
   constructor(
     data: ArrayLike<number>,
-    readonly height: number,
-    readonly width: number,
-    readonly single: boolean,
+    height: number,
+    width: number,
+    single: boolean,
   ) {
+    this.height = height
+    this.width = width
+    this.single = single
     this.correlator = new Correlator(data, height, width)
     const f = single ? Math.fround : (v: number): number => v
     const squared = Float64Array.from(data, (v) => f(v * v))

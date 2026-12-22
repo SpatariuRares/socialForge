@@ -36,11 +36,15 @@ const PROVIDER = '--provider='
 const DRAWING = ['illustration', 'image']
 
 class Exit extends Error {
+  readonly code: number
+  readonly text: string
   constructor(
-    readonly code: number,
-    readonly text: string,
+    code: number,
+    text: string,
   ) {
     super(text)
+    this.code = code
+    this.text = text
   }
 }
 

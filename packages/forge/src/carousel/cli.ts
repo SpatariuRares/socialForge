@@ -49,11 +49,15 @@ const EXAMPLE = ['--example', '--esempio']
 const FOLDERS = ['--content=', '--out=']
 
 class Exit extends Error {
+  readonly code: number
+  readonly text: string
   constructor(
-    readonly code: number,
-    readonly text: string,
+    code: number,
+    text: string,
   ) {
     super(text)
+    this.code = code
+    this.text = text
   }
 }
 

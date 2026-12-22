@@ -36,10 +36,14 @@ class Chunk {
   readonly size: number
   private read_ = 0
 
+  private readonly source: { read(n: number): Buffer }
+  readonly align: boolean
   constructor(
-    private readonly source: { read(n: number): Buffer },
-    readonly align = true,
+    source: { read(n: number): Buffer },
+    align = true,
   ) {
+    this.source = source
+    this.align = align
     this.name = source.read(4)
     if (this.name.length < 4) throw eof()
     const size = source.read(4)

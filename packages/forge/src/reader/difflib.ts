@@ -10,10 +10,14 @@ type Match = [a: number, b: number, size: number]
 class SequenceMatcher {
   private readonly b2j = new Map<string, number[]>()
 
+  private readonly a: readonly string[]
+  private readonly b: readonly string[]
   constructor(
-    private readonly a: readonly string[],
-    private readonly b: readonly string[],
+    a: readonly string[],
+    b: readonly string[],
   ) {
+    this.a = a
+    this.b = b
     b.forEach((element, i) => {
       const indices = this.b2j.get(element)
       if (indices) indices.push(i)

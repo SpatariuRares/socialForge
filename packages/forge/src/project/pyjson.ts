@@ -10,8 +10,9 @@ import type { Py, PyDict } from './py.ts'
 
 /** A text that is not JSON: `str(error)` is Python's line. */
 export class JSONDecodeError extends Error {
+  readonly msg: string
   constructor(
-    readonly msg: string,
+    msg: string,
     doc: string,
     pos: number,
   ) {
@@ -19,13 +20,17 @@ export class JSONDecodeError extends Error {
     const lineno = before.split('\n').length
     const colno = [...before.slice(before.lastIndexOf('\n') + 1)].length + 1
     super(`${msg}: line ${lineno} column ${colno} (char ${[...before].length})`)
+    this.msg = msg
     this.name = 'JSONDecodeError'
   }
 }
 
 /** Raised by scanOnce where Python raises StopIteration(idx). */
 class Stop {
-  constructor(readonly idx: number) {}
+  readonly idx: number
+  constructor(idx: number) {
+    this.idx = idx
+  }
 }
 
 const WS = ' \t\n\r'
