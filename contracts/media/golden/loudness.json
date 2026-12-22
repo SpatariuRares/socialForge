@@ -1,0 +1,292 @@
+[
+  {
+    "case": "log hyperframes-reel",
+    "input": {
+      "log": "logs/hyperframes-reel.txt"
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -18.3,
+        "peak": -4.6
+      },
+      "gain": 3.3,
+      "problems": {
+        "music": [
+          "audio at -18.3 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -18.3 LUFS, peak -4.6 dBTP"
+    }
+  },
+  {
+    "case": "log sine-quiet",
+    "input": {
+      "log": "logs/sine-quiet.txt"
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -45.8,
+        "peak": -42.1
+      },
+      "gain": 30.8,
+      "problems": {
+        "music": [
+          "audio at -45.8 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -45.8 LUFS, peak -42.1 dBTP"
+    }
+  },
+  {
+    "case": "log sine-level",
+    "input": {
+      "log": "logs/sine-level.txt"
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -33.7,
+        "peak": -30.0
+      },
+      "gain": 18.7,
+      "problems": {
+        "music": [
+          "audio at -33.7 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -33.7 LUFS, peak -30.0 dBTP"
+    }
+  },
+  {
+    "case": "log sine-loud",
+    "input": {
+      "log": "logs/sine-loud.txt"
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -23.8,
+        "peak": -20.1
+      },
+      "gain": 8.8,
+      "problems": {
+        "music": [
+          "audio at -23.8 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -23.8 LUFS, peak -20.1 dBTP"
+    }
+  },
+  {
+    "case": "log silence",
+    "input": {
+      "log": "logs/silence.txt"
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -70.0,
+        "peak": "-inf"
+      },
+      "gain": 55.0,
+      "problems": {
+        "music": [
+          "audio at -70.0 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -70.0 LUFS, peak -inf dBTP"
+    }
+  },
+  {
+    "case": "log no-summary",
+    "input": {
+      "log": "logs/no-summary.txt"
+    },
+    "expected": {
+      "error": "no EBU R128 summary: does the file have an audio track?"
+    }
+  },
+  {
+    "case": "gain under the minimum",
+    "input": {
+      "measured": {
+        "integrated": -15.29,
+        "peak": -3.0
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -15.29,
+        "peak": -3.0
+      },
+      "gain": 0.0,
+      "problems": {
+        "music": [],
+        "no_music": []
+      },
+      "report": "audio: -15.29 LUFS, peak -3.0 dBTP"
+    }
+  },
+  {
+    "case": "gain exactly on the minimum",
+    "input": {
+      "measured": {
+        "integrated": -15.3,
+        "peak": -3.0
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -15.3,
+        "peak": -3.0
+      },
+      "gain": 0.3,
+      "problems": {
+        "music": [],
+        "no_music": []
+      },
+      "report": "audio: -15.3 LUFS, peak -3.0 dBTP"
+    }
+  },
+  {
+    "case": "gain tie rounds to even",
+    "input": {
+      "measured": {
+        "integrated": -16.25,
+        "peak": -3.0
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -16.25,
+        "peak": -3.0
+      },
+      "gain": 1.2,
+      "problems": {
+        "music": [
+          "audio at -16.25 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -16.25 LUFS, peak -3.0 dBTP"
+    }
+  },
+  {
+    "case": "gain tie rounds up to even",
+    "input": {
+      "measured": {
+        "integrated": -15.75,
+        "peak": -3.0
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -15.75,
+        "peak": -3.0
+      },
+      "gain": 0.8,
+      "problems": {
+        "music": [],
+        "no_music": []
+      },
+      "report": "audio: -15.75 LUFS, peak -3.0 dBTP"
+    }
+  },
+  {
+    "case": "louder than the level",
+    "input": {
+      "measured": {
+        "integrated": -12.0,
+        "peak": -0.5
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -12.0,
+        "peak": -0.5
+      },
+      "gain": -3.0,
+      "problems": {
+        "music": [
+          "audio at -12.0 LUFS, outside -15.0 ± 1.0",
+          "peak at -0.5 dBTP, at most -1.0"
+        ],
+        "no_music": [
+          "peak at -0.5 dBTP, at most -1.0"
+        ]
+      },
+      "report": "audio: -12.0 LUFS, peak -0.5 dBTP"
+    }
+  },
+  {
+    "case": "peak on the maximum",
+    "input": {
+      "measured": {
+        "integrated": -15.0,
+        "peak": -1.0
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -15.0,
+        "peak": -1.0
+      },
+      "gain": 0.0,
+      "problems": {
+        "music": [],
+        "no_music": []
+      },
+      "report": "audio: -15.0 LUFS, peak -1.0 dBTP"
+    }
+  },
+  {
+    "case": "peak over the maximum",
+    "input": {
+      "measured": {
+        "integrated": -15.0,
+        "peak": -0.9
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -15.0,
+        "peak": -0.9
+      },
+      "gain": 0.0,
+      "problems": {
+        "music": [
+          "peak at -0.9 dBTP, at most -1.0"
+        ],
+        "no_music": [
+          "peak at -0.9 dBTP, at most -1.0"
+        ]
+      },
+      "report": "audio: -15.0 LUFS, peak -0.9 dBTP"
+    }
+  },
+  {
+    "case": "silent peak",
+    "input": {
+      "measured": {
+        "integrated": -70.0,
+        "peak": "-inf"
+      }
+    },
+    "expected": {
+      "loudness": {
+        "integrated": -70.0,
+        "peak": "-inf"
+      },
+      "gain": 55.0,
+      "problems": {
+        "music": [
+          "audio at -70.0 LUFS, outside -15.0 ± 1.0"
+        ],
+        "no_music": []
+      },
+      "report": "audio: -70.0 LUFS, peak -inf dBTP"
+    }
+  }
+]

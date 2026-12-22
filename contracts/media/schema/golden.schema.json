@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/media/golden.schema.json",
+  "title": "The golden cases of contracts/media",
+  "description": "golden/motion.json and golden/loudness.json: arrays of cases written by ReelForge (golden/generate.py). Infinities are the strings \"-inf\" and \"inf\".",
+  "$defs": {
+    "number": { "oneOf": [{ "type": "number" }, { "enum": ["-inf", "inf"] }] },
+    "lines": { "type": "array", "items": { "type": "string", "pattern": "^[^\\n]*$" } },
+    "motionCase": {
+      "type": "object",
+      "required": ["case", "input", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "input": {
+          "type": "object",
+          "required": ["duration"],
+          "additionalProperties": false,
+          "properties": {
+            "changed": { "type": "array", "items": { "type": "number", "minimum": 0, "maximum": 1 } },
+            "gray_base64": { "type": "string", "contentEncoding": "base64" },
+            "duration": { "type": "number", "exclusiveMinimum": 0 }
+          },
+          "oneOf": [{ "required": ["changed"] }, { "required": ["gray_base64"] }]
+        },
+        "expected": {
+          "type": "object",
+          "required": ["motion", "problems", "report"],
+          "additionalProperties": false,
+          "properties": {
+            "changes": { "type": "array", "items": { "type": "number" } },
+            "motion": {
+              "type": "object",
+              "required": ["duration", "stills", "beats", "quiet", "frozen"],
+              "additionalProperties": false,
+              "properties": {
+                "duration": { "type": "number" },
+                "stills": { "type": "array", "items": { "type": "array", "prefixItems": [{ "type": "number" }, { "type": "number" }], "items": false, "minItems": 2 } },
+                "beats": { "type": "array", "items": { "type": "number" } },
+                "quiet": { "type": "number" },
+                "frozen": { "type": "number" }
+              }
+            },
+            "problems": { "$ref": "#/$defs/lines" },
+            "report": { "type": "string" }
+          }
+        }
+      }
+    },
+    "loudnessCase": {
+      "type": "object",
+      "required": ["case", "input", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "input": {
+          "oneOf": [
+            { "type": "object", "required": ["log"], "additionalProperties": false, "properties": { "log": { "type": "string", "pattern": "^logs/[^/]+\\.txt$" } } },
+            {
+              "type": "object",
+              "required": ["measured"],
+              "additionalProperties": false,
+              "properties": {
+                "measured": {
+                  "type": "object",
+                  "required": ["integrated", "peak"],
+                  "additionalProperties": false,
+                  "properties": { "integrated": { "type": "number" }, "peak": { "$ref": "#/$defs/number" } }
+                }
+              }
+            }
+          ]
+        },
+        "expected": {
+          "oneOf": [
+            { "type": "object", "required": ["error"], "additionalProperties": false, "properties": { "error": { "type": "string" } } },
+            {
+              "type": "object",
+              "required": ["loudness", "gain", "problems", "report"],
+              "additionalProperties": false,
+              "properties": {
+                "loudness": {
+                  "type": "object",
+                  "required": ["integrated", "peak"],
+                  "additionalProperties": false,
+                  "properties": { "integrated": { "$ref": "#/$defs/number" }, "peak": { "$ref": "#/$defs/number" } }
+                },
+                "gain": { "type": "number" },
+                "problems": {
+                  "type": "object",
+                  "required": ["music", "no_music"],
+                  "additionalProperties": false,
+                  "properties": { "music": { "$ref": "#/$defs/lines" }, "no_music": { "$ref": "#/$defs/lines" } }
+                },
+                "report": { "type": "string", "pattern": "^audio: \\S+ LUFS, peak \\S+ dBTP$" }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "oneOf": [
+    { "type": "array", "items": { "$ref": "#/$defs/motionCase" } },
+    { "type": "array", "items": { "$ref": "#/$defs/loudnessCase" } }
+  ]
+}
