@@ -1,13 +1,13 @@
 # reader-test
 
-`@social-forge/reader-test` is the reader test of a ReelForge carousel, as ReelForge 0.16.0 has
+`@social-forge/forge` is the reader test of a ReelForge carousel, as ReelForge 0.16.0 has
 it: the text variants of a post checked, the request to each ideal reader written, their
 readings recorded, scored and ranked, the finalists zipped, and the variant the author picks put
 in the post. It is the command `forge-reader-test variants …` (ReelForge's `reelforge variants
 …`) and a library. The readers are simulated and outside the engine (the `ideal-reader` agent):
 this package writes their requests and reads their answers, it never calls a model. The
 contract, the golden cases and the seam with `check`, `render` and `record` are in
-[`contracts/reader-test`](../../contracts/reader-test/README.md).
+[`contracts/reader-test`](../../../../contracts/reader-test/README.md).
 
 ## Use
 
@@ -27,7 +27,7 @@ stderr with exit code 1; a wrong command line prints the usage, exit 2.
 
 ```ts
 import { openScope } from '@social-forge/models'
-import { guard, rank, status } from '@social-forge/reader-test'
+import { guard, rank, status } from '@social-forge/forge'
 
 const scope = await openScope('/path/to/project')
 const state = status('skydive', scope.config.content, scope.config.renders, { scope })
@@ -56,8 +56,8 @@ pako 3 does not.
 ## Tests
 
 ```sh
-npm --prefix packages/reader-test ci
-npm --prefix packages/reader-test test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project reader-test
 ```
 
 `test/golden.test.ts` replays every case of `contracts/reader-test/golden/`; `test/reader-test.test.ts`,

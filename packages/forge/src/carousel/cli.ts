@@ -5,10 +5,10 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { ModelsError, openScope, type Scope } from '@social-forge/models'
-import { ConfigError, py, pypath } from '@social-forge/project'
-import { ReaderTestError } from './errors.ts'
-import { checkJson, checkReport, pick, rank, rankJson, rankReport, ready, record, status, unpick, type PickOptions, type Run } from './reader-test.ts'
+import { ModelsError, openScope, type Scope } from '../models/index.ts'
+import { ConfigError, py, pypath } from '../project/index.ts'
+import { ReaderTestError } from '../reader/errors.ts'
+import { checkJson, checkReport, pick, rank, rankJson, rankReport, ready, record, status, unpick, type PickOptions, type Run } from '../reader/reader-test.ts'
 
 export interface Io {
   stdout: (text: string) => void

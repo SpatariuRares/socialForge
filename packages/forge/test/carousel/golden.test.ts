@@ -8,14 +8,14 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { config, py } from '@social-forge/project'
-import type { CallStep, Case, CasesFile, CommandStep } from '../../../contracts/reader-test/golden.ts'
-import { guard, readerSummary } from '../src/choice.ts'
-import { USAGE } from '../src/cli.ts'
-import { ReaderTestError } from '../src/errors.ts'
+import { config, py } from '../../src/project/index.ts'
+import type { CallStep, Case, CasesFile, CommandStep } from '../../../../contracts/reader-test/golden.ts'
+import { guard, readerSummary } from '../../src/reader/choice.ts'
+import { USAGE } from '../../src/carousel/cli.ts'
+import { ReaderTestError } from '../../src/reader/errors.ts'
 import { changes, cli, materialize, snapshot } from './helpers.ts'
 
-const GOLDEN = new URL('../../../contracts/reader-test/golden/cases.json', import.meta.url)
+const GOLDEN = new URL('../../../../contracts/reader-test/golden/cases.json', import.meta.url)
 const cases = JSON.parse(readFileSync(GOLDEN, 'utf8')) as CasesFile
 
 function called(step: CallStep, root: string): string {

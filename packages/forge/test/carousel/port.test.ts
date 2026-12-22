@@ -5,9 +5,9 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { USAGE } from '../src/cli.ts'
+import { USAGE } from '../../src/carousel/cli.ts'
 import { cli } from './helpers.ts'
-import { BRAND, ReaderProject } from './project.ts'
+import { BRAND, ReaderProject } from '../reader/project.ts'
 
 let t: ReaderProject
 beforeEach(() => {

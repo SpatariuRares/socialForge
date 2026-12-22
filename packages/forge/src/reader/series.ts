@@ -4,8 +4,8 @@
  * nonblank string and keeps it when a text variant is picked. The blind reader never sees it.
  */
 
-import { py } from '@social-forge/project'
-import type { Py, PyDict } from '@social-forge/models'
+import { py } from '../project/index.ts'
+import type { Py, PyDict } from '../models/index.ts'
 
 export const FIELD = 'series'
 

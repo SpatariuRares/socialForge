@@ -29,10 +29,10 @@
  */
 
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
-import { allModels, modelOf, ModelsError, PyException, type Scope } from '@social-forge/models'
-import { paths, py, pyjson, pypath, readerSettings, type Config } from '@social-forge/project'
-import type { Py, PyDict } from '@social-forge/models'
-import { percent } from '@social-forge/pyformat'
+import { allModels, modelOf, ModelsError, PyException, type Scope } from '../models/index.ts'
+import { paths, py, pyjson, pypath, readerSettings, type Config } from '../project/index.ts'
+import type { Py, PyDict } from '../models/index.ts'
+import { percent } from '../util/pyformat.ts'
 import { ReaderTestError } from './errors.ts'
 import { canonical, div, dumps, less, median, min, num, sha16, str, sum, type Num } from './py.ts'
 import * as series from './series.ts'

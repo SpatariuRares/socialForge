@@ -6,9 +6,9 @@
  */
 
 import { createHash } from 'node:crypto'
-import { py, readerSettings } from '@social-forge/project'
-import type { Py } from '@social-forge/models'
-import { repr as floatRepr } from '@social-forge/pyformat'
+import { py, readerSettings } from '../project/index.ts'
+import type { Py } from '../models/index.ts'
+import { repr as floatRepr } from '../util/pyformat.ts'
 
 /** A Python int (bigint) or float (number). */
 export type Num = readerSettings.Num

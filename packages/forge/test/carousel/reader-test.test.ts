@@ -7,10 +7,10 @@
 import { existsSync, readdirSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { guard } from '../src/choice.ts'
-import { ReaderTestError } from '../src/errors.ts'
-import { unzip } from './unzip.ts'
-import { answer, CONFIG, copyOf, READER_TEST, ReaderProject, scoresFor } from './project.ts'
+import { guard } from '../../src/reader/choice.ts'
+import { ReaderTestError } from '../../src/reader/errors.ts'
+import { unzip } from '../reader/unzip.ts'
+import { answer, CONFIG, copyOf, READER_TEST, ReaderProject, scoresFor } from '../reader/project.ts'
 
 let t: ReaderProject
 beforeEach(() => {

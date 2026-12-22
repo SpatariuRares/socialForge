@@ -9,8 +9,8 @@
 import { readFileSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { expect } from 'vitest'
-import { config } from '@social-forge/project'
-import { cli, materialize, type Done } from './helpers.ts'
+import { config } from '../../src/project/index.ts'
+import { cli, materialize, type Done } from '../carousel/helpers.ts'
 
 export const DEV = ['clear', 'useful', 'new', 'concrete', 'worth saving']
 export const JUNIOR = ['clear', 'doable']

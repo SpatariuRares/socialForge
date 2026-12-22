@@ -8,8 +8,8 @@
  */
 
 import { readFileSync } from 'node:fs'
-import { paths, py, pyjson, pypath, type Config } from '@social-forge/project'
-import type { Py, PyDict } from '@social-forge/models'
+import { paths, py, pyjson, pypath, type Config } from '../project/index.ts'
+import type { Py, PyDict } from '../models/index.ts'
 import { unifiedDiff } from './difflib.ts'
 import { ReaderTestError } from './errors.ts'
 import { canonical, dumps, str } from './py.ts'

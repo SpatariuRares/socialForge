@@ -6,10 +6,10 @@
 
 import { existsSync, readdirSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { pyjson } from '@social-forge/project'
-import * as series from '../src/series.ts'
-import { guard } from '../src/choice.ts'
-import { ReaderTestError } from '../src/errors.ts'
+import { pyjson } from '../../src/project/index.ts'
+import * as series from '../../src/reader/series.ts'
+import { guard } from '../../src/reader/choice.ts'
+import { ReaderTestError } from '../../src/reader/errors.ts'
 import { ReaderProject } from './project.ts'
 
 describe('SeriesFieldTest', () => {

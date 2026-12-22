@@ -6,10 +6,10 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { py } from '@social-forge/project'
-import { chosen, readerSummary } from '../src/choice.ts'
-import { ReaderTestError } from '../src/errors.ts'
-import { revision } from '../src/reader-test.ts'
+import { py } from '../../src/project/index.ts'
+import { chosen, readerSummary } from '../../src/reader/choice.ts'
+import { ReaderTestError } from '../../src/reader/errors.ts'
+import { revision } from '../../src/reader/reader-test.ts'
 import { ReaderProject } from './project.ts'
 
 let t: ReaderProject

@@ -5,11 +5,11 @@
  * publication record (choice.ts).
  */
 
-export { chosen, choiceFile, guard, readerSummary } from './choice.ts'
+export { chosen, choiceFile, guard, readerSummary } from '../reader/choice.ts'
 export { main, pickOptions, USAGE, type Io, type Place } from './cli.ts'
-export { unifiedDiff } from './difflib.ts'
-export { ReaderTestError } from './errors.ts'
-export { canonical, type Num } from './py.ts'
+export { unifiedDiff } from '../reader/difflib.ts'
+export { ReaderTestError } from '../reader/errors.ts'
+export { canonical, type Num } from '../reader/py.ts'
 export {
   answerOf,
   CHOICE,
@@ -52,6 +52,6 @@ export {
   type Run,
   type Status,
   type Variant,
-} from './reader-test.ts'
-export * as series from './series.ts'
-export { zipped, type Member } from './zip.ts'
+} from '../reader/reader-test.ts'
+export * as series from '../reader/series.ts'
+export { zipped, type Member } from '../reader/zip.ts'
