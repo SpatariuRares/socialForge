@@ -100,6 +100,8 @@ Python's errors are `PyException` with Python's class name and message (`type`),
   ignored, so a pack can be converted file by file, with one line on stderr (`OpenOptions.warn`
   takes it elsewhere): `models/x.py ignored: models/x.ts is used`,
   `blocks/x/__init__.py ignored: blocks/x/index.ts is used`.
+- The warnings of brand.toml (the `[style] sfx` without `[style.sfx_roles]` one) are printed on
+  stderr as ReelForge prints them; `OpenOptions.warn` takes them elsewhere too.
 - Two modules of one name (`startup.ts` and `startup.js`) stop with
   `<folder>/startup: model startup has startup.ts and startup.js, keep one`.
 - A module that throws while loading stops with `<file>: cannot be loaded (<first line>)`.

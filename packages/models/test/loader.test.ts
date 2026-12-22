@@ -2,7 +2,7 @@
 // loads (test/fixtures/pack), the rules of its folders and the errors that are not ReelForge's
 // (a Python module, two modules of one name, a module that does not load). The errors ReelForge
 // also has are in contracts/models/golden/loader.json (golden.test.ts).
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import * as models from '../src/index.ts'
@@ -116,6 +116,15 @@ describe('the rules of the folders', () => {
       expect.stringMatching(/^blocks\/meme\/__init__\.py ignored: blocks\/meme\/index\.(ts|js|mjs) is used$/),
       expect.stringMatching(/^models\/explainer_meme\.py ignored: models\/explainer_meme\.(ts|js|mjs) is used$/),
     ])
+  })
+
+  it('says the warnings of brand.toml as ReelForge does', async () => {
+    const root = fixture('pack')
+    const file = join(root, 'brand/brand.toml')
+    writeFileSync(file, readFileSync(file, 'utf8').replace('[style]\n', '[style]\nsfx = "sfx"\n'))
+    const warned: string[] = []
+    await openScope(root, { warn: (line) => warned.push(line) })
+    expect(warned).toEqual([`${file}: built-in effects are omitted until explicit [style.sfx_roles] entries map roles to your files; add an empty [style.sfx_roles] table to opt out`])
   })
 
   it('stops on two modules of one name', async () => {

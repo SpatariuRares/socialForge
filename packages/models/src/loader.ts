@@ -272,7 +272,8 @@ export interface OpenOptions {
   /** The folder relative paths of reelforge.toml are read from (the start, by default). */
   cwd?: string
   captionRules?: CaptionRules | null
-  /** Where a `.py` ignored beside its twin is said: stderr, by default. */
+  /** Where the warnings of brand.toml and a `.py` ignored beside its twin are said: stderr, by
+   * default, as ReelForge prints them. */
   warn?: Warn
 }
 
@@ -282,7 +283,7 @@ export interface OpenOptions {
  * that does not load stops when the models or the catalog are first read, as in ReelForge. */
 export async function openScope(start: string, options: OpenOptions = {}): Promise<Scope> {
   const config = projectConfig.load(start, options.cwd ?? start)
-  const brand = projectBrand.load(config.brand, config.root, () => {})
+  const brand = projectBrand.load(config.brand, config.root, options.warn ?? stderrWarn)
   const texts = brandTexts.load(config.brand)
   const settle = async <T>(work: () => Promise<T>): Promise<T | Error> => {
     try {
