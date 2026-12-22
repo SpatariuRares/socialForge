@@ -18,6 +18,7 @@
 import { spawnSync } from 'node:child_process'
 import { readFileSync, statSync } from 'node:fs'
 import { py, pypath } from '@social-forge/project'
+import { MediaGenError } from './errors.ts'
 
 export const SERVICE = 'social-forge-media-gen'
 const ENTRY_OPTIONS = { linux: { store: 'secret-service' as const } }
@@ -37,7 +38,8 @@ export interface KeyStore {
   name: string
   read(variable: string, kind: string): Promise<string | undefined>
   save(variable: string, kind: string, key: string): Promise<void>
-  remove(variable: string, kind: string): Promise<void>
+  /** Whether there was a key to remove. */
+  remove(variable: string, kind: string): Promise<boolean>
 }
 
 export type OpenedStore = { available: true; store: KeyStore } | { available: false; name: string; reason: string }
@@ -72,7 +74,7 @@ export function keyringStore(Entry: EntryClass, platform: NodeJS.Platform = proc
       await entry(variable, kind).setPassword(JSON.stringify({ key }))
     },
     async remove(variable, kind) {
-      await entry(variable, kind).deleteCredential()
+      return await entry(variable, kind).deleteCredential()
     },
   }
 }
@@ -118,7 +120,7 @@ export function memoryStore(keys: Record<string, string> = {}, name = 'Keychain'
       held.set(account(variable, kind), key)
     },
     async remove(variable, kind) {
-      held.delete(account(variable, kind))
+      return held.delete(account(variable, kind))
     },
   }
   return { available: true, store, keys: held }
@@ -197,4 +199,60 @@ export function envFolders(root: string): string[] {
     if (!folders.includes(main)) folders.push(main)
   }
   return folders
+}
+
+/** The kinds of work a key is kept for: the second half of its account. */
+export const KEY_KINDS = ['images', 'speech', 'transcription']
+const VARIABLE = /^[A-Za-z_][A-Za-z0-9_]*$/
+
+/** Stops with one line when `variable` or `kind` cannot name an entry. */
+function checkAccount(variable: string, kind: string): void {
+  if (!VARIABLE.test(variable)) throw new MediaGenError(`${JSON.stringify(variable)} is not the name of an environment variable (letters, digits and _)`)
+  if (!KEY_KINDS.includes(kind)) throw new MediaGenError(`unknown kind ${JSON.stringify(kind)}: choose one of ${KEY_KINDS.join(', ')}`)
+}
+
+/** The store, or the line that says why it cannot be used. */
+function usable(opened: OpenedStore): KeyStore {
+  if (!opened.available) throw new MediaGenError(`the credential store cannot be used: ${opened.reason}`)
+  return opened.store
+}
+
+/** Why a write to the store failed, from the binding's error code only: its message could hold
+ * what was being written. */
+function writeFailure(store: KeyStore, error: unknown): MediaGenError {
+  const code = typeof (error as { code?: unknown })?.code === 'string' ? (error as { code: string }).code : undefined
+  return new MediaGenError(`the ${store.name} refused the change${code ? ` (${code})` : ''}`)
+}
+
+/** Saves `key` for `variable` and `kind` in the credential store (service SERVICE, account
+ * `<variable>:<kind>`), in place of the one already there. The key is never printed: the line
+ * returned names only the entry. A trailing line break (a key piped from a file or typed and
+ * ended with Enter) is dropped; an empty key or one with a line break inside stops. */
+export async function setKey(variable: string, kind: string, key: string, open: () => Promise<OpenedStore> = () => openKeyring()): Promise<string> {
+  checkAccount(variable, kind)
+  const value = key.replace(/\r?\n$/, '')
+  if (!value.trim()) throw new MediaGenError(`no key was given for ${variable}: pass it on standard input`)
+  if (/[\r\n]/.test(value)) throw new MediaGenError(`the key for ${variable} holds a line break: pass one key on one line`)
+  const store = usable(await open())
+  try {
+    await store.save(variable, kind, value)
+  } catch (error) {
+    throw writeFailure(store, error)
+  }
+  return `${variable} for ${kind} saved in the ${store.name} (${SERVICE}, ${account(variable, kind)})`
+}
+
+/** Removes the key of `variable` and `kind` from the credential store; the line says whether
+ * there was one. The environment and the .env files are not touched. */
+export async function deleteKey(variable: string, kind: string, open: () => Promise<OpenedStore> = () => openKeyring()): Promise<string> {
+  checkAccount(variable, kind)
+  const store = usable(await open())
+  let removed: boolean
+  try {
+    removed = await store.remove(variable, kind)
+  } catch (error) {
+    throw writeFailure(store, error)
+  }
+  const entry = `(${SERVICE}, ${account(variable, kind)})`
+  return removed ? `${variable} for ${kind} removed from the ${store.name} ${entry}` : `the ${store.name} holds no ${variable} for ${kind} ${entry}`
 }

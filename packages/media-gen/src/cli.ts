@@ -3,6 +3,7 @@ import { brand, ConfigError, config as projectConfig, py, pypath, type Brand, ty
 import { MediaError } from '@social-forge/media'
 import './adapters.ts'
 import { systemContext, type Context } from './context.ts'
+import { deleteKey, openKeyring, setKey, type OpenedStore } from './credentials.ts'
 import { MediaGenError } from './errors.ts'
 import { drafts, folderOf, generate, illustration, KINDS, type Drawing } from './images.ts'
 import { presenterTrack } from './visemes.ts'
@@ -19,6 +20,10 @@ export interface Io {
 export interface Place {
   cwd: string
   context?: (print: (line: string) => void) => Context
+  /** The key given to `key set`: standard input unless a test gives its own. */
+  stdin?: () => Promise<string>
+  /** The credential store of `key set` and `key delete`: the system's unless a test gives its own. */
+  keyStore?: () => Promise<OpenedStore>
 }
 
 export const USAGE = `Usage: forge-media-gen illustration <name> "<subject>"   # the illustration of a slide with the project's Image Provider, among the drafts
@@ -32,11 +37,13 @@ export const USAGE = `Usage: forge-media-gen illustration <name> "<subject>"   #
        forge-media-gen voice disclosure <caption.txt>          # the caption says the voice is AI (ai_disclosure)
        forge-media-gen voice show                              # the voice and its Providers, without the keys
        forge-media-gen voice guide                             # the Script Guide in use
+       forge-media-gen key set <VARIABLE> <kind>   # the key on standard input saved in the credential store (kind: images, speech or transcription)
+       forge-media-gen key delete <VARIABLE> <kind>  # that key removed from the credential store
 The keys come from the credential store (service social-forge-media-gen), else from the environment and the .env files of the project.
 codex and agy come from FORGE_CODEX and FORGE_AGY, else from the login shell's PATH, else from the usual install folders.`
 
 const HELP = ['--help', '-h']
-export const COMMANDS = ['illustration', 'image', 'presenter-track', 'voice']
+export const COMMANDS = ['illustration', 'image', 'presenter-track', 'voice', 'key']
 const VOICE = ['lines', 'take', 'pick', 'phrases', 'disclosure', 'show', 'guide']
 /** The older command names ReelForge still takes. */
 const ALIASES: Record<string, string> = { illustrazione: 'illustration', immagine: 'image' }
@@ -82,6 +89,8 @@ async function run(argv: string[], place: Place, io: Io): Promise<string | null>
     if (HELP.includes(command) || COMMANDS.includes(command)) return USAGE + '\n'
     throw usage()
   }
+  // The keys need no project: they live in the credential store of the system.
+  if (argv[0] === 'key') return (await keyCommand(argv.slice(1), place)) + '\n'
   const warn = (line: string): void => io.stderr(line + '\n')
   const [project, pack] = ready(cwd, warn)
   // The engine options: the trial post (--example) and the chosen content folder.
@@ -124,6 +133,24 @@ async function run(argv: string[], place: Place, io: Io): Promise<string | null>
   }
   if (command === 'voice') return voiceCommand(rest, project, pack, { cwd, context })
   throw usage()
+}
+
+/** `key set` and `key delete`. The key comes only from standard input, never from the command
+ * line (where the shell history and the process list would keep it), and is never printed. */
+async function keyCommand(args: string[], place: Place): Promise<string> {
+  const [command, variable, kind, ...rest] = args
+  if ((command !== 'set' && command !== 'delete') || variable === undefined || kind === undefined || rest.length) throw usage()
+  const open = place.keyStore ?? (() => openKeyring())
+  if (command === 'delete') return deleteKey(variable, kind, open)
+  return setKey(variable, kind, await (place.stdin ?? readStdin)(), open)
+}
+
+/** Standard input to its end. A terminal is refused: it would show the key as it is typed. */
+async function readStdin(): Promise<string> {
+  if (process.stdin.isTTY) throw new MediaGenError('pass the key on standard input, not typed in the terminal: for example `pbpaste | forge-media-gen key set …`')
+  const chunks: Buffer[] = []
+  for await (const chunk of process.stdin) chunks.push(chunk as Buffer)
+  return Buffer.concat(chunks).toString('utf8')
 }
 
 /** The voice commands, with the voice of the project read first. */

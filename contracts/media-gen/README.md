@@ -49,7 +49,15 @@ variable of that name, then in `.env.local` and `.env` of the project root and o
 checkout of its git repository, as ReelForge reads them. The variable names are ReelForge's: the
 `key_env` of `[images.openai-compatible]`, of the speech section and of `[check.<provider>]`
 (`ELEVENLABS_API_KEY` by default for ElevenLabs). A key is never written to a project file and
-never printed. There is no command to save a key in the store yet.
+never printed.
+
+`forge-media-gen key set <VARIABLE> <kind>` saves the key read from standard input (one line; a
+trailing line break is dropped; a terminal is refused, so the key is never shown as typed) in
+place of the one there; `forge-media-gen key delete <VARIABLE> <kind>` removes it. The kind is
+`images`, `speech` or `transcription`. They need no project, never take the key as an argument
+and never print it; a store that refuses the change is named with the binding's error code only.
+The same work is `setKey` and `deleteKey` of the library, for Studio. ReelForge has no such
+command: its keys live only in the environment and the .env files, which are still read.
 
 ## Codex and agy
 
@@ -119,6 +127,7 @@ whose centroid or hiss falls exactly on a percentile. It did not in any case.
 | Difference | Why |
 | --- | --- |
 | Keys are looked up in the credential store first; when the store is there and the key is missing, the line says so: «X is missing from the Keychain (social-forge-media-gen, X:kind), from the environment and from the .env files of <root>» | decision 1 of the port: keys in the OS store, the environment as fallback |
+| `key set` and `key delete` are new commands | decision 1 of the port: the keys need a way into the store |
 | codex and agy are found as above, not on the PATH of the process only | decision 2: a desktop app has no login-shell PATH |
 | A wrong command line prints the usage of `forge-media-gen` with exit code 2 (ReelForge: the command list, exit 1; the voice script: its docstring, exit 0); `--help` prints it | the convention of the packages of this repository |
 | A failure ReelForge leaves as a traceback (a missing prompt file, a script without `tags`/`pauses`, an ffmpeg that fails, a seed that is not an integer, an answer of the Transcription Provider that is not JSON) is one line on stderr, exit 1 | one line, as every other error |

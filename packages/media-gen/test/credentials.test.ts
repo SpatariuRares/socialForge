@@ -128,7 +128,7 @@ describe('secret', () => {
   })
 
   it('goes on with the environment when the store stops answering', async () => {
-    const broken = { available: true as const, store: { name: 'Keychain', read: async () => Promise.reject(new Error('gone')), save: async () => {}, remove: async () => {} } }
+    const broken = { available: true as const, store: { name: 'Keychain', read: async () => Promise.reject(new Error('gone')), save: async () => {}, remove: async () => false } }
     expect(await secret('K', 'speech', root, keys(broken, { K: 'from-env' }))).toEqual({ key: 'from-env' })
   })
 
