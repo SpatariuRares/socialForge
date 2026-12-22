@@ -15,19 +15,19 @@
  * Villar, through ReelForge's reimplementation.
  */
 
-import { rethrownAs } from '@social-forge/assets-read'
-import * as reader from '@social-forge/assets-read/blinks'
-import { AWAY, onChange } from '@social-forge/assets-read/blinks'
-import type { Presenter } from '@social-forge/project'
-import { round } from '@social-forge/pyformat'
+import { rethrownAs } from '../../assets/index.ts'
+import * as reader from '../../assets/blinks.ts'
+import { AWAY, onChange } from '../../assets/blinks.ts'
+import type { Presenter } from '../../project/index.ts'
+import { round } from '../../util/pyformat.ts'
 import { PresenterError } from './errors.ts'
 import type { Patch } from './presenter.ts'
 import { PyRandom } from './pyrandom.ts'
 
 // The reading part (the eyelid patch of a pose, the blinks of a scene) is in packages/assets-read;
 // here it stops with PresenterError.
-export { AWAY, inScene, onChange } from '@social-forge/assets-read/blinks'
-export type { Blink } from '@social-forge/assets-read/blinks'
+export { AWAY, inScene, onChange } from '../../assets/blinks.ts'
+export type { Blink } from '../../assets/blinks.ts'
 
 /** When the first blink may come, the shortest and longest interval between two, how long a
  * blink lasts, how far from the start of a scene and from the end of the Voiceover, in seconds. */

@@ -1,4 +1,4 @@
-import { brand, ConfigError, config, pypath, type Presenter } from '@social-forge/project'
+import { brand, ConfigError, config, pypath, type Presenter } from '../../project/index.ts'
 import { PresenterError } from './errors.ts'
 import { eyelids } from './eyelids.ts'
 import { importMascot } from './import-mascot.ts'

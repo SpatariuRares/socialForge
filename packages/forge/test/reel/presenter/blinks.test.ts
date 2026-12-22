@@ -1,8 +1,8 @@
 // The blinks of the talking presenter (the library tests of tests/test_blinks.py of ReelForge;
 // the presenter track step and the render are not part of this package).
 import { describe, expect, it } from 'vitest'
-import * as blinks from '../src/blinks.ts'
-import { round } from '@social-forge/pyformat'
+import * as blinks from '../../../src/reel/presenter/blinks.ts'
+import { round } from '../../../src/util/pyformat.ts'
 
 const [EARLIEST, LATEST] = blinks.FIRST
 

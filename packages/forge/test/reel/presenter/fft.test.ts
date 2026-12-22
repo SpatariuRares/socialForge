@@ -1,6 +1,6 @@
 // The template match of mouths and eyelids: the correlation through the FFT equals the direct sum.
 import { describe, expect, it } from 'vitest'
-import { Correlator } from '../src/fft.ts'
+import { Correlator } from '../../../src/reel/presenter/fft.ts'
 
 describe('Correlator', () => {
   it('gives the products of the direct sum at every position where the template fits', () => {

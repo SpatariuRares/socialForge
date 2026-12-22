@@ -7,9 +7,9 @@ import { mkdirSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { PresenterError } from '../src/errors.ts'
-import { writePng } from '../src/image.ts'
-import { split, type Masker } from '../src/outfit.ts'
+import { PresenterError } from '../../../src/reel/presenter/errors.ts'
+import { writePng } from '../../../src/reel/presenter/image.ts'
+import { split, type Masker } from '../../../src/reel/presenter/outfit.ts'
 import { temporary } from './helpers.ts'
 
 const tmp = temporary()
@@ -67,7 +67,7 @@ describe('SplitTest', () => {
 
 describe('the tools of outfit and expressions', () => {
   it('a missing tool stops with one line naming it', async () => {
-    const { TOOLS } = await import('../src/outfit.ts')
+    const { TOOLS } = await import('../../../src/reel/presenter/outfit.ts')
     const error = await TOOLS(['forge-presenter-no-such-tool', 'x']).then(
       () => null,
       (error: unknown) => error,

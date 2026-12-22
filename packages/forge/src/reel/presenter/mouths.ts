@@ -19,8 +19,8 @@
 
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve as absolute } from 'node:path'
-import { brand, py, pyjson, pypath, type Presenter } from '@social-forge/project'
-import { fixed, round as pyRound } from '@social-forge/pyformat'
+import { brand, py, pyjson, pypath, type Presenter } from '../../project/index.ts'
+import { fixed, round as pyRound } from '../../util/pyformat.ts'
 import { PresenterError } from './errors.ts'
 import { Correlator } from './fft.ts'
 import { read, writePng } from './image.ts'

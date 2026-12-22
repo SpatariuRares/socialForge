@@ -20,7 +20,7 @@
 
 import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs'
 import { resolve as absolute } from 'node:path'
-import { brand, py, pypath, type Presenter } from '@social-forge/project'
+import { brand, py, pypath, type Presenter } from '../../project/index.ts'
 import { PresenterError } from './errors.ts'
 import { writePng } from './image.ts'
 import { boxEntries, fitted, previous, suffix, type Layout } from './mouths.ts'

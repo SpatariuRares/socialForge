@@ -4,15 +4,15 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, unlinkSync,
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { toml } from '@social-forge/project'
+import { toml } from '../../../src/project/index.ts'
 import { describe, expect, it } from 'vitest'
-import { COMMANDS, USAGE } from '../src/cli.ts'
-import { PresenterError } from '../src/errors.ts'
-import { importMascot } from '../src/import-mascot.ts'
+import { COMMANDS, USAGE } from '../../../src/reel/presenter/cli.ts'
+import { PresenterError } from '../../../src/reel/presenter/errors.ts'
+import { importMascot } from '../../../src/reel/presenter/import-mascot.ts'
 import { FACES, FX, HEIGHT, INK, MOUTH, posePixels, presenterIn, Rgba, SKIN, temporary, VISEMES, WIDTH, writeExtras, writeMascot, writeRgba } from './helpers.ts'
 
 const tmp = temporary()
-const LICENSE = fileURLToPath(new URL('../licenses/talking-explainer.txt', import.meta.url))
+const LICENSE = fileURLToPath(new URL('../../../licenses/talking-explainer.txt', import.meta.url))
 
 const paths = () => {
   const presenter = join(tmp.path, 'brand', 'presenter')

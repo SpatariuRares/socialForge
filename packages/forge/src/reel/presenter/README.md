@@ -1,11 +1,11 @@
 # presenter
 
-`@social-forge/presenter` makes the presenter of a ReelForge brand pack as ReelForge 0.16.0 does:
+`@social-forge/forge` makes the presenter of a ReelForge brand pack as ReelForge 0.16.0 does:
 the cut-out poses and expressions of an outfit, the mouth and eyelid patches of a talking pose
 with its fit file, and an outfit imported from a Talking Explainer mascot. Its command,
 `forge-presenter`, takes over `reelforge outfit`, `expressions`, `mouths`, `eyelids` and
 `import-mascot` with the same output and the same files; the contract, its tolerance and its
-golden cases are in [`contracts/presenter`](../../contracts/presenter/README.md).
+golden cases are in [`contracts/presenter`](../../../../../contracts/presenter/README.md).
 
 ## Commands
 
@@ -18,7 +18,7 @@ forge-presenter import-mascot <mascot folder> <outfit> [--force]  # a Talking Ex
 ```
 
 Run them in a ReelForge project: they read reelforge.toml and the `[presenter]` table of
-brand.toml through `@social-forge/project`. `outfit` and `expressions` need ImageMagick 7
+brand.toml through `@social-forge/forge`. `outfit` and `expressions` need ImageMagick 7
 (`magick`) and `uvx` (for rembg) on the PATH, as in ReelForge; the other commands need nothing
 outside Node.js. An error is one line on stderr with exit code 1; a wrong command line prints the
 usage with exit code 2.
@@ -38,7 +38,7 @@ Fit files keep ReelForge's snake_case keys and Python's JSON (ints and floats ap
 
 ## Packaging
 
-`pose`, `fixedPoses` and `wardrobe` live in packages/assets-read, which has no native module;
+`pose`, `fixedPoses` and `wardrobe` live in packages/forge/src/assets, which has no native module;
 `presenter` gives them again, stopping with `PresenterError` as before.
 
 Images are decoded and encoded with [sharp](https://sharp.pixelplumbing.com/) 0.35, whose
@@ -50,8 +50,8 @@ target platform and architecture. All the pixel work is TypeScript.
 ## Tests
 
 ```sh
-npm --prefix packages/presenter ci
-npm --prefix packages/presenter test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project presenter
 ```
 
 `test/golden.test.ts` runs every case of `contracts/presenter/golden/`; the other tests are those

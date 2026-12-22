@@ -4,8 +4,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { PresenterError } from '../src/errors.ts'
-import { mouths } from '../src/mouths.ts'
+import { PresenterError } from '../../../src/reel/presenter/errors.ts'
+import { mouths } from '../../../src/reel/presenter/mouths.ts'
 import { presenterIn, temporary, writePose, writeSheet } from './helpers.ts'
 
 const tmp = temporary()

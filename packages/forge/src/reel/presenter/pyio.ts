@@ -3,4 +3,4 @@
  * readers of the fit files need too; given again here under its old name.
  */
 
-export { PyError, readJson, readText, utf8Error } from '@social-forge/assets-read/pyio'
+export { PyError, readJson, readText, utf8Error } from '../../assets/pyio.ts'

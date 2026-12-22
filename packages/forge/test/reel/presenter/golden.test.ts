@@ -7,25 +7,25 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
-import { brand } from '@social-forge/project'
+import { brand } from '../../../src/project/index.ts'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { CommandCase, FileContent, LibraryCases, RawArray } from '../../../contracts/presenter/golden.ts'
-import * as blinks from '../src/blinks.ts'
-import { main as own } from '../src/cli.ts'
-import { PresenterError } from '../src/errors.ts'
-import { read } from '../src/image.ts'
-import { TOOLS } from '../src/outfit.ts'
-import { resize, resizeFloat, type Filter } from '../src/pillow.ts'
-import * as presenter from '../src/presenter.ts'
+import type { CommandCase, FileContent, LibraryCases, RawArray } from '../../../../../contracts/presenter/golden.ts'
+import * as blinks from '../../../src/reel/presenter/blinks.ts'
+import { main as own } from '../../../src/reel/presenter/cli.ts'
+import { PresenterError } from '../../../src/reel/presenter/errors.ts'
+import { read } from '../../../src/reel/presenter/image.ts'
+import { TOOLS } from '../../../src/reel/presenter/outfit.ts'
+import { resize, resizeFloat, type Filter } from '../../../src/reel/presenter/pillow.ts'
+import * as presenter from '../../../src/reel/presenter/presenter.ts'
 
 // REELFORGE_SHIM=1 (packages/reelforge, npm run test:compat): the same cases through `reelforge`.
-const shim = new URL('../../reelforge/src/compat.ts', import.meta.url).href
+const shim = new URL('../../../src/cli/compat.ts', import.meta.url).href
 const main: typeof own = process.env.REELFORGE_SHIM === '1' ? (await import(shim)).as('presenter') : own
 
 /** The largest difference allowed on a channel of a pixel of a written image. */
 export const TOLERANCE = 0
 
-const GOLDEN = fileURLToPath(new URL('../../../contracts/presenter/golden/', import.meta.url))
+const GOLDEN = fileURLToPath(new URL('../../../../../contracts/presenter/golden/', import.meta.url))
 const top = realpathSync(mkdtempSync(join(tmpdir(), 'presenter-golden-')))
 let count = 0
 afterAll(() => rmSync(top, { recursive: true, force: true }))

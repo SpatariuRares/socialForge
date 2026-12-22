@@ -3,10 +3,10 @@
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
-import type { brand } from '@social-forge/project'
+import type { brand } from '../../../src/project/index.ts'
 import { afterEach, beforeEach } from 'vitest'
-import { writePng } from '../src/image.ts'
-import { CELLS } from '../src/mouths.ts'
+import { writePng } from '../../../src/reel/presenter/image.ts'
+import { CELLS } from '../../../src/reel/presenter/mouths.ts'
 
 export const SKIN: RGB = [236, 196, 168]
 export const INK: RGB = [30, 20, 20]

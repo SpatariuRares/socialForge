@@ -5,17 +5,17 @@
  * mouth patches from their fit files.
  */
 
-import { rethrownAs } from '@social-forge/assets-read'
-import * as reader from '@social-forge/assets-read/presenter'
-import { py, type Presenter } from '@social-forge/project'
-import { repr as floatRepr } from '@social-forge/pyformat'
+import { rethrownAs } from '../../assets/index.ts'
+import * as reader from '../../assets/presenter.ts'
+import { py, type Presenter } from '../../project/index.ts'
+import { repr as floatRepr } from '../../util/pyformat.ts'
 import { PresenterError } from './errors.ts'
 
 // The reading part (the pose of a role, the fixed poses, the Wardrobe) is in packages/assets-read,
 // so that the packages that only read the outfits need no native module; here it stops with
 // PresenterError.
-export { FIXED_ROLES, fixedPoses, REST, typeName, VISEMES } from '@social-forge/assets-read/presenter'
-export type { Wardrobe } from '@social-forge/assets-read/presenter'
+export { FIXED_ROLES, fixedPoses, REST, typeName, VISEMES } from '../../assets/presenter.ts'
+export type { Wardrobe } from '../../assets/presenter.ts'
 
 /** The files of an outfit folder that are not poses: the sheets kept to redo the cut-outs and the
  * fit files of the talking poses. The patches themselves (mouths/<pose>/, eyelids/) are copied. */
@@ -30,8 +30,8 @@ export const wardrobe: (presenter: Presenter, outfit: string, poses: string[], c
 
 /** A patch over a pose, a talking pose and the readers of the fit files: packages/assets-read's,
  * stopping here with PresenterError. */
-export type { Patch, Talking } from '@social-forge/assets-read/presenter'
-export { item, outfitOf, patch, toFloat } from '@social-forge/assets-read/presenter'
+export type { Patch, Talking } from '../../assets/presenter.ts'
+export { item, outfitOf, patch, toFloat } from '../../assets/presenter.ts'
 
 /** The talking pose `pose` of the outfit, with its mouths; null if the brand pack does not list
  * it among the talking poses of the outfit ([presenter.talking]). Stops on a fit file it cannot

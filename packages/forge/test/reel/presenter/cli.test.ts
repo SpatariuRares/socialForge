@@ -3,8 +3,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { main, USAGE } from '../src/cli.ts'
-import { TOOLS } from '../src/outfit.ts'
+import { main, USAGE } from '../../../src/reel/presenter/cli.ts'
+import { TOOLS } from '../../../src/reel/presenter/outfit.ts'
 import { temporary } from './helpers.ts'
 
 const tmp = temporary()

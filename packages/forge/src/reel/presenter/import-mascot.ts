@@ -27,7 +27,7 @@
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmdirSync, rmSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { resolve as absolute } from 'node:path'
-import { brand, py, pypath, type Presenter } from '@social-forge/project'
+import { brand, py, pypath, type Presenter } from '../../project/index.ts'
 import { PresenterError } from './errors.ts'
 import { LAYOUT, PATCH } from './eyelids.ts'
 import { read, size, writePng } from './image.ts'
@@ -49,7 +49,7 @@ export const SOURCES = (outfit: string): string => `${outfit}-source`
 export const NOTICE_FILE = 'LICENSE-talking-explainer.txt'
 /** The full Talking Explainer license, with its exceptions (the demo artwork is not MIT),
  * shipped with the package (licenses/talking-explainer.txt, a copy of ReelForge's). */
-export const NOTICE = fileURLToPath(new URL('../licenses/talking-explainer.txt', import.meta.url))
+export const NOTICE = fileURLToPath(new URL('../../../licenses/talking-explainer.txt', import.meta.url))
 /** The mouth faces (`faces/mouth-<viseme>.png`), left out of the expressions. */
 export const MOUTH_FACE = 'mouth-'
 
