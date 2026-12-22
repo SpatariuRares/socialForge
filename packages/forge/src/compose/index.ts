@@ -12,6 +12,7 @@ export {
   effect,
   imagePlan,
   MUSIC,
+  ownReelPlan,
   reelPlan,
   scored,
   SLIDE_SECONDS,
@@ -19,15 +20,19 @@ export {
   VOICEOVER,
   WHOOSH,
   type CarouselPlan,
+  type CaptionGroup,
   type CarouselSlide,
   type Cover,
+  type FootageTrack,
   type ImagePlan,
+  type Overlay,
   type ReelCut,
   type ReelPlan,
   type ReelScene,
   type Sources,
   type TalkingScene,
   type Voiceover,
+  type Word,
 } from './compose.ts'
 export * as plans from './plans.ts'
 export type { PlanOptions, PostPlans } from './plans.ts'

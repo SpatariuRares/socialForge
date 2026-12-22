@@ -7,7 +7,8 @@
 
 import { readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
 import { AssetsReadError } from '../assets/index.ts'
-import { composed, coverMs, ModelsError, modelOf, PyException, type PyDict, type Scope } from '../models/index.ts'
+import { composed, coverMs, ModelsError, modelFirstScene, modelOf, PyException, type PyDict, type Scope } from '../models/index.ts'
+import { round } from '../util/pyformat.ts'
 import { config as configs, facts, py, pyjson, pypath } from '../project/index.ts'
 import { HandoffError } from './errors.ts'
 import { reelTiming } from './plans.ts'
@@ -79,10 +80,20 @@ export function build(cf: string, post: PyDict, content: string, outFolder: stri
   const reelPath = pypath.join(outFolder, 'reel.mp4')
   let rendered: py.Py = null
   if (pypath.isFile(reelPath)) {
-    const first = options.firstScene === undefined || options.firstScene === null ? firstSceneSeconds(cf, post, content, scope) : options.firstScene
+    let first: number | null
+    let cover: bigint | null
+    if (model.cover !== null) {
+      // A montage picks the moment of its cover (`cover_at`): its first scene is the one that
+      // puts the cover there (Model.first_scene).
+      first = Number(modelFirstScene(model, post, scope))
+      cover = BigInt(round(model.cover(post) * 1000, 0))
+    } else {
+      first = options.firstScene === undefined || options.firstScene === null ? firstSceneSeconds(cf, post, content, scope) : options.firstScene
+      cover = first === null ? null : coverMs(first)
+    }
     rendered = new Map<string, py.Py>([
       ['file', resolved(reelPath)],
-      ['cover_ms', first === null ? null : coverMs(first)],
+      ['cover_ms', cover],
       ['first_scene_seconds', first],
     ])
   }
