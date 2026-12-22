@@ -72,6 +72,8 @@ brand packs use:
 | `Check` | `check(scope, where, research, {photos, previous, names})`, type `Check` | |
 | `blocks.image` | `image` (namespace: `BLOCK`, `fill`, `imageSlideProblems`, `TITLE_CHARS`, …) | |
 | `texts.too_long` | `tooLong(slide, where, words, names)` | |
+| `post_formats.of`, `FormatsError` | `postFormats.of(copy, page)`, `postFormats.FormatsError` | the page formats are passed; packages/content adds `required` |
+| `importlib.import_module` of a brand pack module | `loadModule(file)` | a `.ts`, `.js` or `.mjs` file, loaded as the models are (packages/content loads `[texts] rules` with it) |
 
 The rest of `reelforge.api` that is about the post: `composed(cf, scope[, folder[, copy]])`,
 `firstScene(copy | null, scope)`, `coverMs`, `MAX_SLIDES`, `captionProblems(caption, facts,
