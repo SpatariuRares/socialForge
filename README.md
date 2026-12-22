@@ -19,6 +19,9 @@ and version, and can be installed and run on its own.
 | [`packages/content`](packages/content) | `forge-content check`, `facts`, `handoff`, `deliver`, `approve`, `mark-published` and `hook-check`: the rules and project checks of a post, its Handoff contract, its delivery and its moves between states, as ReelForge runs them, with the render and git as seams. |
 | [`packages/compose`](packages/compose) | `forge-compose sync`, `reference` and `three check\|preview`: the Scene Plans of a post, its cover, the reference of the example projects and the Three.js models, as ReelForge composes them, with the render as a seam. |
 | [`packages/render`](packages/render) | `forge-render fill`, `render`, `render <piece>` and `browser ensure`, with `deliver`, `sync`, `reference` and `three` rendering through it: the HyperFrames projects of a post, their check, the reel as MP4, the slides and the image as JPEG, as ReelForge renders them. |
+| [`packages/repository`](packages/repository) | `forge-repository push` and the commits of `approve` and `mark-published` in the content repo with the system git, as ReelForge makes them, pushed by `FORGE_PUSH` (`never`, `ask`, `always`). |
+| [`packages/reelforge`](packages/reelforge) | `reelforge`: ReelForge 0.16.0's command line, every command and alias dispatched to the package that ported it, with its USAGE and exit codes; the Claude Code plugin hook registration. |
+| [`packages/tool-lookup`](packages/tool-lookup) | Where a tool the engine runs is (codex, agy, git): the configured path, the login shell's PATH, the known folders (a library). |
 | [`packages/pyformat`](packages/pyformat) | Numbers written as Python writes them, for the outputs that must read as ReelForge's did (a library). |
 
 ## Run from the root
@@ -50,6 +53,10 @@ Each package can also be run on its own:
 | `npm run content:test`, `content:typecheck` | the same scripts of `packages/content` |
 | `npm run compose:test`, `compose:typecheck` | the same scripts of `packages/compose` |
 | `npm run render:test`, `render:typecheck` | the same scripts of `packages/render` |
+| `npm run repository:test`, `repository:typecheck` | the same scripts of `packages/repository` |
+| `npm run reelforge:test`, `reelforge:typecheck` | the same scripts of `packages/reelforge` |
+| `npm run reelforge:compat` | every package's golden cases through `reelforge` |
+| `npm run tool-lookup:test`, `tool-lookup:typecheck` | the same scripts of `packages/tool-lookup` |
 | `npm run pyformat:test`, `pyformat:typecheck` | the same scripts of `packages/pyformat` |
 
 The root has no dependencies of its own: every package keeps its own
