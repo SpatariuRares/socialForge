@@ -1,0 +1,1053 @@
+{
+ "git_env": {
+  "GIT_AUTHOR_NAME": "Forge Test",
+  "GIT_AUTHOR_EMAIL": "forge@example.org",
+  "GIT_AUTHOR_DATE": "2026-12-22T10:00:00+00:00",
+  "GIT_COMMITTER_NAME": "Forge Test",
+  "GIT_COMMITTER_EMAIL": "forge@example.org",
+  "GIT_COMMITTER_DATE": "2026-12-22T10:00:00+00:00",
+  "GIT_CONFIG_NOSYSTEM": "1",
+  "GIT_TERMINAL_PROMPT": "0",
+  "LANG": "C",
+  "LC_ALL": "C",
+  "TZ": "UTC",
+  "HOME": "<ROOT>/home",
+  "GIT_CONFIG_GLOBAL": "<ROOT>/home/.gitconfig"
+ },
+ "git_version": "git version 2.50.1 (Apple Git-155)",
+ "cases": [
+  {
+   "case": "approve and publish a tracked draft, the rest of content/ left alone",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n",
+      "content/drafts/other/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "write": {
+      "content/drafts/half/copy.json": "{}\n"
+     }
+    },
+    {
+     "write": {
+      "content/drafts/other/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n\n"
+     }
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "82e908b82ca8c280390ace89308767ae845846cf\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/other/copy.json\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/other/copy.json\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": " M drafts/other/copy.json\n?? drafts/half/copy.json\n",
+    "remote": "refs/heads/main 82e908b82ca8c280390ace89308767ae845846cf\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to approved/\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "0a9ae96415a12ae347675b0d377bb9ced09ea47b\n82e908b82ca8c280390ace89308767ae845846cf\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: approved\n\n",
+      "changed": "A\tapproved/post/copy.json\nD\tdrafts/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tapproved/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/other/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": " M drafts/other/copy.json\n?? drafts/half/copy.json\n",
+      "remote": "refs/heads/main 0a9ae96415a12ae347675b0d377bb9ced09ea47b\n"
+     }
+    },
+    {
+     "argv": [
+      "mark-published",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to published/\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "1bab07c1c633ed9c0cfad5f6f94a7dc2b5a9fe64\n0a9ae96415a12ae347675b0d377bb9ced09ea47b\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: published\n\n",
+      "changed": "D\tapproved/post/copy.json\nA\tpublished/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/other/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tpublished/post/copy.json\n",
+      "status": " M drafts/other/copy.json\n?? drafts/half/copy.json\n",
+      "remote": "refs/heads/main 1bab07c1c633ed9c0cfad5f6f94a7dc2b5a9fe64\n"
+     }
+    },
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: already in published/, nothing to do\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "1bab07c1c633ed9c0cfad5f6f94a7dc2b5a9fe64\n0a9ae96415a12ae347675b0d377bb9ced09ea47b\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: published\n\n",
+      "changed": "D\tapproved/post/copy.json\nA\tpublished/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/other/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tpublished/post/copy.json\n",
+      "status": " M drafts/other/copy.json\n?? drafts/half/copy.json\n",
+      "remote": "refs/heads/main 1bab07c1c633ed9c0cfad5f6f94a7dc2b5a9fe64\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "approve a draft git never tracked",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": ""
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "write": {
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "bcd45254bda72e36f7077cb890e822f245c72e46\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "?? drafts/post/copy.json\n",
+    "remote": "refs/heads/main bcd45254bda72e36f7077cb890e822f245c72e46\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to approved/\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "f1cfd00a7cf64e426659f2aaf6498d174a1ae105\nbcd45254bda72e36f7077cb890e822f245c72e46\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: approved\n\n",
+      "changed": "A\tapproved/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tapproved/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": "",
+      "remote": "refs/heads/main f1cfd00a7cf64e426659f2aaf6498d174a1ae105\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "publish a draft by hand",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "mark-published",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to published/\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "f62c48f37a97d497dbe3fc643ac893a9efcbc3c9\n8e2a30d2899ec2b396530aa96df00821edbfd361\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: published\n\n",
+      "changed": "D\tdrafts/post/copy.json\nA\tpublished/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tpublished/post/copy.json\n",
+      "status": "",
+      "remote": "refs/heads/main f62c48f37a97d497dbe3fc643ac893a9efcbc3c9\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "a post with several files and a subfolder",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n",
+      "content/drafts/post/facts.json": "{}\n",
+      "content/drafts/post/assets/logo.svg": "<svg/>\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "5532072ffc691c5579dd732d3d49773e0ea6132f\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/assets/logo.svg\nA\tdrafts/post/copy.json\nA\tdrafts/post/facts.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob b2848496c98359d68f0822ed5d27a053deb606f4\tdrafts/post/assets/logo.svg\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob 0967ef424bce6791893e9a57bb952f80fd536e93\tdrafts/post/facts.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 5532072ffc691c5579dd732d3d49773e0ea6132f\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to approved/\n",
+      "stderr": "",
+      "exit": 0,
+      "head": "a517dc1666c08089992ffe7a71ea2526c9cc3821\n5532072ffc691c5579dd732d3d49773e0ea6132f\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: approved\n\n",
+      "changed": "A\tapproved/post/assets/logo.svg\nA\tapproved/post/copy.json\nA\tapproved/post/facts.json\nD\tdrafts/post/assets/logo.svg\nD\tdrafts/post/copy.json\nD\tdrafts/post/facts.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob b2848496c98359d68f0822ed5d27a053deb606f4\tapproved/post/assets/logo.svg\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tapproved/post/copy.json\n100644 blob 0967ef424bce6791893e9a57bb952f80fd536e93\tapproved/post/facts.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": "",
+      "remote": "refs/heads/main a517dc1666c08089992ffe7a71ea2526c9cc3821\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "the push fails: no remote",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../nowhere.git"
+     ],
+     "cwd": "content"
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": ""
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to approved/, but not saved (push: fatal: '../nowhere.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.): save it by hand\n",
+      "exit": 1,
+      "head": "b197e23fd6eb92665030c8f8d150d9f0d122e67a\n8e2a30d2899ec2b396530aa96df00821edbfd361\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: approved\n\n",
+      "changed": "A\tapproved/post/copy.json\nD\tdrafts/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tapproved/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": ""
+     }
+    },
+    {
+     "argv": [
+      "mark-published",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to published/, but not saved (push: fatal: '../nowhere.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.): save it by hand\n",
+      "exit": 1,
+      "head": "88bbaa3f9bf2e2078de4a01d3776411c6933a341\nb197e23fd6eb92665030c8f8d150d9f0d122e67a\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: published\n\n",
+      "changed": "D\tapproved/post/copy.json\nA\tpublished/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tpublished/post/copy.json\n",
+      "status": ""
+     }
+    }
+   ]
+  },
+  {
+   "case": "the push fails: the remote rejects it",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "write": {
+      "remote.git/hooks/pre-receive": "#!/bin/sh\necho 'no pushes today' >&2\nexit 1\n"
+     },
+     "mode": {
+      "remote.git/hooks/pre-receive": 493
+     }
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to approved/, but not saved (push: remote: no pushes today        \nTo ../remote.git\n ! [remote rejected] HEAD -> main (pre-receive hook declined)\nerror: failed to push some refs to '../remote.git'): save it by hand\n",
+      "exit": 1,
+      "head": "b197e23fd6eb92665030c8f8d150d9f0d122e67a\n8e2a30d2899ec2b396530aa96df00821edbfd361\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\npost: approved\n\n",
+      "changed": "A\tapproved/post/copy.json\nD\tdrafts/post/copy.json\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tapproved/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": "",
+      "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "the commit fails: a pre-commit hook",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "write": {
+      "content/.git/hooks/pre-commit": "#!/bin/sh\necho 'the pre-commit hook says no' >&2\nexit 1\n"
+     },
+     "mode": {
+      "content/.git/hooks/pre-commit": 493
+     }
+    }
+   ],
+   "git": "real",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to approved/, but not saved (commit: the pre-commit hook says no): save it by hand\n",
+      "exit": 1,
+      "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+      "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": "R  drafts/post/copy.json -> approved/post/copy.json\n",
+      "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "a git that fails",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    }
+   ],
+   "git": "fake",
+   "fake_git": "#!/bin/sh\necho 'fatal: this git always fails' >&2\nexit 128\n",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to approved/, but not saved (add: fatal: this git always fails): save it by hand\n",
+      "exit": 1,
+      "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+      "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": " D drafts/post/copy.json\n?? approved/post/copy.json\n",
+      "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "no git at all",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/.keep": "",
+      "content/approved/.keep": "",
+      "content/published/.keep": "",
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n"
+     }
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "-b",
+      "main"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "add",
+      "-A"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "commit",
+      "-q",
+      "-m",
+      "the content repo"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "init",
+      "-q",
+      "--bare",
+      "-b",
+      "main",
+      "remote.git"
+     ],
+     "cwd": ""
+    },
+    {
+     "git": [
+      "remote",
+      "add",
+      "origin",
+      "../remote.git"
+     ],
+     "cwd": "content"
+    },
+    {
+     "git": [
+      "push",
+      "-q",
+      "origin",
+      "main"
+     ],
+     "cwd": "content"
+    }
+   ],
+   "git": "none",
+   "before": {
+    "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+    "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+    "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+    "status": "",
+    "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+   },
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "",
+      "stderr": "post: moved to approved/, but not saved (add: [Errno 2] No such file or directory: 'git'): save it by hand\n",
+      "exit": 1,
+      "head": "8e2a30d2899ec2b396530aa96df00821edbfd361\n\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nForge Test <forge@example.org> 2026-12-22T10:00:00Z\nthe content repo\n\n",
+      "changed": "A\tapproved/.keep\nA\tdrafts/.keep\nA\tdrafts/post/copy.json\nA\tpublished/.keep\n",
+      "tree": "100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tapproved/.keep\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tdrafts/.keep\n100644 blob aedff27f0f192e38ff5a2149fe8bc58a596afd47\tdrafts/post/copy.json\n100644 blob e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\tpublished/.keep\n",
+      "status": " D drafts/post/copy.json\n?? approved/post/copy.json\n",
+      "remote": "refs/heads/main 8e2a30d2899ec2b396530aa96df00821edbfd361\n"
+     }
+    }
+   ]
+  },
+  {
+   "case": "content/ is not a repo of its own",
+   "files": {
+    "reelforge.toml": "[folders]\ncontent = \"content\"\nrenders = \"out\"\nexamples = \"examples\"\nbrand = \"brand\"\n\n[states]\ndrafts = \"drafts\"\napproved = \"approved\"\npublished = \"published\"\n\n[page]\ntype = \"educational\"\nlanguage = \"en\"\nformats = [\"reel\", \"carousel\", \"image\"]\n",
+    "brand/brand.toml": "[identity]\nname = \"Plain\"\n\n[style]\ntokens = \"brand/tokens.css\"\n\n[style.fonts.display]\nfamily = \"Plain Display\"\nfile = \"brand/display.woff2\"\nweight = \"700\"\n\n[style.fonts.body]\nfamily = \"Plain Body\"\nfile = \"brand/body.woff2\"\nweight = \"400\"\n\n[texts]\nhashtags = [\"#plain\"]\nclosing = \"See you.\"\nemoji = true\nvoice = \"voice.md\"\n",
+    "brand/voice.md": "# Voice\n",
+    "brand/tokens.css": ":root {}\n",
+    "brand/display.woff2": "font",
+    "brand/body.woff2": "font",
+    "out/.keep": "",
+    "examples/.keep": "",
+    "home/.gitconfig": "[user]\n\tname = Forge Test\n\temail = forge@example.org\n[init]\n\tdefaultBranch = main\n[commit]\n\tgpgsign = false\n[core]\n\tautocrlf = false\n\tfsmonitor = false\n[advice]\n\tdetachedHead = false\n"
+   },
+   "setup": [
+    {
+     "write": {
+      "content/drafts/post/copy.json": "{\n  \"format\": \"explainer\",\n  \"name\": \"Compound interest\",\n  \"hook\": \"Saving every month? Here is what happens. 📈\",\n  \"emoji\": \"📈\",\n  \"reel_seconds\": 60,\n  \"caption\": \"Saving every month? Here is what happens. 📈\\n\\nDetails inside.\",\n  \"slides\": [\n    {\n      \"tag\": \"Step one\",\n      \"title\": \"Point one\",\n      \"text\": \"Short detail one for testing.\"\n    }\n  ]\n}\n",
+      "content/approved/.keep": "",
+      "content/published/.keep": ""
+     }
+    }
+   ],
+   "git": "real",
+   "before": {},
+   "steps": [
+    {
+     "argv": [
+      "approve",
+      "post"
+     ],
+     "expected": {
+      "stdout": "post: moved to approved/, not committed: the content folder is not a git repo of its own, commit it by hand\n",
+      "stderr": "",
+      "exit": 0
+     }
+    }
+   ]
+  }
+ ]
+}
