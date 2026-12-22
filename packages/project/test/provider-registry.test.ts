@@ -3,15 +3,16 @@
 // settings through it: an adapter added to the registry is accepted by all three, and the names,
 // the accepted values and the messages of before stay the same.
 //
-// The adapters themselves (images.ADAPTERS, renderer.ADAPTERS, their classes) are ReelForge's:
-// here a new adapter is its name and its settings added to REGISTRIES (registry.ts), as ReelForge's
-// tests add one to the adapters of its registry. Left out: the reelforge.toml of the ReelForge repo
+// The adapters themselves live outside this package (the Image, Speech and Transcription Providers
+// in @social-forge/media-gen): here a new adapter is its name and its settings added with
+// `register` (registry.ts), as ReelForge's tests add one to the adapters of its registry. Left out:
+// the reelforge.toml of the ReelForge repo
 // (test_the_project_of_the_repo_loads_with_its_providers_of_before).
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ConfigError, load, PROVIDERS, type Config } from '../src/config.ts'
-import { IMAGE_SETTINGS, names, REGISTRIES, schema, TRANSCRIPTION_SECTIONS, VOICE_SECTIONS, type Setting } from '../src/registry.ts'
+import { IMAGE_SETTINGS, names, register, schema, type Setting } from '../src/registry.ts'
 import { cleanScratch, cli, plain, readToml, scratch, type Done } from './helpers-a.ts'
 
 const PROJECT = `[folders]
@@ -84,16 +85,19 @@ function outcome(done: Done): [string, string | number] {
   return [done.stdout, done.stderr.replace(/\n$/, '')]
 }
 
-/** Adds the adapter `name` with `settings` to the registry of `kind` for the tests of the
- * describe, like mock.patch.dict of ReelForge's adapters. */
-function withAdapters(kind: string, adapters: Record<string, Setting[] | null>, sections?: Record<string, Record<string, string>>): void {
+/** Registers the adapters of `kind` for the tests of the describe, and takes them out after
+ * each, like mock.patch.dict of ReelForge's adapters: `settings` for images and renderer, the voice
+ * file section for speech and transcription. */
+function withAdapters(kind: string, adapters: Record<string, Setting[] | Record<string, string> | null>): void {
+  const undo: Array<() => void> = []
   beforeEach(() => {
-    for (const [name, settings] of Object.entries(adapters)) REGISTRIES[kind]!.adapters.set(name, settings)
-    if (sections) Object.assign(kind === 'speech' ? VOICE_SECTIONS : TRANSCRIPTION_SECTIONS, sections)
+    for (const [name, value] of Object.entries(adapters)) {
+      const voice = kind === 'speech' || kind === 'transcription'
+      undo.push(register(kind, name, voice ? { section: (value ?? {}) as Record<string, string> } : { settings: value as Setting[] | null }))
+    }
   })
   afterEach(() => {
-    for (const name of Object.keys(adapters)) REGISTRIES[kind]!.adapters.delete(name)
-    for (const name of Object.keys(sections ?? {})) delete (kind === 'speech' ? VOICE_SECTIONS : TRANSCRIPTION_SECTIONS)[name]
+    while (undo.length) undo.pop()!()
   })
 }
 
@@ -123,9 +127,111 @@ describe('EveryNameHasAnAdapterTest', () => {
   })
 })
 
-// NewImageProviderTest, NewRendererTest and NewVoiceProviderTest are left out: in ReelForge a new
-// adapter class registered at run time is accepted; here the adapters stay in ReelForge and the
-// registries are fixed data (an open question of the port).
+describe('NewImageProviderTest', () => {
+  // An Image Provider added to the registry: accepted everywhere, its settings required.
+  const test = registryTest()
+  withAdapters('images', { sketchpad: null, studio: STUDIO_SETTINGS })
+
+  it('test_reelforge_toml_accepts_it_alone_and_in_a_list', () => {
+    expect(test.load('[providers]\nimages = "sketchpad"\n').image_providers).toEqual(['sketchpad'])
+    const project = test.load('[providers]\nimages = ["studio", "codex"]\n[images.studio]\nhost = "h"\n')
+    expect(project.image_providers).toEqual(['studio', 'codex'])
+    expect(Object.fromEntries(project.image_settings_of)).toEqual({ studio: { host: 'h', style: null } })
+  })
+
+  it('test_reelforge_toml_requires_its_declared_settings', () => {
+    expect(test.loadProblem('[providers]\nimages = "studio"\n')).toBe(
+      'images.studio is missing (the settings of the Image Provider chosen in providers.images), a table with host',
+    )
+    expect(test.loadProblem('[providers]\nimages = "studio"\n[images.studio]\nhost = ""\n')).toBe(
+      'images.studio.host is missing (the host of the studio), a non-empty string',
+    )
+  })
+
+  it('test_an_unknown_name_lists_it_among_the_known_ones', () => {
+    expect(test.loadProblem('[providers]\nimages = "nope"\n')).toBe(
+      'providers.images is «nope», but the engine knows only codex, openai-compatible, agy, sketchpad, studio',
+    )
+  })
+
+  it('test_provider_set_accepts_it_and_asks_for_its_settings', async () => {
+    expect(await test.setProvider('images', 'sketchpad')).toEqual([`${test.file}: providers.images is now «sketchpad»\n`, 0])
+    expect(test.written().providers).toEqual({ images: 'sketchpad' })
+    expect(await test.setProvider('images', 'studio')).toEqual([
+      '',
+      `${test.file}: providers.images «studio» needs its settings in [images.studio]: add the table with host (the host of the studio), then run again; nothing changed`,
+    ])
+  })
+
+  it('test_init_accepts_it_and_writes_its_settings', async () => {
+    const [printed, code] = await test.init({ providers: { images: 'studio' }, images_settings: { host: 'h' } })
+    expect(code, printed).toBe(0)
+    expect(test.written().images).toEqual({ studio: { host: 'h' } })
+    expect(Object.fromEntries(load(test.root).image_settings_of)).toEqual({ studio: { host: 'h', style: null } })
+  })
+
+  it('test_init_requires_its_settings', async () => {
+    expect(await test.init({ providers: { images: 'studio' } })).toEqual([
+      '',
+      'reelforge init: images is studio, whose settings (images_settings, or the --images-<setting> flags) lack host (the host of the studio)',
+    ])
+    expect(await test.init({ providers: { images: 'sketchpad' }, images_settings: { host: 'h' } })).toEqual([
+      '',
+      'reelforge init: images_settings are the settings of openai-compatible, studio, but images is sketchpad, which has none',
+    ])
+  })
+})
+
+describe('NewRendererTest', () => {
+  // A Renderer added to the registry: accepted by the three, and the one the project gets.
+  const test = registryTest()
+  withAdapters('renderer', { plotter: null })
+
+  it('test_reelforge_toml_accepts_it', () => {
+    expect(test.load('[providers]\nrenderer = "plotter"\n').providers.get('renderer')).toBe('plotter')
+  })
+
+  it('test_provider_set_accepts_it', async () => {
+    expect(await test.setProvider('renderer', 'plotter')).toEqual([`${test.file}: providers.renderer is now «plotter»\n`, 0])
+  })
+
+  it('test_init_accepts_it', async () => {
+    const [printed, code] = await test.init({}, '--renderer', 'plotter')
+    expect(code, printed).toBe(0)
+    expect(test.written().providers.renderer).toBe('plotter')
+  })
+})
+
+describe('NewVoiceProviderTest', () => {
+  // A Speech or Transcription Provider added to the voice sections the Engine declares for the
+  // adapters of the voice: accepted by reelforge.toml loading, init and provider set.
+  const test = registryTest()
+  withAdapters('speech', { piper: { model: 'the voice model' } })
+  withAdapters('transcription', { whisper: {} })
+
+  it('test_reelforge_toml_accepts_them', () => {
+    const project = test.load('[providers]\nspeech = "piper"\ntranscription = "whisper"\n')
+    expect([project.providers.get('speech'), project.providers.get('transcription')]).toEqual(['piper', 'whisper'])
+    expect(test.loadProblem('[providers]\nspeech = "nope"\n')).toBe(
+      'providers.speech is «nope», but the engine knows only elevenlabs, openai-compatible, piper',
+    )
+  })
+
+  it('test_provider_set_accepts_them', async () => {
+    expect(await test.setProvider('speech', 'piper')).toEqual([
+      `${test.file}: providers.speech is now «piper»\nthe brand pack voice file, the speech_voice key of [knowledge] in brand.toml, needs the section [piper] with model (the voice model)\n`,
+      0,
+    ])
+    expect(await test.setProvider('transcription', 'whisper')).toEqual([`${test.file}: providers.transcription is now «whisper»\n`, 0])
+  })
+
+  it('test_init_accepts_them', async () => {
+    const [printed, code] = await test.init({}, '--speech', 'piper', '--transcription', 'whisper')
+    expect(code, printed).toBe(0)
+    const providers = test.written().providers
+    expect([providers.speech, providers.transcription]).toEqual(['piper', 'whisper'])
+  })
+})
 
 describe('SpeechAndTranscriptionOfBeforeTest', () => {
   const test = registryTest()

@@ -58,7 +58,7 @@ import { FORMATS, knownFormats, PresetError, type Preset } from './page-types.ts
 import { filled, isDict, isList, oserror, str, strip, within, type Py, type PyDict } from './py.ts'
 import { isDir, isFile, join, name as baseName, parent, parents, readText, resolve } from './pypath.ts'
 import * as readerSettings from './reader-settings.ts'
-import { joined, names as registryNames, REGISTRIES, schema, settingProblems, requiredSettings, type ImageSettings } from './registry.ts'
+import { joined, names as registryNames, REGISTRIES, schema, settingProblems, requiredSettings, type ProviderSettings } from './registry.ts'
 import { split } from './shlex.ts'
 import { loads, TOMLDecodeError } from './toml.ts'
 
@@ -78,8 +78,10 @@ export const STATES: Record<string, string> = {
   approved: 'the approved posts folder',
   published: 'the published posts folder',
 }
-/** The Providers by kind of work: the names the Engine knows, the default first. */
-export const PROVIDERS: Record<string, string[]> = Object.fromEntries(Object.keys(REGISTRIES).map((kind) => [kind, registryNames(kind)]))
+/** The Providers by kind of work: the names the Engine knows, the default first, read from the
+ * registries each time (a Provider registered at run time is among them). */
+export const PROVIDERS: Record<string, string[]> = {}
+for (const kind of Object.keys(REGISTRIES)) Object.defineProperty(PROVIDERS, kind, { get: () => registryNames(kind), enumerable: true })
 /** How each kind of work is named to a person. */
 export const KIND_TERMS: Record<string, string> = Object.fromEntries(Object.entries(REGISTRIES).map(([kind, registry]) => [kind, registry.term]))
 /** The keys of [checks]. */
@@ -115,7 +117,7 @@ export interface Config {
   reference: string | null
   providers: Map<string, string>
   image_providers: string[]
-  image_settings_of: Map<string, ImageSettings>
+  image_settings_of: Map<string, ProviderSettings>
   python_path: string[]
   preset: Preset
   checks: string[][]
@@ -130,7 +132,7 @@ export function states(config: Config): [string, string, string] {
 }
 
 /** The settings of the default Image Provider, only when it has some. */
-export function imageSettings(config: Config): ImageSettings | null {
+export function imageSettings(config: Config): ProviderSettings | null {
   return config.image_settings_of.get(config.providers.get('images')!) ?? null
 }
 
@@ -216,7 +218,7 @@ export function parse(file: string, content: string): Config {
   }
   const declared = providers(file, data.has('providers') ? data.get('providers') : new Map())
   const imageProviders = declared.get('images')!
-  const imageSettingsOf = new Map<string, ImageSettings>()
+  const imageSettingsOf = new Map<string, ProviderSettings>()
   for (const name of imageProviders) {
     const settings = imageSettingsFor(file, data.get('images'), name)
     if (settings !== null) imageSettingsOf.set(name, settings)
@@ -296,7 +298,7 @@ function textOf(file: string, section: Py | undefined, where: string, key: strin
 
 /** The settings of the Image Provider `name` from its section [images.<name>]; null if its
  * adapter declares none. */
-function imageSettingsFor(file: string, table: Py | undefined, name: string): ImageSettings | null {
+function imageSettingsFor(file: string, table: Py | undefined, name: string): ProviderSettings | null {
   const settings = schema('images', name)
   if (settings === null) return null
   const where = `images.${name}`
@@ -314,8 +316,7 @@ function imageSettingsFor(file: string, table: Py | undefined, name: string): Im
     }
     if (wrong.includes(key)) throw new ConfigError(`${file}: ${where}.${key.name} (${key.what}), if present, is a non-empty string`)
   }
-  const value = (key: string): string | null => (section.get(key) as string | undefined) ?? null
-  return { url: value('url')!, model: value('model')!, key_env: value('key_env')!, size: value('size') }
+  return Object.fromEntries(settings.map((key) => [key.name, (section.get(key.name) as string | undefined) ?? null]))
 }
 
 /** Why `name` cannot be the Provider of `kind`; null if it can. */

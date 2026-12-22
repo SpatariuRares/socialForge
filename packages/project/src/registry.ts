@@ -5,9 +5,11 @@
  * loading of reelforge.toml, init and `provider set` accept the names and require the settings
  * through here.
  *
- * The adapters themselves (the Image Providers of images.py, the Renderer of renderer.py, the
- * Speech and Transcription Providers of the voice skill) stay in ReelForge: only their names and
- * the shape of their settings are here.
+ * The adapters themselves (the Image, Speech and Transcription Providers of
+ * `@social-forge/media-gen`, the Renderer of ReelForge's renderer.py) live outside this package:
+ * only their names and the shape of their settings are here. The tables below are the defaults;
+ * `register` adds a Provider at run time, as ReelForge's registries read its adapters each time,
+ * and the loading of reelforge.toml, init and `provider set` accept it from then on.
  */
 
 import { filled, type Py, type PyDict } from './py.ts'
@@ -31,8 +33,12 @@ export const IMAGE_SETTINGS: Setting[] = [
   { name: 'size', what: 'the size of the images, like 1024x1024', required: false },
 ]
 
+/** The settings of an Image Provider as read from its section [images.<name>]: every setting its
+ * adapter declares, in their order, null when unset. */
+export type ProviderSettings = Record<string, string | null>
+
 /** The settings of the openai-compatible Image Provider, as read. */
-export interface ImageSettings {
+export interface ImageSettings extends ProviderSettings {
   url: string
   model: string
   key_env: string
@@ -72,6 +78,33 @@ export const REGISTRIES: Record<string, Registry> = {
     ]),
   },
   renderer: { term: 'Renderer', adapters: new Map([['hyperframes', null]]) },
+}
+
+/** What a Provider brings to the registry of its kind: for images and renderer the settings of
+ * its section [<kind>.<name>] of reelforge.toml (null: none); for speech and transcription the
+ * required settings of its section in the brand pack voice file, each with what it is. */
+export interface Registration {
+  settings?: Setting[] | null
+  section?: Record<string, string>
+}
+
+/** Adds the Provider `name` to the registry of `kind`, after the known ones; returns the function
+ * that takes it out again. A name already known stops: a registry never replaces an adapter. */
+export function register(kind: string, name: string, registration: Registration = {}): () => void {
+  const registry = REGISTRIES[kind]
+  if (!registry) throw new Error(`${kind} is not a kind of Provider: the kinds are ${KINDS.join(', ')}`)
+  if (registry.adapters.has(name)) throw new Error(`${registry.term} «${name}» is already registered`)
+  const sections = kind === 'speech' ? VOICE_SECTIONS : kind === 'transcription' ? TRANSCRIPTION_SECTIONS : null
+  if (sections) {
+    sections[name] = { ...(registration.section ?? {}) }
+    registry.adapters.set(name, null)
+  } else {
+    registry.adapters.set(name, registration.settings ?? null)
+  }
+  return () => {
+    registry.adapters.delete(name)
+    if (sections) delete sections[name]
+  }
 }
 
 /** The kinds of work, in order. */
