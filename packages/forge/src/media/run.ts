@@ -3,7 +3,7 @@
  * FORGE_FFPROBE when set, else from PATH; bundling them in the app waits for the license choice.
  */
 
-import { execFile } from 'node:child_process'
+import { execFile, spawnSync } from 'node:child_process'
 
 export type Tool = 'ffmpeg' | 'ffprobe'
 
@@ -14,6 +14,9 @@ export interface Done {
 
 /** Runs [tool, ...args]; resolves with its output, rejects with a one-line MediaError. */
 export type Runner = (args: [Tool, ...string[]]) => Promise<Done>
+/** The same, waiting for it: for the probes of a check that composes a post (the models are
+ * synchronous), never for an encode. */
+export type SyncRunner = (args: [Tool, ...string[]]) => Done
 
 /** The message when a binary is missing, the same one ReelForge gave. */
 export const MISSING = (tool: Tool): string => `${tool} not found: install FFmpeg (ffmpeg and ffprobe) and put it on PATH`
@@ -41,11 +44,24 @@ export const run: Runner = ([tool, ...args]) =>
   new Promise((resolve, reject) => {
     execFile(binary(tool), args, { encoding: 'buffer', maxBuffer: MAX_BUFFER }, (error, stdout, stderr) => {
       if (!error) return resolve({ stdout, stderr })
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return reject(new MediaError(MISSING(tool)))
-      // The file the command reads: after -i for ffmpeg, the last argument for ffprobe.
-      const input = args.indexOf('-i')
-      const file = (input >= 0 ? args[input + 1] : args[args.length - 1]) ?? tool
-      const last = stderr.toString().trim().split('\n').pop()?.trim()
-      reject(new MediaError(`${file}: ${tool} failed${last ? ` (${last})` : ''}`, true))
+      reject(failure(tool, args, error, stderr))
     })
   })
+
+export const runSync: SyncRunner = ([tool, ...args]) => {
+  const done = spawnSync(binary(tool), args, { maxBuffer: MAX_BUFFER, stdio: ['ignore', 'pipe', 'pipe'] })
+  const stderr = done.stderr ?? Buffer.alloc(0)
+  if (done.error) throw failure(tool, args, done.error, stderr)
+  if (done.status !== 0) throw failure(tool, args, new Error(`exit ${done.status}`), stderr)
+  return { stdout: done.stdout, stderr }
+}
+
+/** The one-line MediaError of a run that did not start or failed. */
+function failure(tool: Tool, args: readonly string[], error: Error, stderr: Buffer): MediaError {
+  if ((error as NodeJS.ErrnoException).code === 'ENOENT') return new MediaError(MISSING(tool))
+  // The file the command reads: after -i for ffmpeg, the last argument for ffprobe.
+  const input = args.indexOf('-i')
+  const file = (input >= 0 ? args[input + 1] : args[args.length - 1]) ?? tool
+  const last = stderr.toString().trim().split('\n').pop()?.trim()
+  return new MediaError(`${file}: ${tool} failed${last ? ` (${last})` : ''}`, true)
+}
