@@ -10,7 +10,7 @@ and no command: it is a library.
 **The name.** These files are the post's assets that the media tools make; this package only
 reads them, it never generates nor cuts. The writers keep the native modules they need
 (`@napi-rs/keyring` in packages/media-gen, `sharp` in packages/presenter); a package that only
-reads their files (packages/content, and the Scene Plans of compose) depends on this one and gets
+reads their files (packages/content) depends on this one and gets
 none of them.
 
 | Export | ReelForge |
