@@ -66,7 +66,8 @@ The CLI of an Image Provider is looked up, in order: the configured path (`FORGE
 the PATH of the login shell (`$SHELL -lc 'command -v <name>'`); the usual install folders
 (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, and for codex `$NPM_CONFIG_PREFIX/bin`,
 `~/.npm-global/bin`, `$BUN_INSTALL/bin`, `~/.bun/bin`). Not found: ReelForge's line («Codex is
-not installed: …», «agy is not installed: …»). Neither is bundled. ImageMagick (`magick`) and
+not installed: …», «agy is not installed: …»). Neither is bundled. The lookup is
+packages/tool-lookup's, shared with packages/repository, which finds git the same way. ImageMagick (`magick`) and
 FFmpeg come from the PATH (FFmpeg also from `FORGE_FFMPEG` / `FORGE_FFPROBE`).
 
 ## The oracle

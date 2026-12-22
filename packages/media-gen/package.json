@@ -31,7 +31,8 @@
     "@social-forge/media": "file:../media",
     "@social-forge/presenter": "file:../presenter",
     "@social-forge/project": "file:../project",
-    "@social-forge/pyformat": "file:../pyformat"
+    "@social-forge/pyformat": "file:../pyformat",
+    "@social-forge/tool-lookup": "file:../tool-lookup"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

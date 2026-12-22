@@ -30,7 +30,7 @@ stderr with exit code 1; a wrong command line prints the usage with exit code 2.
 Keys come from the credential store (`@napi-rs/keyring`, service `social-forge-media-gen`,
 account `<VARIABLE>:<kind>`), then the environment variable ReelForge reads, then `.env.local` and
 `.env`; codex and agy from `FORGE_CODEX` / `FORGE_AGY`, then the login shell's PATH, then the usual
-install folders. Both are described in the contract. `forge-media-gen key set <VARIABLE> <kind>`
+install folders (packages/tool-lookup's lookup). Both are described in the contract. `forge-media-gen key set <VARIABLE> <kind>`
 saves the key read from standard input in the store and `key delete` removes it (`setKey` and
 `deleteKey` in the library); the key is never printed.
 

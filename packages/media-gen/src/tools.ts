@@ -11,14 +11,17 @@
  *    package, the npm global folder (`$NPM_CONFIG_PREFIX/bin`, ~/.npm-global/bin) and bun's
  *    (`$BUN_INSTALL/bin`, ~/.bun/bin).
  *
- * Missing everywhere, the Provider stops with its one line (images.ts).
+ * Missing everywhere, the Provider stops with its one line (images.ts). The lookup itself is
+ * packages/tool-lookup's.
  */
 
-import { spawn } from 'node:child_process'
-import { accessSync, constants, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { executable, find, loginShell as shellLookup, ToolLookupError } from '@social-forge/tool-lookup'
 import { MediaGenError } from './errors.ts'
+
+// The lookup is packages/tool-lookup's, shared with packages/repository (git).
+export { executable }
 
 export type Tool = 'codex' | 'agy'
 
@@ -38,19 +41,8 @@ export interface ToolOptions {
   shellTimeout?: number
 }
 
-/** An executable file. */
-export function executable(path: string): boolean {
-  try {
-    if (!statSync(path).isFile()) return false
-    accessSync(path, constants.X_OK)
-    return true
-  } catch {
-    return false
-  }
-}
-
-/** The known locations of `tool`, in order. */
-export function knownLocations(tool: Tool, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
+/** The known folders of `tool`, in order. */
+function knownFolders(tool: Tool, env: NodeJS.ProcessEnv, home: string): string[] {
   const folders = ['/opt/homebrew/bin', '/usr/local/bin', join(home, '.local', 'bin')]
   if (tool === 'codex') {
     if (env.NPM_CONFIG_PREFIX?.trim()) folders.push(join(env.NPM_CONFIG_PREFIX.trim(), 'bin'))
@@ -58,44 +50,37 @@ export function knownLocations(tool: Tool, env: NodeJS.ProcessEnv = process.env,
     if (env.BUN_INSTALL?.trim()) folders.push(join(env.BUN_INSTALL.trim(), 'bin'))
     folders.push(join(home, '.bun', 'bin'))
   }
-  return [...new Set(folders)].map((folder) => join(folder, tool))
+  return folders
+}
+
+/** The known locations of `tool`, in order. */
+export function knownLocations(tool: Tool, env: NodeJS.ProcessEnv = process.env, home: string = homedir()): string[] {
+  return [...new Set(knownFolders(tool, env, home))].map((folder) => join(folder, tool))
 }
 
 /** The path a login shell finds for `tool`: `$SHELL -lc 'command -v <tool>'`; null when it finds
  * none, fails or takes longer than `timeout`. */
 export function loginShell(tool: Tool, env: NodeJS.ProcessEnv = process.env, timeout = 10_000): Promise<string | null> {
-  const shell = env.SHELL?.trim() || '/bin/sh'
-  return new Promise((done) => {
-    let out = ''
-    let child
-    try {
-      child = spawn(shell, ['-lc', `command -v ${tool}`], { stdio: ['ignore', 'pipe', 'ignore'], env, timeout })
-    } catch {
-      return done(null)
-    }
-    child.stdout.on('data', (chunk: Buffer) => (out += chunk.toString()))
-    child.on('error', () => done(null))
-    child.on('close', (code) => {
-      const found = out.trim().split('\n').pop()?.trim() ?? ''
-      done(code === 0 && found.startsWith('/') && executable(found) ? found : null)
-    })
-  })
+  return shellLookup(tool, env, timeout)
 }
 
 /** The lookup of the system, in the order above. */
 export function systemTools(options: ToolOptions = {}): ToolLookup {
   const env = options.env ?? process.env
   return async (tool) => {
-    const variable = CONFIGURED[tool]
-    const configured = options[tool] ?? (env[variable]?.trim() || undefined)
-    if (configured !== undefined) {
-      if (executable(configured)) return configured
-      const where = options[tool] !== undefined ? `the configured ${tool}` : variable
-      throw new MediaGenError(`${where} is ${configured}, which is not an executable file: point it at ${tool} or unset it`)
+    try {
+      return await find({
+        name: tool,
+        variable: CONFIGURED[tool],
+        configured: options[tool],
+        folders: knownFolders(tool, env, options.home ?? homedir()),
+        env,
+        ...(options.shellTimeout !== undefined ? { shellTimeout: options.shellTimeout } : {}),
+      })
+    } catch (error) {
+      if (error instanceof ToolLookupError) throw new MediaGenError(error.message)
+      throw error
     }
-    const shell = await loginShell(tool, env, options.shellTimeout)
-    if (shell) return shell
-    return knownLocations(tool, env, options.home).find(executable) ?? null
   }
 }
 
