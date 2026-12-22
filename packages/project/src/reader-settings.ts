@@ -122,22 +122,61 @@ export interface Profile {
 }
 
 /** The score of one reading: the sum or the mean of its grid. */
-export function score(profile: Profile, scores: Map<string, number>): bigint | number {
-  const total = sum(profile.criteria.map((criterion) => scores.get(criterion)!))
-  return number(profile.compare === 'sum' ? total : total / profile.criteria.length)
+/** A Python int (bigint) or float (number), as pyjson reads a score. */
+export type Num = bigint | number
+
+/** number() of a score of either kind: an int stays as it is. */
+export const num = (value: Num): Num => (typeof value === 'bigint' ? value : number(value))
+
+/** sum(values): exact while every value is an int; from the first float on, the float path of
+ * CPython (Neumaier's compensated sum), the ints in it as doubles. */
+export function numSum(values: readonly Num[]): Num {
+  let whole = 0n
+  let n = 0
+  for (; n < values.length; n++) {
+    const value = values[n]!
+    if (typeof value !== 'bigint') break
+    whole += value
+  }
+  if (n === values.length) return whole
+  return sum([Number(whole), ...values.slice(n).map(Number)])
 }
 
-/** The score of a variant from the scores of its readings: the first, their mean, their median
- * or the lowest. */
-export function combined(profile: Profile, scores: number[]): number | bigint {
+/** a / b, Python's true division: always a float. */
+export const div = (a: Num, b: Num): number => Number(a) / Number(b)
+
+/** a < b for two numbers of either kind. */
+export const less = (a: Num, b: Num): boolean => a < b
+
+/** min(values): the first of the lowest, of its own kind. */
+export function numMin(values: readonly Num[]): Num {
+  let found = values[0]!
+  for (const value of values.slice(1)) if (less(value, found)) found = value
+  return found
+}
+
+/** statistics.median(values) */
+export function median(values: readonly Num[]): Num {
+  const ordered = [...values].sort((a, b) => (less(a, b) ? -1 : less(b, a) ? 1 : 0))
+  const middle = Math.floor(ordered.length / 2)
+  if (ordered.length % 2 === 1) return ordered[middle]!
+  return div(numSum([ordered[middle - 1]!, ordered[middle]!]), 2n)
+}
+
+/** The score of one reading for a profile: the sum or the mean of its criteria. A score read
+ * from JSON is an int (bigint) or a float (number), as in Python. */
+export function score(profile: Profile, scores: ReadonlyMap<string, unknown>): Num {
+  const total = numSum(profile.criteria.map((criterion) => scores.get(criterion) as Num))
+  return num(profile.compare === 'sum' ? total : div(total, BigInt(profile.criteria.length)))
+}
+
+/** The score of a variant from the scores of its readings, in the order they were recorded: the
+ * first, their mean, their median or the lowest. */
+export function combined(profile: Profile, scores: readonly Num[]): Num {
   if (profile.aggregate === 'first') return scores[0]!
-  if (profile.aggregate === 'min') return Math.min(...scores)
-  if (profile.aggregate === 'median') {
-    const ordered = [...scores].sort((a, b) => a - b)
-    const middle = Math.floor(ordered.length / 2)
-    return number(ordered.length % 2 ? ordered[middle]! : (ordered[middle - 1]! + ordered[middle]!) / 2)
-  }
-  return number(sum(scores) / scores.length)
+  if (profile.aggregate === 'min') return numMin(scores)
+  if (profile.aggregate === 'median') return num(median(scores))
+  return num(div(numSum(scores), BigInt(scores.length)))
 }
 
 /** One line for a profile, as `variants check` prints it. */

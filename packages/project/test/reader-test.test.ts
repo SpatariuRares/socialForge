@@ -155,6 +155,19 @@ describe('SeveralReadingsTest', () => {
     }
   })
 
+  it('scores read from JSON as ints stay ints, as in Python', () => {
+    // ReelForge 0.16.0's Profile.score and combined on the same grid: [15, 10, 15, 10], then
+    // first 15, mean 12.5, median 12.5, min 10.
+    const expected: Record<string, bigint | number> = { first: 15n, mean: 12.5, median: 12.5, min: 10n }
+    for (const [aggregate, value] of Object.entries(expected)) {
+      onlyDev({ readings: 4, aggregate, threshold: 1 })
+      const profile = settings().profiles[0]!
+      const readings = [3n, 2n, 3n, 2n].map((each) => readerSettings.score(profile, new Map(profile.criteria.map((criterion) => [criterion, each]))))
+      expect(readings).toEqual([15n, 10n, 15n, 10n])
+      expect(readerSettings.combined(profile, readings), aggregate).toBe(value)
+    }
+  })
+
   it('test_the_new_settings_are_checked', () => {
     const toml = join(root, 'reelforge.toml')
     const original = read(toml)

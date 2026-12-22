@@ -205,19 +205,10 @@ export function prompt(reader: PyDict, profile: Profile, language: string): stri
 }
 
 /** The score of one reading: the sum or the mean of its grid. */
-export function score(profile: Profile, scores: PyDict): Num {
-  const total = sum(profile.criteria.map((criterion) => scores.get(criterion) as Num))
-  return num(profile.compare === 'sum' ? total : div(total, BigInt(profile.criteria.length)))
-}
+export const score = (profile: Profile, scores: PyDict): Num => readerSettings.score(profile, scores)
 
-/** The score of a variant from the scores of its readings, in the order they were recorded: the
- * first, their mean, their median or the lowest. */
-export function combined(profile: Profile, scores: readonly Num[]): Num {
-  if (profile.aggregate === 'first') return scores[0]!
-  if (profile.aggregate === 'min') return min(scores)
-  if (profile.aggregate === 'median') return num(median(scores))
-  return num(div(sum(scores), BigInt(scores.length)))
-}
+/** The score of a variant from the scores of its readings (packages/project). */
+export const combined = readerSettings.combined
 
 /** The highest score of the grid: every criterion at the top of the scale. */
 export function maximum(profile: Profile): Num {
