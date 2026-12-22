@@ -8,7 +8,7 @@
 
 import { homedir } from 'node:os'
 import { join, win32 } from 'node:path'
-import { find, ToolLookupError } from '@social-forge/tool-lookup'
+import { find, ToolLookupError } from '../util/tool-lookup.ts'
 import { RepositoryError } from './errors.ts'
 
 /** The variable of the configured path of git. */

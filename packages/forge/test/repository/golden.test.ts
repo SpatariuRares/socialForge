@@ -12,12 +12,12 @@
 import { mkdirSync, readFileSync, renameSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import type { Case, CasesFile } from '../../../contracts/repository/golden.ts'
-import { fixedGit, NO_GIT } from '../src/git.ts'
-import { gitTransition, type Moved } from '../src/transition.ts'
+import type { Case, CasesFile } from '../../../../contracts/repository/golden.ts'
+import { fixedGit, NO_GIT } from '../../src/repository/git.ts'
+import { gitTransition, type Moved } from '../../src/repository/transition.ts'
 import { cleanup, GIT, gitPart, prepared, state, unsavedOf } from './golden-helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 afterAll(cleanup)
 
 const STATES = ['drafts', 'approved', 'published']

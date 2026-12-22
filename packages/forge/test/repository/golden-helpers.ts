@@ -5,8 +5,8 @@
 import { chmodSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { Case, CasesFile, GitState } from '../../../contracts/repository/golden.ts'
-import { runGit } from '../src/repository.ts'
+import type { Case, CasesFile, GitState } from '../../../../contracts/repository/golden.ts'
+import { runGit } from '../../src/repository/repository.ts'
 
 /** The git of the machine, the one ReelForge ran when it wrote the cases. */
 export const GIT = process.env.FORGE_TEST_GIT ?? '/usr/bin/git'

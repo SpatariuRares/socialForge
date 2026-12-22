@@ -6,7 +6,7 @@
  * exit 2.
  */
 
-import { ConfigError, config as projectConfig, pypath } from '@social-forge/project'
+import { ConfigError, config as projectConfig, pypath } from '../project/index.ts'
 import { RepositoryError } from './errors.ts'
 import { NO_GIT, systemGit, type GitLookup } from './git.ts'
 import { BRANCH, push, type GitRunner } from './repository.ts'

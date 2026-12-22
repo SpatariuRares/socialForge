@@ -5,15 +5,15 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest'
-import type { CasesFile } from '../../../contracts/repository/golden.ts'
-import { main, USAGE } from '../src/cli.ts'
-import { fixedGit, knownFolders, NO_GIT, systemGit } from '../src/git.ts'
-import { DEFAULT_PUSH, pushMode } from '../src/push.ts'
-import { commitAndPush, tracked, type GitRunner } from '../src/repository.ts'
-import { gitTransition } from '../src/transition.ts'
+import type { CasesFile } from '../../../../contracts/repository/golden.ts'
+import { main, USAGE } from '../../src/repository/cli.ts'
+import { fixedGit, knownFolders, NO_GIT, systemGit } from '../../src/repository/git.ts'
+import { DEFAULT_PUSH, pushMode } from '../../src/repository/push.ts'
+import { commitAndPush, tracked, type GitRunner } from '../../src/repository/repository.ts'
+import { gitTransition } from '../../src/repository/transition.ts'
 import { cleanup, GIT, prepared, state } from './golden-helpers.ts'
 
-const cases = JSON.parse(readFileSync(new URL('../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
+const cases = JSON.parse(readFileSync(new URL('../../../../contracts/repository/golden/cases.json', import.meta.url), 'utf8')) as CasesFile
 afterAll(cleanup)
 
 let tmp: string
