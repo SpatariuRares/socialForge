@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) and
-// read by the tests of packages/render. Plain TypeScript, no imports outside this folder.
+// read by the tests of packages/forge (test/render). Plain TypeScript, no imports outside this folder.
 //
 // Every step ran `reelforge <argv>` in a fresh process from the root of its case, with these
 // fakes, which the tests copy:
@@ -50,7 +50,7 @@ export interface Step {
 
 /** A project and its steps. `port`, what the port changes in it: `twins` names the folder of
  * the engine's test brand pack, where the TypeScript twins of its model and block go
- * (packages/models/test/fixtures/engine/brand); a path with null is removed (their .py files). */
+ * (packages/forge/test/models/fixtures/engine/brand); a path with null is removed (their .py files). */
 export interface CommandCase {
   case: string
   files: Files

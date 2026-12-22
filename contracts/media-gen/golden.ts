@@ -1,5 +1,5 @@
 // The golden cases of golden/, written by ReelForge (golden/generate.py) and read by the tests of
-// packages/media-gen. Plain TypeScript, no imports outside this folder.
+// packages/forge (test/images, test/reel). Plain TypeScript, no imports outside this folder.
 
 /** A file of a case: its text, or a binary file (an image, audio, a request body) kept once in
  * golden/files/. */

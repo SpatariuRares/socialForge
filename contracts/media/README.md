@@ -1,6 +1,6 @@
 # Media contract
 
-What `forge-media` (packages/media) prints about a rendered reel, and the golden cases that pin it
+What `forge-media` (packages/forge/src/media) prints about a rendered reel, and the golden cases that pin it
 to ReelForge, whose `reelforge motion` and `reelforge loudness` it takes over. The skills that
 review a reel (`reel-critic`, `director`) read this text, so it does not change.
 
@@ -8,7 +8,7 @@ review a reel (`reel-critic`, `director`) read this text, so it does not change.
 | --- | --- | --- |
 | `forge-media motion <reel.mp4>` text | `forge-media` | the reel review skills, people |
 | `forge-media loudness <reel.mp4>` text | `forge-media` | the reel review skills, people |
-| `golden/*.json`, `golden/loudness/logs/*.txt` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/media |
+| `golden/*.json`, `golden/loudness/logs/*.txt` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/media) |
 
 ## The oracle
 
@@ -73,7 +73,7 @@ The numbers are written as Python writes them, and differ from JavaScript's:
 - the still time in all is Python's compensated `sum()` (Neumaier, Python 3.12 and later);
 - `gain` (the correction in dB) is `round(x, 1)`, ties to even.
 
-`golden/format.json` holds the cases; packages/pyformat (`@social-forge/pyformat`) writes them.
+`golden/format.json` holds the cases; packages/forge/src/util/pyformat.ts (`@social-forge/forge`) writes them.
 
 ## Errors
 
@@ -92,10 +92,10 @@ A wrong command line prints the usage, exit code 2.
 
 ReelForge keeps receiving changes while the port goes on. A change after v0.16.0 to
 `motion.py`, `loudness.py` or `media_probe.py`, or to the `motion` and `loudness` commands, is
-listed here and brought to packages/media, with its golden cases written again by `generate.py`
+listed here and brought to packages/forge/src/media, with its golden cases written again by `generate.py`
 at the new commit.
 
-| ReelForge commit | Change | Brought to packages/media |
+| ReelForge commit | Change | Brought to packages/forge/src/media |
 | --- | --- | --- |
 | 94ab7a8 (develop, not yet on origin) | `media_probe`: new `color_transfer(media)` (the transfer characteristic of the first video stream, empty for `unknown`/`N/A`), `has_stream(media, kind)` and `filters()` (`ffmpeg -hide_banner -filters`) | not yet |
 | 94ab7a8, 914af21 (develop, not yet on origin) | `loudness.gain` and `loudness.problems` take a `target` (default `TARGET`, -15), used in their message in place of `TARGET`; `normalize(reel, target)` corrects towards it; `MemoryProbe` keeps the `targets` of its corrections. A model may declare its own level (`Model.loudness`, -14 for a montage of the author's voice) | not yet |

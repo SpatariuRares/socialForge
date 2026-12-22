@@ -1,6 +1,6 @@
 # Content contract
 
-What `@social-forge/content` (packages/content) takes over from ReelForge: the offline core of
+What `@social-forge/forge` (packages/forge/src/content) takes over from ReelForge: the offline core of
 the engine on one post. `reelforge check` with the project checks of `[checks]` (`cli.checked`,
 `checks.py`, `assets_check.py`, the reader-test guard), the facts of a post (`facts.py` and
 `reelforge facts`), the Claude Code plugin hook (`hook.py`, `reelforge hook-check`), the Handoff
@@ -8,15 +8,15 @@ contract (`handoff.py`, `handoff.json` v1 and `reelforge handoff`), the delivery
 and `reelforge deliver`), the timing of the reel Scene Plan that the Handoff reads (`plans.py`
 for the reel), the checks of a rendered reel (`reel_checks.py`), and the moves between the states
 (`states.py`, `reelforge approve` and `mark-published`) without git. The rules of the models and
-blocks (`rules.py`, `content.py`, `post_formats.py`) were ported with packages/models and are
-reused; so are the configuration, the brand pack and the states of packages/project, the probes of
-packages/media, the Voiceover, the presenter track and the wardrobe of packages/assets-read (the
-readers of what packages/media-gen and packages/presenter write) and the guard and the zip of
-packages/reader-test.
+blocks (`rules.py`, `content.py`, `post_formats.py`) were ported with packages/forge/src/models and are
+reused; so are the configuration, the brand pack and the states of packages/forge/src/project, the probes of
+packages/forge/src/media, the Voiceover, the presenter track and the wardrobe of packages/forge/src/assets (the
+readers of what packages/forge/src/reel and packages/forge/src/reel/presenter write) and the guard and the zip of
+packages/forge/src/reader.
 
 | What | Written by | Read by |
 | --- | --- | --- |
-| `reelforge.toml` `[checks] commands`, `post_types.<type>.facts_command` | people | `check`, `facts`, through packages/project |
+| `reelforge.toml` `[checks] commands`, `post_types.<type>.facts_command` | people | `check`, `facts`, through packages/forge/src/project |
 | `content/<state>/<post>/copy.json`, `facts.json`, `assets.json` | people, the skills, `facts` (facts.json) | `check`, `handoff`, `deliver` |
 | `brand.toml` `[[assets.required]]`, `[facts]`, `[texts] rules` | people | `check`, `facts` |
 | `<renders>/<post>/post-N.jpg\|mp4`, `reel.mp4`, `image.jpg`, `caption.txt`, `carousel/index.html` | the render (the Renderer seam) | `handoff`, `deliver` |
@@ -24,7 +24,7 @@ packages/reader-test.
 | `<renders>/<post>/delivery.json`, `delivery/` (slides/NN.jpg, reel.mp4, image.jpg, caption.txt, preview.html, `<post>.zip`) | `deliver` | people, `deliver` (the receipt) |
 | `<renders>/<post>/carousel/.slides/` | the render (its slide cache) | removed by `deliver --force` |
 | `content/<state>/<post>/publication.json` | Studio (see below) | `handoff` |
-| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/content |
+| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/content) |
 
 Every file keeps ReelForge's bytes: facts.json (`json.dumps(…, ensure_ascii=False, indent=2)`,
 no newline), handoff.json (the same and a newline, `handoff_version` 1, keys in ReelForge's order,
@@ -96,13 +96,13 @@ deliver); the port prints one line there (below).
 | `cli.checked(cf, content, out)` | `checked(cf, content, out, scope, { spawn })` | returns the line; ContentError (exit 3 when checks could not run) |
 | `checks.run`, `after_render`, `output_of`, `Report.failure_message`, `unavailable_message` | `checks.run`, `afterRender`, `outputOf`, `failureMessage(report, cf)`, `unavailableMessage(report, cf)` | `spawn` injectable |
 | `assets_check.brand_problems`, `post_problems`, `problems`, `required` | `assetsCheck.brandProblems`, `postProblems`, `problems`, `required` | |
-| `facts.write`, `core_problem`, `field_problem`, `FactsError` | `facts.write(config, type, id, fields)`, `coreProblem`, `fieldProblem`, `FactsError` | `post_id_problem` is packages/project's |
+| `facts.write`, `core_problem`, `field_problem`, `FactsError` | `facts.write(config, type, id, fields)`, `coreProblem`, `fieldProblem`, `FactsError` | `post_id_problem` is packages/forge/src/project's |
 | `hook.run`, `project_of`, `post_of` | `hook.run(payload, stderr, options)`, `projectOf`, `postOf` | |
 | `handoff.build`, `write`, `inspect`, `locate`, `text`, `approved`, `approved_text`, `carousel_problems`, `missing_pieces`, `slide_files`, `slide_path` | the same, camelCase, with the `scope` | `build`/`write` take `{ formats, firstScene }` |
 | `content.creative_summary`, `slide_kinds`, `presenter.outfit_of` | `creativeSummary`, `slideKinds`, `outfitOf` | |
 | `publication.read`, `describe` | `publication.read`, `describe` | the reading only |
 | `plans.of(cf, post, content, [REEL]).reel` (its scenes) | `plans.reelTiming(cf, post, content, scope)` | the timing only, below |
-| `reel_checks.facts`, `silent`, `problems` | `reelChecks.facts`, `silent`, `problems` | async, packages/media's probe |
+| `reel_checks.facts`, `silent`, `problems` | `reelChecks.facts`, `silent`, `problems` | async, packages/forge/src/media's probe |
 | `delivery.deliver`, `Delivery.as_dict`, `text`, `source_fingerprint`, `slide_fingerprint`, `media_of`, `media_hashes`, `jpeg_size`, `template_size`, `slide_problems` | `delivery.deliver(cf, content, out, scope, options)`, `asDict`, `text`, `sourceFingerprint`, `slideFingerprint`, `mediaOf`, `mediaHashes`, `jpegSize`, `templateSize`, `slideProblems` | `_digest` is `digestOf` |
 | `states.approve`, `mark_published`, `Move.note` | `states.approve(config, name, content, onTransition)`, `markPublished`, `note(move, name)` | |
 | `cli.main` for these commands | `main(argv, io, place)` | the bin `forge-content` |
@@ -141,8 +141,8 @@ type OnTransition = (event: {
 
 There ReelForge runs `repository.tracked` (before the move) and `commit_and_push` of `old` and
 `new` (or `new` alone for a draft git never tracked) with the message `<post>: approved` or
-`<post>: published`, pushing to `main`. packages/repository plugs in there: the bin of
-`forge-content` (and `reelforge`, packages/reelforge) passes its `gitTransition`, which commits
+`<post>: published`, pushing to `main`. packages/forge/src/repository plugs in there: the bin of
+`forge-content` (and `reelforge`, packages/forge/src/cli) passes its `gitTransition`, which commits
 with the system git and pushes by the push setting (`FORGE_PUSH`: never, ask, always;
 [contracts/repository](../repository/README.md)); `test/repository.test.ts` replays the golden
 cases of contracts/repository through `forge-content` with it. A program that calls `main`
@@ -153,17 +153,17 @@ as in ReelForge.
 **The publication record.** `reelforge record` writes publication.json and moves the post to the
 published, locally, with no git. Studio is the one writer of publication.json in this
 repository, so record is not here; `handoff` only reads the file (`publication.read`), and the
-`reader_test` block it would carry is packages/reader-test's `readerSummary`.
+`reader_test` block it would carry is packages/forge/src/reader's `readerSummary`.
 
 **The Scene Plans.** `plans.reelTiming` builds only what the Handoff reads of the reel Scene Plan:
-the scenes and their length (the block's, or the Voiceover's script blocks, with packages/assets-read's
+the scenes and their length (the block's, or the Voiceover's script blocks, with packages/forge/src/assets's
 `voiceover.found`), and the stops of plans.of on the way (a Voiceover that does not fit, a
 presenter track older than its audio, a pose missing from the outfit). The sounds, cuts, music,
 lip sync scenes, sources and the carousel and image plans are compose.py's and the render's.
 
 **`[texts] rules` and `cover.art`.** Their format is not decided. `[texts] rules` are read as
 strings; a name ending in `.ts`, `.js` or `.mjs` is a module of the project (a path from its root)
-loaded with the loader of packages/models, exporting `captionProblems(caption, facts)` and/or
+loaded with the loader of packages/forge/src/models, exporting `captionProblems(caption, facts)` and/or
 `hashtags(facts, tags)`; check adds the caption problems. Any other name is a Python module and
 every command stops with `[texts] rules <name> is Python: convert it to .ts`. `cover.art` is only
 read for its presence (the hook size of the Scene Plan): never loaded here, so no Python art stops
@@ -175,8 +175,8 @@ these commands; the render will decide.
 | --- | --- |
 | A wrong command line prints the usage of `forge-content` with exit code 2 (ReelForge: its whole command list, exit 1); `--help` prints it; a command of ReelForge outside this package is a wrong command line here | the convention of the packages of this repository |
 | The hook runs `forge-content check <post>` and names it in its messages (ReelForge: `python -m reelforge check`, shown as `reelforge check <post>`) | the command of this package |
-| A move in a content repo calls `onTransition` instead of git (the bin plugs in packages/repository, which pushes by `FORGE_PUSH`, default `ask`); without a hook it is not saved, exit 1 | git is packages/repository's (above) |
-| delivery.json's `source` covers the engine files of this repository (packages/models' blocks and the Renderer's `places`, not ReelForge's package), so a delivery made by ReelForge is rendered again once; `engine` is `"0.16.0"`, the ReelForge whose files this package writes | the engine is another program |
+| A move in a content repo calls `onTransition` instead of git (the bin plugs in packages/forge/src/repository, which pushes by `FORGE_PUSH`, default `ask`); without a hook it is not saved, exit 1 | git is packages/forge/src/repository's (above) |
+| delivery.json's `source` covers the engine files of this repository (packages/forge/src/models' blocks and the Renderer's `places`, not ReelForge's package), so a delivery made by ReelForge is rendered again once; `engine` is `"0.16.0"`, the ReelForge whose files this package writes | the engine is another program |
 | The Three.js files of the fingerprint are the library and the whole folder (ReelForge: the library and the files its staging copies) | three is not ported |
 | What ReelForge ends in a traceback is one line, exit 1: Python's last line (`TypeError: …`, `json.decoder.JSONDecodeError: …`) for a copy.json or facts.json that does not compose | one-line errors |
 | `[texts] rules` are TypeScript or JavaScript modules by path; a Python one stops (above) | no Python here |

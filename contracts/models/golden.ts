@@ -1,9 +1,9 @@
 // The golden cases of golden/, written by ReelForge 0.16.0 (golden/generate.py) and read by the
-// tests of packages/models. Plain TypeScript, no imports outside this folder.
+// tests of packages/forge (test/models). Plain TypeScript, no imports outside this folder.
 //
 // Paths are stabilized: <ROOT> is the root of the case (a temporary folder, its real path),
 // <BLOCKS> the folder of the built-in blocks. The values keep Python's int and float apart (7 and
-// 7.0): read the files with a reader that does (packages/project pyjson), not JSON.parse.
+// 7.0): read the files with a reader that does (packages/forge/src/project pyjson), not JSON.parse.
 
 /** The content of a file of a case: its text, or its bytes when they are not UTF-8. */
 export type FileContent = string | { base64: string }

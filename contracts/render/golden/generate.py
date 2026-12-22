@@ -367,7 +367,7 @@ def command(scratch: Scratch, name: str, files: dict, *steps, port: dict | None 
 # The cases
 
 # What the port changes in the engine's test project: the TypeScript twins of the brand pack's
-# Python model and block (packages/models/test/fixtures/engine/brand) in place of the .py files.
+# Python model and block (packages/forge/test/models/fixtures/engine/brand) in place of the .py files.
 TWINS = {"twins": FIXTURE, f"{FIXTURE}/models/scheda.py": None, f"{FIXTURE}/blocks/closing/__init__.py": None}
 
 

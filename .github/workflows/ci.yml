@@ -94,35 +94,20 @@ jobs:
       - run: npm run deploy:check
         if: matrix.os == 'ubuntu-latest'
 
-  engine:
-    # The ReelForge engine, ported package by package: each runs its golden cases, its tests and
-    # its typecheck on the three systems of the desktop app. `npm ci` builds the packages it links
-    # (packages/prepare-linked.mjs). No browser is ever downloaded: the render tests use fakes.
-    # The tests that make fake programs as `#!/bin/sh` scripts are skipped on Windows, with the
-    # reason in each package's vitest.config.ts.
+  forge:
+    # The ReelForge engine, packages/forge: its golden cases, its tests (one Vitest project per
+    # package it was merged from) and its typecheck on the three systems of the desktop app.
+    # `npm ci` builds it. No browser is ever downloaded: the render tests use fakes. The tests that
+    # make fake programs as `#!/bin/sh` scripts are skipped on Windows, with the reason in
+    # vitest.config.ts.
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        package:
-          - pyformat
-          - media
-          - project
-          - assets-read
-          - presenter
-          - tool-lookup
-          - media-gen
-          - models
-          - reader-test
-          - repository
-          - content
-          - compose
-          - render
-          - reelforge
     runs-on: ${{ matrix.os }}
     defaults:
       run:
-        working-directory: packages/${{ matrix.package }}
+        working-directory: packages/forge
     env:
       PUPPETEER_SKIP_DOWNLOAD: '1'
       HYPERFRAMES_NO_TELEMETRY: '1'
@@ -133,7 +118,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: packages/*/package-lock.json
+          cache-dependency-path: packages/forge/package-lock.json
       # FFmpeg for the media, voice and render tests; git is already on every runner.
       - name: Install FFmpeg
         if: runner.os == 'Linux'

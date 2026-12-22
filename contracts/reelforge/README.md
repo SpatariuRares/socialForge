@@ -1,6 +1,6 @@
 # reelforge contract
 
-What `@social-forge/reelforge` (packages/reelforge) takes over from ReelForge: the `reelforge`
+What `@social-forge/forge` (packages/forge/src/cli) takes over from ReelForge: the `reelforge`
 command line itself, `cli.py` (`main`, `run`, `print_help`, `ready`, `options`), on the packages
 of this repository. Each command runs in process through the `main` of the package that ported
 it; the shim keeps what cli.py does around the commands: the order of hook-check, init, the help
@@ -51,20 +51,20 @@ It stops unless the ReelForge it imports is 0.16.0. It writes `golden/cases.json
 
 | ReelForge 0.16.0 | Runs in | Through |
 | --- | --- | --- |
-| `init`, `info`, `provider` | packages/project | `forge-project` main |
-| `motion`, `loudness` (`livello`) | packages/media | `forge-media` main, after the engine options are stripped (it reads no project) |
-| `outfit`, `expressions` (`espressioni`), `mouths`, `eyelids`, `import-mascot` | packages/presenter | `forge-presenter` main |
-| `image` (`immagine`; kinds `fogli`, `meme`, `illustrazioni`), `illustration` (`illustrazione`), `presenter-track` | packages/media-gen | `forge-media-gen` main |
-| `variants check\|record\|rank\|pick\|unpick` | packages/reader-test | `forge-reader-test` main |
-| `check`, `facts`, `handoff`, `approve`, `mark-published`, `hook-check` | packages/content | `forge-content` main, `onTransition` = packages/repository's `gitTransition` |
-| `deliver` | packages/content | `forge-render` main, which plugs the Renderer into content |
-| `sync`, `reference` (`riferimento`), `three check\|preview` | packages/compose | `forge-render` main, which plugs the Renderer into compose |
-| `fill`, `render` (pieces `carosello`, `immagine`, `didascalia`) | packages/render | `forge-render` main |
+| `init`, `info`, `provider` | packages/forge/src/project | `forge-project` main |
+| `motion`, `loudness` (`livello`) | packages/forge/src/media | `forge-media` main, after the engine options are stripped (it reads no project) |
+| `outfit`, `expressions` (`espressioni`), `mouths`, `eyelids`, `import-mascot` | packages/forge/src/reel/presenter | `forge-presenter` main |
+| `image` (`immagine`; kinds `fogli`, `meme`, `illustrazioni`), `illustration` (`illustrazione`), `presenter-track` | packages/forge (src/images, src/reel) | `forge-media-gen` main |
+| `variants check\|record\|rank\|pick\|unpick` | packages/forge (src/reader, src/carousel) | `forge-reader-test` main |
+| `check`, `facts`, `handoff`, `approve`, `mark-published`, `hook-check` | packages/forge/src/content | `forge-content` main, `onTransition` = packages/forge/src/repository's `gitTransition` |
+| `deliver` | packages/forge/src/content | `forge-render` main, which plugs the Renderer into content |
+| `sync`, `reference` (`riferimento`), `three check\|preview` | packages/forge/src/compose | `forge-render` main, which plugs the Renderer into compose |
+| `fill`, `render` (pieces `carosello`, `immagine`, `didascalia`) | packages/forge/src/render | `forge-render` main |
 | `--help`, `-h`, `--example`/`--esempio`, `--content=`, `--out=`, `--provider=` | the shim | cli.py's order and lines |
 | `record` | not ported | the local record of a post published by hand is Studio's: Studio is the one writer of publication.json in this repository (contracts/content) |
 | `reelforge.cli_extension` (`checked`, `options`, `ready`, `run`) | not ported | only auxio's Python pipeline uses it (social/build.py, `ready()`, `options()`, `checked()`, `run()` as `run_engine`); no brand pack does. A TypeScript wrapper calls this package's `main` and `matched`; a TypeScript cli_extension waits on the decision about auxio's pipeline |
 
-`voice` is not a command of cli.py 0.16.0 (it is the voice skill's script, packages/media-gen's
+`voice` is not a command of cli.py 0.16.0 (it is the voice skill's script, packages/forge/src/reel's
 `forge-media-gen voice`): `reelforge voice` is a wrong command line, as in ReelForge.
 
 **Exit codes.** A package that still finds a matched command line wrong prints its own usage and
@@ -73,14 +73,14 @@ exits 2; the shim holds that usage back and prints ReelForge's text instead (USA
 package's (hook-check's 2, check's 3, rank's 1 without finalists).
 
 **The project read first.** As cli.ready: reelforge.toml, the brand pack, its blocks and models,
-not the `[texts]` of brand.toml (packages/models' `openScope` reads them, so a brand pack whose
+not the `[texts]` of brand.toml (packages/forge/src/models' `openScope` reads them, so a brand pack whose
 texts do not hold is read without them). The warnings of brand.toml are said by the package that
 runs the command (it reads the project again), by the shim itself for motion and loudness.
 
-**What it plugs in.** `approve` and `mark-published` commit with packages/repository
+**What it plugs in.** `approve` and `mark-published` commit with packages/forge/src/repository
 (`FORGE_PUSH`: `never`, `ask`, the provisional default, `always` as ReelForge; the `push` option
 of `Place`); `fill`, `render`, `deliver`, `sync`, `reference` and `three` render with
-packages/render's HyperFrames.
+packages/forge/src/render's HyperFrames.
 
 ## The plugin hook
 
@@ -88,14 +88,14 @@ ReelForge's plugin registers, in `hooks/hooks.json`, `hooks/check-post.sh` as a 
 on `Write|Edit|MultiEdit` (timeout 90 s); the script lets through only a payload whose
 `file_path` is a copy.json or facts.json and runs `reelforge hook-check` from the PATH (missing:
 a message with the `uv tool install` line, exit 2). This package has the same registration in
-`packages/reelforge/hooks/`, ready for when the plugin moves:
+`packages/forge/hooks/`, ready for when the plugin moves:
 
 | ReelForge 0.16.0 | Here |
 | --- | --- |
 | `hooks/hooks.json` | `hooks/hooks.json`, the same JSON (`"${CLAUDE_PLUGIN_ROOT}"/hooks/check-post.sh`) |
 | `check-post.sh`: the same filter | the same filter |
-| `reelforge hook-check` from the PATH | `node <package>/dist/bin.js hook-check` (`REELFORGE_BIN`, `REELFORGE_NODE` to point elsewhere) |
-| not on the PATH: `uv tool install …@v<version>`, exit 2 | not built: `npm --prefix <socialForge>/packages/reelforge ci`, exit 2 |
+| `reelforge hook-check` from the PATH | `node <package>/dist/cli/bin.js hook-check` (`REELFORGE_BIN`, `REELFORGE_NODE` to point elsewhere) |
+| not on the PATH: `uv tool install …@v<version>`, exit 2 | not built: `npm --prefix <socialForge>/packages/reelforge ci`, exit 2 (the line names the folder before packages/forge; the hook test pins it) |
 
 The plugin root is then the folder that holds `hooks/` and `dist/` (this package, or a copy of
 both). The ReelForge repository is not changed.
@@ -109,7 +109,7 @@ both). The ReelForge repository is not changed.
 | `info` reports the engine version of the installed ReelForge | this package's version (0.16.0 for now) | the engine is this package |
 | ready(), then each command | ready() here, then the package reads the project again | each package is a command line of its own |
 | no git: `add: [Errno 2] …` | `git is not installed or not found: …` | contracts/repository |
-| `hook-check` runs `reelforge check` in a child | it runs packages/content's `forge-content check` in a child | contracts/content |
+| `hook-check` runs `reelforge check` in a child | it runs packages/forge/src/content's `forge-content check` in a child | contracts/content |
 
 The other differences of each command are those of its package (the contracts of project,
 media, presenter, media-gen, reader-test, content, compose and render).

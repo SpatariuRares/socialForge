@@ -11,7 +11,7 @@ block for its description, its templates, its checks, its fill and its lengths; 
 calls the shared text and caption rules; `loader.json` loads brand pack models and blocks and
 keeps what loaded or the error. The temporary root becomes `<ROOT>`. A brand pack module of a
 case comes in both languages: `python` for this script, `typescript` for the tests of
-packages/models, which never run this.
+packages/forge/src/models, which never run this.
 """
 
 import base64

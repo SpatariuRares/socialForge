@@ -1,5 +1,5 @@
 // The golden cases of golden/, written by ReelForge (golden/generate.py) and read by the tests of
-// packages/media. Plain TypeScript, no imports outside this folder.
+// packages/forge (test/media). Plain TypeScript, no imports outside this folder.
 
 /** A number of a golden case: JSON has no infinities, the generator writes them as strings. */
 export type GoldenNumber = number | '-inf' | 'inf'

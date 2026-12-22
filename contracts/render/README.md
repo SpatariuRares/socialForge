@@ -1,15 +1,15 @@
 # Render contract
 
-What `@social-forge/render` (packages/render) takes over from ReelForge: the HyperFrames Renderer
+What `@social-forge/forge` (packages/forge/src/render) takes over from ReelForge: the HyperFrames Renderer
 (`hyperframes.py`: the staging of the projects, the pages, the check, the reel, the stills, the
 still of a Three.js model), the render around it (`render.py`: `prepare`, `render`, the slide
 cache, the reel checks, the checks after the render; `renderer.py`; the music finder of
 `assets.py`), the engine runtime of the Three.js models (`three/runtime.mjs`) and the commands
-`reelforge fill`, `render`, `render <piece>` and, through packages/content and packages/compose
+`reelforge fill`, `render`, `render <piece>` and, through packages/forge/src/content and packages/forge/src/compose
 with this Renderer, `deliver`, `sync`, `reference` and `three preview`; plus `forge-render browser
-ensure`. packages/compose builds the Scene Plans and stages the cover, packages/content gives
+ensure`. packages/forge/src/compose builds the Scene Plans and stages the cover, packages/forge/src/content gives
 the Renderer seam, the delivery, handoff.json, the reel checks and the checks after the render,
-packages/models the pages of the blocks (`part`, `written`, `fill`), packages/media ffmpeg and
+packages/forge/src/models the pages of the blocks (`part`, `written`, `fill`), packages/forge/src/media ffmpeg and
 ffprobe: all reused.
 
 | What | Written by | Read by |
@@ -17,11 +17,11 @@ ffprobe: all reused.
 | `<renders>/<post>/<format>/index.html`, `hyperframes.json`, `meta.json`, `package.json` | `prepare` (fill) | HyperFrames |
 | `<renders>/<post>/<format>/assets/` (tokens.css, base.css, fonts/, sfx/ with `.reelforge-sfx.json`, art.svg, cover.css, presenter/, illustrations/, three/, music.mp3, voice.wav, gsap.min.js) | `prepare` | HyperFrames |
 | `<renders>/<post>/carousel/animated/<n>/` | `prepare`, for an animated illustration | HyperFrames (`render` of the slide) |
-| `<renders>/<post>/reel.mp4`, `post-<n>.jpg` / `post-<n>.mp4`, `image.jpg`, `caption.txt`, `handoff.json` | `render` | people, packages/content (`deliver`, `handoff`) |
+| `<renders>/<post>/reel.mp4`, `post-<n>.jpg` / `post-<n>.mp4`, `image.jpg`, `caption.txt`, `handoff.json` | `render` | people, packages/forge/src/content (`deliver`, `handoff`) |
 | `<renders>/<post>/carousel/.slides/<key>.jpg` | `render` (the slide cache) | `render` |
 | `<project>/.hyperframes/slides/`, `.hyperframes/image/`, `.hyperframes/preview/` | HyperFrames `snapshot`, then the JPEGs of ffmpeg | `render`, `three preview` |
 | `<app data>/browser/.cache/hyperframes/chrome/chrome-headless-shell/<platform>-<version>/` | `forge-render browser ensure` | every HyperFrames run |
-| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/render |
+| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/render) |
 
 Every file keeps ReelForge's bytes: the pages (the fragments, the CSS of each block inside
 `:where([data-block="…"])`, the scripts, the @font-face rules, the logo, the composition
@@ -45,7 +45,7 @@ poses, effects, music, a `[three]` folder; the example project of the README wit
 `examples/brand`) and a list of `reelforge <argv>` steps, each in a fresh Python process started
 from a bootstrap; it keeps stdout, stderr, the exit code, the files written and removed and every
 command the step ran. It is deterministic. The bootstrap replaces what needs a browser or a media
-binary with fakes the tests copy (`packages/render/test/helpers.ts`; [`golden.ts`](golden.ts)
+binary with fakes the tests copy (`packages/forge/test/render/helpers.ts`; [`golden.ts`](golden.ts)
 describes them):
 
 - **`subprocess.run`** records every `npx`, `ffprobe` and `ffmpeg` command with its folder, and
@@ -138,7 +138,7 @@ still writes its own history and warm sockets in `~/.cache/hyperframes/history` 
 
 ReelForge 0.16.0 does not encode the slides with Pillow: `capture_stills` converts each PNG of
 HyperFrames with `media_probe.jpeg`, `ffmpeg -loglevel error -y -i <png> -q:v 2 <jpg>`. The port
-runs the same command through packages/media's `jpeg`, so the bytes are ffmpeg's in both (the
+runs the same command through packages/forge/src/media's `jpeg`, so the bytes are ffmpeg's in both (the
 mjpeg encoder at quality scale 2, baseline, 4:4:4 (yuvj444p) for the RGB PNGs of HyperFrames, as measured on a real slide). Neither sharp nor Pillow is
 involved: there are no Pillow settings to match.
 
@@ -212,16 +212,16 @@ content=drawable attribute`; a reel needs chrome-headless-shell.
 | HyperFrames runs with its telemetry on | `HYPERFRAMES_NO_TELEMETRY=1` and `DO_NOT_TRACK=1` on every run | nothing leaves the machine; the outputs do not change |
 | `render <post> <unknown>` prints the whole help, exit 1 | the usage of forge-render, exit 2 | usage errors exit 2 in this repository |
 | the key of a cached slide hashes ReelForge's engine digest | it hashes this engine's (`delivery.slideFingerprint` with this package's formats, assets, three and code) | the digest is of the engine code; a cache of one engine is not the other's |
-| a photo by URL: `urllib.request.urlopen(url, timeout=60)`, a traceback when it fails | a fetch with 60 s in a child Node, a stop in one line `<url>: the photo cannot be downloaded (…)` | the download of a fill is synchronous in packages/models |
+| a photo by URL: `urllib.request.urlopen(url, timeout=60)`, a traceback when it fails | a fetch with 60 s in a child Node, a stop in one line `<url>: the photo cannot be downloaded (…)` | the download of a fill is synchronous in packages/forge/src/models |
 | `deliver` prints the render on stderr by redirecting stdout | the Renderer of `deliver` writes to stderr | the same bytes |
 | checks after the render that cannot run: the message on stderr, then `sys.exit(3)` | one stop with the message, exit 3 | the same bytes |
-| `HyperFrames.block_problem` | packages/models' `olderLayout` (already ported), which the catalog runs | |
-| the first viseme of a talking scene is at the scene start as the plan has it (an int 0 for the first scene) | the same: the page takes it from the plan, where packages/assets-read keeps a float | the bytes of `data-visemes` |
+| `HyperFrames.block_problem` | packages/forge/src/models' `olderLayout` (already ported), which the catalog runs | |
+| the first viseme of a talking scene is at the scene start as the plan has it (an int 0 for the first scene) | the same: the page takes it from the plan, where packages/forge/src/assets keeps a float | the bytes of `data-visemes` |
 
 **int and float in timings.json.** ReelForge reads every `start` of timings.json as a float
 (`voiceover.starts_of` and `word_starts` append `float(start)`), so an int start gives the same
 times as a float one: the case with int starts writes the same files as ReelForge, and
-packages/assets-read reading starts as floats is ReelForge's behaviour, nothing to change.
+packages/forge/src/assets reading starts as floats is ReelForge's behaviour, nothing to change.
 
 ## Changes in ReelForge after v0.16.0
 

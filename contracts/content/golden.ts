@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) and
-// read by the tests of packages/content. Plain TypeScript, no imports outside this folder.
+// read by the tests of packages/forge (test/content). Plain TypeScript, no imports outside this folder.
 //
 // Every step ran `reelforge <argv>` in a fresh process started from a bootstrap with these fakes,
 // which the tests copy:

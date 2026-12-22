@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) and
-// read by the tests of packages/compose. Plain TypeScript, no imports outside this folder.
+// read by the tests of packages/forge (test/compose). Plain TypeScript, no imports outside this folder.
 //
 // Every case ran in a fresh process from a bootstrap with these fakes, which the tests copy:
 // - the Renderer: `prepare(cf, content, out, formats)` composes the post and, for each of its

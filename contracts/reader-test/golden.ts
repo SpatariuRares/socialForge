@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) and
-// read by the tests of packages/reader-test. Plain TypeScript, no imports outside this folder.
+// read by the tests of packages/forge (test/reader, test/carousel). Plain TypeScript, no imports outside this folder.
 //
 // Paths are stabilized: <ROOT> is the root of the case (a temporary folder, its real path). The
 // outputs are kept as the bytes ReelForge printed and wrote, so 7 and 7.0 stay apart: compare

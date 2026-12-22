@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) with
-// the real git and no fake, and read by the tests of packages/repository and packages/content.
+// the real git and no fake, and read by the tests of packages/forge (test/repository, test/content).
 // Plain TypeScript, no imports outside this folder.
 //
 // A case is a project (`files`) whose content/ is a git repo of its own with a local bare remote,

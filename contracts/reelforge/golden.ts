@@ -1,8 +1,8 @@
 // The golden cases of golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) and
-// read by the tests of packages/reelforge. Plain TypeScript, no imports outside this folder.
+// read by the tests of packages/forge (test/cli). Plain TypeScript, no imports outside this folder.
 //
 // `commands` is what cli.py v0.16.0 knows, read from the module and its source: the command map
-// of packages/reelforge is tested against it. `cases` are `reelforge <argv>` steps run on small
+// of packages/forge/src/cli is tested against it. `cases` are `reelforge <argv>` steps run on small
 // projects with no fake, each in a fresh process with PATH the system folders and ffmpeg's, HOME
 // `<ROOT>/home` and SHELL /bin/sh (no Provider CLI is found). <ROOT> is the root of the case.
 

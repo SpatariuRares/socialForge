@@ -1,16 +1,16 @@
 # Reader test contract
 
-What `@social-forge/reader-test` (packages/reader-test) takes over from ReelForge: the reader
+What `@social-forge/forge` (packages/forge (src/reader, src/carousel)) takes over from ReelForge: the reader
 test of a carousel (`reader_test.py`), the command `reelforge variants check|record|rank|pick|unpick`
 with all its options (the `_variants` part of `cli.py`), the part of `series.py` the pick calls
 (`of`, `kept`), and the reading of choice.json that `check`, `render` and `record` do
 (`reader_test.guard`, `publication.reader_summary`). The settings (`reader_settings.py`) were
-ported with packages/project and are reused from there (`readerSettings`); the composition of a
-variant goes through packages/models (`modelOf(copy, scope).compose(cf, saved, copy, scope)`).
+ported with packages/forge/src/project and are reused from there (`readerSettings`); the composition of a
+variant goes through packages/forge/src/models (`modelOf(copy, scope).compose(cf, saved, copy, scope)`).
 
 | What | Written by | Read by |
 | --- | --- | --- |
-| `reelforge.toml` `[reader_test]`, `<renders>/<post>/brief.md` `+++` `[reader_test]` | people, the skills | `settingsOf()`, through packages/project |
+| `reelforge.toml` `[reader_test]`, `<renders>/<post>/brief.md` `+++` `[reader_test]` | people, the skills | `settingsOf()`, through packages/forge/src/project |
 | `readers/<profile>.md` (the `file` of a profile) | people (the `reader-profile` skill) | the request of each reader, the key of a reading |
 | `<renders>/<post>/variants/NN/copy.json` | the agents of `prepare-post` | `variants check` |
 | `variants/NN/reader.json`, `variants/NN/<profile>.md` | `variants check` | the `ideal-reader` agent (the `.md` is its whole prompt) |
@@ -18,7 +18,7 @@ variant goes through packages/models (`modelOf(copy, scope).compose(cf, saved, c
 | `variants/ranking.json`, `variants/finalists.zip` | `variants rank` (and `pick`, which ranks first) | people |
 | `content/<state>/<post>/copy.json`, `variants/replaced/NN.json` | `variants pick` | the engine, people |
 | `variants/choice.json`, `variants/choices/NN.json` | `variants pick`, `variants unpick` | `guard()` (check, render), `readerSummary()` (record), `chosen()` |
-| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/reader-test |
+| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/reader, test/carousel) |
 
 Every file keeps ReelForge's bytes: the `NN/` layout (two digits or more, `01` … `100`), the
 JSON of reader.json, the readings, ranking.json and choice.json (`json.dumps(…, ensure_ascii=False,
@@ -87,7 +87,7 @@ base64 and the tests compare them byte for byte.
 
 | ReelForge (Python) | Here (TypeScript) | Note |
 | --- | --- | --- |
-| `status(cf, content, out)` | `status(cf, content, out, run)` | `run` is `{ scope, now? }`, the scope from `openScope` of packages/models |
+| `status(cf, content, out)` | `status(cf, content, out, run)` | `run` is `{ scope, now? }`, the scope from `openScope` of packages/forge/src/models |
 | `check_report`, `check_json` | `checkReport`, `checkJson` | |
 | `record(cf, id, profile, answer, content, out, opinion=)` | `record(cf, id, profile, answer, content, out, run, { opinion })` | returns the path |
 | `rank` → `(state, ranked, finalists)` | `rank` → `{ state, ranked, finalists }` | |
@@ -97,12 +97,12 @@ base64 and the tests compare them byte for byte.
 | `guard(cf, content, out)` | `guard(cf, content, out, config)` | the seam, below |
 | `publication.reader_summary(name, out)` | `readerSummary(name, out)` | the seam, below |
 | `reader_view`, `reading_key`, `prompt`, `revision`, `canonical`, `variants_folder`, `settings_of` | `readerView`, `readingKey`, `prompt`, `revision`, `canonical`, `variantsFolder`, `settingsOf` | |
-| `Profile.score`, `.combined`, `.maximum`, `.passes`, `Ranked.score` | `score(profile, scores)`, `combined(profile, scores)`, `maximum(profile)`, `passes(profile, value)`, `rankedScore(entry)` | packages/project's `Profile` is a plain record |
+| `Profile.score`, `.combined`, `.maximum`, `.passes`, `Ranked.score` | `score(profile, scores)`, `combined(profile, scores)`, `maximum(profile)`, `passes(profile, value)`, `rankedScore(entry)` | packages/forge/src/project's `Profile` is a plain record |
 | `ReaderTestError` | `ReaderTestError` (exit code 1) | |
 | `series.of`, `series.kept`, `SeriesError` | `series.of`, `series.kept`, `series.SeriesError` | only what the pick needs |
 | `cli._variants`, `_pick_options` | `main(argv, io, place)`, `pickOptions` | the bin `forge-reader-test` |
 
-Ints are `bigint` and floats `number`, as packages/project's pyjson reads them; a relative path
+Ints are `bigint` and floats `number`, as packages/forge/src/project's pyjson reads them; a relative path
 is read from the working folder of the process, as in ReelForge.
 
 ## The seam with the engine
@@ -138,7 +138,7 @@ rest of publication.json (it calls `readerSummary`), the `ideal-reader` agent an
 
 | Difference | Why |
 | --- | --- |
-| A brand pack model or block still in Python stops every command with `model <name> is Python: convert it to .ts` (`block …`), exit 1; a `.py` beside its `.ts` twin is ignored with one line on stderr (`models/x.py ignored: models/x.ts is used`) | the loader of packages/models, approved |
+| A brand pack model or block still in Python stops every command with `model <name> is Python: convert it to .ts` (`block …`), exit 1; a `.py` beside its `.ts` twin is ignored with one line on stderr (`models/x.py ignored: models/x.ts is used`) | the loader of packages/forge/src/models, approved |
 | A wrong command line prints the usage of `forge-reader-test` with exit code 2 (ReelForge: `variants check\|rank <name> [--json], …`, or the command list, exit 1); `--help` prints it | the convention of the packages of this repository |
 | `record` with an answer file that does not exist: one line, `[Errno 2] No such file or directory: '<file>'`, exit 1 (ReelForge: a traceback) | one-line errors |
 | `unpick` and `guard` on a choice.json that is not JSON or not an object: one line, `<file> is not JSON (…)` / `<file> is not a JSON object` (ReelForge: a traceback); `guard` on one without `read` or `hidden` takes them as empty (ReelForge: KeyError) | one-line errors |
