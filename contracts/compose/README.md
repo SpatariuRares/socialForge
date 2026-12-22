@@ -7,8 +7,8 @@ built-in cover and `cover.art`), the reference of the example projects (`referen
 `reelforge reference`), the staging part of the Three.js models (`three/__init__.py`) and the
 commands `reelforge sync`, `reference` and `three check|preview`, with the render as a seam.
 packages/project reads the `[three]` table and its catalog, packages/models the models, blocks
-and the composed post, packages/assets-read the Voiceover, the presenter track and the wardrobe,
-packages/media-gen the lip sync of a scene (`presenterTrack.talkingScene`), packages/content the
+and the composed post, packages/assets-read the Voiceover, the presenter track, the wardrobe and the lip sync of a scene
+(`presenterTrack.talkingScene`), packages/content the
 Renderer seam and the formats of a post, packages/reader-test the unified diff: all reused.
 
 | What | Written by | Read by |

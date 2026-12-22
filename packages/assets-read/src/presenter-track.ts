@@ -1,7 +1,8 @@
 /**
  * The Presenter track file, next to voice.wav in the voices folder of the post (the reading part
- * of ReelForge's presenter_track.py): read back with its version check. Writing it (the presenter
- * track step) and the talking data of a scene stay in packages/media-gen, which gives these again.
+ * of ReelForge's presenter_track.py): read back with its version check, and the talking data of a reel
+ * scene the render reads from it (talkingScene). Writing it (the presenter track step) stays in
+ * packages/media-gen, which gives these again.
  *
  *     presenter-track.json
  *     {"version":1,
@@ -15,10 +16,11 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
-import { py, pyjson, pypath, type Brand } from '@social-forge/project'
+import { py, pyjson, pypath, type Brand, type Presenter } from '@social-forge/project'
 import { round } from '@social-forge/pyformat'
 import { AssetsReadError } from './errors.ts'
-import { REST, typeName, VISEMES } from './presenter.ts'
+import { eyelids, inScene, onChange, type Blink } from './blinks.ts'
+import { fixedPoses, outfitOf, REST, talking, typeName, VISEMES, type Patch, type Talking } from './presenter.ts'
 import { fileNames } from './voiceover.ts'
 
 /** The file, next to voice.wav, and the version of its format the render reads. */
@@ -159,4 +161,71 @@ export function read(pack: Brand, cf: string, folder: string): Track | null {
     throw new AssetsReadError(`${cf}: ${file} is not a presenter track: run \`reelforge presenter-track ${cf}\``)
   }
   return found
+}
+
+/** The talking presenter of one scene, resolved from the presenter track. */
+export interface TalkingScene {
+  pose: Talking
+  /** The visemes as changes, each [time in the reel, viseme], the first at the start. */
+  visemes: Array<[number, string]>
+  bobFrame: number
+  bob: Array<[number, number]>
+  poses: Array<[number, Talking]>
+  blink: Blink | null
+}
+
+/** The talking data of the scene of `slide` from `start` for `seconds`, if the slide shows her in
+ * a talking pose of the post's outfit; otherwise null, and she stays still. */
+export function talkingScene(pack: Brand, post: py.PyDict, slide: py.PyDict, start: number, seconds: number, found: Track, cwd: string = process.cwd()): TalkingScene | null {
+  const presenter = pack.presenter
+  const own = slide.get('pose')
+  if (presenter === null || slide.get('presenter') === false || own === undefined) return null
+  const outfit = outfitOf(post, presenter)!
+  const pose = talking(presenter, outfit, py.str(own), cwd)
+  if (pose === null) return null
+  const end = round(start + seconds, 2)
+  const mouthRate = Number(found.mouthRate)
+  const changes: Array<[number, string]> = []
+  found.visemes.forEach((viseme, i) => {
+    if (i === 0 || viseme !== found.visemes[i - 1]) changes.push([Math.max(0, round(i / mouthRate - found.lead, 2)), viseme])
+  })
+  const first = [...changes].reverse().find(([at]) => at <= start)?.[1] ?? 'rest'
+  const visemes: Array<[number, string]> = [[start, first], ...changes.filter(([at]) => start < at && at < end)]
+  const bobRate = Number(found.bobRate)
+  const bob = found.bob.map((level, i) => [round(i / bobRate, 2), level] as [number, number]).filter(([at]) => start <= at && at < end)
+  const poses = poseChanges(presenter, outfit, pose.pose, start, end, found, cwd)
+  return { pose, visemes, bobFrame: round(1 / bobRate, 4), bob, poses, blink: sceneBlinks(presenter, outfit, pose.pose, poses, start, seconds, found, cwd) }
+}
+
+/** The changes of the pose track inside the scene, only to the other talking poses of the
+ * outfit, never in or to the cover and closing poses. */
+export function poseChanges(presenter: Presenter, outfit: string, own: string, start: number, end: number, found: Track, cwd: string = process.cwd()): Array<[number, Talking]> {
+  const fixed = fixedPoses(presenter)
+  if (fixed.includes(own)) return []
+  const changes: Array<[number, Talking]> = []
+  let current = own
+  for (const [at, name] of found.poses) {
+    if (!(start < at && at < end) || name === current || fixed.includes(name)) continue
+    const pose = talking(presenter, outfit, name, cwd)
+    if (pose !== null) {
+      changes.push([at, pose])
+      current = name
+    }
+  }
+  return changes
+}
+
+/** The blinks of the track that fall in the scene while she is in a talking pose with an eyelid
+ * patch, never within blinks.AWAY of one of her pose changes; null if there are none. */
+export function sceneBlinks(presenter: Presenter, outfit: string, own: string, changes: Array<[number, Talking]>, start: number, seconds: number, found: Track, cwd: string = process.cwd()): Blink | null {
+  if (!found.blinks.length) return null
+  const poses: Array<[number, string]> = [[start, own], ...changes.map(([at, pose]) => [at, pose.pose] as [number, string])]
+  const patches = new Map<string, Patch>()
+  for (const [, name] of poses) {
+    const patch = eyelids(presenter, outfit, name, cwd)
+    if (patch !== null) patches.set(name, patch)
+  }
+  const duration = found.blinkDuration
+  const times = found.blinks.filter((t) => !changes.some(([at]) => onChange(t, duration, at)))
+  return inScene(patches, duration, times, start, seconds, poses)
 }

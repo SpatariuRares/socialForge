@@ -382,3 +382,15 @@ describe('VoiceoverTest', () => {
     expect(voiceover()).toEqual({ wav: join(voices, 'voce.wav'), seconds: 9.8, starts: [0, 2.5, 6.25] })
   })
 })
+
+describe('the talking data of a scene, from packages/assets-read', () => {
+  it('stops with MediaGenError and the same line', () => {
+    write('presenter/base/spiega.png', Buffer.alloc(0))
+    write('presenter/base/mouth-fit-spiega.json', '[]')
+    const presenter = { folder: join(root, 'presenter'), base_outfit: 'base', poses: ['spiega'], expression_sheets: [], roles: new Map(), talking: new Map([['base', ['spiega']]]) }
+    const pack = { presenter } as unknown as Brand
+    const found = presenterTrack.track({ mouthRate: 10n, lead: 0, visemes: ['rest'], bobRate: 10n, bob: [0] })
+    const said = stops(() => presenterTrack.talkingScene(pack, new Map(), new Map([['pose', 'spiega']]), 0, 1, found, root))
+    expect(said).toBe(`${join(root, 'presenter/base/mouth-fit-spiega.json')}: not a mouth fit file (list indices must be integers or slices, not str): cut it again with \`reelforge mouths\``)
+  })
+})

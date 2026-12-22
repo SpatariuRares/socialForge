@@ -56,9 +56,9 @@ of the brand pack; the details are in the contract.
 
 ## Packaging
 
-The runtime dependencies are the sibling packages: assets-read, content, media-gen (the lip sync
-of a scene, `presenterTrack.talkingScene`), models, project, pyformat and reader-test. Through
-media-gen and presenter come their native modules (`@napi-rs/keyring`, `sharp`). `examples/` is
+The runtime dependencies are the sibling packages: assets-read (with the lip sync of a scene,
+`presenterTrack.talkingScene`), content, models, project, pyformat and reader-test. None of them
+brings a native module (no `@napi-rs/keyring`, no `sharp`). `examples/` is
 the example post of the engine model (ReelForge's `reelforge/examples/`, byte for byte), read at
 run time by `sync` and `reference`: keep it next to `dist/`.
 

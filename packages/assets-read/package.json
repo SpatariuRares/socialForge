@@ -9,9 +9,11 @@
   },
   "exports": {
     ".": "./dist/index.js",
+    "./blinks": "./dist/blinks.js",
     "./errors": "./dist/errors.js",
     "./presenter": "./dist/presenter.js",
     "./presenter-track": "./dist/presenter-track.js",
+    "./pyio": "./dist/pyio.js",
     "./voiceover": "./dist/voiceover.js",
     "./wav": "./dist/wav.js"
   },

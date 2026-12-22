@@ -10,7 +10,7 @@
 
 import { blockSeconds, modelOf, py, sound, WIPE, type Num, type PyDict, type Scope, type Sound } from '@social-forge/models'
 import type { Voiceover as Spoken, Track, Wardrobe } from '@social-forge/assets-read'
-import { presenterTrack } from '@social-forge/media-gen'
+import { presenterTrack } from '@social-forge/assets-read'
 import { pypath } from '@social-forge/project'
 import { round as roundFloat } from '@social-forge/pyformat'
 import type { Art } from './cover.ts'

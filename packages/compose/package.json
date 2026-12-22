@@ -27,7 +27,6 @@
   "dependencies": {
     "@social-forge/assets-read": "file:../assets-read",
     "@social-forge/content": "file:../content",
-    "@social-forge/media-gen": "file:../media-gen",
     "@social-forge/models": "file:../models",
     "@social-forge/project": "file:../project",
     "@social-forge/pyformat": "file:../pyformat",
