@@ -1,0 +1,17 @@
+# A project whose brand pack has its own models and blocks in TypeScript and JavaScript: the
+# loader tests of packages/models. Small examples written for the tests, modelled on the brand
+# packs the engine serves (an explainer that also takes a meme slide, a post about a company).
+[folders]
+content = "content"
+renders = "out"
+examples = "examples"
+brand = "brand"
+
+[states]
+drafts = "drafts"
+approved = "approved"
+published = "published"
+
+[page]
+type = "educational"
+language = "en"

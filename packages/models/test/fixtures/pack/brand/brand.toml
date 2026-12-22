@@ -1,0 +1,29 @@
+[identity]
+name = "Pack"
+
+[style]
+tokens = "brand/tokens.css"
+
+[style.fonts.display]
+family = "Pack Display"
+file = "brand/display.woff2"
+weight = "700"
+
+[style.fonts.body]
+family = "Pack Body"
+file = "brand/body.woff2"
+weight = "400"
+
+[blocks]
+folder = "brand/blocks"
+
+[models]
+folder = "brand/models"
+default = "explainer-meme"
+closing = "closing"
+
+[texts]
+hashtags = ["#pack"]
+closing = "Follow us."
+emoji = true
+voice = "voice.md"
