@@ -4,7 +4,7 @@
  * everything is in copy.json, the picture next to it.
  */
 
-import { pypath } from '@social-forge/project'
+import { pypath } from '../../project/index.ts'
 import { check, problemsOf } from '../blocks/block.ts'
 import { get, item, merged, str, type PyDict } from '../py.ts'
 import { captionProblems } from '../rules.ts'

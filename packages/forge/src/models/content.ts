@@ -4,7 +4,7 @@
  * in its module.
  */
 
-import { paths, pypath } from '@social-forge/project'
+import { paths, pypath } from '../project/index.ts'
 import { readJson } from './files.ts'
 import { allModels, modelOf } from './models/index.ts'
 import { firstScene as modelFirstScene } from './models/model.ts'

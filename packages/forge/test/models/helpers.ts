@@ -6,13 +6,13 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterAll } from 'vitest'
-import { py, pyjson } from '@social-forge/project'
-import { ModelsError } from '../src/errors.ts'
-import { PyException, type Py } from '../src/py.ts'
+import { py, pyjson } from '../../src/project/index.ts'
+import { ModelsError } from '../../src/models/errors.ts'
+import { PyException, type Py } from '../../src/models/py.ts'
 
-export const GOLDEN = fileURLToPath(new URL('../../../contracts/models/golden/', import.meta.url))
+export const GOLDEN = fileURLToPath(new URL('../../../../contracts/models/golden/', import.meta.url))
 export const FIXTURES = fileURLToPath(new URL('./fixtures/', import.meta.url))
-export const BLOCKS = fileURLToPath(new URL('../blocks', import.meta.url))
+export const BLOCKS = fileURLToPath(new URL('../../blocks', import.meta.url))
 
 export type FileContent = string | { base64: string }
 

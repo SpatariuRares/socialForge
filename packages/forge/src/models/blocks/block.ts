@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { language } from '@social-forge/project'
+import { language } from '../../project/index.ts'
 import { ModelsError } from '../errors.ts'
 import { contains, get, hashable, item, iter, pair, PyException, repr, split, str, text as method, truthy, typeName, type Num, type Py, type PyDict } from '../py.ts'
 import { MAX_WORDS, Research, tooLong, unknownNumbers } from '../texts.ts'
@@ -21,7 +21,7 @@ import { site } from '../url.ts'
 import type { Scope } from '../scope.ts'
 
 /** The folder of the built-in blocks, with their templates: packages/models/blocks/. */
-export const FOLDER = fileURLToPath(new URL('../../blocks/', import.meta.url))
+export const FOLDER = fileURLToPath(new URL('../../../blocks/', import.meta.url))
 export const FORMATS = ['carousel', 'reel'] as const
 /** The kinds of template of a block in a format, in the folder of each Renderer. */
 export const SUFFIXES = ['html', 'css', 'js', 'json'] as const

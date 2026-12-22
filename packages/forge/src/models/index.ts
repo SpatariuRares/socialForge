@@ -5,7 +5,7 @@
  * of contracts/models maps every name of reelforge.api to its name here.
  */
 
-import { config, paths, pyjson, pypath, type Config } from '@social-forge/project'
+import { config, paths, pyjson, pypath, type Config } from '../project/index.ts'
 
 // The contract of the blocks.
 export {

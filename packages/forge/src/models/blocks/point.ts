@@ -9,7 +9,7 @@
  * (`image_has_presenter`) wants `"presenter": false`.
  */
 
-import { brand, py } from '@social-forge/project'
+import { brand, py } from '../../project/index.ts'
 import { add, contains, div, equal, get, item, join, len, max, min, PyException, repr, roundInt, seconds as rowsOf, split, str, truthy, type Num, type PyDict } from '../py.ts'
 import { MAX_WORDS, tooLong, unknownNumbers } from '../texts.ts'
 import type { Scope } from '../scope.ts'

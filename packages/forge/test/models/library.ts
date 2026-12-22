@@ -1,13 +1,13 @@
 // The functions of contracts/models/golden/library.json, by their Python name, on the engine's
 // test project.
-import type { py as projectPy } from '@social-forge/project'
-import { hookSize } from '../src/assets.ts'
-import { openScope } from '../src/loader.ts'
-import { casefold, iter, lower, sum, type Num, type Py, type PyDict } from '../src/py.ts'
-import { hostname } from '../src/url.ts'
-import { captionProblems, coverMs, referenceProblems, slideThemes } from '../src/rules.ts'
-import { bySource, hookText, readingScene, tooLong, unknownNumbers } from '../src/texts.ts'
-import type { Scope } from '../src/scope.ts'
+import type { py as projectPy } from '../../src/project/index.ts'
+import { hookSize } from '../../src/models/assets.ts'
+import { openScope } from '../../src/models/loader.ts'
+import { casefold, iter, lower, sum, type Num, type Py, type PyDict } from '../../src/models/py.ts'
+import { hostname } from '../../src/models/url.ts'
+import { captionProblems, coverMs, referenceProblems, slideThemes } from '../../src/models/rules.ts'
+import { bySource, hookText, readingScene, tooLong, unknownNumbers } from '../../src/models/texts.ts'
+import type { Scope } from '../../src/models/scope.ts'
 import { get, golden, materialize, overlay } from './helpers.ts'
 
 let opened: Promise<{ scope: Scope; root: string }> | null = null

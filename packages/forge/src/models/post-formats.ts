@@ -5,7 +5,7 @@
  * reason.
  */
 
-import { pageTypes } from '@social-forge/project'
+import { pageTypes } from '../project/index.ts'
 import { contains, get, isList, sorted, type Py } from './py.ts'
 
 export const FIELD = 'formats'

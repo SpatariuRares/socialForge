@@ -19,7 +19,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
-import { brand as projectBrand, brandTexts, config as projectConfig, language, py as projectPy, pyjson, type Brand, type Config, type Texts } from '@social-forge/project'
+import { brand as projectBrand, brandTexts, config as projectConfig, language, py as projectPy, pyjson, type Brand, type Config, type Texts } from '../project/index.ts'
 import { Catalog, FORMATS, formats, isBlock, part, SUFFIXES, templates, type Block } from './blocks/block.ts'
 import { ENGINE as ENGINE_BLOCKS } from './blocks/index.ts'
 import { ENGINE as ENGINE_MODELS } from './models/index.ts'
@@ -43,7 +43,7 @@ const ENTRY = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './index.t
 
 // The folder of this package: its modules stay cached between loads; a brand pack's are read
 // again on every load, so a changed model or block is seen the next time a Scope is opened.
-const PACKAGE = fileURLToPath(new URL('..', import.meta.url))
+const PACKAGE = fileURLToPath(new URL('../..', import.meta.url))
 let shared: ReturnType<typeof createJiti> | null = null
 
 function loader(): ReturnType<typeof createJiti> {

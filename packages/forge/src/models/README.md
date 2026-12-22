@@ -6,7 +6,7 @@ list, number, photo, point, question, scene3d, who, with their HyperFrames templ
 is composed from copy.json and facts.json, and the loader of a brand pack's own models and
 blocks, written in TypeScript or JavaScript. It is a library, with no command. The contract, the
 Python to TypeScript names and the golden cases are in
-[`contracts/models`](../../contracts/models/README.md).
+[`contracts/models`](../../../../contracts/models/README.md).
 
 ## Use
 
@@ -37,7 +37,7 @@ export const MODEL = model({
 
 A Python model or block stops with `model <name> is Python: convert it to .ts`. The modules are
 loaded with jiti: no Node flag, the same in Node and in Electron. The values are Python's: copy.json
-read by packages/project's `pyjson` (objects as `Map`, integers as `bigint`, floats as `number`),
+read by packages/forge/src/project's `pyjson` (objects as `Map`, integers as `bigint`, floats as `number`),
 errors with Python's class and message (`PyException`), a stop as `ModelsError`.
 
 ## Library
@@ -62,8 +62,8 @@ asar archive alike).
 ## Tests
 
 ```sh
-npm --prefix packages/models ci
-npm --prefix packages/models test
+npm --prefix packages/forge ci
+npm --prefix packages/forge test -- --project models
 ```
 
 `test/golden.test.ts` replays every case of `contracts/models/golden/`; `test/loader.test.ts`

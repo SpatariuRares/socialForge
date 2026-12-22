@@ -4,7 +4,7 @@
  * message, so a caller that catches it as reader_test does sees the same error.
  */
 
-import { py as projectPy, pyjson, pypath } from '@social-forge/project'
+import { py as projectPy, pyjson, pypath } from '../project/index.ts'
 import { PyException, type Py } from './py.ts'
 
 const OSERRORS: Readonly<Record<string, string>> = {

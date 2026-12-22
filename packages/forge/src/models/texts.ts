@@ -5,7 +5,7 @@
  * content language: words are split on spaces and figures match both «1.200» and «1,200».
  */
 
-import { round } from '@social-forge/pyformat'
+import { round } from '../util/pyformat.ts'
 import { add, div, equal, get, hashable, item, iter, join, max, min, seconds, split, str, strip, subject, text, type Num, type Py } from './py.ts'
 
 /** The word limit of each field of a slide, the same in all the blocks that have it. */

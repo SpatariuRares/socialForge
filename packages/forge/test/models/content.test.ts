@@ -3,7 +3,7 @@
 import { mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
-import { composed, openScope, PyException } from '../src/index.ts'
+import { composed, openScope, PyException } from '../../src/models/index.ts'
 import { fixture } from './helpers.ts'
 
 it('raises FileNotFoundError for a post folder without copy.json', async () => {

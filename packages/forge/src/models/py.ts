@@ -8,8 +8,8 @@
  * copy.json fails here as it fails in ReelForge.
  */
 
-import { py } from '@social-forge/project'
-import { sum as floatSum } from '@social-forge/pyformat'
+import { py } from '../project/index.ts'
+import { sum as floatSum } from '../util/pyformat.ts'
 import { CASEFOLD, LOWER_KEPT } from './casefold.ts'
 
 const RAISED = Symbol.for('@social-forge/models.PyException')

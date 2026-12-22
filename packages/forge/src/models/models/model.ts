@@ -6,7 +6,7 @@
  * (stopOn, notBeside).
  */
 
-import { pypath } from '@social-forge/project'
+import { pypath } from '../../project/index.ts'
 import { readJson } from '../files.ts'
 import { ModelsError } from '../errors.ts'
 import { blockSeconds, check, isRenamed, problemsOf, renamedBlock } from '../blocks/block.ts'

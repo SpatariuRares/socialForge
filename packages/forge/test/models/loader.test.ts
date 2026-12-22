@@ -5,8 +5,8 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import * as models from '../src/index.ts'
-import { composed, firstScene, imageSlide, loadBlocks, loadModels, modelOf, openScope, part, reelSeconds, written, fill } from '../src/index.ts'
+import * as models from '../../src/models/index.ts'
+import { composed, firstScene, imageSlide, loadBlocks, loadModels, modelOf, openScope, part, reelSeconds, written, fill } from '../../src/models/index.ts'
 import { fixture } from './helpers.ts'
 
 const post = (root: string, cf: string, copy: object, facts?: object, files: Record<string, string> = {}): void => {
@@ -84,7 +84,7 @@ describe('a brand pack in TypeScript and JavaScript', () => {
     // A post whose format is not a built-in model: the default model (as ReelForge).
     expect(modelOf(new Map([['format', 'startup']]), scope).name).toBe('explainer-meme')
     const startup = scope.models.find((model) => model.name === 'startup')!
-    const found = startup.compose('lumen', join(root, 'content/drafts/lumen'), (await import('@social-forge/project')).pyjson.loads(JSON.stringify({ hook: 'Lamps that switch on by themselves? Here is how. 💡', slides: [{ kind: 'who' }] })) as models.PyDict, scope)
+    const found = startup.compose('lumen', join(root, 'content/drafts/lumen'), (await import('../../src/project/index.ts')).pyjson.loads(JSON.stringify({ hook: 'Lamps that switch on by themselves? Here is how. 💡', slides: [{ kind: 'who' }] })) as models.PyDict, scope)
     expect(found.get('hook_text')).toBe('Lamps that switch on by themselves? Here is how.')
     // 9 words at 3.5 a second, plus one: 3.6 seconds; then the closing, 2.5.
     expect(reelSeconds(startup, found, scope)).toBe(6.1)

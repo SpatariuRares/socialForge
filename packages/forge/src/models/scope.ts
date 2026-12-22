@@ -6,8 +6,8 @@
  * project; makeScope builds it from values already read.
  */
 
-import type { Brand, Config, Texts } from '@social-forge/project'
-import type { language } from '@social-forge/project'
+import type { Brand, Config, Texts } from '../project/index.ts'
+import type { language } from '../project/index.ts'
 import type { Catalog } from './blocks/block.ts'
 import type { Model } from './models/model.ts'
 import type { PyDict } from './py.ts'

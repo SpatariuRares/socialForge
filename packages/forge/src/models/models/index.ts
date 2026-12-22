@@ -6,7 +6,7 @@
  * the Page Type Preset (modelOf).
  */
 
-import { config } from '@social-forge/project'
+import { config } from '../../project/index.ts'
 import { ModelsError } from '../errors.ts'
 import { get, hashable, type PyDict } from '../py.ts'
 import type { Scope } from '../scope.ts'

@@ -13,8 +13,8 @@
  * image block.
  */
 
-import { general } from '@social-forge/pyformat'
-import { py, three } from '@social-forge/project'
+import { general } from '../../util/pyformat.ts'
+import { py, three } from '../../project/index.ts'
 import { add, compare, contains, dict, get, hashable, isDict, isList, isStr, item, iter, len, max, PyException, type Num, type Py, type PyDict } from '../py.ts'
 import { tooLong, unknownNumbers } from '../texts.ts'
 import { block, escape, slots, withTheme, type Check, type Fill } from './block.ts'
