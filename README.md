@@ -13,6 +13,7 @@ and version, and can be installed and run on its own.
 | [`packages/project`](packages/project) | `forge-project init`, `info` and `provider`: reads and checks a project (reelforge.toml, the brand pack), as ReelForge does. |
 | [`packages/presenter`](packages/presenter) | `forge-presenter outfit`, `expressions`, `mouths`, `eyelids` and `import-mascot`: the presenter's outfits, mouth and eyelid patches, as ReelForge cuts them. |
 | [`packages/media-gen`](packages/media-gen) | `forge-media-gen illustration`, `image`, `presenter-track` and `voice`: the images, the presenter's voice and her lip sync track, with the project's Providers, as ReelForge makes them. |
+| [`packages/models`](packages/models) | The models and blocks of a post, how it is composed from copy.json and the facts, and the loader of a brand pack's own models and blocks in TypeScript or JavaScript, as ReelForge has them (a library). |
 | [`packages/pyformat`](packages/pyformat) | Numbers written as Python writes them, for the outputs that must read as ReelForge's did (a library). |
 
 ## Run from the root
@@ -38,6 +39,7 @@ Each package can also be run on its own:
 | `npm run project:test`, `project:typecheck` | the same scripts of `packages/project` |
 | `npm run presenter:test`, `presenter:typecheck` | the same scripts of `packages/presenter` |
 | `npm run media-gen:test`, `media-gen:typecheck` | the same scripts of `packages/media-gen` |
+| `npm run models:test`, `models:typecheck` | the same scripts of `packages/models` |
 | `npm run pyformat:test`, `pyformat:typecheck` | the same scripts of `packages/pyformat` |
 
 The root has no dependencies of its own: every package keeps its own

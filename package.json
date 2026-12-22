@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the packages of this repository from its root. Each package keeps its own dependencies and lockfile.",
   "scripts": {
-    "setup": "npm --prefix packages/pyformat ci && npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/media ci && npm --prefix packages/project ci && npm --prefix packages/presenter ci && npm --prefix packages/media-gen ci",
+    "setup": "npm --prefix packages/pyformat ci && npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/media ci && npm --prefix packages/project ci && npm --prefix packages/presenter ci && npm --prefix packages/media-gen ci && npm --prefix packages/models ci",
     "studio": "npm --prefix packages/studio start",
     "studio:test": "npm --prefix packages/studio test",
     "studio:typecheck": "npm --prefix packages/studio run typecheck",
@@ -26,7 +26,9 @@
     "presenter:typecheck": "npm --prefix packages/presenter run typecheck",
     "media-gen:test": "npm --prefix packages/media-gen test",
     "media-gen:typecheck": "npm --prefix packages/media-gen run typecheck",
-    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run pyformat:test && npm run media:test && npm run project:test && npm run presenter:test && npm run media-gen:test",
-    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run pyformat:typecheck && npm run media:typecheck && npm run project:typecheck && npm run presenter:typecheck && npm run media-gen:typecheck"
+    "models:test": "npm --prefix packages/models test",
+    "models:typecheck": "npm --prefix packages/models run typecheck",
+    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run pyformat:test && npm run media:test && npm run project:test && npm run presenter:test && npm run media-gen:test && npm run models:test",
+    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run pyformat:typecheck && npm run media:typecheck && npm run project:typecheck && npm run presenter:typecheck && npm run media-gen:typecheck && npm run models:typecheck"
   }
 }
