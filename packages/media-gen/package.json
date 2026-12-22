@@ -1,0 +1,40 @@
+{
+  "name": "@social-forge/media-gen",
+  "version": "0.1.0",
+  "description": "Generates the media of a ReelForge post with the project's Providers: the images (Codex, agy or an OpenAI-compatible server), the presenter's voice (ElevenLabs or an OpenAI-compatible speech API, checked by a Transcription Provider) and the presenter track that lip syncs her.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "bin": {
+    "forge-media-gen": "dist/bin.js"
+  },
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "guides",
+    "speech-voice.toml"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "node -e \"require('fs').existsSync('node_modules/typescript') || require('child_process').execSync('npm ci --ignore-scripts', { stdio: 'inherit' })\" && npm run build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@napi-rs/keyring": "^2.1.3",
+    "@social-forge/media": "file:../media",
+    "@social-forge/presenter": "file:../presenter",
+    "@social-forge/project": "file:../project",
+    "@social-forge/pyformat": "file:../pyformat"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
