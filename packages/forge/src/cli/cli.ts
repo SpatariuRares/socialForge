@@ -224,6 +224,7 @@ export function matched(args: readonly string[]): string | null {
       return n === 2 ? name : null
     case 'variants':
     case 'three':
+    case 'montage':
       return name
     case 'render':
       return n === 2 || (n === 3 && PARTS.includes(b!)) ? name : null

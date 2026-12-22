@@ -120,5 +120,5 @@ From `git log v0.16.0..develop` on cli.py, cli_extension.py and hooks/.
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 94ab7a8 (develop) | cli.py: `montage assemble <name>` and `montage silences <name> [--json]` (montage_media.py), and their lines in USAGE | not yet: a new command and a new USAGE; the montage reel is not ported (contracts/render) |
-| 914af21, 577842a (develop) | the montage reel model and skill | not here (render, skills) |
+| 94ab7a8 (develop) | cli.py: `montage assemble <name>` and `montage silences <name> [--json]` (montage_media.py), and their lines in USAGE | done at d3bcfa5: `montage` in `commands.ts` (forge-render montage), USAGE and golden/cases.json (the usage, the commands, the dispatch) |
+| 914af21, 577842a (develop) | the montage reel model and skill | the model in packages/forge/src/models and render; the skill skipped: socialForge has no place for plugin skills, and its words.json script transcribes, which the engine never does (words.json is an input of the post) |

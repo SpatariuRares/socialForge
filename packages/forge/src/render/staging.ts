@@ -14,7 +14,7 @@
  */
 
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, linkSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, statSync, unlinkSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { compose, stageCover, three as composeThree } from '../compose/index.ts'
@@ -35,6 +35,8 @@ const FONT_STACK = /^\s*--font-(display|body):/
 /** Where the reel project keeps the sounds of its Scene Plan. */
 export const MUSIC_ASSET = 'assets/music.mp3'
 export const VOICE_ASSET = 'assets/voice.wav'
+/** Where the project of a montage keeps its footage. */
+export const FOOTAGE_ASSET = 'assets/footage.mp4'
 export const EFFECTS = 'assets/sfx'
 /** Where a project keeps the presenter poses of its Scene Plan; the blocks name them there. */
 export const PRESENTER = 'assets/presenter'
@@ -203,6 +205,20 @@ export async function stagedSources(project: string, post: PyDict, sources: comp
       copy(abs(image, cwd), staged)
       if (isAnimated(pypath.name(image))) await animation(staged, staged + LOOP, staged + POSTER, runner)
     }
+  }
+}
+
+/** The footage of a montage in FOOTAGE_ASSET of the project, linked when it can be (the same
+ * disk: it is large) or copied; without one, not even the copy of a previous fill. */
+export function stagedFootage(project: string, footage: compose.FootageTrack | null | undefined, cwd: string): void {
+  const target = abs(pypath.join(project, FOOTAGE_ASSET), cwd)
+  rmSync(target, { force: true })
+  if (!footage) return
+  mkdirSync(dirname(target), { recursive: true })
+  try {
+    linkSync(abs(footage.src, cwd), target)
+  } catch {
+    copyFileSync(abs(footage.src, cwd), target)
   }
 }
 

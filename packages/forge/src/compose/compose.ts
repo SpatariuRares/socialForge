@@ -8,7 +8,7 @@
  * does: the first scene starts at `0`, a scene as long as its block says `3`, a voiced one `1.5`.
  */
 
-import { blockSeconds, modelOf, py, sound, WIPE, type Num, type PyDict, type Scope, type Sound } from '../models/index.ts'
+import { blockSeconds, modelOf, py, sound, WIPE, type CaptionGroup, type FootageTrack, type Num, type Overlay, type OwnReel, type PyDict, type Scope, type Sound } from '../models/index.ts'
 import type { Voiceover as Spoken, Track, Wardrobe } from '../assets/index.ts'
 import { presenterTrack } from '../assets/index.ts'
 import { pypath } from '../project/index.ts'
@@ -16,6 +16,7 @@ import { round as roundFloat } from '../util/pyformat.ts'
 import type { Art } from './cover.ts'
 
 export type TalkingScene = presenterTrack.TalkingScene
+export type { CaptionGroup, FootageTrack, Overlay, Word } from '../models/index.ts'
 
 // The sounds of the reel format: the music (the engine picks it from the brand pack tracks, as
 // long as the reel), lower under a Voiceover, the whoosh of each cut and the Voiceover, from the
@@ -131,7 +132,11 @@ export interface ReelCut {
 
 /** The Scene Plan of the reel: its scenes, the cuts between them, the music, the sound of the
  * Voiceover if it has one, how long it lasts, whether the music mixes after the whooshes of the
- * cuts, and the sources to stage besides the sounds. */
+ * cuts, and the sources to stage besides the sounds. A montage has no scenes: its footage under
+ * the whole reel, the overlays over it and the caption groups of its words, with the moment of
+ * its cover (`cover`, seconds; null or absent: after the first scene). The level of the reel is
+ * its model's (`loudness`, LUFS; absent: the social level). The plans of the other models leave
+ * the montage parts out, so they are what they were. */
 export interface ReelPlan {
   scenes: ReelScene[]
   cuts: ReelCut[]
@@ -140,6 +145,31 @@ export interface ReelPlan {
   seconds: Num
   musicAfterCuts: boolean
   sources: Sources | null
+  footage?: FootageTrack | null
+  overlays?: Overlay[]
+  captions?: CaptionGroup[]
+  cover?: number | null
+  loudness?: number
+}
+
+/** The reel Scene Plan of the reel a model builds itself (a montage): no scenes, no cuts and no
+ * music, the cut voice as its Voiceover, the footage, the overlays, the captions, its cover and
+ * the model's level. */
+export function ownReelPlan(own: OwnReel, loudness: number): ReelPlan {
+  return {
+    scenes: [],
+    cuts: [],
+    music: null,
+    voiceover: replaced(VOICEOVER, { src: own.voice.src, seconds: own.voice.seconds }),
+    seconds: own.seconds,
+    musicAfterCuts: false,
+    sources: null,
+    footage: own.footage,
+    overlays: own.overlays,
+    captions: own.captions,
+    cover: own.cover,
+    loudness,
+  }
 }
 
 /** round(x, n) of Python: an int stays an int. */
@@ -187,7 +217,8 @@ export function reelPlan(post: PyDict, scenes: readonly PyDict[], scope: Scope, 
     return { start, colour: n % 2 === 0 ? 'accent' : 'action', whoosh: cue ? replaced(cue, { id: `whoosh-${n}`, at: start }) : null }
   })
   const spoken = voiceover ? replaced(VOICEOVER, { src: absolute(voiceover.wav, cwd), seconds: roundFloat(voiceover.seconds, 2) }) : null
-  const reel: ReelPlan = { scenes: planned, cuts, music: null, voiceover: spoken, seconds: at, musicAfterCuts: modelOf(post, scope).musicAfterCuts, sources: null }
+  const model = modelOf(post, scope)
+  const reel: ReelPlan = { scenes: planned, cuts, music: null, voiceover: spoken, seconds: at, musicAfterCuts: model.musicAfterCuts, sources: null, loudness: model.loudness }
   return music ? scored(reel, music) : reel
 }
 

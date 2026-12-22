@@ -15,15 +15,15 @@ import { fileURLToPath } from 'node:url'
 import { crc32 } from 'node:zlib'
 import { compose, plans, type PrepareOptions, type Renderer } from '../compose/index.ts'
 import { assetsCheck, checks, delivery, handoff, reelChecks } from '../content/index.ts'
-import { duration, FFMPEG, jpeg, run as mediaRun, type MediaProbe, type Runner } from '../media/index.ts'
+import { duration, FFMPEG, jpeg, montage, run as mediaRun, type MediaProbe, type Runner } from '../media/index.ts'
 import { composed, openScope, PyException, type Download, type Num, type PyDict, type Scope } from '../models/index.ts'
 import { paths, py, pypath, type Brand } from '../project/index.ts'
 import { guard } from '../reader/choice.ts'
 import { ReaderTestError } from '../reader/errors.ts'
 import { RenderError } from './errors.ts'
 import { defaultSpawner, hyperframes, check as hfCheck, type Spawner } from './hyperframes.ts'
-import { ANIMATED, copyProjectFiles, writeCarousel, writeImage, writePreview, writeReel, type Writing } from './pages.ts'
-import { abs, MUSIC_ASSET, PACKAGE, stagedPatches, stagedSounds, stagedSources, VOICE_ASSET } from './staging.ts'
+import { ANIMATED, copyProjectFiles, writeCarousel, writeImage, writeMontage, writePreview, writeReel, type Writing } from './pages.ts'
+import { abs, MUSIC_ASSET, PACKAGE, stagedFootage, stagedPatches, stagedSounds, stagedSources, VOICE_ASSET } from './staging.ts'
 import { g } from './text.ts'
 
 const CAROUSEL = plans.CAROUSEL
@@ -46,6 +46,8 @@ export interface RenderPlace {
   stderr?: (text: string) => void
   hyperframes?: Spawner
   runner?: Runner
+  /** How a montage reads its clips while it checks its cuts (ffprobe by default). */
+  clips?: montage.ClipProbe
   probe?: MediaProbe
   download?: Download
   checks?: checks.Spawn
@@ -122,7 +124,7 @@ export class HyperFrames implements Renderer {
   /** The scope of the project, opened once. */
   scope(): Promise<Scope> {
     const given = this.place.scope
-    this.opened ??= given === undefined ? openScope(this.cwd, { cwd: this.cwd, warn: this.warn }) : typeof given === 'function' ? given() : Promise.resolve(given)
+    this.opened ??= given === undefined ? openScope(this.cwd, { cwd: this.cwd, warn: this.warn, clips: this.place.clips ?? null }) : typeof given === 'function' ? given() : Promise.resolve(given)
     return this.opened
   }
 
@@ -149,8 +151,8 @@ export class HyperFrames implements Renderer {
   }
 
   /** The plans of `formats`, with the music of the reel unless `music` is false. */
-  private async planned(cf: string, post: PyDict, content: string, formats: readonly string[], scope: Scope, music: boolean): Promise<plans.PostPlans> {
-    const options: plans.PlanOptions = { cwd: this.cwd }
+  private async planned(cf: string, post: PyDict, content: string, out: string, formats: readonly string[], scope: Scope, music: boolean): Promise<plans.PostPlans> {
+    const options: plans.PlanOptions = { cwd: this.cwd, out }
     if (!music) options.music = () => null
     else if (formats.includes(REEL)) options.music = await this.scored(cf, scope)
     return plans.of(cf, post, content, formats, scope, options)
@@ -168,7 +170,7 @@ export class HyperFrames implements Renderer {
     }
     if (formats.includes(CAROUSEL)) assetsCheck.required(cf, post, content, scope)
     // Before anything is written: a voiceover or a pose that does not fit stops here.
-    const planned = await this.planned(cf, post, content, formats, scope, options.music !== false)
+    const planned = await this.planned(cf, post, content, out, formats, scope, options.music !== false)
     const writing = this.writing(scope)
     for (const [format, plan] of [[CAROUSEL, planned.carousel], [REEL, planned.reel], [IMAGE, planned.image]] as const) {
       if (plan === null) continue
@@ -196,6 +198,11 @@ export class HyperFrames implements Renderer {
   async reel(project: string, post: PyDict, plan: compose.ReelPlan, writing: Writing): Promise<void> {
     await stagedSources(project, post, plan.sources, writing.scope, this.runner, this.cwd)
     copyProjectFiles(project, 'reel', this.cwd)
+    stagedFootage(project, plan.footage, this.cwd)
+    if (plan.footage) {
+      writeMontage(project, post, stagedSounds(project, plan, writing.scope.brand, this.cwd), writing)
+      return
+    }
     writeReel(project, post, stagedPatches(project, stagedSounds(project, plan, writing.scope.brand, this.cwd), this.cwd), writing)
   }
 
@@ -204,7 +211,7 @@ export class HyperFrames implements Renderer {
     const post = composed(cf, scope, content)
     const folder = pypath.join(out, cf)
     const formats = [CAROUSEL, REEL, IMAGE].filter((format) => parts.includes(format))
-    const planned = await this.planned(cf, post, content, formats, scope, true)
+    const planned = await this.planned(cf, post, content, out, formats, scope, true)
     for (const format of formats) await this.check(pypath.join(folder, format), `${cf}/${format}`)
     if (parts.includes(REEL)) await this.renderReel(pypath.join(folder, REEL), pypath.join(folder, 'reel.mp4'), `${cf}/reel`, planned.reel!)
     if (parts.includes(CAROUSEL)) await this.slides(folder, planned.carousel!, post, paths.postFolder(scope.config, cf, content), scope)

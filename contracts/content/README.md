@@ -192,8 +192,8 @@ branch `fix/montage-review` touches none of them.
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 914af21 (develop, not on origin) | handoff.py: a model with its own cover (`Model.cover`, the montage) takes `first_scene_seconds` from `Model.first_scene` and `cover_ms` from `cover_at` | not yet |
-| 914af21 | plans.py: a model that builds its own reel Scene Plan (`Model.reel_plan`) builds it from the renders folder, with a Voiceover of one block | not yet |
-| 914af21 | reel_checks.py: `ReelFacts.target`, the loudness of the model, for `normalize` and `loudness.problems` | not yet |
-| 914af21 | compose.py: the montage Scene Plan | not yet (compose.py's Scene Plans are not here) |
-| 94ab7a8 (develop, not on origin) | cli.py: `reelforge montage assemble` and `silences` | not yet (not a command of this slice) |
+| 914af21 (develop, not on origin) | handoff.py: a model with its own cover (`Model.cover`, the montage) takes `first_scene_seconds` from `Model.first_scene` and `cover_ms` from `cover_at` | done at d3bcfa5: `handoff.ts` |
+| 914af21 | plans.py: a model that builds its own reel Scene Plan (`Model.reel_plan`) builds it from the renders folder, with a Voiceover of one block | done at d3bcfa5 in packages/forge/src/compose (`plans.ts`) |
+| 914af21 | reel_checks.py: `ReelFacts.target`, the loudness of the model, for `normalize` and `loudness.problems` | done at d3bcfa5: `reel-checks.ts` (`PlannedReel.loudness`) |
+| 914af21 | compose.py: the montage Scene Plan | done in packages/forge/src/compose (compose.py's Scene Plans are not here) |
+| 94ab7a8 (develop, not on origin) | cli.py: `reelforge montage assemble` and `silences` | done in packages/forge/src/render (not a command of this slice) |

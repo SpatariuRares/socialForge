@@ -9,7 +9,8 @@
 
 import { repr, round } from '../util/pyformat.ts'
 
-// The social level: Instagram and TikTok sit between -16 and -14 integrated LUFS.
+// The social level: Instagram and TikTok sit between -16 and -14 integrated LUFS. A model may
+// declare its own target (Model.loudness): a montage of the author's voice sits at -14.
 export const TARGET = -15.0
 export const TOLERANCE = 1.0
 // The highest true peak allowed, in dBTP: above it, the AAC encoding of the socials distorts.
@@ -19,6 +20,9 @@ export const PEAK_MAX = -1.0
 export const LIMIT = 0.7
 // Under this correction, in dB, the file stays as it is: one re-encoding less.
 export const MIN_GAIN = 0.3
+// How many corrections normalize makes at most: the limiter takes level back from a dynamic
+// voice (a lavalier take loses 6-7 dB of +27), so each pass adds what is still missing.
+export const PASSES = 4
 // The limiter of the correction, after the gain: it keeps the peaks under LIMIT.
 export const LIMITER = `alimiter=limit=${repr(LIMIT)}:level=false:attack=1:release=60`
 
@@ -44,18 +48,19 @@ export function parse(log: string): Loudness {
   return { integrated: decibels(integrated[1] as string), peak: decibels(peak[1] as string) }
 }
 
-/** How many dB are missing to the social level; 0 if the reel is already close. */
-export function gain(measured: Loudness): number {
-  const missing = TARGET - measured.integrated
+/** How many dB are missing to the social level (`target`); 0 if the reel is already close. */
+export function gain(measured: Loudness, target: number = TARGET): number {
+  const missing = target - measured.integrated
   return Math.abs(missing) < MIN_GAIN ? 0.0 : round(missing, 1)
 }
 
-/** What is off. Without music the reel has only short sound effects: their integrated loudness
- * cannot reach the social level under the limiter, so only the peak counts. */
-export function problems(measured: Loudness, music = true): string[] {
+/** What is off against the social level `target`. Without music the reel has only short sound
+ * effects: their integrated loudness cannot reach the social level under the limiter, so only
+ * the peak counts. */
+export function problems(measured: Loudness, music = true, target: number = TARGET): string[] {
   const found: string[] = []
-  if (music && Math.abs(measured.integrated - TARGET) > TOLERANCE) {
-    found.push(`audio at ${repr(measured.integrated)} LUFS, outside ${repr(TARGET)} ± ${repr(TOLERANCE)}`)
+  if (music && Math.abs(measured.integrated - target) > TOLERANCE) {
+    found.push(`audio at ${repr(measured.integrated)} LUFS, outside ${repr(target)} ± ${repr(TOLERANCE)}`)
   }
   if (measured.peak > PEAK_MAX) found.push(`peak at ${repr(measured.peak)} dBTP, at most ${repr(PEAK_MAX)}`)
   return found

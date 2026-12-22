@@ -1,8 +1,9 @@
 # Models contract
 
 What `@social-forge/models` (packages/forge/src/models) takes over from ReelForge: the models of a post
-(explainer, meme, promo, news-recap, and a brand pack's own), the blocks of its slides (cover,
-fact, image, list, number, photo, point, question, scene3d, who, and a brand pack's own), how a
+(explainer, meme, promo, news-recap, montage from ReelForge d3bcfa5, and a brand pack's own), the
+blocks of its slides (cover, fact, image, list, number, photo, point, question, scene3d, who, the
+montage-* of the montage reel, and a brand pack's own), how a
 post is composed from copy.json and facts.json, and the loader of a brand pack's models and
 blocks. It is a library: ReelForge has no command that belongs here (`reelforge check` and the
 render call into it; they stay with the engine), so the package has no bin.
@@ -10,6 +11,8 @@ render call into it; they stay with the engine), so the package has no bin.
 | What | Written by | Read by |
 | --- | --- | --- |
 | `content/<state>/<post>/copy.json`, `facts.json`, the images of the post | people, the skills | `composed()`, the models and their blocks |
+| `content/<state>/<post>/cuts.json` (`[{clip, in, out, zoom?, focus?}]`) and `words.json` (`[{word, start, end}]` on the cut timeline) of a montage | people (words.json by a transcription outside the engine) | the montage model (`cutProblems` of media's montage.ts, `words.ts`), `montage assemble` |
+| `content/<state>/<post>/voices/timings.json` of a montage | the montage's `reelPlan`, from words.json | the render, as any Voiceover |
 | the composed post (copy.json completed: `hook_text`, the caption, the variables of the models) | `composed()`, in memory | the engine (render, check, reader test), the skills |
 | `brand/brand.toml` `[models]`, `[blocks]`, `[layouts]`, `[variety]`, `[three]` | people | the loader, the models and blocks, through packages/forge/src/project |
 | `<[models] folder>/<name>.ts\|.js\|.mjs`, `<[blocks] folder>/<name>/index.ts\|.js\|.mjs` and `<name>/hyperframes/` | the brand pack | the loader |
@@ -182,7 +185,7 @@ and the download of a photo given by URL (`Fill.download`).
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 914af21 (develop, not yet on origin) | `models/montage.py`: a new engine model, `montage` | not yet |
-| 914af21 | the blocks `montage-captions`, `montage-card`, `montage-footage`, `montage-opener`, `montage-panel` | not yet |
-| 914af21 | `models/model.py`, `models/__init__.py` (the montage in ENGINE) and `compose.py` changed for the montage | not yet |
-| 94ab7a8, 577842a (develop, not yet on origin) | `reelforge montage assemble` and the montage skill | not in scope (packages/forge/src/media and the engine) |
+| 914af21 (develop, not yet on origin) | `models/montage.py`: a new engine model, `montage` | done at d3bcfa5: `models/montage.ts`, with `words.ts` (words.py) |
+| 914af21 | the blocks `montage-captions`, `montage-card`, `montage-footage`, `montage-opener`, `montage-panel` | done at d3bcfa5: packages/forge/blocks/montage-*, byte for byte |
+| 914af21 | `models/model.py`, `models/__init__.py` (the montage in ENGINE) and `compose.py` changed for the montage | done at d3bcfa5: `model.ts` (`loudness`, `reelPlan`, `cover`, `LOUDNESS` -15), `models/index.ts`; the Scope may carry the clip probe of the cut checks (`Scope.clips`) |
+| 94ab7a8, 577842a (develop, not yet on origin) | `reelforge montage assemble` and the montage skill | the command in packages/forge/src/render; the skill skipped: socialForge has no place for plugin skills, and its words.json script transcribes, which the engine never does (words.json is an input of the post) |

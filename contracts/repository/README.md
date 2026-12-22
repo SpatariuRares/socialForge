@@ -108,4 +108,6 @@ ReelForge runs `git` from the PATH of its process.
 ## Changes in ReelForge after v0.16.0
 
 From `git log v0.16.0..develop` on repository.py, states.py and the git of cli.py: none. The
-commits after v0.16.0 (94ab7a8, 914af21, 577842a) are the montage reel and do not touch them.
+commits after v0.16.0 (94ab7a8, 914af21, 577842a, d3bcfa5) are the montage reel and do not touch
+them; the montage is ported in packages/forge (models, media, compose, render) without a change
+here.

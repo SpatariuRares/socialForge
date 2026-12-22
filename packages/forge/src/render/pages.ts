@@ -11,7 +11,7 @@ import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'no
 import { join } from 'node:path'
 import { compose } from '../compose/index.ts'
 import { duration, LOOP_MIN, type Runner } from '../media/index.ts'
-import { escape as htmlEscape, fill, ILLUSTRATIONS, isAnimated, part, PyException, scene3d, unmarked, written, type Block, type Download, type Num, type PyDict, type Scope, type Sound } from '../models/index.ts'
+import { block as makeBlock, escape as htmlEscape, fill, ILLUSTRATIONS, isAnimated, part, PyException, scene3d, unmarked, written, type Block, type Download, type Num, type Overlay, type PyDict, type Scope, type Sound } from '../models/index.ts'
 import { brand as brands, language, py, pyjson, pypath, type Brand } from '../project/index.ts'
 import { round } from '../util/pyformat.ts'
 import { presenter as presenters } from '../assets/index.ts'
@@ -58,6 +58,12 @@ const SYMBOL = '      <!-- brand symbol -->\n'
 const HEADERS = ['<!-- brand -->', '<!-- marchio -->']
 /** The animated slides of the carousel, one HyperFrames project each (animated/<n>/). */
 export const ANIMATED = 'animated'
+/** A montage: the blocks of its parts (engine templates outside the catalog: no copy.json picks
+ * them) and the sample image their fragments show in place of the image of an insert. */
+export const MONTAGE_FOOTAGE = 'montage-footage'
+export const MONTAGE_CAPTIONS = 'montage-captions'
+export const MONTAGE_OVERLAYS: Readonly<Record<string, string>> = { opener: 'montage-opener', panel: 'montage-panel', card: 'montage-card' }
+const SAMPLE_IMAGE = `${ILLUSTRATIONS}/sample.png`
 const SVG = /<svg\b[^>]*?\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/
 
 /** What writing a page needs: the project, the probe runner (the length of an animated loop),
@@ -502,6 +508,68 @@ export function writeReel(project: string, post: PyDict, plan: compose.ReelPlan,
   let source = assemble('reel', used, [...parts, ...audio], scope, cwd, page)
   source = rootDuration(withVariables(source, used, post, scope), plan.seconds, 0)
   writePage(project, source, writing)
+}
+
+/** The HyperFrames composition of a montage: the footage as one <video> from 0 to its end (muted
+ * when the reel has its Voiceover, the cleaned voice of the same cuts), the overlays in the
+ * fragments of their blocks at their times, a caption per group with its words, then the
+ * Voiceover as a clip on a track above all the others and the duration. */
+export function writeMontage(project: string, post: PyDict, plan: compose.ReelPlan, writing: Writing): void {
+  const { scope, cwd } = writing
+  const page = read(join(pages('reel'), 'index.html'))
+  const footage = plan.footage!
+  const video = montagePart(MONTAGE_FOOTAGE, 0n, footage.seconds, scope)
+  const sound = footage.audio ? ' data-has-audio="true"' : ' muted'
+  const parts = [replaceOnce(video, ' playsinline', ` playsinline${sound}`)]
+  for (const overlay of plan.overlays ?? []) parts.push(overlaid(overlay, scope))
+  const captions = plan.captions ?? []
+  for (const group of captions) {
+    const spoken = group.words.map((word) => `<span class="caption-word" data-at="${g(word.start)}" data-on="0">${escape(word.text, false)}</span>`).join('')
+    const source = montagePart(MONTAGE_CAPTIONS, group.start, round(group.end - group.start, 2), scope)
+    parts.push(replaceOnce(source, '<!-- words -->', spoken))
+  }
+  const names = [MONTAGE_FOOTAGE, ...(plan.overlays ?? []).map((overlay) => MONTAGE_OVERLAYS[overlay.kind]!), ...(captions.length ? [MONTAGE_CAPTIONS] : [])]
+  const used = [...new Set(names)].map((name) => makeBlock({ name }))
+  const audio: string[] = []
+  if (plan.voiceover) {
+    const tracks = [...[page, ...parts].join('').matchAll(TRACK)].map((m) => Number(m[1]))
+    audio.push(clip({ sound: plan.voiceover, track: 1 + Math.max(...tracks), hfId: null }))
+  }
+  let source = assemble('reel', used, [...parts, ...audio], scope, cwd, page)
+  source = rootDuration(withVariables(source, used, post, scope), plan.seconds, 0)
+  writePage(project, source, writing)
+}
+
+/** The fragment of a montage block at `start` for `seconds`. */
+function montagePart(name: string, start: Num, seconds: Num, scope: Scope): string {
+  const source = template(makeBlock({ name }), 'reel', 'html', scope)
+  return sub(TIMES, source, () => `data-start="${g(start)}" data-duration="${g(seconds)}"`, 1)
+}
+
+/** The fragment of an overlay of a montage: the opener with the bars of its voice message, an
+ * insert with its image, its zoom and the site of its source. */
+export function overlaid(overlay: Overlay, scope: Scope): string {
+  const name = MONTAGE_OVERLAYS[overlay.kind]
+  if (name === undefined) throw new PyException('KeyError', py.repr(overlay.kind))
+  let source = montagePart(name, overlay.start, overlay.seconds, scope)
+  const fields = overlay.fields
+  if (overlay.kind === 'opener') {
+    const levels = (fields.get('levels') ?? []) as number[]
+    const bars = levels.map((level) => `<span class="bar" style="height: ${round(level * 100, 0)}%"></span>`).join('')
+    const elapsed = `0:${String(Math.min(59, round(overlay.seconds, 0))).padStart(2, '0')}`
+    return replaceOnce(replaceOnce(source, '<!-- bars -->', bars), '<!-- elapsed -->', elapsed)
+  }
+  const image = `${ILLUSTRATIONS}/${escape(py.str(fields.get('image')))}`
+  source = replaceOnce(source, SAMPLE_IMAGE, image)
+  const site = fields.get('site')
+  const tagged = py.truthy(site) ? `<span class="tag">${escape(py.str(site), false)}</span>` : ''
+  source = replaceOnce(source, '<!-- site -->', tagged)
+  const zoom = fields.get('zoom')
+  if (py.isDict(zoom) && zoom.size) {
+    const data = ` data-zoom="${g(zoom.get('scale') as Num)}" data-zoom-x="${g(zoom.get('x') as Num)}" data-zoom-y="${g(zoom.get('y') as Num)}"`
+    source = replaceOnce(source, `data-block="${name}"`, `data-block="${name}"${data}`)
+  }
+  return source
 }
 
 export const PREVIEW_SIZE = 1080

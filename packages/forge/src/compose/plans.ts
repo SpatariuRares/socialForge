@@ -34,12 +34,17 @@ export interface PlanOptions {
   music?: ((seconds: compose.ReelPlan['seconds']) => string | null) | null
   art?: Art | null
   cwd?: string
+  /** The renders folder, where a model that builds its own reel (a montage) finds what it made
+   * there (the assembled footage); the project's by default. */
+  out?: string
 }
 
 /** The Scene Plans of post `cf` (composed as `post`, its folder in `content`) for `formats`. The
  * reel's scenes follow the Voiceover in the post's voices folder; one that does not fit the
  * scenes stops here, before anything is written; its presenter track, if the step wrote one, rides
- * on it. The reel Scene Plan is built once and then given its music (compose.scored). */
+ * on it. The reel Scene Plan is built once and then given its music (compose.scored). A model
+ * that builds its own reel (a montage, Model.reelPlan) builds it here from the renders folder
+ * `out`, with no music. */
 export async function of(cf: string, post: PyDict, content: string, formats: readonly string[], scope: Scope, options: PlanOptions = {}): Promise<PostPlans> {
   const cwd = options.cwd ?? process.cwd()
   const art = options.art !== undefined ? options.art : await coverArt(scope)
@@ -54,7 +59,12 @@ export async function of(cf: string, post: PyDict, content: string, formats: rea
     const slide = compose.deepCopy(planned.slide)
     plans.image = compose.imagePlan(slide, planned.block, planned.seconds, sources(cf, post, content, [slide], scope, art, [], cwd))
   }
-  if (formats.includes(REEL)) {
+  if (formats.includes(REEL) && model.reelPlan !== null) {
+    const own = model.reelPlan(cf, post, content, options.out ?? scope.config.renders, scope, cwd)
+    const found = voiceovers.found(scope.config, scope.brand, cf, content, 1)
+    plans.reel = { ...compose.ownReelPlan(own, model.loudness), sources: sources(cf, post, content, [], scope, art, [], cwd) }
+    plans.voiceover = found === null ? null : { ...found, track: null }
+  } else if (formats.includes(REEL)) {
     const scenes = model.reel(post, scope)
     const found = voiceovers.found(scope.config, scope.brand, cf, content, scenes.length)
     const spoken = attached(cf, content, found, scope)

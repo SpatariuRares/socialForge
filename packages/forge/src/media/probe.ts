@@ -14,16 +14,19 @@ import * as loudness from './loudness.ts'
 import type { Loudness } from './loudness.ts'
 import * as motion from './motion.ts'
 import type { Motion } from './motion.ts'
-import { fixed, repr } from '../util/pyformat.ts'
+import { fixed, repr, round } from '../util/pyformat.ts'
 import { MediaError, run, type Runner } from './run.ts'
+
+const TARGET = loudness.TARGET
 
 export interface MediaProbe {
   /** Whether the file has an audio stream. */
   hasAudio(media: string): Promise<boolean>
   /** The EBU R128 measure of the file. */
   loudness(media: string): Promise<Loudness>
-  /** Brings the reel to the social level in place; the measure after the correction. */
-  normalize(reel: string): Promise<Loudness>
+  /** Brings the reel to the social level (`target` LUFS) in place; the measure after the
+   * correction. */
+  normalize(reel: string, target?: number): Promise<Loudness>
   /** The motion measures of the reel. */
   motion(reel: string): Promise<Motion>
 }
@@ -87,6 +90,32 @@ export async function videoSize(media: string, runner: Runner = run): Promise<[n
   return /^\d+$/.test(width) && /^\d+$/.test(height) ? [Number(width), Number(height)] : null
 }
 
+/** The transfer characteristic of the first video stream of `media` (`bt709`, `arib-std-b67` for
+ * HLG, `smpte2084` for PQ); empty when it has none or ffprobe does not say. */
+export async function colorTransfer(media: string, runner: Runner = run): Promise<string> {
+  const done = await runner([
+    'ffprobe', '-v', 'error', '-select_streams', 'v:0',
+    '-show_entries', 'stream=color_transfer', '-of', 'csv=p=0', media,
+  ])
+  const found = done.stdout.toString().trim()
+  return found === 'unknown' || found === 'N/A' ? '' : found
+}
+
+/** The arguments of ffprobe that list the streams of `kind` (`a` audio, `v` video) of `media`. */
+export const streamArgs = (media: string, kind: 'a' | 'v'): ['ffprobe', ...string[]] => [
+  'ffprobe', '-v', 'error', '-select_streams', kind, '-show_entries', 'stream=index', '-of', 'csv=p=0', media,
+]
+
+/** Whether `media` has a stream of `kind` (`a` audio, `v` video). */
+export async function hasStream(media: string, kind: 'a' | 'v', runner: Runner = run): Promise<boolean> {
+  return (await runner(streamArgs(media, kind))).stdout.toString().trim() !== ''
+}
+
+/** The list of the filters of the ffmpeg on PATH, as `ffmpeg -filters` prints it. */
+export async function filters(runner: Runner = run): Promise<string> {
+  return (await runner(['ffmpeg', '-hide_banner', '-filters'])).stdout.toString()
+}
+
 /** The probe on the ffprobe and ffmpeg binaries (run.ts says where it finds them). */
 export class FFmpeg implements MediaProbe {
   private readonly runner: Runner
@@ -113,20 +142,33 @@ export class FFmpeg implements MediaProbe {
   }
 
   /** The video is copied without re-encoding it; under the minimum correction the file stays as
-   * it is. */
-  async normalize(reel: string): Promise<Loudness> {
+   * it is. A dynamic voice loses some level in the limiter: what is still missing is added again,
+   * from the original audio, for at most PASSES corrections. */
+  async normalize(reel: string, target: number = TARGET): Promise<Loudness> {
     const measured = await this.loudness(reel)
-    const db = loudness.gain(measured)
+    let db = loudness.gain(measured, target)
     if (!db) return measured
     const extension = extname(reel)
     const louder = join(dirname(reel), `${basename(reel, extension)}.loudness${extension}`)
+    let after = await this.louder(reel, louder, db)
+    for (let pass = 1; pass < loudness.PASSES; pass++) {
+      const missing = loudness.gain(after, target)
+      if (!missing) break
+      db = round(db + missing, 1)
+      after = await this.louder(reel, louder, db)
+    }
+    renameSync(louder, reel)
+    return after
+  }
+
+  /** `reel` raised by `db` under the limiter, as `louder`; its measure. */
+  private async louder(reel: string, louder: string, db: number): Promise<Loudness> {
     await this.runner([
       'ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', reel, '-c:v', 'copy',
       '-af', `volume=${repr(db)}dB,${loudness.LIMITER}`,
       '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', '-movflags', '+faststart', louder,
     ])
-    renameSync(louder, reel)
-    return this.loudness(reel)
+    return this.loudness(louder)
   }
 
   async motion(reel: string): Promise<Motion> {
@@ -140,7 +182,7 @@ export class FFmpeg implements MediaProbe {
 
 /** The probe for tests: an audio stream or not, the loudness of each file (silence when unset),
  * the loudness after the correction (the one before when unset) and the motion. It keeps the
- * files it measured and the reels it normalized. */
+ * files it measured, the reels it normalized and the target of each correction. */
 export class MemoryProbe implements MediaProbe {
   audio = true
   levels = new Map<string, Loudness>()
@@ -148,6 +190,7 @@ export class MemoryProbe implements MediaProbe {
   pace: Motion = { duration: 1.0, stills: [], beats: [0.0], quiet: 0.0 }
   readonly measured: string[] = []
   readonly normalized: string[] = []
+  readonly targets: number[] = []
 
   constructor(settings: Partial<Pick<MemoryProbe, 'audio' | 'levels' | 'corrected' | 'pace'>> = {}) {
     Object.assign(this, settings)
@@ -162,8 +205,9 @@ export class MemoryProbe implements MediaProbe {
     return this.levels.get(media) ?? SILENCE
   }
 
-  async normalize(reel: string): Promise<Loudness> {
+  async normalize(reel: string, target: number = TARGET): Promise<Loudness> {
     this.normalized.push(reel)
+    this.targets.push(target)
     return this.corrected ?? this.levels.get(reel) ?? SILENCE
   }
 
