@@ -97,4 +97,5 @@ at the new commit.
 
 | ReelForge commit | Change | Brought to packages/media |
 | --- | --- | --- |
-| (none yet) | | |
+| 94ab7a8 (develop, not yet on origin) | `media_probe`: new `color_transfer(media)` (the transfer characteristic of the first video stream, empty for `unknown`/`N/A`), `has_stream(media, kind)` and `filters()` (`ffmpeg -hide_banner -filters`) | not yet |
+| 94ab7a8, 914af21 (develop, not yet on origin) | `loudness.gain` and `loudness.problems` take a `target` (default `TARGET`, -15), used in their message in place of `TARGET`; `normalize(reel, target)` corrects towards it; `MemoryProbe` keeps the `targets` of its corrections. A model may declare its own level (`Model.loudness`, -14 for a montage of the author's voice) | not yet |
