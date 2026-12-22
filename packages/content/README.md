@@ -5,7 +5,10 @@
 plugin hook, the Handoff contract (handoff.json v1), the delivery of a post and the moves between
 its states. It is the command `forge-content` (ReelForge's `reelforge check`, `facts`,
 `hook-check`, `handoff`, `deliver`, `approve` and `mark-published`) and a library. The render and
-git are not here: they plug in through the `Renderer` and `onTransition` seams. The contract, the
+git are not here: they plug in through the `Renderer` and `onTransition` seams; the
+`forge-content` bin plugs in packages/repository's git for `approve` and `mark-published` (the
+commit as ReelForge's, then the push by `FORGE_PUSH`: `never`, `ask`, the provisional default,
+which prints the `forge-repository push` command, or `always`, as ReelForge). The contract, the
 golden cases, the seams and the differences from ReelForge are in
 [`contracts/content`](../../contracts/content/README.md).
 
@@ -19,8 +22,8 @@ forge-content facts explainer skydive       # facts.json from the source of the 
 forge-content handoff skydive [--json]      # the live Handoff contract of one post
 forge-content handoff --approved [--json]   # of every approved post
 forge-content deliver skydive [--force] [--json]   # delivery/ with the slides, preview.html and the zip
-forge-content approve skydive               # drafts → approved (the move only)
-forge-content mark-published skydive        # → published (the move only)
+forge-content approve skydive               # drafts → approved, committed in a content repo
+forge-content mark-published skydive        # → published, committed in a content repo
 printf '%s' "$payload" | forge-content hook-check   # the plugin hook
 ```
 
@@ -33,9 +36,10 @@ program that has the render passes it:
 
 ```ts
 import { main, type Renderer } from '@social-forge/content'
+import { gitTransition } from '@social-forge/repository'
 
 const renderer: Renderer = { prepare: async (cf, content, out, formats) => { … }, render: async (cf, content, out, parts) => { … } }
-await main(['deliver', 'skydive'], io, { cwd: process.cwd(), renderer, onTransition: async (event) => commitAndPush(event) })
+await main(['deliver', 'skydive'], io, { cwd: process.cwd(), renderer, onTransition: gitTransition({ push: 'always' }) })
 ```
 
 ## Library

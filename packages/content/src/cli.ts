@@ -3,7 +3,8 @@
  * ReelForge's `reelforge` commands of the same names (cli.py), run in the project found from the
  * current folder, with the engine options --example, --content=<dir> and --out=<dir>. The render
  * and git are not here: `deliver` renders through the Renderer of `Place` (none: it stops when a
- * render is needed) and `approve`/`mark-published` save a move through `onTransition`.
+ * render is needed) and `approve`/`mark-published` save a move through `onTransition`, which the
+ * bin plugs in with packages/repository's git.
  */
 
 import { AssetsReadError } from '@social-forge/assets-read'
@@ -61,8 +62,9 @@ export const USAGE = `Usage: forge-content check <name>
          # formats and the readiness; problems names each missing, empty or extra slide
        forge-content approve <name>
        forge-content mark-published <name>
-         # the post from the drafts to the approved, or to the published; the move only: a content
-         # folder that is a git repo is saved by the repository hook, not here
+         # the post from the drafts to the approved, or to the published; in a content folder that
+         # is a git repo, the move committed with git, then pushed by FORGE_PUSH (never, ask:
+         # forge-repository push names the command, always: as ReelForge)
        forge-content hook-check
          # the Claude Code plugin hook: check on the post of the file in the PostToolUse payload
          # on stdin; exit 2 with broken rules or failing checks, 0 with stderr if checks could

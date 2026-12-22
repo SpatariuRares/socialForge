@@ -141,8 +141,12 @@ type OnTransition = (event: {
 
 There ReelForge runs `repository.tracked` (before the move) and `commit_and_push` of `old` and
 `new` (or `new` alone for a draft git never tracked) with the message `<post>: approved` or
-`<post>: published`, pushing to `main`. The repository package will plug in there. Without a
-hook a move in a repo is `not saved (no repository is plugged in to commit and push it)`, exit 1,
+`<post>: published`, pushing to `main`. packages/repository plugs in there: the bin of
+`forge-content` (and `reelforge`, packages/reelforge) passes its `gitTransition`, which commits
+with the system git and pushes by the push setting (`FORGE_PUSH`: never, ask, always;
+[contracts/repository](../repository/README.md)); `test/repository.test.ts` replays the golden
+cases of contracts/repository through `forge-content` with it. A program that calls `main`
+without a hook: a move in a repo is `not saved (no repository is plugged in to commit and push it)`, exit 1,
 the folder moved, as a failing push is in ReelForge. Without a repo: `not committed: …`, exit 0,
 as in ReelForge.
 
@@ -171,7 +175,7 @@ these commands; the render will decide.
 | --- | --- |
 | A wrong command line prints the usage of `forge-content` with exit code 2 (ReelForge: its whole command list, exit 1); `--help` prints it; a command of ReelForge outside this package is a wrong command line here | the convention of the packages of this repository |
 | The hook runs `forge-content check <post>` and names it in its messages (ReelForge: `python -m reelforge check`, shown as `reelforge check <post>`) | the command of this package |
-| A move in a content repo calls `onTransition` instead of git; without a hook it is not saved, exit 1 | no git here (above) |
+| A move in a content repo calls `onTransition` instead of git (the bin plugs in packages/repository, which pushes by `FORGE_PUSH`, default `ask`); without a hook it is not saved, exit 1 | git is packages/repository's (above) |
 | delivery.json's `source` covers the engine files of this repository (packages/models' blocks and the Renderer's `places`, not ReelForge's package), so a delivery made by ReelForge is rendered again once; `engine` is `"0.16.0"`, the ReelForge whose files this package writes | the engine is another program |
 | The Three.js files of the fingerprint are the library and the whole folder (ReelForge: the library and the files its staging copies) | three is not ported |
 | What ReelForge ends in a traceback is one line, exit 1: Python's last line (`TypeError: …`, `json.decoder.JSONDecodeError: …`) for a copy.json or facts.json that does not compose | one-line errors |
