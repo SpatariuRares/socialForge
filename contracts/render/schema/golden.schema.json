@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://social-forge.local/contracts/render/golden.schema.json",
+  "title": "The golden cases of contracts/render",
+  "description": "golden/cases.json, written by ReelForge 0.16.0 (golden/generate.py) with fake HyperFrames, ffmpeg and ffprobe commands and a fake media probe. <ROOT> stands for the temporary folder of a case. golden.ts has the same types.",
+  "type": "object",
+  "required": ["commands"],
+  "additionalProperties": false,
+  "properties": {
+    "commands": { "type": "array", "items": { "$ref": "#/$defs/command" } }
+  },
+  "$defs": {
+    "content": {
+      "oneOf": [
+        { "type": "string" },
+        { "type": "object", "required": ["base64"], "additionalProperties": false, "properties": { "base64": { "type": "string", "contentEncoding": "base64" } } }
+      ]
+    },
+    "files": { "type": "object", "additionalProperties": { "$ref": "#/$defs/content" } },
+    "call": {
+      "type": "object",
+      "required": ["argv", "cwd"],
+      "additionalProperties": false,
+      "properties": { "argv": { "type": "array", "items": { "type": "string" } }, "cwd": { "type": "string" } }
+    },
+    "expected": {
+      "type": "object",
+      "required": ["stdout", "stderr", "exit", "written", "removed", "calls"],
+      "additionalProperties": false,
+      "properties": {
+        "stdout": { "type": "string" },
+        "stderr": { "type": "string" },
+        "exit": { "type": "integer" },
+        "written": { "$ref": "#/$defs/files" },
+        "removed": { "type": "array", "items": { "type": "string" } },
+        "calls": { "type": "array", "items": { "$ref": "#/$defs/call" } }
+      }
+    },
+    "step": {
+      "type": "object",
+      "required": ["argv", "expected"],
+      "additionalProperties": false,
+      "properties": {
+        "argv": { "type": "array", "items": { "type": "string" } },
+        "env": { "type": "object", "additionalProperties": { "type": "string" } },
+        "expected": { "$ref": "#/$defs/expected" }
+      }
+    },
+    "command": {
+      "type": "object",
+      "required": ["case", "files", "steps"],
+      "additionalProperties": false,
+      "properties": {
+        "case": { "type": "string" },
+        "files": { "$ref": "#/$defs/files" },
+        "port": { "type": "object", "additionalProperties": { "type": ["string", "null"] } },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/step" } }
+      }
+    }
+  }
+}

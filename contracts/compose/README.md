@@ -136,9 +136,12 @@ the engine runtime three/runtime.mjs, the render, the stills) is the render's: p
 | a wrong `three` command line exits 1 | exit 2, the same line; any other wrong command line prints this package's usage, exit 2 | usage errors exit 2 in this repository |
 | `sync`, `reference` and `three preview` render | they go through the Renderer; without one they stop | the render is packages/render's |
 | the projects of `prepare` are printed by prepare | the same: the Renderer prints them (and not when `quiet`) | |
-| an int `start` in timings.json keeps the times derived from it ints (`starts` of the Voiceover, a scene that ends there) | floats: packages/assets-read reads every start as a float | the Voiceover reader is shared with media-gen and content; timings.json from the voice skill holds floats; the golden cases write them as floats |
 | the formats of an example post are read inside prepare | `sync` and `reference` read them (`postFormats.required`) and pass them to `prepare` | packages/content's seam takes the formats |
 | `stage_sources` writes art.svg into the `assets/` that `base` made | `stageCover` makes `assets/` itself | `base` is the render's |
+
+An int `start` in timings.json is no difference: ReelForge reads every start as a float
+(`voiceover.starts_of` appends `float(start)`), as packages/assets-read does; contracts/render has
+a golden case with int starts.
 
 ## Changes in ReelForge after v0.16.0
 
