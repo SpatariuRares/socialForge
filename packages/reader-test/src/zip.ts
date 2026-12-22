@@ -4,7 +4,8 @@
  * 2026-01-01 00:00:00, Unix as the system that made it, permissions 0o600, no data descriptor, no
  * comment, no zip64 (the readings are far below 4 GiB). The deflate stream is pako 2.2.0's, a
  * port of zlib 1.2 that gives the same bytes as the zlib of Python; Node's own zlib (Chromium's)
- * does not.
+ * does not. A member may carry its own time and mode, as `ZipFile.write` takes them from the file
+ * on disk (packages/content writes the delivery zip so).
  */
 
 import pako from 'pako'
@@ -30,10 +31,19 @@ function crc32(data: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0
 }
 
-/** A member of the archive: its name and its bytes. */
+/** A member of the archive: its name and its bytes; `date` (year, month, day, hour, minute,
+ * second, ZipInfo.date_time) and `mode` (st_mode) when they are not the fixed ones. */
 export interface Member {
   name: string
   data: Uint8Array
+  date?: readonly [number, number, number, number, number, number]
+  mode?: number
+}
+
+function dos(date: Member['date']): [number, number] {
+  if (date === undefined) return [DOS_DATE, DOS_TIME]
+  const [year, month, day, hour, minute, second] = date
+  return [((year - 1980) << 9) | (month << 5) | day, (hour << 11) | (minute << 5) | Math.floor(second / 2)]
 }
 
 /** The bytes of the archive of `members`, in their order. */
@@ -41,7 +51,9 @@ export function zipped(members: readonly Member[]): Buffer {
   const parts: Buffer[] = []
   const central: Buffer[] = []
   let offset = 0
-  for (const { name, data } of members) {
+  for (const { name, data, date, mode } of members) {
+    const [dosDate, dosTime] = dos(date)
+    const external = mode === undefined ? EXTERNAL : ((mode & 0xffff) << 16) >>> 0
     const encoded = Buffer.from(name, 'utf8')
     // zipfile marks a name as UTF-8 only when it is not ASCII.
     const flags = /^[\x00-\x7f]*$/.test(name) ? 0 : UTF8
@@ -52,8 +64,8 @@ export function zipped(members: readonly Member[]): Buffer {
     local.writeUInt16LE(VERSION, 4)
     local.writeUInt16LE(flags, 6)
     local.writeUInt16LE(DEFLATED, 8)
-    local.writeUInt16LE(DOS_TIME, 10)
-    local.writeUInt16LE(DOS_DATE, 12)
+    local.writeUInt16LE(dosTime, 10)
+    local.writeUInt16LE(dosDate, 12)
     local.writeUInt32LE(crc, 14)
     local.writeUInt32LE(compressed.length, 18)
     local.writeUInt32LE(data.length, 22)
@@ -67,8 +79,8 @@ export function zipped(members: readonly Member[]): Buffer {
     entry.writeUInt16LE(VERSION, 6)
     entry.writeUInt16LE(flags, 8)
     entry.writeUInt16LE(DEFLATED, 10)
-    entry.writeUInt16LE(DOS_TIME, 12)
-    entry.writeUInt16LE(DOS_DATE, 14)
+    entry.writeUInt16LE(dosTime, 12)
+    entry.writeUInt16LE(dosDate, 14)
     entry.writeUInt32LE(crc, 16)
     entry.writeUInt32LE(compressed.length, 20)
     entry.writeUInt32LE(data.length, 24)
@@ -77,7 +89,7 @@ export function zipped(members: readonly Member[]): Buffer {
     entry.writeUInt16LE(0, 32)
     entry.writeUInt16LE(0, 34)
     entry.writeUInt16LE(0, 36)
-    entry.writeUInt32LE(EXTERNAL, 38)
+    entry.writeUInt32LE(external, 38)
     entry.writeUInt32LE(offset, 42)
     central.push(entry, encoded)
     offset += local.length + encoded.length + compressed.length
