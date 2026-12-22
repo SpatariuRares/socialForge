@@ -1,5 +1,5 @@
 // The golden cases of golden/cases.json, written by ReelForge (golden/generate.py) and read by the
-// tests of packages/assets-read. Plain TypeScript, no imports outside this folder.
+// tests of packages/forge (test/assets). Plain TypeScript, no imports outside this folder.
 
 /** A file of a case: its text, or its bytes in base64. */
 export type FileContent = string | { base64: string }

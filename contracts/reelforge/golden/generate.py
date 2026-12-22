@@ -11,7 +11,7 @@ It writes two things:
   docstring), COMMANDS, ALIASES, the help and engine options, the kinds of `image`, the pieces of
   `render`, the usage of `provider`, the sub-usage lines of `variants` and `three`, and the
   dispatch: every `case` of `run` (its pattern as source and the command word) and the commands
-  `main` handles before `run` (hook-check, init, provider). The command map of packages/reelforge
+  `main` handles before `run` (hook-check, init, provider). The command map of packages/forge/src/cli
   is tested against it.
 - `cases`: `reelforge <argv>` steps on small projects in temporary folders, each in a fresh
   process, with no fake: wrong command lines, the help, the aliases, the engine options, no

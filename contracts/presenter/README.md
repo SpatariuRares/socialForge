@@ -1,6 +1,6 @@
 # Presenter contract
 
-What `forge-presenter` (packages/presenter) reads and writes in the presenter folder of a ReelForge
+What `forge-presenter` (packages/forge/src/reel/presenter) reads and writes in the presenter folder of a ReelForge
 brand pack, and the golden cases that pin it to ReelForge, whose `reelforge outfit`,
 `expressions`, `mouths`, `eyelids` and `import-mascot` it takes over. The render and the skills of
 the plugin read the files it writes, so their format and the folder layout do not change.
@@ -11,7 +11,7 @@ the plugin read the files it writes, so their format and the folder layout do no
 | `<outfit>/mouth-fit-<pose>.json`, `mouths/<pose>/<viseme>.png`, `eyelids/<pose>.png` | `mouths`, `eyelids`, `import-mascot` | the render (`presenter.talking`, `blinks.eyelids`), the `init-presenter` skill |
 | `<outfit>/foglio.<ext>`, `espressioni-<n>.<ext>`, `mouth-sheet-<pose>.<ext>`, `eyelid-sheet-<pose>.<ext>` | the same commands: the sheets kept to cut again | people |
 | `<outfit>-source/`, `<presenter folder>/../fx/`, `LICENSE-talking-explainer.txt` | `import-mascot` | people, the render (fx) |
-| `golden/*.json`, `golden/files/` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/presenter |
+| `golden/*.json`, `golden/files/` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/reel/presenter) |
 
 ## Commands
 
@@ -24,7 +24,7 @@ forge-presenter import-mascot <mascot folder> <outfit> [--force]  # a Talking Ex
 ```
 
 Every command reads reelforge.toml and the brand pack first, as ReelForge does (through
-packages/project), and needs `[presenter]` in brand.toml. `espressioni` is still taken for
+packages/forge/src/project), and needs `[presenter]` in brand.toml. `espressioni` is still taken for
 `expressions`. `--example`, `--esempio`, `--content=…` and `--out=…` are taken and ignored;
 `--provider=<name>` stops with ReelForge's line. On success a command prints what ReelForge
 prints: the outfit folder (`outfit`, `expressions`), the fit file (`mouths`, `eyelids`), or the

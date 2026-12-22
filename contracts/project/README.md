@@ -1,6 +1,6 @@
 # Project contract
 
-What `forge-project` (packages/project) reads and writes in a ReelForge project, and the golden
+What `forge-project` (packages/forge/src/project) reads and writes in a ReelForge project, and the golden
 cases that pin it to ReelForge, whose `reelforge init`, `reelforge info` and `reelforge provider`
 it takes over. The skills of the plugin read `info --json` and the files `init` writes, so they do
 not change.
@@ -10,7 +10,7 @@ not change.
 | `reelforge.toml`, `brand.toml`, the brand pack voice file and tokens | `forge-project init`, people, `provider set` (one line) | every command, the skills |
 | `forge-project info [--json]` output | `forge-project` | the skills, people |
 | `forge-project provider [set <kind> <name>]` output | `forge-project` | people, the `init` skill |
-| `golden/*.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/project |
+| `golden/*.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/project) |
 
 ## The oracle
 

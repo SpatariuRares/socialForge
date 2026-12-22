@@ -1,6 +1,6 @@
 # Media-gen contract
 
-What `forge-media-gen` (packages/media-gen) reads and writes when it makes the media of a ReelForge
+What `forge-media-gen` (packages/forge (src/images, src/reel)) reads and writes when it makes the media of a ReelForge
 post with the project's Providers, and the golden cases that pin it to ReelForge, whose
 `reelforge illustration`, `image` and `presenter-track` and whose voice skill script
 (`skills/voice/scripts/voice.py`) it takes over. The render and the skills of the plugin read the
@@ -11,7 +11,7 @@ files it writes, so their format and the folder layout do not change.
 | `<presenter folder or brand pack>/bozze/{fogli,meme,illustrazioni}/<name>.png` | `illustration`, `image` | people, who approve the drafts |
 | `<post>/voices/presenter-track.json` | `presenter-track` | the render (lip sync, bob, pose changes, blinks) |
 | `<post>/voices/voice.wav`, `voice.mp3`, `timings.json`, `line-N.wav`, `takes/*.mp3` (names from `[files]` of the voice settings) | `voice lines`, `voice pick`, `voice take` | the render, `presenter-track`, people |
-| `golden/*.json`, `golden/files/` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/media-gen |
+| `golden/*.json`, `golden/files/` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/images, test/reel) |
 
 ## Commands
 
@@ -67,7 +67,7 @@ the PATH of the login shell (`$SHELL -lc 'command -v <name>'`); the usual instal
 (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, and for codex `$NPM_CONFIG_PREFIX/bin`,
 `~/.npm-global/bin`, `$BUN_INSTALL/bin`, `~/.bun/bin`). Not found: ReelForge's line («Codex is
 not installed: …», «agy is not installed: …»). Neither is bundled. The lookup is
-packages/tool-lookup's, shared with packages/repository, which finds git the same way. ImageMagick (`magick`) and
+packages/forge/src/util/tool-lookup.ts's, shared with packages/forge/src/repository, which finds git the same way. ImageMagick (`magick`) and
 FFmpeg come from the PATH (FFmpeg also from `FORGE_FFMPEG` / `FORGE_FFPROBE`).
 
 ## The oracle
@@ -119,7 +119,7 @@ replies: no network.
 
 The analysis of the presenter track follows numpy to the operation: the pairwise sums of the
 means and of the spectra, `percentile` with numpy's `_lerp`, `hanning`, `rfftfreq`, `interp` with
-its slopes, Python's `round`. The spectrum is a radix-2 FFT in double precision (packages/presenter
+its slopes, Python's `round`. The spectrum is a radix-2 FFT in double precision (packages/forge/src/reel/presenter
 `fft.transform`), not numpy's pocketfft: its last bits may differ, which could only move a frame
 whose centroid or hiss falls exactly on a percentile. It did not in any case.
 
@@ -135,7 +135,7 @@ whose centroid or hiss falls exactly on a percentile. It did not in any case.
 | The voice settings are read in process (`forge-project info --json`'s description), not by running `reelforge info --json`: a broken project stops with its own line, without the `reelforge info:` prefix; `speech-voice.toml` and `guides/` are those of this package | no Python, no `reelforge` on the PATH |
 | `voice take` names its files with `hash(text)` as Python computes it with PYTHONHASHSEED=0 (ReelForge: a random seed per process, a new name each run) | the same take gets the same name |
 | `presenter-track` reads copy.json as it is: it does not compose the post (ReelForge's `composed()` stops on a post that breaks the rules of its model); the reel scenes are those of the engine models (explainer, meme, promo, news-recap). A post whose model is a brand pack model, or whose first slide is a block of the brand pack, stops with one line: those are Python modules | the scenes are all the track needs; the brand pack's Python is not run |
-| ReelForge's `ready()` also loads the block catalog and the models before every command; here only reelforge.toml and the brand pack | the same as packages/presenter |
+| ReelForge's `ready()` also loads the block catalog and the models before every command; here only reelforge.toml and the brand pack | the same as packages/forge/src/reel/presenter |
 | A relative `--content=` prints the track's path as given; the stops name the absolute path | the paths are resolved against the folder of the command |
 | The HTTP requests carry Node's default headers (User-Agent and the others), not urllib's; the reason of an unreachable server is mapped from Node's error code to Python's text (`[Errno 61] Connection refused`) | best effort: the adapters' own headers and bodies are the same |
 
@@ -144,5 +144,5 @@ whose centroid or hiss falls exactly on a percentile. It did not in any case.
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
 | 914af21 (develop, not yet on origin) | a new engine model, `montage` (`format = "montage"`), whose reel scenes are the author's footage | not brought: `presenter-track` reads a montage post as v0.16.0 does (an unknown `format`, the default model); the montage is out of scope |
-| 94ab7a8 (develop, not yet on origin) | `reelforge montage assemble` and `silences`; `normalize` takes a loudness target | not in scope (packages/media's table lists the media part) |
+| 94ab7a8 (develop, not yet on origin) | `reelforge montage assemble` and `silences`; `normalize` takes a loudness target | not in scope (packages/forge/src/media's table lists the media part) |
 | 577842a (develop, not yet on origin) | the `montage` skill and its `words.json` script | not in scope |

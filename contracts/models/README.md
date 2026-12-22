@@ -1,6 +1,6 @@
 # Models contract
 
-What `@social-forge/models` (packages/models) takes over from ReelForge: the models of a post
+What `@social-forge/models` (packages/forge/src/models) takes over from ReelForge: the models of a post
 (explainer, meme, promo, news-recap, and a brand pack's own), the blocks of its slides (cover,
 fact, image, list, number, photo, point, question, scene3d, who, and a brand pack's own), how a
 post is composed from copy.json and facts.json, and the loader of a brand pack's models and
@@ -11,10 +11,10 @@ render call into it; they stay with the engine), so the package has no bin.
 | --- | --- | --- |
 | `content/<state>/<post>/copy.json`, `facts.json`, the images of the post | people, the skills | `composed()`, the models and their blocks |
 | the composed post (copy.json completed: `hook_text`, the caption, the variables of the models) | `composed()`, in memory | the engine (render, check, reader test), the skills |
-| `brand/brand.toml` `[models]`, `[blocks]`, `[layouts]`, `[variety]`, `[three]` | people | the loader, the models and blocks, through packages/project |
+| `brand/brand.toml` `[models]`, `[blocks]`, `[layouts]`, `[variety]`, `[three]` | people | the loader, the models and blocks, through packages/forge/src/project |
 | `<[models] folder>/<name>.ts\|.js\|.mjs`, `<[blocks] folder>/<name>/index.ts\|.js\|.mjs` and `<name>/hyperframes/` | the brand pack | the loader |
-| `packages/models/blocks/<name>/hyperframes/*` | ReelForge's built-in templates, byte for byte | `part()` and the Renderer |
-| `golden/*.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/models |
+| `packages/forge/blocks/<name>/hyperframes/*` | ReelForge's built-in templates, byte for byte | `part()` and the Renderer |
+| `golden/*.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/models) |
 
 On-disk keys do not change: copy.json, facts.json, the composed post and brand.toml keep their
 snake_case keys and Python's JSON (7 and 7.0 apart). The TypeScript API is camelCase.
@@ -72,8 +72,8 @@ brand packs use:
 | `Check` | `check(scope, where, research, {photos, previous, names})`, type `Check` | |
 | `blocks.image` | `image` (namespace: `BLOCK`, `fill`, `imageSlideProblems`, `TITLE_CHARS`, …) | |
 | `texts.too_long` | `tooLong(slide, where, words, names)` | |
-| `post_formats.of`, `FormatsError` | `postFormats.of(copy, page)`, `postFormats.FormatsError` | the page formats are passed; packages/content adds `required` |
-| `importlib.import_module` of a brand pack module | `loadModule(file)` | a `.ts`, `.js` or `.mjs` file, loaded as the models are (packages/content loads `[texts] rules` with it) |
+| `post_formats.of`, `FormatsError` | `postFormats.of(copy, page)`, `postFormats.FormatsError` | the page formats are passed; packages/forge/src/content adds `required` |
+| `importlib.import_module` of a brand pack module | `loadModule(file)` | a `.ts`, `.js` or `.mjs` file, loaded as the models are (packages/forge/src/content loads `[texts] rules` with it) |
 
 The rest of `reelforge.api` that is about the post: `composed(cf, scope[, folder[, copy]])`,
 `firstScene(copy | null, scope)`, `coverMs`, `MAX_SLIDES`, `captionProblems(caption, facts,
@@ -185,4 +185,4 @@ and the download of a photo given by URL (`Fill.download`).
 | 914af21 (develop, not yet on origin) | `models/montage.py`: a new engine model, `montage` | not yet |
 | 914af21 | the blocks `montage-captions`, `montage-card`, `montage-footage`, `montage-opener`, `montage-panel` | not yet |
 | 914af21 | `models/model.py`, `models/__init__.py` (the montage in ENGINE) and `compose.py` changed for the montage | not yet |
-| 94ab7a8, 577842a (develop, not yet on origin) | `reelforge montage assemble` and the montage skill | not in scope (packages/media and the engine) |
+| 94ab7a8, 577842a (develop, not yet on origin) | `reelforge montage assemble` and the montage skill | not in scope (packages/forge/src/media and the engine) |

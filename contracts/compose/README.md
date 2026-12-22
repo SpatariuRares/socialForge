@@ -1,26 +1,26 @@
 # Compose contract
 
-What `@social-forge/compose` (packages/compose) takes over from ReelForge: the Scene Plans of a
+What `@social-forge/forge` (packages/forge/src/compose) takes over from ReelForge: the Scene Plans of a
 post (`compose.py`, and `plans.py` that builds them: the carousel, the single image and the reel
 with its Voiceover, sounds, cuts and music, and the sources the Renderer stages), its cover (the
 built-in cover and `cover.art`), the reference of the example projects (`reference.py` and
 `reelforge reference`), the staging part of the Three.js models (`three/__init__.py`) and the
 commands `reelforge sync`, `reference` and `three check|preview`, with the render as a seam.
-packages/project reads the `[three]` table and its catalog, packages/models the models, blocks
-and the composed post, packages/assets-read the Voiceover, the presenter track, the wardrobe and the lip sync of a scene
-(`presenterTrack.talkingScene`), packages/content the
-Renderer seam and the formats of a post, packages/reader-test the unified diff: all reused.
+packages/forge/src/project reads the `[three]` table and its catalog, packages/forge/src/models the models, blocks
+and the composed post, packages/forge/src/assets the Voiceover, the presenter track, the wardrobe and the lip sync of a scene
+(`presenterTrack.talkingScene`), packages/forge/src/content the
+Renderer seam and the formats of a post, packages/forge/src/reader the unified diff: all reused.
 
 | What | Written by | Read by |
 | --- | --- | --- |
 | `content/<state>/<post>/copy.json`, `facts.json`, `voices/voice.wav`, `timings.json`, `presenter-track.json` | people, the skills, the media tools | `plans.of` |
 | `brand.toml` `[presenter]`, `[style] sfx`, `[style.sfx_roles]`, `[cover] art`, `[models] examples`, `[three]` | people | `plans.of`, the cover, `sync`, `reference`, `three` |
-| `<presenter.folder>/<outfit>/*.png`, `mouth-fit-<pose>.json` | packages/presenter | `plans.of` (the wardrobe, the lip sync) |
+| `<presenter.folder>/<outfit>/*.png`, `mouth-fit-<pose>.json` | packages/forge/src/reel/presenter | `plans.of` (the wardrobe, the lip sync) |
 | `<project>/assets/art.svg`, `assets/cover.css` | `stageCover` (built-in) or the `art()` of `cover.art` | the render |
 | `<renders>/preview/<model>/<format>/` | the Renderer, through `sync` | people (`npx hyperframes preview`) |
 | `folders.reference` (`<model>/<format>/…`, `binari.txt`) | `reference` | `reference.differences`, the tests of a project |
 | `<renders>/three/<model>.png`, `<renders>/three/<model>/` | `three preview` (the still is the Renderer's) | people |
-| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/compose |
+| `golden/cases.json` | ReelForge, through [`golden/generate.py`](golden/generate.py) | the tests of packages/forge (test/compose) |
 
 Every file keeps ReelForge's bytes: art.svg (`NO_ART`), cover.css
 (`:root {\n  --hook-size: <px>px;\n}\n`), the reference (text files whole, binari.txt with
@@ -72,7 +72,7 @@ the schema.
 
 | ReelForge (Python) | Here (TypeScript) | Note |
 | --- | --- | --- |
-| `compose.Sound` constants `MUSIC`, `UNDER_VOICEOVER`, `WHOOSH`, `VOICEOVER`, `SLIDE_SECONDS` | the same | `Sound` is packages/models' |
+| `compose.Sound` constants `MUSIC`, `UNDER_VOICEOVER`, `WHOOSH`, `VOICEOVER`, `SLIDE_SECONDS` | the same | `Sound` is packages/forge/src/models' |
 | `compose.Cover`, `Sources`, `ImagePlan`, `CarouselSlide`, `CarouselPlan`, `ReelScene`, `ReelCut`, `ReelPlan` | the same, as interfaces | `CarouselPlan.total`/`seconds` are `carouselTotal(plan)`/`carouselSeconds(plan)` |
 | `compose.image_plan`, `carousel_plan`, `reel_plan(post, scenes, voiceover, music=)`, `scored`, `effect` | `imagePlan`, `carouselPlan`, `reelPlan(post, scenes, scope, voiceover, music, cwd)`, `scored`, `effect(cue, scope, cwd)` | |
 | `plans.PostPlans`, `of(cf, post, content, formats, music=)`, `sources`, `switched` | `PostPlans`, `of(cf, post, content, formats, scope, { music, art, cwd })` (async), `sources`, `switched` | `of` loads `cover.art` unless given |
@@ -81,14 +81,14 @@ the schema.
 | the cover part of `hyperframes.staged_sources` | `stageCover(project, post, cover)` | creates `assets/` (ReelForge's `base` does) |
 | `reference.folder`, `differences`, `write`, `generate`, `snapshot`, `stored`, `stand_ins` | `reference.folder(config)`, `differences(scope, renderer, target)`, `write(scope, renderer, target)`, `generate(out, scope, renderer)`, `snapshot`, `stored`, `standIns(brand, folder)` | async |
 | `render.examples_of`, `render.preview` | `reference.examplesOf(model, scope)`, `sync(scope, renderer)` | |
-| `three.SKIPPED`, `staged_files`, `Three.files`, `cli.three_controls` | `three.SKIPPED`, `stagedFiles`, `files(three)`, `controls(pairs)` | the table and catalog are packages/project's `three` |
+| `three.SKIPPED`, `staged_files`, `Three.files`, `cli.three_controls` | `three.SKIPPED`, `stagedFiles`, `files(three)`, `controls(pairs)` | the table and catalog are packages/forge/src/project's `three` |
 | `cli.main` for `sync`, `reference`, `three` | `main(argv, io, place)` | the bin `forge-compose` |
 
 ## `cover.art` (provisional)
 
-Its format is not decided, so it is read like `[texts] rules` in packages/content: a name ending
+Its format is not decided, so it is read like `[texts] rules` in packages/forge/src/content: a name ending
 in `.ts`, `.js` or `.mjs` is a module of the project (a path from its root, `art = "brand/art.ts"`),
-loaded with packages/models' `loadModule` (jiti); any other name is a Python module and stops with
+loaded with packages/forge/src/models' `loadModule` (jiti); any other name is a Python module and stops with
 `cover.art <name> is Python: convert it to .ts`, exit 1. The module exports what ReelForge calls on
 its Python module:
 
@@ -105,7 +105,7 @@ without art()`. With `cover.art`, `Cover.hookSize` is null and the built-in cove
 
 ## The seams
 
-**The render.** compose hands the examples and the stills to packages/content's Renderer, with
+**The render.** compose hands the examples and the stills to packages/forge/src/content's Renderer, with
 what it adds:
 
 ```ts
@@ -126,7 +126,7 @@ which `three preview` copies to `<renders>/three/<model>.png`. The command line 
 (`NO_RENDERER`): `sync`, `reference` and `three preview` stop with `<post or model>: the render is
 not in forge-compose: give a Renderer`, exit 1; `three check` needs none. The HyperFrames staging
 (the projects, the tokens, fonts, effects, presenter poses and illustrations, the 3D models and
-the engine runtime three/runtime.mjs, the render, the stills) is the render's: packages/render.
+the engine runtime three/runtime.mjs, the render, the stills) is the render's: packages/forge/src/render.
 
 ## Differences from ReelForge
 
@@ -134,13 +134,13 @@ the engine runtime three/runtime.mjs, the render, the stills) is the render's: p
 | --- | --- | --- |
 | `cover.art` is a Python module, imported when the brand pack is read (every command stops on a broken one) | a TypeScript or JavaScript module, loaded when the Scene Plans need it (`of`, unless given); a Python name stops with one line | the format is pending; nothing runs Python here |
 | a wrong `three` command line exits 1 | exit 2, the same line; any other wrong command line prints this package's usage, exit 2 | usage errors exit 2 in this repository |
-| `sync`, `reference` and `three preview` render | they go through the Renderer; without one they stop | the render is packages/render's |
+| `sync`, `reference` and `three preview` render | they go through the Renderer; without one they stop | the render is packages/forge/src/render's |
 | the projects of `prepare` are printed by prepare | the same: the Renderer prints them (and not when `quiet`) | |
-| the formats of an example post are read inside prepare | `sync` and `reference` read them (`postFormats.required`) and pass them to `prepare` | packages/content's seam takes the formats |
+| the formats of an example post are read inside prepare | `sync` and `reference` read them (`postFormats.required`) and pass them to `prepare` | packages/forge/src/content's seam takes the formats |
 | `stage_sources` writes art.svg into the `assets/` that `base` made | `stageCover` makes `assets/` itself | `base` is the render's |
 
 An int `start` in timings.json is no difference: ReelForge reads every start as a float
-(`voiceover.starts_of` appends `float(start)`), as packages/assets-read does; contracts/render has
+(`voiceover.starts_of` appends `float(start)`), as packages/forge/src/assets does; contracts/render has
 a golden case with int starts.
 
 ## Changes in ReelForge after v0.16.0

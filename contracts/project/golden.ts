@@ -1,5 +1,5 @@
 // The golden cases of golden/, written by ReelForge 0.16.0 (golden/generate.py) and read by the
-// tests of packages/project. Plain TypeScript, no imports outside this folder.
+// tests of packages/forge (test/project). Plain TypeScript, no imports outside this folder.
 //
 // Paths are stabilized: <ROOT> is the root of the case (a temporary folder, its real path),
 // <STAGING> the temporary folder `init` stages the new project in.
