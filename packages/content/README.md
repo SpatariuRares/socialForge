@@ -55,9 +55,13 @@ await main(['deliver', 'skydive'], io, { cwd: process.cwd(), renderer, onTransit
 ## Packaging
 
 No runtime dependency of its own besides the sibling packages: models, project, pyformat,
-reader-test (the guard and the zip, whose deflate is pako 2.2.0's), media (the probes),
-media-gen (the Voiceover and the presenter track) and presenter (the wardrobe). The last two
-bring their native modules (`@napi-rs/keyring`, `sharp`) with them.
+reader-test (the guard and the zip, whose deflate is pako 2.2.0's), media (the probes) and
+assets-read (the Voiceover, the presenter track and the wardrobe). It never depends on media-gen
+or presenter, so no native module (`@napi-rs/keyring`, `sharp`) comes into its tree; the stops of
+those readers are `AssetsReadError`.
+
+The plugin hook calls the compiled `dist/bin.js`; only the test harness uses
+`node --experimental-strip-types src/bin.ts`.
 
 ## Tests
 

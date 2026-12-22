@@ -24,10 +24,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@social-forge/assets-read": "file:../assets-read",
     "@social-forge/media": "file:../media",
-    "@social-forge/media-gen": "file:../media-gen",
     "@social-forge/models": "file:../models",
-    "@social-forge/presenter": "file:../presenter",
     "@social-forge/project": "file:../project",
     "@social-forge/pyformat": "file:../pyformat",
     "@social-forge/reader-test": "file:../reader-test"

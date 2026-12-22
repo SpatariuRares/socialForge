@@ -6,9 +6,8 @@
  */
 
 import { readdirSync, statSync, mkdirSync, writeFileSync } from 'node:fs'
+import { AssetsReadError } from '@social-forge/assets-read'
 import { composed, coverMs, ModelsError, modelOf, PyException, type PyDict, type Scope } from '@social-forge/models'
-import { MediaGenError } from '@social-forge/media-gen'
-import { PresenterError } from '@social-forge/presenter'
 import { config as configs, facts, py, pyjson, pypath } from '@social-forge/project'
 import { HandoffError } from './errors.ts'
 import { reelTiming } from './plans.ts'
@@ -58,7 +57,7 @@ function firstSceneSeconds(cf: string, post: PyDict, content: string, scope: Sco
     const timing = reelTiming(cf, post, content, scope)
     return timing.scenes.length ? timing.scenes[0]!.seconds : null
   } catch (error) {
-    if (error instanceof ModelsError || error instanceof MediaGenError || error instanceof PresenterError) return null
+    if (error instanceof ModelsError || error instanceof AssetsReadError) return null
     if (error instanceof PyException && (error.type === 'KeyError' || error.type === 'IndexError')) return null
     throw error
   }

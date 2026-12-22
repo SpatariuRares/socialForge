@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "@napi-rs/keyring": "^2.1.3",
+    "@social-forge/assets-read": "file:../assets-read",
     "@social-forge/media": "file:../media",
     "@social-forge/presenter": "file:../presenter",
     "@social-forge/project": "file:../project",

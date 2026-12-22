@@ -49,6 +49,10 @@ The files keep ReelForge's snake_case keys and Python's JSON.
 
 ## Packaging
 
+The readers of the Voiceover, of the presenter track file (`presenterTrack.read`) and of WAV
+files live in packages/assets-read, which has no native module; `voiceover`, `presenterTrack` and
+`wav` give them again, stopping with `MediaGenError` as before.
+
 The credential store binding, `@napi-rs/keyring`, ships prebuilt binaries per platform
 (`@napi-rs/keyring-<platform>`), optional dependencies installed for the current one. In an
 Electron app keep them out of the asar archive and install for the target platform.

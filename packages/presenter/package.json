@@ -25,6 +25,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@social-forge/assets-read": "file:../assets-read",
     "@social-forge/project": "file:../project",
     "@social-forge/pyformat": "file:../pyformat",
     "sharp": "^0.35.6"

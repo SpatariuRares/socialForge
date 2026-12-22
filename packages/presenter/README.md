@@ -38,6 +38,9 @@ Fit files keep ReelForge's snake_case keys and Python's JSON (ints and floats ap
 
 ## Packaging
 
+`pose`, `fixedPoses` and `wardrobe` live in packages/assets-read, which has no native module;
+`presenter` gives them again, stopping with `PresenterError` as before.
+
 Images are decoded and encoded with [sharp](https://sharp.pixelplumbing.com/) 0.35, whose
 prebuilt binaries (`@img/sharp-<platform>`, with libvips) are optional dependencies installed
 for the current platform. In an Electron app, keep them out of the asar archive

@@ -6,9 +6,8 @@
  * render is needed) and `approve`/`mark-published` save a move through `onTransition`.
  */
 
-import { MediaGenError } from '@social-forge/media-gen'
+import { AssetsReadError } from '@social-forge/assets-read'
 import { ModelsError, openScope, PyException, type Scope } from '@social-forge/models'
-import { PresenterError } from '@social-forge/presenter'
 import { ConfigError, py, pyjson, pypath, states as projectStates } from '@social-forge/project'
 import { ReaderTestError, ready } from '@social-forge/reader-test'
 import { checked } from './check.ts'
@@ -93,7 +92,7 @@ const usage = (): Exit => new Exit(2, USAGE)
 function oneLine(error: unknown): [string, number] | null {
   if (error instanceof ContentError) return [error.message, error.code]
   if (error instanceof ReaderTestError || error instanceof ConfigError || error instanceof ModelsError) return [error.message, 1]
-  if (error instanceof projectStates.StateError || error instanceof MediaGenError || error instanceof PresenterError) return [error.message, 1]
+  if (error instanceof projectStates.StateError || error instanceof AssetsReadError) return [error.message, 1]
   if (error instanceof Error && error.name === 'BrandError') return [error.message, 1]
   // ReelForge's traceback, in its last line.
   if (error instanceof PyException) return [`${error.type}: ${error.message}`, 1]

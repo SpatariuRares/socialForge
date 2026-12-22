@@ -9,8 +9,7 @@
  */
 
 import { blockSeconds, modelOf, type PyDict, type Scope } from '@social-forge/models'
-import { presenterTrack, voiceover } from '@social-forge/media-gen'
-import { presenter as presenters } from '@social-forge/presenter'
+import { presenter as presenters, presenterTrack, voiceover } from '@social-forge/assets-read'
 import { round } from '@social-forge/pyformat'
 import { outfitOf } from './summary.ts'
 

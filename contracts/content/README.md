@@ -10,8 +10,9 @@ for the reel), the checks of a rendered reel (`reel_checks.py`), and the moves b
 (`states.py`, `reelforge approve` and `mark-published`) without git. The rules of the models and
 blocks (`rules.py`, `content.py`, `post_formats.py`) were ported with packages/models and are
 reused; so are the configuration, the brand pack and the states of packages/project, the probes of
-packages/media, the Voiceover and the presenter track of packages/media-gen, the wardrobe of
-packages/presenter and the guard and the zip of packages/reader-test.
+packages/media, the Voiceover, the presenter track and the wardrobe of packages/assets-read (the
+readers of what packages/media-gen and packages/presenter write) and the guard and the zip of
+packages/reader-test.
 
 | What | Written by | Read by |
 | --- | --- | --- |
@@ -151,7 +152,7 @@ repository, so record is not here; `handoff` only reads the file (`publication.r
 `reader_test` block it would carry is packages/reader-test's `readerSummary`.
 
 **The Scene Plans.** `plans.reelTiming` builds only what the Handoff reads of the reel Scene Plan:
-the scenes and their length (the block's, or the Voiceover's script blocks, with packages/media-gen's
+the scenes and their length (the block's, or the Voiceover's script blocks, with packages/assets-read's
 `voiceover.found`), and the stops of plans.of on the way (a Voiceover that does not fit, a
 presenter track older than its audio, a pose missing from the outfit). The sounds, cuts, music,
 lip sync scenes, sources and the carousel and image plans are compose.py's and the render's.
