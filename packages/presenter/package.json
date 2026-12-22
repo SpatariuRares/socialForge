@@ -19,7 +19,7 @@
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "prepare": "npm run build",
+    "prepare": "node -e \"require('fs').existsSync('node_modules/typescript') || require('child_process').execSync('npm ci --ignore-scripts', { stdio: 'inherit' })\" && npm run build",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
