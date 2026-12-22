@@ -6,6 +6,7 @@
  */
 
 export { chosen, choiceFile, guard, readerSummary } from './choice.ts'
+export { main, pickOptions, USAGE, type Io, type Place } from './cli.ts'
 export { unifiedDiff } from './difflib.ts'
 export { ReaderTestError } from './errors.ts'
 export { canonical, type Num } from './py.ts'
