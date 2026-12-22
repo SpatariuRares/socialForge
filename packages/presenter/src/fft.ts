@@ -53,6 +53,18 @@ function twiddles(n: number): [Float64Array, Float64Array] {
   return [cos, sin]
 }
 
+const plans = new Map<number, [Float64Array, Float64Array]>()
+
+/** The FFT of the `re.length` complex values (`re`, `im`) in place, a power of two of them; the
+ * inverse without its 1/n. The twiddles of each length are computed once. */
+export function transform(re: Float64Array, im: Float64Array, inverse = false): void {
+  const n = re.length
+  if (n & (n - 1) || im.length !== n) throw new RangeError(`an FFT of ${n} values: a power of two, re and im alike`)
+  let plan = plans.get(n)
+  if (!plan) plans.set(n, (plan = twiddles(n)))
+  fft(re, im, 0, 1, n, inverse, plan[0], plan[1])
+}
+
 const power = (n: number): number => {
   let p = 1
   while (p < n) p <<= 1

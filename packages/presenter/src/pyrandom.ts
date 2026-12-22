@@ -95,4 +95,21 @@ export class PyRandom {
   uniform(a: number, b: number): number {
     return a + (b - a) * this.random()
   }
+
+  /** getrandbits(k) for 0 <= k <= 32: the top k bits of the next 32-bit draw. */
+  getrandbits(k: number): number {
+    if (k < 0 || k > 32 || !Number.isInteger(k)) throw new RangeError('getrandbits takes 0 to 32 bits here')
+    if (k === 0) return 0
+    return k === 32 ? this.next() : this.next() >>> (32 - k)
+  }
+
+  /** choice(seq): one item, drawn as _randbelow_with_getrandbits draws its index. */
+  choice<T>(seq: readonly T[]): T {
+    const n = seq.length
+    if (!n) throw new RangeError('Cannot choose from an empty sequence')
+    const k = 32 - Math.clz32(n)
+    let r = this.getrandbits(k)
+    while (r >= n) r = this.getrandbits(k)
+    return seq[r]!
+  }
 }
