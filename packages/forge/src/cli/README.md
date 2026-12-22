@@ -26,7 +26,7 @@ FORGE_PUSH=always reelforge approve skydive   # commit and push, as ReelForge
 | `variants` | packages/forge (src/reader, src/carousel) |
 | `check`, `facts`, `handoff`, `deliver`, `approve`, `mark-published`, `hook-check` | packages/forge/src/content (`deliver` through packages/forge/src/render) |
 | `sync`, `reference`, `three` | packages/forge/src/compose, through packages/forge/src/render |
-| `fill`, `render` | packages/forge/src/render |
+| `fill`, `render`, `montage` | packages/forge/src/render |
 | `record` | not ported: Studio records a post published by hand |
 
 The Italian names of the first release still work (`livello`, `immagine`, `riferimento`,

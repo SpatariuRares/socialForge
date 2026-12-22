@@ -5,7 +5,9 @@ carousel, the single image and the reel with its Voiceover, the sounds of its bl
 the music and the lip sync of the presenter, with the sources the Renderer stages (the presenter
 poses, the illustrations, the cover). It has the built-in cover and loads the brand pack's
 `cover.art`, keeps the reference of the example projects, and stages the files of the Three.js
-models. It is the command `forge-compose` (ReelForge's `reelforge sync`, `reference` and
+models. A model that builds its own reel (the montage of ReelForge d3bcfa5, `Model.reelPlan`)
+gets a Scene Plan with no scenes: its footage, overlays, captions, cover and loudness, optional
+fields of `ReelPlan` the other models leave out. It is the command `forge-compose` (ReelForge's `reelforge sync`, `reference` and
 `three check|preview`) and a library; the render plugs in through the `Renderer` seam. The
 contract, the golden cases, the seams and the differences from ReelForge are in
 [`contracts/compose`](../../../../contracts/compose/README.md).

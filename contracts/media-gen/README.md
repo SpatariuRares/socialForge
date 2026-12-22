@@ -37,7 +37,7 @@ in process, as `forge-project info --json` describes it.
 
 Out of scope: the render (`reelforge render`/`fill`, the HyperFrames staging and the talking
 scenes it draws from the track: `talkingScene` is ported for it but nothing here calls it), the
-rest of the ReelForge commands, and the montage of ReelForge after v0.16.0.
+rest of the ReelForge commands, and the montage (packages/forge/src/models, media and render).
 
 ## Keys
 
@@ -143,6 +143,6 @@ whose centroid or hiss falls exactly on a percentile. It did not in any case.
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 914af21 (develop, not yet on origin) | a new engine model, `montage` (`format = "montage"`), whose reel scenes are the author's footage | not brought: `presenter-track` reads a montage post as v0.16.0 does (an unknown `format`, the default model); the montage is out of scope |
-| 94ab7a8 (develop, not yet on origin) | `reelforge montage assemble` and `silences`; `normalize` takes a loudness target | not in scope (packages/forge/src/media's table lists the media part) |
-| 577842a (develop, not yet on origin) | the `montage` skill and its `words.json` script | not in scope |
+| 914af21 (develop, not yet on origin) | a new engine model, `montage` (`format = "montage"`), whose reel scenes are the author's footage | brought in packages/forge/src/models (the montage in ENGINE); `presenter-track` has no change of its own for it |
+| 94ab7a8 (develop, not yet on origin) | `reelforge montage assemble` and `silences`; `normalize` takes a loudness target | brought in packages/forge/src/media and render (their tables list them) |
+| 577842a (develop, not yet on origin) | the `montage` skill and its `words.json` script | skipped: socialForge has no place for plugin skills, and its words.json script transcribes, which the engine never does (words.json is an input of the post) |

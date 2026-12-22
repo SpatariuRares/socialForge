@@ -3,7 +3,8 @@
 `@social-forge/forge` is the offline core of the ReelForge engine on one post, as ReelForge
 0.16.0 has it: `check` with the project checks of `[checks]`, the facts of a post, the Claude Code
 plugin hook, the Handoff contract (handoff.json v1), the delivery of a post and the moves between
-its states. It is the command `forge-content` (ReelForge's `reelforge check`, `facts`,
+its states. With ReelForge d3bcfa5, the reel checks normalize to the level of the model
+(`ReelFacts.target`) and the Handoff of a montage puts its cover at `cover_at`. It is the command `forge-content` (ReelForge's `reelforge check`, `facts`,
 `hook-check`, `handoff`, `deliver`, `approve` and `mark-published`) and a library. The render and
 git are not here: they plug in through the `Renderer` and `onTransition` seams; the
 `forge-content` bin plugs in packages/forge/src/repository's git for `approve` and `mark-published` (the

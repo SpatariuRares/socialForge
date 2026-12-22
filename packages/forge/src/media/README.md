@@ -1,7 +1,10 @@
 # Media
 
 Measures rendered reels with ffmpeg and ffprobe: their motion (still stretches, beats) and their
-loudness (EBU R128), and corrects the loudness towards the social level. It takes over
+loudness (EBU R128), and corrects the loudness towards the level of the reel's model (-15 LUFS,
+-14 for a montage) in up to four passes. `montage.ts` (ReelForge's montage_media.py, d3bcfa5)
+checks the cuts of a montage, assembles its footage and voice and finds the speech ranges of a
+clip, every call through `run.ts` (`runSync` for the checks of the synchronous compose). It takes over
 `reelforge motion` and `reelforge loudness`: same text, character for character, pinned by the
 golden cases of [`contracts/media`](../../../../contracts/media/README.md).
 

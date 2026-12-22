@@ -231,5 +231,5 @@ media_probe.py).
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 914af21 (develop) | hyperframes.py: the montage reel (footage track, overlays, captions, its cover and loudness) and the blocks montage-captions, montage-card, montage-footage, montage-opener, montage-panel | not yet |
-| 94ab7a8 (develop) | cli.py: `reelforge montage assemble` and `silences`; media_probe.py: what they probe | not yet (not render commands) |
+| 914af21 (develop) | hyperframes.py: the montage reel (footage track, overlays, captions, its cover and loudness) and the blocks montage-captions, montage-card, montage-footage, montage-opener, montage-panel | done at d3bcfa5: `writeMontage` and `overlaid` in `pages.ts`, `stagedFootage` in `staging.ts`, the montage branch of `HyperFrames.reel` |
+| 94ab7a8 (develop) | cli.py: `reelforge montage assemble` and `silences`; media_probe.py: what they probe | done at d3bcfa5: `forge-render montage assemble` and `silences` in `cli.ts` (`Place.clips` and `runner` for the tests) |

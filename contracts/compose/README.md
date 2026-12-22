@@ -150,6 +150,6 @@ three/, cli.py, assets.py, brand.py, examples/).
 
 | ReelForge commit | Change | Done here |
 | --- | --- | --- |
-| 914af21 (develop, not on origin) | compose.py: the montage Scene Plan (`FootageTrack`, `Overlay`, the caption groups, `ReelPlan.footage`, `overlays`, `captions`, `cover`, `loudness`) | not yet |
-| 914af21 | plans.py: a model that builds its own reel Scene Plan (`Model.reel_plan`) builds it from the renders folder, with a Voiceover of one block and no music | not yet |
-| 94ab7a8 (develop, not on origin) | cli.py: `reelforge montage assemble` and `silences` | not in scope (not a compose command) |
+| 914af21 (develop, not on origin) | compose.py: the montage Scene Plan (`FootageTrack`, `Overlay`, the caption groups, `ReelPlan.footage`, `overlays`, `captions`, `cover`, `loudness`) | done at d3bcfa5: `compose.ts` (optional `footage`, `overlays`, `captions`, `cover`, `loudness` of `ReelPlan`, absent for the other models, so their plans are unchanged; `ownReelPlan`) |
+| 914af21 | plans.py: a model that builds its own reel Scene Plan (`Model.reel_plan`) builds it from the renders folder, with a Voiceover of one block and no music | done at d3bcfa5: `plans.ts` (`PlanOptions.out`) |
+| 94ab7a8 (develop, not on origin) | cli.py: `reelforge montage assemble` and `silences` | done in packages/forge/src/render (`forge-render montage`) |

@@ -1,8 +1,10 @@
 # models
 
 `@social-forge/models` is the models and the blocks of a ReelForge post, as ReelForge 0.16.0 has
-them: the built-in models (explainer, meme, promo, news-recap) and blocks (cover, fact, image,
-list, number, photo, point, question, scene3d, who, with their HyperFrames templates), how a post
+them: the built-in models (explainer, meme, promo, news-recap, and montage from ReelForge d3bcfa5) and
+blocks (cover, fact, image, list, number, photo, point, question, scene3d, who, the five
+montage-* of the montage reel, with their HyperFrames templates), the spoken words of a montage
+(`words.ts`: words.json, the word refs, the caption groups, timings.json), how a post
 is composed from copy.json and facts.json, and the loader of a brand pack's own models and
 blocks, written in TypeScript or JavaScript. It is a library, with no command. The contract, the
 Python to TypeScript names and the golden cases are in

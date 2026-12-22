@@ -5,7 +5,9 @@
 Scene Plan (the page with the fragments of its blocks, the theme, the fonts and the logo, the
 sounds, the talking presenter, the animated slides, the Three.js models), the HyperFrames check,
 the reel as MP4 with its level and motion checks, the slides and the image as JPEG (each slide
-cached under its key), the caption, handoff.json and the project's checks after the render. It is
+cached under its key), the caption, handoff.json and the project's checks after the render; and the montage reel of
+ReelForge d3bcfa5 (`writeMontage`: the assembled footage, the overlays and the captions, and
+`forge-render montage assemble` and `silences`). It is
 the command `forge-render` and the `HyperFrames` Renderer that packages/forge/src/content (`deliver`) and
 packages/forge/src/compose (`sync`, `reference`, `three preview`) plug in. The contract, the golden cases,
 the manual browser steps and the differences from ReelForge are in
@@ -22,6 +24,8 @@ forge-render render <name>             # fill, check, render; caption.txt, hando
 forge-render render <name> carousel    # one piece: reel, carousel, image, caption (and the aliases)
 forge-render deliver <name> [--force] [--json]
 forge-render sync | reference | three preview <model> [<control>=<value>…]
+forge-render montage assemble <name>   # footage.mp4 and voices/voice.wav from cuts.json
+forge-render montage silences <name> [--json]
 ```
 
 `--example`, `--content=<dir>` and `--out=<dir>` work as in ReelForge. A stop is one line on
