@@ -140,7 +140,8 @@ describe('LoadTest', () => {
     expect(loadError(project.inside).message).toContain('page.language is «xx», but the engine knows only it, en')
   })
 
-  it('test_a_file_that_cannot_be_read_is_an_error_not_a_traceback', () => {
+  // Windows has no read permission bit that chmod can take away: skipped there.
+  it.skipIf(process.platform === 'win32')('test_a_file_that_cannot_be_read_is_an_error_not_a_traceback', () => {
     project.writeConfig()
     const file = join(project.root, 'reelforge.toml')
     // A file without the read permission, in place of ReelForge's mock of Path.read_text: the
