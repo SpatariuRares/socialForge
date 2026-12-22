@@ -97,7 +97,9 @@ Python's errors are `PyException` with Python's class name and message (`type`),
 - A `.py` model or block with no twin of the same name stops with
   `model <name> is Python: convert it to .ts` (`block <name> is Python: convert it to .ts`); a
   command prints it and exits 1. There is no Python bridge. A `.py` beside its `.ts` twin is
-  ignored, so a pack can be converted file by file.
+  ignored, so a pack can be converted file by file, with one line on stderr (`OpenOptions.warn`
+  takes it elsewhere): `models/x.py ignored: models/x.ts is used`,
+  `blocks/x/__init__.py ignored: blocks/x/index.ts is used`.
 - Two modules of one name (`startup.ts` and `startup.js`) stop with
   `<folder>/startup: model startup has startup.ts and startup.js, keep one`.
 - A module that throws while loading stops with `<file>: cannot be loaded (<first line>)`.
@@ -123,6 +125,22 @@ an asar archive. It is created with `fsCache: false`, so nothing is written next
 pack or in `node_modules/.cache`; an alias resolves `@social-forge/models` to this package
 wherever the brand pack is. JavaScript (`.js`, `.mjs`) goes through the same loader.
 
+## For whoever converts a brand pack
+
+- `models/<name>.py` becomes `models/<name>.ts` (or `.js`, `.mjs`) exporting `MODEL = model({…})`;
+  `blocks/<name>/__init__.py` becomes `blocks/<name>/index.ts` exporting `BLOCK = block({…})`. The
+  templates in `blocks/<name>/hyperframes/` do not change.
+- Import only from `@social-forge/models`; the table of the public API above gives the TS name of
+  every Python one, internal modules of ReelForge included.
+- `EXPLAINER` is the explainer **model** (what `reelforge.models.explainer.MODEL` was), not the
+  format string `reelforge.api.EXPLAINER` was; that string is `EXPLAINER_FORMAT`. A pack that did
+  `replace(EXPLAINER, …)` from `reelforge.models.explainer` writes `{ ...EXPLAINER, … }`.
+- Every callable gets the `Scope` as its last argument, in place of ReelForge's global project.
+- The Python file can stay beside its twin while the conversion goes on: it is ignored, with one
+  warning line. Remove it when the pack is done.
+- `[cover] art` and `[texts] rules` still name Python modules: they are not loaded here and are
+  converted when their format is decided.
+
 ## Left to the engine
 
 compose.py (the Scene Plans and the cover, `cover.art`), the render and the HyperFrames staging,
@@ -144,7 +162,7 @@ and the download of a photo given by URL (`Fill.download`).
 | Difference | Why |
 | --- | --- |
 | Brand pack models and blocks are `.ts`, `.js` or `.mjs`; a Python one stops with `… is Python: convert it to .ts` | approved: no Python in the desktop app |
-| A `.py` beside its `.ts`/`.js`/`.mjs` twin is ignored, not an error | a pack can keep its Python while it is converted |
+| A `.py` beside its `.ts`/`.js`/`.mjs` twin is ignored with one warning line on stderr, not an error | a pack can keep its Python while it is converted |
 | Two modules of one name stop | Python has one extension, so the case cannot arise there |
 | A module that throws while loading is one line, `<file>: cannot be loaded (…)` (ReelForge: the traceback) | one-line errors |
 | A block folder whose index has no BLOCK, or a BLOCK that is not a Block, stops with `<file>: a brand pack block has BLOCK, a Block` (ReelForge: AttributeError or TypeError traceback) | one-line errors, as for models |

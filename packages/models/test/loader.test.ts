@@ -108,9 +108,14 @@ describe('the rules of the folders', () => {
   it('uses the TypeScript twin of a Python module and ignores the Python one', async () => {
     const root = fixture('pack')
     write(root, { 'brand/models/explainer_meme.py': 'raise SystemExit(1)\n', 'brand/blocks/meme/__init__.py': 'raise SystemExit(1)\n' })
-    const scope = await openScope(root)
+    const warned: string[] = []
+    const scope = await openScope(root, { warn: (line) => warned.push(line) })
     expect(scope.models.map((model) => model.name)).toEqual(['explainer-meme', 'startup'])
     expect(scope.catalog.has('meme')).toBe(true)
+    expect(warned.sort()).toEqual([
+      expect.stringMatching(/^blocks\/meme\/__init__\.py ignored: blocks\/meme\/index\.(ts|js|mjs) is used$/),
+      expect.stringMatching(/^models\/explainer_meme\.py ignored: models\/explainer_meme\.(ts|js|mjs) is used$/),
+    ])
   })
 
   it('stops on two modules of one name', async () => {

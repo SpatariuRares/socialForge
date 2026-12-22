@@ -92,7 +92,7 @@ export { bySource, hookText, MAX_WORDS, readingScene, Research, tooLong, unknown
 export { hookSize } from './assets.ts'
 
 // The project, the Scope and the loader.
-export { catalogOf, loadBlocks, loadModels, makeScope, openScope, type OpenOptions, type ScopeValues } from './loader.ts'
+export { catalogOf, loadBlocks, loadModels, makeScope, openScope, type OpenOptions, type Warn, type ScopeValues } from './loader.ts'
 export type { CaptionRules, Scope } from './scope.ts'
 export { ModelsError } from './errors.ts'
 export { PyException } from './py.ts'

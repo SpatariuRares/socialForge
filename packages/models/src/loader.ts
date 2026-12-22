@@ -16,7 +16,7 @@
  */
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
-import { join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
 import { brand as projectBrand, brandTexts, config as projectConfig, language, py as projectPy, pyjson, type Brand, type Config, type Texts } from '@social-forge/project'
@@ -90,13 +90,25 @@ const isDir = (path: string): boolean => {
 
 /** The one module `stem` (.ts, .js or .mjs) in `folder`; null when there is none. A `python`
  * module there and no other stops: it is to convert. */
-function moduleOf(kind: 'model' | 'block', name: string, folder: string, stem: string, python: string): string | null {
+function moduleOf(kind: 'model' | 'block', name: string, folder: string, stem: string, python: string, warn: Warn): string | null {
   const found = EXTENSIONS.map((extension) => `${stem}${extension}`).filter((file) => isFile(join(folder, file)))
   if (found.length > 1) throw new BrandError(`${join(folder, stem)}: ${kind} ${name} has ${found.join(' and ')}, keep one`)
-  if (found.length === 1) return join(folder, found[0]!)
-  if (isFile(join(folder, python))) throw new BrandError(`${kind} ${name} is Python: convert it to .ts`)
+  const hasPython = isFile(join(folder, python))
+  if (found.length === 1) {
+    // A pack converted file by file keeps its Python beside the twin: said once, then ignored.
+    if (hasPython) {
+      const shown = (file: string) => (kind === 'model' ? `${basename(folder)}/${file}` : `${basename(dirname(folder))}/${name}/${file}`)
+      warn(`${shown(python)} ignored: ${shown(found[0]!)} is used`)
+    }
+    return join(folder, found[0]!)
+  }
+  if (hasPython) throw new BrandError(`${kind} ${name} is Python: convert it to .ts`)
   return null
 }
+
+/** Where a loader prints a line that does not stop it. */
+export type Warn = (line: string) => void
+const stderrWarn: Warn = (line) => void process.stderr.write(line + '\n')
 
 /** The message of an error a module threw while loading, on one line. */
 function oneLine(error: unknown): string {
@@ -118,7 +130,7 @@ async function imported(file: string): Promise<Record<string, unknown>> {
 
 /** The models of the `folder` of a brand pack, one per file with `MODEL`, in the order of the
  * file names. */
-export async function loadModels(folder: string): Promise<Model[]> {
+export async function loadModels(folder: string, warn: Warn = stderrWarn): Promise<Model[]> {
   forget()
   const stems: string[] = []
   for (const name of entries(folder)) {
@@ -128,7 +140,7 @@ export async function loadModels(folder: string): Promise<Model[]> {
     const stem = name.slice(0, -extension.length)
     if (!stems.includes(stem)) stems.push(stem)
   }
-  const files = stems.map((stem) => moduleOf('model', stem, folder, stem, `${stem}.py`)).filter((file): file is string => file !== null)
+  const files = stems.map((stem) => moduleOf('model', stem, folder, stem, `${stem}.py`, warn)).filter((file): file is string => file !== null)
   const found: Model[] = []
   for (const file of projectPy.sorted(files)) {
     const module = await imported(file)
@@ -147,13 +159,13 @@ interface Loaded {
 }
 
 /** The blocks of the `folder` of a brand pack, by folder name, each with its folder. */
-export async function loadBlocks(folder: string): Promise<Map<string, Loaded>> {
+export async function loadBlocks(folder: string, warn: Warn = stderrWarn): Promise<Map<string, Loaded>> {
   forget()
   const found = new Map<string, Loaded>()
   for (const name of entries(folder)) {
     const inside = join(folder, name)
     if (!isDir(inside)) continue
-    const file = moduleOf('block', name, inside, INDEX, '__init__.py')
+    const file = moduleOf('block', name, inside, INDEX, '__init__.py', warn)
     if (file === null) continue
     const module = await imported(file)
     const block = module.BLOCK
@@ -260,6 +272,8 @@ export interface OpenOptions {
   /** The folder relative paths of reelforge.toml are read from (the start, by default). */
   cwd?: string
   captionRules?: CaptionRules | null
+  /** Where a `.py` ignored beside its twin is said: stderr, by default. */
+  warn?: Warn
 }
 
 /** The Scope of the project found from `start` (the folder of reelforge.toml or one below):
@@ -277,7 +291,7 @@ export async function openScope(start: string, options: OpenOptions = {}): Promi
       return error as Error
     }
   }
-  const blocks = brand.blocks === null ? new Map<string, Loaded>() : await settle(() => loadBlocks(brand.blocks!))
-  const models = brand.models === null ? [] : await settle(() => loadModels(brand.models!))
+  const blocks = brand.blocks === null ? new Map<string, Loaded>() : await settle(() => loadBlocks(brand.blocks!, options.warn))
+  const models = brand.models === null ? [] : await settle(() => loadModels(brand.models!, options.warn))
   return makeScope({ config, brand, texts, blocks, models, captionRules: options.captionRules ?? null })
 }
