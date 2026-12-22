@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url'
 import { createJiti } from 'jiti'
 import { brand as projectBrand, brandTexts, config as projectConfig, language, py as projectPy, pyjson, type Brand, type Config, type Texts } from '../project/index.ts'
 import { Catalog, FORMATS, formats, isBlock, part, SUFFIXES, templates, type Block } from './blocks/block.ts'
+import type { ClipProbe } from '../media/montage.ts'
 import { ENGINE as ENGINE_BLOCKS } from './blocks/index.ts'
 import { ENGINE as ENGINE_MODELS } from './models/index.ts'
 import { isModel, REMOVED, type Model } from './models/model.ts'
@@ -242,6 +243,7 @@ export interface ScopeValues {
   blocks?: ReadonlyMap<string, Loaded> | Error
   models?: readonly Model[] | Error
   captionRules?: CaptionRules | null
+  clips?: ClipProbe | null
 }
 
 /** A Scope of values already read. */
@@ -253,6 +255,7 @@ export function makeScope(values: ScopeValues): Scope {
     texts: values.texts,
     language: values.config.language as language.Language,
     captionRules: values.captionRules ?? null,
+    clips: values.clips ?? null,
     get catalog(): Catalog {
       if (catalog === undefined) {
         const blocks = values.blocks ?? new Map()
@@ -278,6 +281,8 @@ export interface OpenOptions {
   /** The folder relative paths of reelforge.toml are read from (the start, by default). */
   cwd?: string
   captionRules?: CaptionRules | null
+  /** The clip probe of a montage (ffprobe by default). */
+  clips?: ClipProbe | null
   /** Where the warnings of brand.toml and a `.py` ignored beside its twin are said: stderr, by
    * default, as ReelForge prints them. */
   warn?: Warn
@@ -300,5 +305,5 @@ export async function openScope(start: string, options: OpenOptions = {}): Promi
   }
   const blocks = brand.blocks === null ? new Map<string, Loaded>() : await settle(() => loadBlocks(brand.blocks!, options.warn))
   const models = brand.models === null ? [] : await settle(() => loadModels(brand.models!, options.warn))
-  return makeScope({ config, brand, texts, blocks, models, captionRules: options.captionRules ?? null })
+  return makeScope({ config, brand, texts, blocks, models, captionRules: options.captionRules ?? null, clips: options.clips ?? null })
 }

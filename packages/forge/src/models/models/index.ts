@@ -12,6 +12,7 @@ import { get, hashable, type PyDict } from '../py.ts'
 import type { Scope } from '../scope.ts'
 import * as explainer from './explainer.ts'
 import * as meme from './meme.ts'
+import * as montage from './montage.ts'
 import * as newsRecap from './news-recap.ts'
 import * as promo from './promo.ts'
 import type { Model } from './model.ts'
@@ -22,7 +23,7 @@ export const EXPLAINER = explainer.FORMAT
 export const PROMO_PARTS = promo.PARTS
 export const EXPLAINER_MODEL = explainer.MODEL
 /** The built-in models, by the `format` of copy.json that picks them. */
-export const ENGINE: ReadonlyMap<string, Model> = new Map([explainer, meme, promo, newsRecap].map((module) => [module.FORMAT, module.MODEL]))
+export const ENGINE: ReadonlyMap<string, Model> = new Map([explainer, meme, promo, newsRecap, montage].map((module) => [module.FORMAT, module.MODEL]))
 
 /** The models of the project: those of the brand pack, then the explainer. */
 export function allModels(scope: Scope): Model[] {

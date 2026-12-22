@@ -12,9 +12,11 @@ import { ModelsError } from '../errors.ts'
 import { blockSeconds, check, isRenamed, problemsOf, renamedBlock } from '../blocks/block.ts'
 import * as postFormats from '../post-formats.ts'
 import { compare, contains, dict, get, item, iter, mapping, merged, PyException, shown, sorted, str, sum, truthy, type Num, type Py, type PyDict } from '../py.ts'
-import { captionProblems, referenceProblems } from '../rules.ts'
+import { captionProblems, COVER_MARGIN, referenceProblems, WIPE } from '../rules.ts'
 import { bySource, hookText } from '../texts.ts'
 import type { Scope } from '../scope.ts'
+import type { CaptionGroup } from '../words.ts'
+import { round } from '../../util/pyformat.ts'
 
 /** The block of a slide of an explainer that does not pick one (`kind`). */
 export const POINT = 'point'
@@ -29,6 +31,47 @@ const MODEL = Symbol.for('@social-forge/models.Model')
 
 export type Slides = (post: PyDict, scope: Scope) => PyDict[]
 export type Compose = (cf: string, saved: string, copy: PyDict, scope: Scope) => PyDict
+
+/** The social level of a reel, in integrated LUFS (packages/forge/src/media's loudness.TARGET):
+ * the level of every model that does not declare its own. */
+export const LOUDNESS = -15.0
+
+/** The author's footage under the whole reel of a montage: the absolute source of the assembled
+ * video, from 0 for `seconds`, and whether its own sound plays (not when the reel has a
+ * Voiceover: the cleaned voice of the same cuts). */
+export interface FootageTrack {
+  src: string
+  seconds: number
+  audio: boolean
+}
+
+/** Something shown over the footage for a while: its `kind` (`opener`, `panel`, `card`), when it
+ * starts and how long it lasts, in seconds of the reel, and what it shows (`fields`: the file name
+ * of an image among the sources, its zoom, the site of its source, the levels of the bars of the
+ * opener). */
+export interface Overlay {
+  kind: string
+  start: number
+  seconds: number
+  fields: PyDict
+}
+
+/** The reel a model builds itself, in place of one scene per block (a montage of the author's
+ * footage): the footage under it, the Voiceover (voice.wav, absolute, and how long it lasts), how
+ * long the reel lasts, the overlays, the caption groups and the moment of its cover, all on the
+ * cut timeline. packages/forge/src/compose makes it a reel Scene Plan. */
+export interface OwnReel {
+  footage: FootageTrack
+  voice: { src: string; seconds: number }
+  seconds: number
+  overlays: Overlay[]
+  captions: CaptionGroup[]
+  cover: number
+}
+
+/** Builds the reel of the post `cf` (composed as `post`, its folder in `content`) from the
+ * renders folder `out`, relative paths made absolute from `cwd`. */
+export type ReelPlanner = (cf: string, post: PyDict, content: string, out: string, scope: Scope, cwd: string) => OwnReel
 
 /** A model: how a post becomes the slides of its carousel and the scenes of its reel. */
 export interface Model {
@@ -46,9 +89,16 @@ export interface Model {
   readonly musicAfterCuts: boolean
   /** The slide of a standalone image; without one, the first carousel slide. */
   readonly image: ((post: PyDict, scope: Scope) => PyDict) | null
+  /** The level of its reel, in integrated LUFS: the social level (LOUDNESS) by default. */
+  readonly loudness: number
+  /** The reel the model builds itself (a montage of the author's footage), in place of one scene
+   * per block; and the moment of its cover from copy.json, in seconds, in place of the end of the
+   * first scene. */
+  readonly reelPlan: ReelPlanner | null
+  readonly cover: ((copy: PyDict) => number) | null
 }
 
-export type ModelSpec = Pick<Model, 'name' | 'carousel' | 'reel' | 'compose'> & Partial<Pick<Model, 'kinds' | 'musicAfterCuts' | 'image'>>
+export type ModelSpec = Pick<Model, 'name' | 'carousel' | 'reel' | 'compose'> & Partial<Pick<Model, 'kinds' | 'musicAfterCuts' | 'image' | 'loudness' | 'reelPlan' | 'cover'>>
 
 /** The fields a brand pack model of before the Renderer boundary may still pass, with what to do
  * instead. */
@@ -57,7 +107,7 @@ export const REMOVED: Readonly<Record<string, string>> = {
   cut_track: "drop it, the Renderer places the cuts' whooshes",
 }
 const CAMEL_REMOVED: Readonly<Record<string, string>> = { musicTrack: 'music_track', cutTrack: 'cut_track' }
-const FIELDS = ['name', 'carousel', 'reel', 'compose', 'kinds', 'musicAfterCuts', 'image']
+const FIELDS = ['name', 'carousel', 'reel', 'compose', 'kinds', 'musicAfterCuts', 'image', 'loudness', 'reelPlan', 'cover']
 
 /** A field of Model that is gone: the loader says what to do instead, naming the file. */
 export class RemovedField extends Error {
@@ -69,8 +119,9 @@ export class RemovedField extends Error {
   }
 }
 
-/** Model(name, carousel, reel, compose, kinds=(), music_after_cuts=False, image=None). A copy
- * of another model is `model({ ...other, name, compose, kinds })`. */
+/** Model(name, carousel, reel, compose, kinds=(), music_after_cuts=False, image=None,
+ * loudness=TARGET, reel_plan=None, cover=None). A copy of another model is
+ * `model({ ...other, name, compose, kinds })`. */
 export function model(spec: ModelSpec): Model {
   for (const name of Object.keys(spec)) {
     if (Object.hasOwn(REMOVED, name)) throw new RemovedField(name)
@@ -86,6 +137,9 @@ export function model(spec: ModelSpec): Model {
     kinds: spec.kinds ?? [],
     musicAfterCuts: spec.musicAfterCuts ?? false,
     image: spec.image ?? null,
+    loudness: spec.loudness ?? LOUDNESS,
+    reelPlan: spec.reelPlan ?? null,
+    cover: spec.cover ?? null,
   }
 }
 
@@ -107,8 +161,10 @@ export function reelSeconds(model: Model, post: PyDict, scope: Scope): Num {
 }
 
 /** How long the first scene of the reel lasts, from copy.json even uncomposed: it asks its
- * block, with the hook without emoji (empty, if copy.json has none). */
+ * block, with the hook without emoji (empty, if copy.json has none). A model with its own cover
+ * (a montage): the first scene that puts the cover at that moment (coverMs). */
 export function firstScene(model: Model, copy: PyDict, scope: Scope): Num {
+  if (model.cover !== null) return round(model.cover(copy) + WIPE / 2 + COVER_MARGIN, 3)
   const post = merged(copy, { hook_text: hookText(get(copy, 'hook', '')) })
   const scenes = model.reel(post, scope)
   if (!scenes.length) throw new PyException('IndexError', 'list index out of range')

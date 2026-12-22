@@ -75,13 +75,19 @@ export {
   stopOn,
   varietyProblems,
   withSlides,
+  LOUDNESS,
+  type FootageTrack,
   type Model,
   type ModelSpec,
+  type Overlay,
+  type OwnReel,
+  type ReelPlanner,
 } from './models/model.ts'
 export { allModels, ENGINE as ENGINE_MODELS, EXPLAINER_MODEL as EXPLAINER, EXPLAINER as EXPLAINER_FORMAT, modelOf } from './models/index.ts'
 export { FIELDS as EXPLAINER_FIELDS } from './models/explainer.ts'
 export * as explainer from './models/explainer.ts'
 export * as meme from './models/meme.ts'
+export * as montage from './models/montage.ts'
 export * as newsRecap from './models/news-recap.ts'
 export * as promo from './models/promo.ts'
 
@@ -91,6 +97,8 @@ export { captionProblems, coverMs, MAX_SLIDES, referenceProblems, slideThemes, W
 export { bySource, hookText, MAX_WORDS, readingScene, Research, tooLong, unknownNumbers } from './texts.ts'
 export { hookSize } from './assets.ts'
 export * as postFormats from './post-formats.ts'
+export * as words from './words.ts'
+export type { CaptionGroup, Word } from './words.ts'
 
 // The project, the Scope and the loader.
 export { catalogOf, loadBlocks, loadModels, loadModule, makeScope, openScope, type OpenOptions, type Warn, type ScopeValues } from './loader.ts'

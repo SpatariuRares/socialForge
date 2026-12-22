@@ -9,6 +9,7 @@
 import type { Brand, Config, Texts } from '../project/index.ts'
 import type { language } from '../project/index.ts'
 import type { Catalog } from './blocks/block.ts'
+import type { ClipProbe } from '../media/montage.ts'
 import type { Model } from './models/model.ts'
 import type { PyDict } from './py.ts'
 
@@ -30,4 +31,7 @@ export interface Scope {
   readonly models: readonly Model[]
   /** The caption rules of `[texts] rules`, if the caller supplies them; none by default. */
   readonly captionRules: CaptionRules | null
+  /** How a montage reads the clips of its footage while it checks its cuts (ffprobe by default;
+   * the tests give their own). */
+  readonly clips?: ClipProbe | null
 }
