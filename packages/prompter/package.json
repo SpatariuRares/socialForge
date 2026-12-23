@@ -8,7 +8,7 @@
     "node": "^22.12.0 || >=24.0.0"
   },
   "scripts": {
-    "start": "tsx src/bin.ts",
+    "start": "node --import tsx src/bin.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"
