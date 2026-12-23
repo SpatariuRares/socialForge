@@ -96,14 +96,13 @@ jobs:
 
   forge:
     # The ReelForge engine, packages/forge: its golden cases, its tests (one Vitest project per
-    # package it was merged from) and its typecheck on the three systems of the desktop app.
-    # `npm ci` builds it. No browser is ever downloaded: the render tests use fakes. The tests that
-    # make fake programs as `#!/bin/sh` scripts are skipped on Windows, with the reason in
-    # vitest.config.ts.
+    # package it was merged from) and its typecheck on macOS and Linux; it does not support Windows
+    # (packages/forge/README.md). `npm ci` builds it. No browser is ever downloaded: the render
+    # tests use fakes.
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -126,9 +125,6 @@ jobs:
       - name: Install FFmpeg
         if: runner.os == 'macOS'
         run: brew install ffmpeg
-      - name: Install FFmpeg
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg -y --no-progress
       - run: npm ci
       - run: npm run typecheck
       - run: npm test

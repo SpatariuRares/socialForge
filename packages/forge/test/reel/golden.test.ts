@@ -6,7 +6,7 @@
 // with the ffmpeg of the run, else on its format (contracts/media-gen/README.md).
 import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { constants, tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { PyRandom } from '../../src/reel/presenter/index.ts'
@@ -122,7 +122,9 @@ describe('the command cases of golden/commands.json', () => {
       )
       const stable = (text: string): string => text.replaceAll(PACKAGE, '<VOICE>').replaceAll(root, '<ROOT>').replaceAll(SERVER, '<SERVER>')
       expect(stable(stdout), 'stdout').toBe(found.expected.stdout)
-      expect(stable(stderr), 'stderr').toBe(found.expected.stderr)
+      // ReelForge ran on macOS, where a refused connection is errno 61; each system has its own.
+      const refused = found.expected.stderr.replace('[Errno 61] Connection refused', `[Errno ${constants.errno.ECONNREFUSED}] Connection refused`)
+      expect(stable(stderr), 'stderr').toBe(refused)
       expect(exit, 'exit').toBe(found.expected.exit)
       const after = snapshot(root)
       const written = [...after].filter(([name, data]) => !before.get(name)?.equals(data)).map(([name]) => name)

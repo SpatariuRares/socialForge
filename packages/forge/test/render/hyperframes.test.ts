@@ -21,12 +21,18 @@ const folder = (): string => {
   return found
 }
 
-const SHELL = { darwin: ['mac_arm', 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'] } as const
+// The version folder's prefix and the folder inside it, by platform and arch.
+const SHELL: Readonly<Record<string, readonly [string, string]>> = {
+  'darwin/arm64': ['mac_arm', 'chrome-headless-shell-mac-arm64'],
+  'darwin/x64': ['mac', 'chrome-headless-shell-mac-x64'],
+  'linux/x64': ['linux', 'chrome-headless-shell-linux64'],
+}
+const HOST = `${process.platform}/${process.arch}`
 
-/** A chrome-headless-shell of `version` where `browser ensure` puts it under `home`. */
-function installed(home: string, version: string): string {
-  const [prefix, inner, name] = SHELL.darwin
-  const path = join(home, '.cache/hyperframes/chrome/chrome-headless-shell', `${prefix}-${version}`, inner, name)
+/** A chrome-headless-shell of `version` where `browser ensure` puts it under `home` on `platform`. */
+function installed(home: string, version: string, platform = 'darwin/arm64'): string {
+  const [prefix, inner] = SHELL[platform]!
+  const path = join(home, '.cache/hyperframes/chrome/chrome-headless-shell', `${prefix}-${version}`, inner, 'chrome-headless-shell')
   mkdirSync(join(path, '..'), { recursive: true })
   writeFileSync(path, '#!/bin/sh\n')
   chmodSync(path, 0o755)
@@ -150,12 +156,13 @@ describe('the browser', () => {
 })
 
 describe('browser ensure', () => {
-  it('runs `hyperframes browser ensure` with the app data folder as its home and no browser of its own', async () => {
+  it.skipIf(!SHELL[HOST])('runs `hyperframes browser ensure` with the app data folder as its home and no browser of its own', async () => {
     const data = folder()
+    let put = ''
     const asked: Array<{ args: readonly string[]; env: NodeJS.ProcessEnv }> = []
     const found = await ensureBrowser({ STUDIO_APP_DATA: data, HOME: '/Users/a', HYPERFRAMES_BROWSER_PATH: '/x', PRODUCER_HEADLESS_SHELL_PATH: '/y', PATH: '/bin' }, async (args, env) => {
       asked.push({ args, env })
-      installed(env.HOME!, '152.0.7977.30')
+      put = installed(env.HOME!, '152.0.7977.30', HOST)
       return 0
     })
     expect(asked).toHaveLength(1)
@@ -168,7 +175,8 @@ describe('browser ensure', () => {
     expect(env.PATH).toBe('/bin')
     expect(env.HYPERFRAMES_NO_TELEMETRY).toBe('1')
     expect(env.DO_NOT_TRACK).toBe('1')
-    if (process.platform === 'darwin' && process.arch === 'arm64') expect(found).toContain(join(data, 'browser/.cache/hyperframes/chrome'))
+    expect(put).toContain(join(data, 'browser/.cache/hyperframes/chrome'))
+    expect(found).toBe(put)
   })
 
   it('stops when the install fails or leaves no browser', async () => {
@@ -177,21 +185,20 @@ describe('browser ensure', () => {
     await expect(ensureBrowser({ STUDIO_APP_DATA: data }, async () => 0)).rejects.toThrow(`hyperframes browser ensure put no chrome-headless-shell in ${join(data, 'browser')}`)
   })
 
-  it('is a command, which prints where the browser went', async () => {
+  it.skipIf(!SHELL[HOST])('is a command, which prints where the browser went', async () => {
     const data = folder()
+    let put = ''
     let stdout = ''
     let stderr = ''
     const io = { stdout: (text: string) => void (stdout += text), stderr: (text: string) => void (stderr += text) }
     const installer = async (_args: readonly string[], env: NodeJS.ProcessEnv): Promise<number> => {
-      installed(env.HOME!, '152.0.7977.30')
+      put = installed(env.HOME!, '152.0.7977.30', HOST)
       return 0
     }
     const exit = await main(['browser', 'ensure'], io, { cwd: data, env: { STUDIO_APP_DATA: data }, installer })
     expect(stderr).toBe(`forge-render: installing the browser of HyperFrames into ${join(data, 'browser')}\n`)
-    if (process.platform === 'darwin' && process.arch === 'arm64') {
-      expect(exit).toBe(0)
-      expect(stdout).toBe(join(data, 'browser/.cache/hyperframes/chrome/chrome-headless-shell/mac_arm-152.0.7977.30/chrome-headless-shell-mac-arm64/chrome-headless-shell') + '\n')
-    }
+    expect(exit).toBe(0)
+    expect(stdout).toBe(put + '\n')
     expect(await main(['browser'], io, { cwd: data, installer })).toBe(2)
     expect(await main(['browser', 'path'], io, { cwd: data, installer })).toBe(2)
   })

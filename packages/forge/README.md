@@ -15,6 +15,9 @@ reelforge check skydive
 reelforge render skydive
 ```
 
+It runs on macOS and Linux. Windows is not supported: the engine takes only paths that start with
+`/` as absolute, so there it does not find `reelforge.toml`.
+
 ## The areas
 
 | Area | What | Was | README |
