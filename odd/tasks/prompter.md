@@ -12,6 +12,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - D4: nothing is cut automatically, in Takes or elsewhere: a discarded moment may hold something worth keeping.
 - D5: the stumbles are kept as bloopers, in a file inside the project's draft: "dal momento X probabilmente si è impappinato".
 - D6: the engine is `packages/forge` of this repository. The separate ReelForge repository is being retired, so nothing is changed or kept compatible there.
+- D7: no key to mark a moment. The author says it aloud while recording ("sta parte qui, tenila", "eliminala"), because an AI agent does the montage and reads the notes. The prompter reminds the author to do it: "Questa è andata bene, questa è andata male".
 
 ## Specs, version 1
 
@@ -23,7 +24,9 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - S6 · Repetition. When the author says the phrase again and it comes out well, the box returns to green without a click. Both versions stay in the file, linked.
 - S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones.
 - S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. Until then an entry only has the seconds of the session.
-- S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project.
+- S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project. A spoken "eliminala" is a note for the agent that does the montage, not a cut.
+- S10 · Spoken notes. A phrase that comments on the take ("tieni questa", "elimina questa", "questa è andata bene", "questa è andata male") is saved as a moment of kind `note`, with the author's words and `keep`, `drop` or null when the meaning is unclear. `about` names the phrase just before it. The box does not judge a note.
+- S11 · Reminder. A small line under the box suggests saying how it went: «Questa è andata bene» · «Questa è andata male». It shows at a pause, after a repetition or when no note has been said for a while, and goes away when the author speaks. It never covers the box.
 
 ### `bloopers.json`
 
@@ -45,7 +48,8 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
           "words": ["suona", "familiare"],
           "repeated_by": 2
         },
-        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "non so se ti suona familiare" }
+        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "non so se ti suona familiare" },
+        { "id": 3, "kind": "note", "session": [49.6, 51.0], "clip": [45.4, 46.8], "said": "questa è andata bene, tienila", "verdict": "keep", "about": [41.8, 44.7] }
       ]
     }
   ]
@@ -54,6 +58,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 
 - `clip` is null, in the session and in the moment, until `align` has run.
 - `said` is the best guess of the intended words; `heard` is what the literal model wrote. A moment is a suspicion, never a verdict.
+- `about` is in seconds of the clip, or of the session while `clip` is null. The agent reads the words of the note too: `verdict` and `about` are the prompter's guess.
 - The file holds text and times only. Clips and session audio stay out of the post folder and of git.
 
 ### Effects on the other packages
@@ -89,11 +94,13 @@ One unscripted take of 5:53, recorded on a phone with a laptop beside it, analys
 | T5 | The page: box and pace | S2, S5 | T4 | open |
 | T6 | Repetitions and the bloopers file | S6, S7 | T3, T4 | open |
 | T7 | `prompter align` | S8 | T6 | open |
+| T8 | Spoken notes and the reminder | S10, S11 | T5, T6 | open |
+| T9 | The montage instructions tell the agent to read `bloopers.json`: notes first, suspicions second | S9, S10 | T3 | open |
 
 T2 comes before the package: if the colour arrives too late, the box does not help and S2 has to change.
 
 ## Open questions
 
-- Q1: a key to mark a moment by hand ("this one is good") while recording?
+- Q1: closed by D7, spoken notes instead of a key.
 - Q2: other voices. In the sample take an assistant speaks from the laptop and would be judged too. Until decided, it must stay silent while recording.
 - Q3: how long to keep the session audio on the computer after `align`.
