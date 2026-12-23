@@ -57,10 +57,17 @@ describe('a phrase', () => {
     expect(r.box.state).toBe('ok')
   })
 
-  test('is not judged on a number, which the literal model writes in letters', () => {
+  // Against "26000" the letters would have nothing in common: 0 + 2 * (1 - 0.5) + 2 = 3.
+  test('is OK when a number written in digits was said well', () => {
     const r = recording()
-    r.say('Costa 26.000 euro in totale.', { slurred: { 26000: { heard: 'ventiseimila', acoustic: -9 } } })
+    r.say('Costa 26.000 euro in totale.', { slurred: { 26000: { heard: 'ventiseimila', acoustic: 0, confidence: 0.5 } } })
     expect(r.box.state).toBe('ok')
+  })
+
+  test('is NOT OK when a number was swallowed', () => {
+    const r = recording()
+    r.say('Costa 26.000 euro in totale.', { slurred: { 26000: { heard: 'veila', acoustic: -2.4, confidence: 0.6 } } })
+    expect(r.box).toMatchObject({ state: 'not-ok', words: ['26.000'] })
   })
 
   test('is not judged on accents and apostrophes, which the literal model may leave out', () => {
@@ -76,10 +83,13 @@ describe('a phrase', () => {
     expect(r.moments).toMatchObject([{ kind: 'stumble', said: 'se mi a e lavora' }])
   })
 
-  test('left empty by the context model is NOT OK when the literal one wrote several letters', () => {
+  test('left empty by the context model changes nothing, whatever the literal one wrote', () => {
     const r = recording()
+    r.say('Una storia familiare.', { slurred: swallowed })
+    const red = r.box
     r.say('', { heard: 'co municava' })
-    expect(r.box).toEqual({ state: 'not-ok', words: [], from: 'co municava' })
+    expect(r.box).toEqual(red)
+    expect(r.moments).toHaveLength(1)
   })
 })
 

@@ -28,6 +28,17 @@ describe('the box', () => {
     expect(boxes(take.phrase(heard('E poi anche di mare.', 3.3)))).toEqual(['ok'])
   })
 
+  test('stays grey when a long phrase arrives in pieces and the author goes on, then tells what was wrong in the first', () => {
+    const take = createTake()
+    take.speaking(true, 1)
+    expect(boxes(take.phrase(heard('Una storia familiare', 1, { slurred: swallowed })))).toEqual([])
+    expect(boxes(take.tick(14))).toEqual([])
+    expect(boxes(take.speaking(false, 17))).toEqual([])
+    expect(take.phrase(heard('che comincia in una cucina di campagna vicino al mare.', 13.5))).toContainEqual(
+      { type: 'box', box: { state: 'not-ok', words: ['familiare'], from: 'Una storia familiare' } },
+    )
+  })
+
   test('shows at the next pause a NOT OK that arrived too late for its own', () => {
     const take = createTake()
     take.speaking(true, 1)

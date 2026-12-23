@@ -1,3 +1,4 @@
+import { lettersOf } from '../engine/spelling.ts'
 import type { Heard } from '../types.ts'
 import type { TakeSettings } from './settings.ts'
 import { asides, bare, joined, similarity } from './text.ts'
@@ -39,6 +40,8 @@ export function createJudge(settings: TakeSettings): (heard: Heard) => Verdict {
   }
 
   return (heard) => {
+    // The context model found no words: a noise, or speech too far away. The literal one writes letters for those too.
+    if (letters(heard.said) === '') return { is: 'nothing' }
     if (!readable(heard.said)) {
       return letters(heard.heard).length < SEVERAL_LETTERS ? { is: 'nothing' } : { is: 'not-ok', words: [] }
     }
@@ -49,8 +52,9 @@ export function createJudge(settings: TakeSettings): (heard: Heard) => Verdict {
     const exempt = knownPlaces(written)
     const first = asides(written)
     const doubtful = heard.words.filter(({ word, acoustic, confidence, heard: sounds }, i) => {
-      const letters = joined(word)
-      if (i < first || exempt.has(i) || letters.length <= 2 || /\d/.test(letters)) return false
+      // As the literal model writes them: "26.000" is "ventiseimila".
+      const letters = joined(lettersOf(word))
+      if (i < first || exempt.has(i) || letters.length <= 2) return false
       const badness = -acoustic
         + settings.unsure * (1 - (confidence ?? 1))
         + settings.unlike * (1 - similarity(letters, joined(sounds)))
