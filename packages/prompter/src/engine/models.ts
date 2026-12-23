@@ -6,6 +6,7 @@ import { mkdir, open, rename, rm, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
+import { Problem } from '../problem.ts'
 
 interface ModelFile {
   /** Where the file goes, from the models folder. */
@@ -101,13 +102,20 @@ async function fetchInto(part: string, { path, url, size }: ModelFile, get: type
   const resumed = had > 0 && had < size
   const interrupted = (error: unknown) => {
     const { message, cause } = error as Error
-    return new Error(`The download of ${name} stopped (${cause instanceof Error ? cause.message : message}). Start again to go on from there.`)
+    return new Problem(
+      `The download of ${name} stopped (${cause instanceof Error ? cause.message : message}). Start again to go on from there.`,
+      'Il download dei modelli si è interrotto. Controlla la connessione e premi di nuovo «Comincia»: riparte da dov’era.',
+    )
   }
   const response = await get(url, { headers: resumed ? { range: `bytes=${had}-` } : {} }).catch((error) => {
     throw interrupted(error)
   })
-  if (response.status === 429) throw new Error(`Too many downloads for now: ${host} asks to wait. Try again later.`)
-  if (!response.ok || !response.body) throw new Error(`Cannot download ${name}: ${host} answered ${response.status}.`)
+  if (response.status === 429) {
+    throw new Problem(`Too many downloads for now: ${host} asks to wait. Try again later.`, `${host} chiede di aspettare prima di scaricare i modelli. Riprova più tardi.`)
+  }
+  if (!response.ok || !response.body) {
+    throw new Problem(`Cannot download ${name}: ${host} answered ${response.status}.`, `Non riesco a scaricare i modelli: ${host} risponde ${response.status}. Riprova più tardi.`)
+  }
 
   const appending = resumed && response.status === 206
   let bytes = appending ? had : 0
@@ -133,7 +141,10 @@ async function download(target: string, file: ModelFile, get: typeof fetch, arri
     if ((await checksum(part)) === file.sha256) return rename(part, target)
     await rm(part)
   }
-  throw new Error(`${basename(file.path)} arrived twice with a wrong checksum. Try again later.`)
+  throw new Problem(
+    `${basename(file.path)} arrived twice with a wrong checksum. Try again later.`,
+    'Un modello è arrivato rovinato per due volte. Riprova più tardi.',
+  )
 }
 
 /**

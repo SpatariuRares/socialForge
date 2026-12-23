@@ -6,7 +6,7 @@ import { BLOOPERS_FILE, type Place, type Placed, type Session, type Span } from 
 import { hundredths } from '../time.ts'
 import { audioFileOf } from './data.ts'
 import { decode } from './decode.ts'
-import { StoreError } from './errors.ts'
+import { Problem } from '../problem.ts'
 import { readBloopers, updateBloopers } from './file.ts'
 import { match, MATCH_RATE, profileOf } from './match.ts'
 
@@ -31,12 +31,12 @@ export interface Alignment {
 /** Finds the recording `clip` in the sessions of the post in folder `post` and fills the times of the clip. Writes nothing when no session clearly matches. */
 export async function alignSession(post: string, clip: string, options: AlignOptions = {}): Promise<Alignment> {
   const file = resolve(clip)
-  if (!existsSync(file)) throw new StoreError(`no clip at ${file}`)
+  if (!existsSync(file)) throw new Problem(`no clip at ${file}`)
   const bloopers = join(resolve(post), BLOOPERS_FILE)
   const ids = (readBloopers(post)?.sessions ?? []).map((session) => session.id).filter((id) => !options.session || id === options.session)
-  if (!ids.length) throw new StoreError(`${bloopers} has no session ${options.session ?? 'to align'}`)
+  if (!ids.length) throw new Problem(`${bloopers} has no session ${options.session ?? 'to align'}`)
   const heard = ids.filter((id) => existsSync(audioFileOf(id)))
-  if (!heard.length) throw new StoreError(`no audio on this computer for ${ids.map((id) => `session ${id} (${audioFileOf(id)})`).join(', ')}`)
+  if (!heard.length) throw new Problem(`no audio on this computer for ${ids.map((id) => `session ${id} (${audioFileOf(id)})`).join(', ')}`)
 
   const name = basename(file)
   const sound = await decode(file, MATCH_RATE)
@@ -47,12 +47,12 @@ export async function alignSession(post: string, clip: string, options: AlignOpt
   const [best, ...rest] = matches as [(typeof matches)[number], ...typeof matches]
   if (!best.clear) {
     const which = rest.length ? `any of the ${matches.length} sessions` : `session ${best.id}`
-    throw new StoreError(`${name} does not clearly match the audio of ${which} (confidence ${best.confidence.toFixed(2)}): nothing was written`)
+    throw new Problem(`${name} does not clearly match the audio of ${which} (confidence ${best.confidence.toFixed(2)}): nothing was written`)
   }
 
   updateBloopers(post, (saved) => {
     const session = saved.sessions.find((one) => one.id === best.id)
-    if (!session) throw new StoreError(`${bloopers} has no session ${best.id}`)
+    if (!session) throw new Problem(`${bloopers} has no session ${best.id}`)
     addClip(session, name, best.offset, sound.length / MATCH_RATE)
   })
   return { session: best.id, clip: name, offset: best.offset, confidence: best.confidence, others: rest.filter((one) => one.clear).map((one) => one.id) }
@@ -103,7 +103,7 @@ function addClip(session: Session, file: string, offset: number, duration: numbe
     }
     const [theirStart, theirEnd] = partInClip(placed, placed.clip)
     if (Math.min(end, theirEnd) - Math.max(start, theirStart) > TOUCH) {
-      throw new StoreError(
+      throw new Problem(
         `${file} and ${placed.clip.file} both hold seconds ${from} to ${to} of session ${session.id}: nothing was written. `
         + `To use ${file} instead, take ${placed.clip.file} off the \`clips\` of the session and align again`,
       )

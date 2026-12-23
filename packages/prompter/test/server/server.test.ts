@@ -1,5 +1,7 @@
 import { request } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DirectorError } from '../../src/director/director.ts'
+import { Problem } from '../../src/problem.ts'
 import { startServer } from '../../src/server/server.ts'
 import type { ScreenParts } from '../../src/server/parts.ts'
 import { directed, draft, fakeParts, heard, openPage, stumble } from './fakes.ts'
@@ -77,7 +79,7 @@ describe('the socket', () => {
   it('tells the page the drafts and the agent', async () => {
     const { url } = await serve()
     const page = await openPage(url)
-    expect(await page.next('ready')).toEqual({ type: 'ready', drafts: [{ id: draft.id, title: draft.title }], agent: 'claude' })
+    expect(await page.next('ready')).toEqual({ type: 'ready', folder: '/posts', drafts: [{ id: draft.id, title: draft.title }], agent: 'Claude Code' })
   })
 })
 
@@ -155,7 +157,7 @@ describe('the director', () => {
     const { page, listener, log } = await recording({}, { director: true })
     listener.events.phrase(heard('metto il lievito'))
     page.say({ type: 'end' })
-    expect(await page.next('directing')).toEqual({ type: 'directing', agent: 'claude' })
+    expect(await page.next('directing')).toEqual({ type: 'directing', agent: 'Claude Code' })
     expect(await page.next('director')).toEqual({ type: 'director', notes: directed.notes })
     expect(page.received.map(({ type }) => type).slice(-3)).toEqual(['finished', 'directing', 'director'])
     expect(log.asked).toEqual([{ draft, phrases: [heard('metto il lievito')], moments: [stumble] }])
@@ -171,11 +173,11 @@ describe('the director', () => {
 
   it('says when it failed, after the session is safe', async () => {
     const { page, log } = await recording(
-      { director: { agent: 'codex', direct: () => Promise.reject(new Error('no answer in 120 s')) } },
+      { director: { agent: 'Codex', direct: () => Promise.reject(new DirectorError('Codex non ha risposto in 90 secondi.')) } },
       { director: true },
     )
     page.say({ type: 'end' })
-    expect((await page.next('error')).message).toContain('codex')
+    expect((await page.next('error')).message).toBe('Il regista non ha dato note. Codex non ha risposto in 90 secondi. I momenti della ripresa restano.')
     expect(page.received.some(({ type }) => type === 'finished')).toBe(true)
     expect(log.closed.store).toBe(1)
   })
@@ -295,8 +297,8 @@ describe('when something goes wrong', () => {
 
   it('shows an error of the listener', async () => {
     const { page, listener } = await recording()
-    listener.events.error('the literal model stopped')
-    expect((await page.next('error')).message).toContain('the literal model stopped')
+    listener.events.error(new Problem('The literal model stopped.', 'L’ascolto si è interrotto.'))
+    expect((await page.next('error')).message).toBe('L’ascolto si è interrotto.')
   })
 
   it('ignores a message it does not know', async () => {

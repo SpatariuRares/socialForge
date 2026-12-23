@@ -22,6 +22,7 @@ const MICROPHONE_ERRORS = {
   NotAllowedError: 'Il browser non può usare il microfono. Consentilo dall’icona accanto all’indirizzo della pagina e, sul Mac, in Impostazioni di Sistema › Privacy e sicurezza › Microfono. Poi riprova.',
   NotFoundError: 'Non trovo nessun microfono. Collegane uno e riprova.',
   OverconstrainedError: 'Il microfono scelto non c’è più. Scegline un altro.',
+  NoMicrophones: 'Questo browser non dà accesso al microfono. Apri la pagina con Chrome, Edge, Safari o Firefox.',
   NotReadableError: 'Un’altra app sta usando il microfono. Chiudila e riprova.',
 }
 
@@ -95,16 +96,21 @@ function failed({ message }) {
 
 // Before the take
 
-function ready({ drafts, agent }) {
+function ready({ folder, drafts, agent }) {
   const chosen = $('draft').value
   const [placeholder, trial] = [$('draft').options[0], $('draft').querySelector('[value=trial]')]
   $('draft').replaceChildren(placeholder, ...drafts.map(({ id, title }) => new Option(title || id, `draft:${id}`)), trial)
   $('draft').value = [...$('draft').options].some(({ value }) => value === chosen) ? chosen : ''
 
+  $('no-drafts').hidden = drafts.length > 0
+  $('no-drafts').textContent = folder === null
+    ? 'Non so dove sono le bozze: riavvia il prompter con --content=<cartella dei contenuti>.'
+    : `Nessuna bozza in ${folder}. Una bozza è una cartella con dentro copy.json.`
+
   $('director').disabled = agent === null
   $('director-hint').textContent = agent === null
-    ? 'Nessun agente configurato: il regista resta spento.'
-    : `Se lo accendi, a fine ripresa il testo va al servizio di ${agent}. L’audio mai.`
+    ? 'Nessun agente configurato: per avere il regista riavvia con --agent=claude.'
+    : `Se lo accendi, a fine ripresa il testo di quello che hai detto, la bozza e le regole del progetto vanno al servizio di ${agent}. L’audio mai.`
   $('link').hidden = true
   $('start').disabled = false
 }
@@ -162,13 +168,14 @@ async function switchMicrophone(deviceId) {
   await microphone?.close()
   microphone = null
   try {
-    if (!navigator.mediaDevices) throw new Error('questo browser non dà accesso al microfono')
+    if (!navigator.mediaDevices) throw new DOMException('no access to microphones', 'NoMicrophones')
     microphone = await openMicrophone(deviceId, { heard, lost: microphoneLost })
     localStorage.setItem('microphone', microphone.deviceId)
     await fillMicrophones(microphone.deviceId)
     return true
   } catch (error) {
-    show($('microphone-error'), MICROPHONE_ERRORS[error.name] ?? `Il microfono non si apre: ${error.message}`)
+    console.error(error)
+    show($('microphone-error'), MICROPHONE_ERRORS[error.name] ?? 'Il microfono non si apre. Scegline un altro, o ricarica la pagina e riprova.')
     return false
   } finally {
     $('allow').disabled = false
@@ -364,7 +371,7 @@ function momentLine(moment, moments) {
   if (kind === 'stumble') {
     const repeated = moments.find(({ id }) => id === moment.repeated_by)
     const doubts = moment.words.length > 0 ? `Parole dubbie: ${moment.words.join(', ')}.` : ''
-    text.append(element('span', 'aside', [doubts, repeated && `Ripetuta bene a ${clock(repeated.session[0])}.`].filter(Boolean).join(' ')))
+    text.append(element('span', 'aside', [doubts, repeated && `Ridetta bene a ${clock(repeated.session[0])}.`].filter(Boolean).join(' ')))
   }
   if (kind === 'note' && moment.verdict) text.append(element('span', 'aside', VERDICTS[moment.verdict]))
   const line = element('li', '', element('span', 'when', clock(session[0])), element('span', 'label', KINDS[kind]), text)

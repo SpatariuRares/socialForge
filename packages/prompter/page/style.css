@@ -28,7 +28,7 @@ body {
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
-  font: 400 1.0625rem/1.5 'Archivo Variable', Archivo, system-ui, sans-serif;
+  font: 400 1.0625rem/1.5 system-ui, sans-serif;
 }
 
 h1, h2 { font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
@@ -106,7 +106,8 @@ input:focus-visible + .track { outline: 3px solid var(--brand); outline-offset: 
 #moments { margin-top: 1rem; border-top: 1px solid var(--rule); }
 #moments li { display: grid; grid-template-columns: 4rem 9.5rem 1fr; align-items: baseline; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); }
 .label { justify-self: start; padding: 0.125rem 0.625rem; border-radius: 1rem; background: var(--sunk); font-size: 0.9375rem; font-weight: 550; }
-[data-kind='stumble'] .label { background: var(--alert-soft); color: var(--alert); }
+/* A suspicion to listen to again, not a mistake. */
+[data-kind='stumble'] .label { background: var(--warn-soft); color: var(--warn); }
 [data-kind='repetition'] .label { background: var(--good-soft); color: var(--good); }
 [data-kind='note'] .label { background: var(--signal); color: var(--brand-strong); }
 .aside { display: block; color: var(--ink-soft); font-size: 0.9375rem; }

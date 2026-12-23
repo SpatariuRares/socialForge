@@ -42,7 +42,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
     pending: null as Heard | null,
   }
   const parts: ScreenParts = {
-    drafts: () => [draft],
+    drafts: () => ({ folder: '/posts', drafts: [draft] }),
     openSession(opened) {
       log.opened.push(opened)
       return {
@@ -87,7 +87,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       }
     },
     director: {
-      agent: 'claude',
+      agent: 'Claude Code',
       async direct(input) {
         log.asked.push(input)
         return directed

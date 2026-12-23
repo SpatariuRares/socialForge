@@ -1,6 +1,7 @@
 /** What the parts of the prompter hand to each other. Times are seconds from the session's start. */
 
 import type { Director, DirectorNote, Moment } from '../../../contracts/bloopers/bloopers.ts'
+import type { Problem } from './problem.ts'
 
 /** Every engine takes mono samples at this rate, from -1 to 1. */
 export const SAMPLE_RATE = 16_000
@@ -44,7 +45,7 @@ export interface ListenerEvents {
   pace(words: number, seconds: number, at: number): void
   /** At the pause that closes a phrase. */
   phrase(heard: Heard): void
-  error(message: string): void
+  error(problem: Problem): void
 }
 
 export type Band = 'calm' | 'brisk' | 'fast'
@@ -96,6 +97,12 @@ export interface Draft {
   folder: string
 }
 
+export interface Drafts {
+  /** Where they were looked for; null without a content folder. */
+  folder: string | null
+  drafts: Draft[]
+}
+
 /** Page to server, as JSON text. The microphone goes as binary messages: 16-bit little-endian mono at SAMPLE_RATE. */
 export type FromPage =
   /** `draft` null: a trial, nothing is saved. */
@@ -104,7 +111,7 @@ export type FromPage =
 
 /** Server to page, as JSON text. */
 export type ToPage =
-  | { type: 'ready'; drafts: { id: string; title: string }[]; agent: string | null }
+  | { type: 'ready'; folder: string | null; drafts: { id: string; title: string }[]; agent: string | null }
   | { type: 'loading'; what: string; done: number; total: number }
   | { type: 'started'; saving: string | null }
   | Exclude<TakeEvent, { type: 'ended' }>

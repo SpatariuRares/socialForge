@@ -4,10 +4,11 @@ import { fork } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Problem } from '../problem.ts'
 import { type Heard, type Listener, type ListenerEvents, SAMPLE_RATE } from '../types.ts'
 import { layWords, readAlphabet, type Sounds, written } from './align.ts'
 import { sileroDetector } from './detector.ts'
-import { type ModelProcess, startModel } from './model.ts'
+import { type ModelProcess, startModel, UNREAD } from './model.ts'
 import type { ModelPaths } from './models.ts'
 import { countWords, paceMeter } from './pace.ts'
 import { cutPhrases, type Phrase, rms, type VoiceDetector } from './phrases.ts'
@@ -37,8 +38,8 @@ export async function createListener(options: ListenerOptions, events: ListenerE
   const { models, fork = forkModel } = options
   const alphabet = readAlphabet(JSON.parse(await readFile(models.vocabulary, 'utf8')))
   let closed = false
-  const report = (message: string) => {
-    if (!closed) events.error(message)
+  const report = (problem: Problem) => {
+    if (!closed) events.error(problem)
   }
 
   const started = await Promise.allSettled([
@@ -70,7 +71,7 @@ export async function createListener(options: ListenerOptions, events: ListenerE
         }
         events.phrase(heard)
       } catch (error) {
-        report(`A phrase was lost: ${(error as Error).message}`)
+        report(new Problem(`A phrase was lost: ${(error as Error).message}.`, UNREAD))
       }
     })
   }

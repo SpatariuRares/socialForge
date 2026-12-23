@@ -56,7 +56,7 @@ test.each([
 ])('refuses an answer with %s', async (_what, answer) => {
   await expect(direct(prints(answer))).rejects.toMatchObject({
     name: 'DirectorError',
-    message: 'Il comando node ha risposto in una forma che non si può leggere.',
+    message: 'node ha risposto in una forma che non si può leggere.',
   })
 })
 

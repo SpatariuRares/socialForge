@@ -46,10 +46,10 @@ function script(offset: number, id: number): [at: number, event: TakeEvent][] {
 }
 
 const parts: ScreenParts = {
-  drafts: () => [
+  drafts: () => ({ folder: '/posts', drafts: [
     { id: '2026-12-23-pane', title: 'Il pane con il lievito madre', folder: '/posts/2026-12-23-pane' },
     { id: '2026-12-28-focaccia', title: 'La focaccia in teglia', folder: '/posts/2026-12-28-focaccia' },
-  ],
+  ] }),
   openSession: () => ({ save() {}, saveDirector() {}, audio() {}, close() {} }),
   createTake() {
     const moments = new Map<number, Moment>()
@@ -78,7 +78,7 @@ const parts: ScreenParts = {
     return { feed() {}, flush: () => wait(500), async close() {} }
   },
   director: {
-    agent: 'claude',
+    agent: 'Claude Code',
     async direct() {
       await wait(3_000)
       return {

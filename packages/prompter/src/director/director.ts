@@ -36,6 +36,7 @@ export interface FinishedTake {
 }
 
 export interface TakeDirector {
+  /** The name for people, the same everywhere. */
   agent: string
   /** Rejects only with a DirectorError. */
   direct(take: FinishedTake): Promise<Director>
@@ -54,7 +55,7 @@ export async function findDirector(settings: DirectorSettings, machine: Machine 
   const agent = chosen(settings.agent)
   const program = await findProgram(agent.program, machine)
   if (!program) throw new DirectorError(`${agent.title} non si trova su questo computer: installalo o scegli un altro regista.`)
-  return { agent: agent.id, direct: (take) => direct(agent, program, take, settings.timeout ?? TIMEOUT, machine.env) }
+  return { agent: agent.title, direct: (take) => direct(agent, program, take, settings.timeout ?? TIMEOUT, machine.env) }
 }
 
 function chosen(agent: AgentName | string[]): Agent {

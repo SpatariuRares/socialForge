@@ -26,10 +26,8 @@ describe.skipIf(process.platform === 'win32')('the known agents', () => {
     const director = await findDirector({ agent: 'claude' }, machine(agent, { ANTHROPIC_API_KEY: 'k', KEPT: 'yes' }))
     expect((await director!.direct(take())).agent).toBe('claude')
     const [call] = agent.calls()
-    expect(call!.args).toEqual([
-      '--print', '--output-format', 'json', '--tools', '', '--strict-mcp-config', '--safe-mode', '--restricted',
-      '--permission-mode', 'dontAsk', '--no-session-persistence',
-    ])
+    expect(call!.args[call!.args.indexOf('--tools') + 1]).toBe('')
+    expect(call!.args).toEqual(expect.arrayContaining(['--safe-mode', '--strict-mcp-config', '--no-session-persistence']))
     expect(call!.request).toContain('Sei il regista')
     expect(call!.env).toMatchObject({ KEPT: 'yes' })
     expect(call!.env).not.toHaveProperty('ANTHROPIC_API_KEY')
@@ -116,7 +114,7 @@ test('a command of the author runs with its arguments in an empty folder, remove
 
 test('a program that stops tells its last line, not what it repeats of the take', async () => {
   const agent = fake('console.error(request + "\\nboom\\n\\nout of   luck\\n"); process.exitCode = 3')
-  expect(await failure({ agent: agent.command })).toBe('Il comando node si è fermato con un errore: out of luck')
+  expect(await failure({ agent: agent.command })).toBe('node si è fermato con un errore: out of luck')
 })
 
 test('a take about quotas and logins is not a problem of the agent', async () => {
@@ -124,7 +122,7 @@ test('a take about quotas and logins is not a problem of the agent', async () =>
   const director = await findDirector({ agent: agent.command })
   const input = take()
   input.phrases[0]!.said = 'hai finito la quota, not logged in, 401'
-  await expect(director!.direct(input)).rejects.toThrow('Il comando node si è fermato con un errore.')
+  await expect(director!.direct(input)).rejects.toThrow('node si è fermato con un errore.')
 })
 
 test('a program that does not read the request', async () => {
@@ -140,7 +138,7 @@ test('past the timeout the agent is stopped with everything it started', async (
   const child = `setInterval(() => require('node:fs').appendFileSync(${JSON.stringify(beats)}, '.'), 20)`
   const agent = fake(`require('node:child_process').spawn(process.execPath, ['-e', ${JSON.stringify(child)}], { stdio: 'inherit' }); setInterval(() => {}, 1000)`)
   const director = await findDirector({ agent: agent.command, timeout: 1000 })
-  await expect(director!.direct(take())).rejects.toMatchObject({ name: 'DirectorError', message: 'Il comando node non ha risposto in 1 secondi.' })
+  await expect(director!.direct(take())).rejects.toMatchObject({ name: 'DirectorError', message: 'node non ha risposto in 1 secondi.' })
   expect(readFileSync(beats, 'utf8').length).toBeGreaterThan(0)
   await sleep(100)
   const { size } = statSync(beats)

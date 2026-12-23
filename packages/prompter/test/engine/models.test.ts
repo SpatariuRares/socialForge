@@ -100,7 +100,7 @@ test.each([
 ])('the answer %i is one clear line', async (status, message) => {
   await allBut('vad')
   const { fetch } = server(() => new Response('<html>', { status }))
-  await expect(ensureModels(folder, () => {}, { files, fetch })).rejects.toThrow(new Error(message))
+  await expect(ensureModels(folder, () => {}, { files, fetch })).rejects.toMatchObject({ message, italian: expect.stringContaining('più tardi') })
 })
 
 test('a broken connection says so and keeps what arrived', async () => {

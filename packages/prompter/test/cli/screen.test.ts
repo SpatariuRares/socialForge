@@ -4,6 +4,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { findProgram, thisMachine } from '../../src/director/find.ts'
 import type { Progress } from '../../src/engine/models.ts'
 import { unsupportedOn } from '../../src/listening.ts'
+import { Problem } from '../../src/problem.ts'
 import { fake, prints } from '../director/fake.ts'
 import { write } from '../store/support.ts'
 import { heard, swallowed } from '../take/support.ts'
@@ -78,6 +79,16 @@ describe('a take', () => {
     expect(await page.next('started')).toEqual({ type: 'started', saving: null })
   })
 
+  test('of a content folder without drafts: page and terminal say where they looked', async () => {
+    const { home } = computer()
+    const { root, content } = project(home)
+    write(join(root, 'reelforge.toml'), '[states]\ndrafts = "bozze"\n')
+    const screen = await start(['--content=pagina/content'])
+    const folder = join(content, 'bozze')
+    expect(screen.out).toContain(`no draft in ${folder}`)
+    expect(await (await screen.page()).next('ready')).toMatchObject({ folder, drafts: [] })
+  })
+
   test('forgives the words the author adds to the list, from the next take on', async () => {
     const { data } = computer()
     const { engine, phrases } = fakeEngine()
@@ -109,7 +120,7 @@ describe('what is remembered', () => {
     const next = await start([])
     expect(next.out).toContain(content)
     expect(next.out).toMatch(new RegExp(`project +${root.replaceAll('\\', '\\\\')}\n`))
-    if (process.platform !== 'win32') expect(await (await next.page()).next('ready')).toMatchObject({ agent: 'codex' })
+    if (process.platform !== 'win32') expect(await (await next.page()).next('ready')).toMatchObject({ agent: 'Codex' })
     await next.stop()
     await (await start(['--agent=off'])).stop()
     const off = await start([])
@@ -124,10 +135,40 @@ describe('what is remembered', () => {
     expect((await start([])).out).toContain(`the last one, ${content}, is not there now: only a trial`)
   })
 
-  test('a settings file broken by hand is as good as none', async () => {
+  test('what the author wrote in the settings is kept: the bands of the pace, and a command as the director', async () => {
+    const { data, home } = computer()
+    project(home)
+    const agent = fake(prints({ notes: [] }), 'regista.js')
+    const command = [...agent.command, 'due parole']
+    const file = write(join(data, 'settings.json'), { agent: command, calmUpTo: 1, briskUpTo: 2, mine: true })
+    const { engine, log } = fakeEngine()
+    const screen = await start(['--content=pagina/content'], engine)
+    expect(JSON.parse(readFileSync(file, 'utf8'))).toEqual({ agent: command, calmUpTo: 1, briskUpTo: 2, mine: true, content: join(home, 'pagina', 'content') })
+    const page = await screen.page()
+    expect(await page.next('ready')).toMatchObject({ agent: 'node' })
+    page.say({ type: 'start', draft: null, director: true })
+    await page.next('started')
+    log.events!.pace(6, 4, 4)
+    expect(await page.next('pace')).toMatchObject({ wordsPerSecond: 1.5, band: 'brisk' })
+    log.events!.phrase(heard('Il pane riposa tutta la notte.', 0.1))
+    page.say({ type: 'end' })
+    await page.next('director')
+    expect(agent.calls()[0]!.args).toEqual(['due parole'])
+  })
+
+  test.each([
+    ['{"content": 3', /cannot be read \(.*\): correct it or delete it$/],
+    ['{"calmUpTo": 5}', /: "calmUpTo" and "briskUpTo" are words per second, .* not 5 and 4\.5$/],
+    ['{"briskUpTo": "4"}', /: "calmUpTo" and "briskUpTo" are .* not 3\.5 and "4"$/],
+    ['{"agent": ["", "x"]}', /: "agent" is claude, codex, agy, null, or a command as a list .*, not \["","x"\]$/],
+  ])('a mistake in the settings (%s) is told in one line, and the file is left alone', async (text, message) => {
     const { data } = computer()
-    write(join(data, 'settings.json'), '{"content": 3')
-    expect((await start([])).out).toContain('only a trial')
+    const file = write(join(data, 'settings.json'), text)
+    const { code, out, err } = await run([])
+    expect([code, out]).toEqual([1, ''])
+    expect(err.trimEnd()).toMatch(message)
+    expect(err.trimEnd()).not.toContain('\n')
+    expect(readFileSync(file, 'utf8')).toBe(text)
   })
 })
 
@@ -200,6 +241,16 @@ describe('the models', () => {
     const page = await screen.page()
     page.say({ type: 'start', draft: null, director: false })
     await page.next('started')
+  })
+
+  test('that do not load are told in Italian on the page, and with their reason in the terminal', async () => {
+    computer()
+    const listen = () => Promise.reject(new Problem('The literal model did not start: no memory.', 'Uno dei modelli non parte.'))
+    const screen = await start([], fakeEngine({ listen }).engine)
+    const page = await screen.page()
+    page.say({ type: 'start', draft: null, director: false })
+    expect((await page.next('error')).message).toBe('Non riesco a cominciare. Uno dei modelli non parte.')
+    expect(screen.err).toContain('The literal model did not start: no memory.\n')
   })
 
   test('still on their way do not hold back the author who stops the prompter', async () => {

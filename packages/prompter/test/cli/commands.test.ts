@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process'
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, test } from 'vitest'
+import { Problem } from '../../src/problem.ts'
 import { write } from '../store/support.ts'
 import { heard, swallowed } from '../take/support.ts'
 import { computer, fakeEngine, run } from './support.ts'
@@ -11,7 +12,7 @@ const found = spawnSync('ffmpeg', ['-version']).status === 0
 test('--help prints the usage', async () => {
   const help = await run(['--help'])
   expect([help.code, help.err]).toEqual([0, ''])
-  expect(help.out).toMatch(/^Usage:\n  prompter \[--content=<folder>\]/)
+  expect(help.out).toMatch(/^Usage, from the root of the repository:\n  npm run prompter -- \[--content=<folder>\]/)
   expect(await run(['check', '-h'])).toEqual(help)
 })
 
@@ -31,7 +32,7 @@ test.each([
   computer()
   const { code, out, err } = await run(argv)
   expect([code, out]).toEqual([2, ''])
-  expect(err).toMatch(new RegExp(`^${message.replaceAll('[', '\\[')}\nUsage:`))
+  expect(err).toMatch(new RegExp(`^${message.replaceAll('[', '\\[')}\nUsage, `))
 })
 
 test('a recording, a post or a clip that is not there is told in one line', async () => {
@@ -86,7 +87,7 @@ describe.skipIf(!found)('check', () => {
     const { code, err } = await run(['check', 'take1.m4a'], {
       ...engine,
       listen: async (models, events) => {
-        events.error('The literal model could not read a phrase: no memory.')
+        events.error(new Problem('The literal model could not read a phrase: no memory.', 'Una frase non è stata controllata.'))
         return engine.listen(models, events)
       },
     })

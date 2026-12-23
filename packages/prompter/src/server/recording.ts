@@ -1,5 +1,5 @@
 /** One take: the microphone goes to the listener, what it hears to the take, the answers to the page and the disk. */
-import { reason } from '../problem.ts'
+import { inItalian } from '../problem.ts'
 import { type Draft, type Heard, SAMPLE_RATE, type SessionStore, type TakeEvent, type ToPage } from '../types.ts'
 import { gapFinder } from './gaps.ts'
 import type { ScreenParts } from './parts.ts'
@@ -41,7 +41,7 @@ export async function startRecording(
       job(store)
       return true
     } catch (error) {
-      const message = `Non riesco a salvare: ${reason(error)}`
+      const message = inItalian(error)
       if (!failures.has(message)) say({ type: 'error', message })
       failures.add(message)
       return false
@@ -93,8 +93,8 @@ export async function startRecording(
   async function finish(options: { director: boolean }): Promise<void> {
     try {
       await listener.flush().finally(() => listener.close())
-    } catch (error) {
-      say({ type: 'error', message: `L’ascolto si è chiuso male: ${reason(error)}` })
+    } catch {
+      say({ type: 'error', message: 'L’ascolto si è chiuso male: l’ultima frase può mancare.' })
     }
     const moments = take.moments()
     const unsaved = someUnsaved ? moments.filter((moment) => !write((store) => store.save(moment))).length : 0
@@ -112,7 +112,7 @@ export async function startRecording(
       write((store) => store.saveDirector(answer))
       say({ type: 'director', notes: answer.notes })
     } catch (error) {
-      say({ type: 'error', message: `Il regista (${agent}) non ha risposto. I momenti della ripresa restano. ${reason(error)}` })
+      say({ type: 'error', message: `Il regista non ha dato note. ${inItalian(error)} I momenti della ripresa restano.` })
     }
   }
 
@@ -124,7 +124,7 @@ export async function startRecording(
         phrases.push(heard)
         answer(take.phrase(heard))
       },
-      error: (message) => say({ type: 'error', message: `Problema nell’ascolto: ${message}` }),
+      error: (problem) => say({ type: 'error', message: inItalian(problem) }),
     },
     (what, done, total) => say({ type: 'loading', what, done, total }),
   )

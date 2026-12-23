@@ -5,7 +5,7 @@ import type { Director, Moment, Session } from '../../../../contracts/bloopers/b
 import { withOffset } from '../time.ts'
 import { SAMPLE_RATE, type Draft, type SessionStore } from '../types.ts'
 import { audioFileOf, sessionsFolder } from './data.ts'
-import { StoreError } from './errors.ts'
+import { Problem } from '../problem.ts'
 import { readBloopers, updateBloopers } from './file.ts'
 
 /** Every field a moment of the contract can have: what a new version of a moment replaces. Others were added by hand and stay. */
@@ -18,7 +18,7 @@ const addedByHand = (moment: Moment): object => Object.fromEntries(Object.entrie
 
 /**
  * Starts the session of a take of `draft`.
- * Throws a StoreError before the recording starts when the post's `bloopers.json` cannot be read.
+ * Throws a Problem before the recording starts when the post's `bloopers.json` cannot be read.
  */
 export function openSession(draft: Draft, startedAt: Date): SessionStore {
   readBloopers(draft.folder)
@@ -55,7 +55,11 @@ export function openSession(draft: Draft, startedAt: Date): SessionStore {
   }
 }
 
-const unwritable = (path: string, error: unknown): StoreError => new StoreError(`${path} cannot be written (${(error as Error).message})`)
+const unwritable = (path: string, error: unknown): Problem =>
+  new Problem(
+    `${path} cannot be written (${(error as Error).message})`,
+    'Non riesco a salvare l’audio della ripresa su questo computer: controlla che il disco non sia pieno.',
+  )
 
 interface Wav extends Pick<SessionStore, 'audio' | 'close'> {
   /** How long it is so far. */

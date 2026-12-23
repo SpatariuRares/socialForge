@@ -113,7 +113,7 @@ test('a model that stops is reported, starts again and answers the phrase it was
   listener.feed(phrase())
   children.context[0]!.reply()
   children.literal[0]!.emit('exit', null, 'SIGSEGV')
-  expect(events.error.mock.calls).toEqual([['The literal model stopped: SIGSEGV. It is starting again.']])
+  expect(events.error.mock.calls).toMatchObject([[{ message: 'The literal model stopped: SIGSEGV. It is starting again.', italian: expect.stringContaining('sta ripartendo') }]])
   children.literal[1]!.reply()
   await listener.flush()
   expect(events.phrase).toHaveBeenCalledOnce()
@@ -129,7 +129,7 @@ test('a model that stops twice is not started again, and nothing hangs', async (
   children.context[0]!.reply()
   await listener.flush()
   expect(children.literal).toHaveLength(2)
-  expect(events.error).toHaveBeenLastCalledWith('The literal model stopped again: exit code 1. Start the prompter again.')
+  expect(events.error).toHaveBeenLastCalledWith(expect.objectContaining({ message: 'The literal model stopped again: exit code 1. Start the prompter again.' }))
   expect(events.phrase).not.toHaveBeenCalled()
 })
 
@@ -142,7 +142,7 @@ test('a phrase a model cannot read is reported and the next one still comes', as
   literal.reply()
   literal.reply()
   await listener.flush()
-  expect(events.error).toHaveBeenCalledWith('The context model could not read a phrase: out of memory.')
+  expect(events.error).toHaveBeenCalledWith(expect.objectContaining({ message: 'The context model could not read a phrase: out of memory.' }))
   expect(events.phrase).toHaveBeenCalledOnce()
 })
 

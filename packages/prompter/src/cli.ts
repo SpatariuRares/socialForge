@@ -2,16 +2,15 @@ import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 import { check, clock, momentLines } from './check.ts'
-import type { AgentName } from './director/agents.ts'
 import { DirectorError, findDirector, type TakeDirector } from './director/director.ts'
 import type { ModelPaths, Progress } from './engine/models.ts'
 import { type Engine, engine as speech, sharedModels } from './listening.ts'
 import { screenParts } from './screen.ts'
-import { reason } from './problem.ts'
+import { Problem, reason } from './problem.ts'
 import { startServer } from './server/server.ts'
-import { AGENT_NAMES, createKnownWords, knownWordsFile, readSettings, saveSettings } from './settings.ts'
+import { AGENT_NAMES, type AgentSetting, createKnownWords, knownWordsFile, readSettings, saveSettings } from './settings.ts'
 import { decode } from './store/decode.ts'
-import { alignSession, listDrafts, StoreError } from './store/index.ts'
+import { alignSession, listDrafts } from './store/index.ts'
 import { SAMPLE_RATE } from './types.ts'
 
 export interface Io {
@@ -25,17 +24,17 @@ export interface Io {
 
 const PORT = 4330
 
-const USAGE = `Usage:
-  prompter [--content=<folder>] [--project=<folder>] [--agent=claude|codex|agy|off] [--port=<n>] [--no-open]
+const RUN = 'npm run prompter --'
+
+const USAGE = `Usage, from the root of the repository:
+  ${RUN} [--content=<folder>] [--project=<folder>] [--agent=claude|codex|agy|off] [--port=<n>] [--no-open]
       Opens the screen that listens while you record. --content and --agent are remembered.
-  prompter check <recording> [--json]
+  ${RUN} check <recording> [--json]
       Listens to a recording and prints its moments. Writes nothing.
-  prompter align <post folder> <clip> [--session=<id>]
-      Writes the times of the phone's clip in the post's bloopers.json.
+  ${RUN} align <post folder> <clip> [--session=<id>]
+      Writes the times of one of the phone's clips in the post's bloopers.json.
 `
 
-/** A failure told in one line. */
-class CommandError extends Error {}
 /** The command line is not one of ours. */
 class UsageError extends Error {}
 
@@ -55,7 +54,7 @@ export async function main(argv: string[], io: Io, engine: Engine = speech): Pro
       io.stderr(`${error.message}\n${USAGE}`)
       return 2
     }
-    if (error instanceof CommandError || error instanceof StoreError) {
+    if (error instanceof Problem) {
       io.stderr(`${error.message}\n`)
       return 1
     }
@@ -96,11 +95,11 @@ const isFolder = (path: string): boolean => statSync(path, { throwIfNoEntry: fal
 
 function folderOf(path: string, what: string): string {
   const folder = pathOf(path)
-  if (!isFolder(folder)) throw new CommandError(`no ${what} folder at ${folder}`)
+  if (!isFolder(folder)) throw new Problem(`no ${what} folder at ${folder}`)
   return folder
 }
 
-function agentOf(name: string): AgentName | null {
+function agentOf(name: string): AgentSetting {
   if (name === 'off') return null
   const agent = AGENT_NAMES.find((one) => one === name)
   if (!agent) throw new UsageError(`--agent is ${AGENT_NAMES.join(', ')} or off, not ${name}`)
@@ -115,7 +114,7 @@ function portOf(text: string | undefined): number {
 }
 
 function supported(engine: Engine): void {
-  if (engine.unsupported) throw new CommandError(engine.unsupported)
+  if (engine.unsupported) throw new Problem(engine.unsupported)
 }
 
 async function runScreen(argv: string[], io: Io, engine: Engine): Promise<number> {
@@ -137,20 +136,23 @@ async function runScreen(argv: string[], io: Io, engine: Engine): Promise<number
   const content = settings.content && isFolder(settings.content) ? settings.content : null
   const parent = content && dirname(content)
   const project = folder ?? (parent && existsSync(join(parent, 'reelforge.toml')) ? parent : null)
+  const found = content && listDrafts(content, project)
   const director = await directorOf(settings.agent, io)
   const models = sharedModels(engine)
   const closing = new AbortController()
-  const { url, close } = await startServer(screenParts({ content, project, director, engine, models, closing: closing.signal }), { port }).catch((error) => {
+  const { url, close } = await startServer(screenParts({
+    content, project, director, pace: last.pace, engine, models, closing: closing.signal, report: (message) => io.stderr(`${message}\n`),
+  }), { port }).catch((error) => {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error
-    throw new CommandError(`port ${port} is taken: the prompter may be open already at http://127.0.0.1:${port}. Another one needs --port=<n>`)
+    throw new Problem(`port ${port} is taken: the prompter may be open already at http://127.0.0.1:${port}. Another one needs --port=<n>`)
   })
 
   const missing = settings.content && !content ? `the last one, ${settings.content}, is not there now` : 'none'
   io.stdout([
     `Prompter at ${url} (Ctrl+C closes it)`,
-    `  content      ${content ? `${content} (drafts: ${listDrafts(content).length})` : `${missing}: only a trial, nothing is saved. Give it with --content=<folder>`}`,
+    `  content      ${found ? `${content} (${found.drafts.length ? `drafts: ${found.drafts.length}` : `no draft in ${found.folder}: a draft is a folder with a copy.json`})` : `${missing}: only a trial, nothing is saved. Give it with --content=<folder>`}`,
     `  project      ${project ?? 'none'}`,
-    `  director     ${director ? `${director.agent}: when you turn it on, the text of the take goes to its service` : 'off'}`,
+    `  director     ${director ? `${director.agent}: when you turn it on, the text of the take, the draft and the project's rules go to its service; the audio never` : 'off'}`,
     `  known words  ${knownWordsFile()}`,
     '',
   ].join('\n'))
@@ -170,12 +172,12 @@ async function runScreen(argv: string[], io: Io, engine: Engine): Promise<number
 }
 
 /** Without its agent the prompter still listens. */
-async function directorOf(agent: AgentName | null, io: Io): Promise<TakeDirector | null> {
+async function directorOf(agent: AgentSetting, io: Io): Promise<TakeDirector | null> {
   try {
     return await findDirector({ agent })
   } catch (error) {
     if (!(error instanceof DirectorError)) throw error
-    io.stderr(`${agent} is not on this computer: the director stays off. Install it, or choose another one with --agent=\n`)
+    io.stderr(`${Array.isArray(agent) ? agent[0] : agent} is not on this computer: the director stays off. Install it, or choose another one with --agent=\n`)
     return null
   }
 }
@@ -197,7 +199,7 @@ async function runCheck(argv: string[], io: Io, engine: Engine): Promise<number>
   if (!recording || others.length) throw new UsageError('check takes one recording')
   supported(engine)
   const file = pathOf(recording)
-  if (!existsSync(file)) throw new CommandError(`no recording at ${file}`)
+  if (!existsSync(file)) throw new Problem(`no recording at ${file}`)
   const sound = await decode(file, SAMPLE_RATE)
   const seconds = sound.length / SAMPLE_RATE
 
@@ -210,11 +212,11 @@ async function runCheck(argv: string[], io: Io, engine: Engine): Promise<number>
   try {
     models = await engine.models(tellDownload(io.stderr))
   } catch (error) {
-    throw new CommandError(reason(error))
+    throw new Problem(reason(error))
   }
   io.stderr(`Listening to ${basename(file)} (${clock(seconds)})…\n`)
   const moments = await check(sound, engine, models, complain).catch((error) => {
-    throw new CommandError(reason(error))
+    throw new Problem(reason(error))
   })
   if (flags.has('--json')) io.stdout(`${JSON.stringify({ recording: basename(file), seconds: Math.round(seconds * 100) / 100, moments }, null, 2)}\n`)
   else io.stdout([...momentLines(moments), `Moments: ${moments.length}`, ''].join('\n'))
