@@ -17,7 +17,7 @@ interface ModelFile {
 }
 
 const PARAKEET = 'https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/47ae16ffe8296c615b38407145d645adf5f9e8c0'
-const LITERAL = 'https://huggingface.co/XDcobra/wav2vec2-large-xlsr-53-italian-ONNX/resolve/6649e00b79ac5408bd28acf8660a3a903c77be07/onnx'
+const LITERAL = 'https://huggingface.co/XDcobra/wav2vec2-large-xlsr-53-italian-ONNX/resolve/6649e00b79ac5408bd28acf8660a3a903c77be07'
 const VAD = 'https://huggingface.co/csukuangfj/vad/resolve/fba88cd2e921609e7675c3aaf51e0b9b295da4bc'
 
 export const MODEL_FILES = {
@@ -53,7 +53,7 @@ export const MODEL_FILES = {
   },
   literal: {
     path: 'literal/model_int8.onnx',
-    url: `${LITERAL}/model_int8.onnx`,
+    url: `${LITERAL}/onnx/model_int8.onnx`,
     size: 355_019_293,
     sha256: 'a1674f6583c01b638fc91392ae4383b1d5780056cf09dc6425d98243fb1e3d14',
   },
