@@ -4,7 +4,7 @@ import { findDirector } from '../../src/director/director.ts'
 import { fake, prints, take } from './fake.ts'
 
 const GOOD = { notes: [{ kind: 'redo', phrases: [2], text: 'La parola farina non si capisce.' }] }
-const NOTE = { kind: 'redo', session: [5, 8.5], clip: null, text: 'La parola farina non si capisce.' }
+const NOTE = { kind: 'redo', places: [{ session: [5, 8.5], clip: null }], text: 'La parola farina non si capisce.' }
 
 async function direct(body: string, input = take(), timeout?: number) {
   const director = await findDirector({ agent: fake(body).command, ...(timeout ? { timeout } : {}) })
@@ -71,17 +71,16 @@ test('keeps the first eight notes', async () => {
     ['Nota 1.', 'Nota 2.', 'Nota 3.', 'Nota 4.', 'Nota 5.', 'Nota 6.', 'Nota 7.', 'Nota 8.'])
 })
 
-test('phrases in a row are one span, phrases far apart are one note each', async () => {
+test('a note stays one: phrases in a row are one place, phrases far apart one each', async () => {
   const notes = [
     { kind: 'keep', phrases: [2, 1], text: 'Bene l\'inizio.' },
     { kind: 'decide', phrases: [5, 6], text: 'Duecento o centottanta gradi?' },
     { kind: 'decide', phrases: [6, 1], text: 'Tre trucchi, ma ne dici due.' },
   ]
-  expect((await direct(prints({ notes }))).notes.map(({ session, text }) => [session, text])).toEqual([
-    [[1.2, 8.5], 'Bene l\'inizio.'],
-    [[20, 63], 'Duecento o centottanta gradi?'],
-    [[1.2, 4], 'Tre trucchi, ma ne dici due.'],
-    [[60, 63], 'Tre trucchi, ma ne dici due.'],
+  expect((await direct(prints({ notes }))).notes.map(({ places, text }) => [places.map(({ session }) => session), text])).toEqual([
+    [[[1.2, 8.5]], 'Bene l\'inizio.'],
+    [[[20, 63]], 'Duecento o centottanta gradi?'],
+    [[[1.2, 4], [60, 63]], 'Tre trucchi, ma ne dici due.'],
   ])
 })
 
@@ -93,7 +92,7 @@ test('an empty take asks nothing', async () => {
 })
 
 const spoken = (verdict: Note['verdict'], changes: Partial<Note> = {}): Note => ({
-  id: 1, kind: 'note', session: [13, 14.4], clip: null, said: 'nota', verdict, about: [9.1, 12], ...changes,
+  id: 1, kind: 'note', session: [13, 14.4], clip: null, said: 'nota', verdict, about: { session: [9.1, 12], clip: null }, ...changes,
 })
 
 test.each([
@@ -104,11 +103,6 @@ test.each([
   const notes = ['keep', 'redo', 'decide', 'blooper'].map((kind) => ({ kind, phrases: [3], text: 'Nota.' }))
   const director = await direct(prints({ notes }), take({ moments: [spoken(verdict)] }))
   expect(director.notes.map(({ kind }) => kind)).toEqual(left)
-})
-
-test('a spoken note already in the times of the clip still finds its phrase', async () => {
-  const moments = [spoken('keep', { clip: [3, 4.4], about: [-0.9, 2] })]
-  expect((await direct(prints({ notes: [{ kind: 'redo', phrases: [3], text: 'Nota.' }] }), take({ moments }))).notes).toEqual([])
 })
 
 test('the last spoken note on a phrase counts', async () => {

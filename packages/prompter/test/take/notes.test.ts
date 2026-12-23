@@ -86,7 +86,7 @@ describe('a spoken note', () => {
     const r = recording()
     r.say(speech) // 0.5 to 2.8
     r.say('Tieni questa.')
-    expect(r.moments).toMatchObject([{ kind: 'note', session: [3.3, 3.93], clip: null, about: [0.5, 2.8] }])
+    expect(r.moments).toMatchObject([{ kind: 'note', session: [3.3, 3.93], clip: null, about: { session: [0.5, 2.8], clip: null } }])
   })
 
   test('is about the last phrase that says something, past asides and other notes', () => {
@@ -96,7 +96,7 @@ describe('a spoken note', () => {
     r.say('Questa è andata bene.')
     r.say('Anzi no, riprendiamo.')
     r.say('Eliminala.')
-    expect(r.moments).toMatchObject([{ about: [0.5, 2.8] }, { about: [0.5, 2.8] }])
+    expect(r.moments).toMatchObject([{ about: { session: [0.5, 2.8], clip: null } }, { about: { session: [0.5, 2.8], clip: null } }])
   })
 
   test('is about nothing when nothing was said before', () => {
@@ -110,7 +110,7 @@ describe('a spoken note', () => {
     r.say('Domani ti racconto una storia di mare. Ok, questa è andata bene.')
     // Seven words from 0.5, then the note from the eighth.
     expect(r.moments).toMatchObject([
-      { kind: 'note', said: 'Ok, questa è andata bene.', session: [2.83, 4.47], about: [0.5, 2.8], verdict: 'keep' },
+      { kind: 'note', said: 'Ok, questa è andata bene.', session: [2.83, 4.47], about: { session: [0.5, 2.8], clip: null }, verdict: 'keep' },
     ])
   })
 
@@ -135,7 +135,7 @@ describe('a spoken note', () => {
     r.say(speech)
     r.say('Questa è andata male, la rifaccio. Oggi ti racconto una storia di mare.')
     expect(r.moments).toMatchObject([
-      { kind: 'note', said: 'Questa è andata male, la rifaccio.', verdict: 'drop', about: [0.5, 2.8] },
+      { kind: 'note', said: 'Questa è andata male, la rifaccio.', verdict: 'drop', about: { session: [0.5, 2.8], clip: null } },
       { kind: 'repetition', said: 'Oggi ti racconto una storia di mare.' },
     ])
   })

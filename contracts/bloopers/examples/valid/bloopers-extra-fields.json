@@ -4,7 +4,7 @@
   "sessions": [
     {
       "id": "2026-12-23T17:30:00Z",
-      "clip": null,
+      "clips": [],
       "place": "kitchen",
       "moments": [
         { "id": 1, "kind": "repetition", "session": [3, 5], "clip": null, "said": "si parte", "comment": "my favourite" }

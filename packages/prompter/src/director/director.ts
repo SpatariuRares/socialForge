@@ -132,7 +132,7 @@ function toNotes(notes: AgentNote[], { phrases, moments }: FinishedTake): Direct
   return notes
     .filter((note) => note.phrases.every((number) => phrases[number - 1]) && !against(note))
     .slice(0, MOST_NOTES)
-    .flatMap(({ kind, phrases: numbers, text }) => spans(phrases, numbers).map((session) => ({ kind, session, clip: null, text })))
+    .map(({ kind, phrases: numbers, text }) => ({ kind, places: spans(phrases, numbers).map((session) => ({ session, clip: null })), text }))
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 160)

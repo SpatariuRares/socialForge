@@ -11,8 +11,8 @@ const STARTED = new Date('2026-12-23T17:30:00Z')
 const LATER = new Date('2026-12-23T18:05:09Z')
 const stumble: Stumble = { id: 1, kind: 'stumble', session: [1, 3], clip: null, said: 'la marea sale', heard: 'la mara sale', words: ['marea'] }
 const repetition: Repetition = { id: 2, kind: 'repetition', session: [4, 6], clip: null, said: 'la marea sale' }
-const note: Note = { id: 3, kind: 'note', session: [7, 8], clip: null, said: 'tieni questa', verdict: 'keep', about: [4, 6] }
-const director: Director = { agent: 'claude', at: '2026-12-23T18:37:00+01:00', notes: [{ kind: 'keep', session: [4, 6], clip: null, text: 'Clear.' }] }
+const note: Note = { id: 3, kind: 'note', session: [7, 8], clip: null, said: 'tieni questa', verdict: 'keep', about: { session: [4, 6], clip: null } }
+const director: Director = { agent: 'claude', at: '2026-12-23T18:37:00+01:00', notes: [{ kind: 'keep', places: [{ session: [4, 6], clip: null }], text: 'Clear.' }] }
 
 let data: string
 let draft: Draft
@@ -33,7 +33,7 @@ describe('bloopers.json', () => {
     const session = openSession(draft, STARTED)
     expect(existsSync(file())).toBe(false)
     session.save(stumble)
-    expect(saved()).toEqual({ schema_version: 1, sessions: [{ id: '2026-12-23T18:30:00+01:00', clip: null, moments: [stumble], director: null }] })
+    expect(saved()).toEqual({ schema_version: 1, sessions: [{ id: '2026-12-23T18:30:00+01:00', clips: [], moments: [stumble], director: null }] })
     session.save(repetition)
     session.save(note)
     expect(saved().sessions[0]!.moments).toEqual([stumble, repetition, note])
@@ -58,6 +58,33 @@ describe('bloopers.json', () => {
     expect(saved().sessions[0]).toMatchObject({ moments: [stumble], director })
   })
 
+  test('a take without moments leaves its session too when it closes, or its clip could not be aligned', () => {
+    const session = openSession(draft, STARTED)
+    session.audio(new Float32Array(3 * 16_000))
+    expect(existsSync(file())).toBe(false)
+    session.close()
+    session.close()
+    expect(saved().sessions).toEqual([{ id: '2026-12-23T18:30:00+01:00', clips: [], moments: [], director: null }])
+    session.saveDirector(director)
+    expect(saved().sessions).toEqual([{ id: '2026-12-23T18:30:00+01:00', clips: [], moments: [], director }])
+  })
+
+  test('a start by mistake, of less than three seconds, leaves none', () => {
+    const session = openSession(draft, STARTED)
+    session.audio(new Float32Array(2 * 16_000))
+    session.close()
+    expect(existsSync(file())).toBe(false)
+  })
+
+  test('closing does not write again a session that is there', () => {
+    const session = openSession(draft, STARTED)
+    session.audio(new Float32Array(3 * 16_000))
+    session.save(stumble)
+    write(file(), { schema_version: 1, sessions: [] })
+    session.close()
+    expect(saved().sessions).toEqual([])
+  })
+
   test('other sessions, hand edits and unknown fields made while recording are kept', () => {
     openSession(draft, STARTED).save(stumble)
     const second = openSession(draft, LATER)
@@ -74,8 +101,8 @@ describe('bloopers.json', () => {
       schema_version: 1,
       reviewed: true,
       sessions: [
-        { id: '2026-12-23T18:30:00+01:00', clip: null, moments: [{ ...stumble, said: 'corrected by hand' }], director: null },
-        { id: '2026-12-23T19:05:09+01:00', clip: null, place: 'kitchen', moments: [{ ...stumble, comment: 'my favourite', repeated_by: 2 }, repetition], director: null },
+        { id: '2026-12-23T18:30:00+01:00', clips: [], moments: [{ ...stumble, said: 'corrected by hand' }], director: null },
+        { id: '2026-12-23T19:05:09+01:00', clips: [], place: 'kitchen', moments: [{ ...stumble, comment: 'my favourite', repeated_by: 2 }, repetition], director: null },
       ],
     })
   })

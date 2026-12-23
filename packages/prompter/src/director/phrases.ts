@@ -11,12 +11,8 @@ export function phrasesIn(phrases: Heard[], [from, to]: Span): number[] {
   )
 }
 
-/** The phrases a spoken note is about: `about` is in seconds of the clip once the note has them. */
-export function phrasesOfNote(phrases: Heard[], note: Note): number[] {
-  if (!note.about) return []
-  const shift = note.clip ? note.session[0] - note.clip[0] : 0
-  return phrasesIn(phrases, [note.about[0] + shift, note.about[1] + shift])
-}
+/** The phrases a spoken note is about. */
+export const phrasesOfNote = (phrases: Heard[], { about }: Note): number[] => (about ? phrasesIn(phrases, about.session) : [])
 
 /** What the author said of each phrase: the last word counts. */
 export function verdicts(phrases: Heard[], moments: Moment[]): Map<number, 'keep' | 'drop'> {

@@ -1,0 +1,1 @@
+{ "schema_version": 1, "sessions": [{ "id": "2026-12-23T18:30:00+01:00", "clips": ["take1.mp4"], "moments": [{ "id": 1, "kind": "repetition", "session": [1, 2], "clip": [0, 1], "said": "si parte" }], "director": null }] }

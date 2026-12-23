@@ -24,7 +24,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - S5 · Pace. Words per second over the last few seconds. Starting bands, adjustable: calm up to 3.5, brisk up to 4.5, too fast above.
 - S6 · Repetition. When the author says the phrase again and it comes out well, the box returns to green without a click. Both versions stay in the file, linked.
 - S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones.
-- S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. Until then an entry only has the seconds of the session.
+- S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. A session may have several clips, each aligned by itself. Until then an entry only has the seconds of the session.
 - S17 · End of the take. The author says "ok, finito", or uses the button on the page. A long silence never ends a take.
 - S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project. A spoken "eliminala" is a note for the agent that does the montage, not a cut.
 - S10 · Spoken notes. A phrase that comments on the take ("tieni questa", "elimina questa", "questa è andata bene", "questa è andata male") is saved as a moment of kind `note`, with the author's words and `keep`, `drop` or null when the meaning is unclear. `about` names the phrase just before it. The box does not judge a note.
@@ -43,26 +43,38 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
   "sessions": [
     {
       "id": "2026-12-23T18:30:00+01:00",
-      "clip": "take1.mp4",
+      "clips": ["take1.mp4", "take2.mp4"],
       "moments": [
         {
           "id": 1,
           "kind": "stumble",
           "session": [41.2, 44.0],
-          "clip": [37.0, 39.8],
+          "clip": { "file": "take1.mp4", "span": [37.0, 39.8] },
           "said": "poi aggiungo il lievito rinfrescato",
           "heard": "poi aggiungo il lieto rifescato",
           "words": ["lievito", "rinfrescato"],
           "repeated_by": 2
         },
-        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "poi aggiungo il lievito rinfrescato" },
-        { "id": 3, "kind": "note", "session": [49.6, 51.0], "clip": [45.4, 46.8], "said": "questa è andata bene, tienila", "verdict": "keep", "about": [41.8, 44.7] }
+        { "id": 2, "kind": "repetition", "session": [66.0, 68.9], "clip": { "file": "take2.mp4", "span": [1.8, 4.7] }, "said": "poi aggiungo il lievito rinfrescato" },
+        {
+          "id": 3,
+          "kind": "note",
+          "session": [69.6, 71.0],
+          "clip": { "file": "take2.mp4", "span": [5.4, 6.8] },
+          "said": "questa è andata bene, tienila",
+          "verdict": "keep",
+          "about": { "session": [66.0, 68.9], "clip": { "file": "take2.mp4", "span": [1.8, 4.7] } }
+        }
       ],
       "director": {
         "agent": "claude",
         "at": "2026-12-23T18:37:00+01:00",
         "notes": [
-          { "kind": "redo", "session": [107.4, 109.9], "clip": [103.2, 105.7], "text": "La temperatura dell'acqua non si capisce, ed è il punto del video." }
+          {
+            "kind": "redo",
+            "places": [{ "session": [107.4, 109.9], "clip": { "file": "take2.mp4", "span": [43.2, 45.7] } }],
+            "text": "La temperatura dell'acqua non si capisce, ed è il punto del video."
+          }
         ]
       }
     }
@@ -70,10 +82,10 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 }
 ```
 
-- `clip` is null, in the session and in the moment, until `align` has run.
+- Takes makes one file at each pause, so a session has several clips: `clips` names those aligned so far, in order of time. `clip` is where something is in one of them, null until `align` has found it.
 - `said` is the best guess of the intended words; `heard` is what the literal model wrote. A moment is a suspicion, never a verdict.
-- `about` is in seconds of the clip, or of the session while `clip` is null. The agent reads the words of the note too: `verdict` and `about` are the prompter's guess.
-- `director` is null when it is off. Its notes are `keep`, `redo`, `decide` (two parts that contradict each other) or `blooper`.
+- `about` is the phrase of the note, in both times. The agent reads the words of the note too: `verdict` and `about` are the prompter's guess.
+- `director` is null when it is off. Its notes are `keep`, `redo`, `decide` (two parts that contradict each other) or `blooper`. Each has one or more `places`: a contradiction is one note with both phrases.
 - The file holds text and times only. Clips and session audio stay out of the post folder and of git.
 
 ### Effects on the other packages

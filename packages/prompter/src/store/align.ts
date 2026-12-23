@@ -2,7 +2,7 @@
 
 import { existsSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
-import { BLOOPERS_FILE, type Note, type Session, type Span } from '../../../../contracts/bloopers/bloopers.ts'
+import { BLOOPERS_FILE, type Place, type Placed, type Session, type Span } from '../../../../contracts/bloopers/bloopers.ts'
 import { hundredths } from '../time.ts'
 import { audioFileOf } from './data.ts'
 import { decode } from './decode.ts'
@@ -53,39 +53,61 @@ export async function alignSession(post: string, clip: string, options: AlignOpt
   updateBloopers(post, (saved) => {
     const session = saved.sessions.find((one) => one.id === best.id)
     if (!session) throw new StoreError(`${bloopers} has no session ${best.id}`)
-    place(session, name, (span) => inClip(span, best.offset, sound.length / MATCH_RATE))
+    addClip(session, name, best.offset, sound.length / MATCH_RATE)
   })
   return { session: best.id, clip: name, offset: best.offset, confidence: best.confidence, others: rest.filter((one) => one.clear).map((one) => one.id) }
 }
 
-/** The part of a span of the session that is in a clip of `duration` seconds; null when none is. */
-function inClip([from, to]: Span, offset: number, duration: number): Span | null {
-  const start = Math.max(0, from + offset)
-  const end = Math.min(duration, to + offset)
-  return start < end || (from === to && start === end) ? [hundredths(start), hundredths(end)] : null
+/** Parts of two clips this close, in seconds, may touch: a match is a little less exact. */
+const TOUCH = 0.2
+
+/** Everything of a session that has a place in the clips. */
+const placesOf = ({ moments, director }: Session): Placed[] => [
+  ...moments,
+  ...moments.flatMap((moment) => (moment.kind === 'note' && moment.about ? [moment.about] : [])),
+  ...(director?.notes ?? []).flatMap((note) => note.places),
+]
+
+/** The part of it that is in its clip, in seconds of the session. */
+function partInClip({ session: [from, to] }: Placed, { span: [start, end] }: Place): Span {
+  return start === 0 ? [Math.max(from, to - end), to] : [from, Math.min(to, from + end - start)]
 }
 
-/** Fills the seconds of the clip from those of the session, whatever an earlier align wrote. */
-function place(session: Session, clip: string, toClip: (span: Span) => Span | null): void {
-  session.clip = clip
-  for (const moment of session.moments) {
-    const about = moment.kind === 'note' ? aboutInSession(moment) : null
-    moment.clip = toClip(moment.session)
-    if (moment.kind !== 'note' || !about) continue
-    if (moment.clip) Object.assign(moment, { about: toClip(about), about_session: about })
-    else {
-      moment.about = about
-      delete moment.about_session
+/**
+ * Gives the places of the clip `file`, whatever an earlier align of it wrote, and leaves those of the other clips.
+ * What the phone cut in two belongs to the clip with the longer part. Two clips of the same sound are a mistake.
+ */
+function addClip(session: Session, file: string, offset: number, duration: number): void {
+  const others = session.clips.filter((clip) => clip !== file)
+  const all = placesOf(session)
+  // A clip the author took off the list by hand goes with its places.
+  for (const placed of all) if (placed.clip && !others.includes(placed.clip.file)) placed.clip = null
+
+  if (others.length === session.clips.length) {
+    const startOf = (clip: string): number => {
+      const placed = all.find((one) => one.clip?.file === clip)
+      return placed ? partInClip(placed, placed.clip!)[0] - placed.clip!.span[0] : -Infinity
     }
+    const next = others.findIndex((clip) => startOf(clip) > -offset)
+    session.clips.splice(next < 0 ? others.length : next, 0, file)
   }
-  for (const note of session.director?.notes ?? []) note.clip = toClip(note.session)
-}
 
-/** `about` in seconds of the session, whether or not the note has been aligned. */
-function aboutInSession({ about, about_session, session, clip }: Note): Span | null {
-  if (about_session) return about_session
-  if (!about || !clip) return about
-  // Aligned without `about_session` (by hand): back by as much as the note itself was moved. A start at 0 may have been cut there.
-  const moved = clip[0] > 0 ? clip[0] - session[0] : clip[1] - session[1]
-  return [hundredths(Math.max(0, about[0] - moved)), hundredths(Math.max(0, about[1] - moved))]
+  for (const placed of all) {
+    const [from, to] = placed.session
+    const [start, end] = [Math.max(from, -offset), Math.min(to, duration - offset)]
+    if (start > end || (start === end && from !== to)) continue
+    const clip = { file, span: [hundredths(start + offset), hundredths(end + offset)] as Span }
+    if (!placed.clip) {
+      placed.clip = clip
+      continue
+    }
+    const [theirStart, theirEnd] = partInClip(placed, placed.clip)
+    if (Math.min(end, theirEnd) - Math.max(start, theirStart) > TOUCH) {
+      throw new StoreError(
+        `${file} and ${placed.clip.file} both hold seconds ${from} to ${to} of session ${session.id}: nothing was written. `
+        + `To use ${file} instead, take ${placed.clip.file} off the \`clips\` of the session and align again`,
+      )
+    }
+    if (end - start > theirEnd - theirStart) placed.clip = clip
+  }
 }

@@ -16,7 +16,7 @@ function script(offset: number, id: number): [at: number, event: TakeEvent][] {
     said: 'poi aggiungo il lievito madre rinfrescato', heard: 'poi agiungo il levto madre rifrescato', words: ['lievito', 'rinfrescato'],
   }
   const repetition: Moment = { id: id + 1, kind: 'repetition', session: [offset + 13, offset + 16], clip: null, said: 'poi aggiungo il lievito madre rinfrescato' }
-  const note: Moment = { id: id + 2, kind: 'note', session: [offset + 18, offset + 20], clip: null, said: 'questa è andata bene, tienila', verdict: 'keep', about: [offset + 13, offset + 16] }
+  const note: Moment = { id: id + 2, kind: 'note', session: [offset + 18, offset + 20], clip: null, said: 'questa è andata bene, tienila', verdict: 'keep', about: { session: [offset + 13, offset + 16], clip: null } }
   const speaking: TakeEvent = { type: 'box', box: { state: 'speaking' } }
   const ok: TakeEvent = { type: 'box', box: { state: 'ok' } }
   return [
@@ -85,11 +85,11 @@ const parts: ScreenParts = {
         agent: 'claude',
         at: new Date().toISOString(),
         notes: [
-          { kind: 'redo', session: [27, 31], clip: null, text: 'La temperatura dell’acqua non si capisce, ed è il punto del video: ridilla con calma.' },
-          { kind: 'decide', session: [22, 24], clip: null, text: 'Prima dici 70% di idratazione, poi 75%. Scegli quale tenere.' },
-          { kind: 'keep', session: [13, 16], clip: null, text: 'La seconda volta la frase del lievito è chiara e ha un bel ritmo.' },
-          { kind: 'blooper', session: [7, 10], clip: null, text: 'Il «levto» madre fa sorridere: buono per i blooper.' },
-          { kind: 'keep', session: [1, 4], clip: null, text: 'L’apertura va dritta al punto.' },
+          { kind: 'redo', places: [{ session: [27, 31], clip: null }], text: 'La temperatura dell’acqua non si capisce, ed è il punto del video: ridilla con calma.' },
+          { kind: 'decide', places: [{ session: [1, 4], clip: null }, { session: [22, 24], clip: null }], text: 'Prima dici 70% di idratazione, poi 75%. Scegli quale tenere.' },
+          { kind: 'keep', places: [{ session: [13, 16], clip: null }], text: 'La seconda volta la frase del lievito è chiara e ha un bel ritmo.' },
+          { kind: 'blooper', places: [{ session: [7, 10], clip: null }], text: 'Il «levto» madre fa sorridere: buono per i blooper.' },
+          { kind: 'keep', places: [{ session: [1, 4], clip: null }], text: 'L’apertura va dritta al punto.' },
         ],
       }
     },

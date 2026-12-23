@@ -38,21 +38,35 @@ in the clip, and the file only says where to look. In this order:
 A stumble left out of the video may be worth keeping as a blooper: list the
 good ones for the author instead of losing them.
 
-Use the seconds in `clip`, of the file the session names. While they are null,
-run `prompter align <post> <clip>` first: the seconds of `session` count from
-the start of the listening on the computer and are not those of the video.
+Use the seconds in `clip.span`, of the file `clip.file`: a session often has
+several clips, because the phone may make a file at each pause. While `clip` is
+null, align each clip first, from the root of this repository:
+
+```sh
+npm run prompter -- align <post folder> <clip>
+```
+
+The seconds of `session` count from the start of the listening on the computer
+and are not those of the video.
 
 ## The times
 
-- `session`: seconds from the start of the recording session.
-- `clip`: seconds of the phone's clip, whose file name is the `clip` of the
-  session. Null until `prompter align` has run, and after it for what is not in
-  the clip. A moment that is partly in the clip has only that part.
-- `about`: seconds of the clip, or of the session while the `clip` of the note
-  is null. Null when no phrase came before, or when it is not in the clip.
-- `about_session` (optional): the phrase of `about` in seconds of the session.
-  `prompter align` writes it, so that running it again starts from the same
-  times.
+Whatever has a time (a moment, what a note is `about`, each of the `places` of a
+director's note) has it twice:
+
+- `session`: from and to, in seconds from the start of the recording session.
+- `clip`: the same in one of the phone's clips,
+  `{ "file": "take2.mp4", "span": [37.0, 39.8] }`. Null until that clip has been
+  aligned, and after it for what no clip holds. What is partly in a clip has
+  only that part; what the phone cut in two is in the clip with the longer one.
+
+`clips` of the session names the clips aligned so far, in order of time. Each
+`align` writes the places of its clip and leaves those of the others; the same
+clip again gives the same result. Two clips of the same sound are refused: to
+change one for the other, take the first off `clips`.
+
+`about` is null when no phrase came before the note. A director's note has more
+than one of `places` when it compares phrases far apart.
 
 ## Writing it
 
@@ -64,7 +78,7 @@ misread raises `schema_version`.
 
 ## Examples
 
-- [`examples/valid`](examples/valid): before and after `prompter align`, with
+- [`examples/valid`](examples/valid): before and after `align`, with two clips, with
   fields of a later version, and with no session.
 - [`examples/invalid`](examples/invalid): what `parseBloopers` refuses.
 

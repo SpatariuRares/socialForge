@@ -391,8 +391,9 @@ function directed({ notes }) {
   $('show-all').setAttribute('aria-expanded', 'false')
 }
 
-function noteLine({ kind, session, text }) {
-  const line = element('li', '', element('span', '', element('span', 'kind', ADVICE[kind]), element('span', 'when', clock(session[0]))), element('span', '', text))
+function noteLine({ kind, places, text }) {
+  const when = places.map(({ session }) => clock(session[0])).join(' · ')
+  const line = element('li', '', element('span', '', element('span', 'kind', ADVICE[kind]), element('span', 'when', when)), element('span', '', text))
   line.dataset.kind = kind
   return line
 }

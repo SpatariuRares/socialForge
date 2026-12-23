@@ -119,7 +119,7 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
   function note(heard: Heard, verdict: Note['verdict']): TakeEvent {
     reminded()
     return save({
-      id: moments.length + 1, kind: 'note', session: span(heard), clip: null, said: textOf(heard), verdict, about: last,
+      id: moments.length + 1, kind: 'note', session: span(heard), clip: null, said: textOf(heard), verdict, about: last && { session: last, clip: null },
     })
   }
 

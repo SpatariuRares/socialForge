@@ -17,7 +17,7 @@ export const stumble: Moment = {
 
 export const directed: Director = {
   agent: 'claude', at: '2026-12-23T18:37:00+01:00',
-  notes: [{ kind: 'redo', session: [1, 3], clip: null, text: 'Non si capisce quanta farina serve.' }],
+  notes: [{ kind: 'redo', places: [{ session: [1, 3], clip: null }], text: 'Non si capisce quanta farina serve.' }],
 }
 
 /**
