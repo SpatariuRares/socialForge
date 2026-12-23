@@ -30,6 +30,8 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
     saved: [] as Moment[],
     directors: [] as Director[],
     samples: [] as number[],
+    /** What the listener was given. */
+    heard: [] as number[],
     ticks: [] as number[],
     asked: [] as TakeForDirector[],
     closed: { store: 0, listener: 0 },
@@ -46,7 +48,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       return {
         save: (moment) => void log.saved.push(moment),
         saveDirector: (director) => void log.directors.push(director),
-        audio: (samples) => void log.samples.push(...samples),
+        audio: (samples) => void samples.forEach((sample) => log.samples.push(sample)),
         close: () => void log.closed.store++,
       }
     },
@@ -75,7 +77,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       listener.events = events
       loading('modello', 1, 2)
       return {
-        feed: () => {},
+        feed: (samples) => void samples.forEach((sample) => log.heard.push(sample)),
         async flush() {
           if (listener.pending) events.phrase(listener.pending)
         },

@@ -7,6 +7,7 @@ import { type WebSocket, WebSocketServer } from 'ws'
 import { reason } from '../problem.ts'
 import type { FromPage, ToPage } from '../types.ts'
 import type { ScreenParts } from './parts.ts'
+import { steadyClock } from './clock.ts'
 import { type Recording, startRecording } from './recording.ts'
 
 const PAGE = new URL('../../page/', import.meta.url)
@@ -110,7 +111,7 @@ export async function startServer(parts: ScreenParts, { port }: { port: number }
     try {
       const draft = request.draft === null ? null : (await parts.drafts()).find(({ id }) => id === request.draft)
       if (draft === undefined) throw new Error('questa bozza non c’è più. Ricarica la pagina.')
-      mine.recording = await startRecording(parts, { draft, director: request.director, onEnd }, sayMine)
+      mine.recording = await startRecording(parts, { draft, director: request.director, clock: steadyClock(), onEnd }, sayMine)
       if (mine.leaving || page.readyState !== page.OPEN) await mine.recording.end({ director: false })
       else say(page, { type: 'started', saving: draft?.title ?? null })
     } catch (error) {

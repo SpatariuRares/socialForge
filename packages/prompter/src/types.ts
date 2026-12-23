@@ -111,5 +111,8 @@ export type ToPage =
   /** The director is reading the take. */
   | { type: 'directing'; agent: string }
   | { type: 'director'; notes: DirectorNote[] }
-  | { type: 'finished'; moments: Moment[] }
+  /** The microphone gave nothing for these seconds: silence was put in their place. */
+  | { type: 'gap'; seconds: number }
+  /** `unsaved`: how many of the moments could not be written in the draft. */
+  | { type: 'finished'; moments: Moment[]; unsaved: number }
   | { type: 'error'; message: string }

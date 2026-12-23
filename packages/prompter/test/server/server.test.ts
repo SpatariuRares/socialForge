@@ -127,7 +127,7 @@ describe('the end of a take', () => {
     const { page, listener, log } = await recording()
     listener.pending = heard('metto il lievito nella farina')
     page.say({ type: 'end' })
-    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [stumble] })
+    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [stumble], unsaved: 0 })
     expect(log).toMatchObject({ saved: [stumble], closed: { listener: 1, store: 1 } })
   })
 
@@ -247,6 +247,32 @@ describe('when something goes wrong', () => {
     page.say({ type: 'end' })
     await page.next('finished')
     expect(page.received.filter(({ type }) => type === 'error')).toHaveLength(1)
+  })
+
+  it('saves again at the end the moment that could not be saved, and counts those that still cannot', async () => {
+    let broken = true
+    const saved: number[] = []
+    const store = {
+      save({ id }: { id: number }) {
+        if (broken || id === 2) throw new Error('the file is half written')
+        saved.push(id)
+      },
+      saveDirector() {}, audio() {}, close: () => void saved.push(NaN),
+    }
+    const { parts } = fakeParts()
+    const createTake = () => {
+      const take = parts.createTake()
+      const moments = [stumble, { ...stumble, id: 2 }]
+      return { ...take, phrase: () => moments.map((moment) => ({ type: 'moment' as const, moment })), moments: () => moments }
+    }
+    const { page, listener } = await recording({ openSession: () => store, createTake })
+    listener.events.phrase(heard('metto il lievito'))
+    await page.next('error')
+    broken = false
+    page.say({ type: 'end' })
+    expect((await page.next('finished')).unsaved).toBe(1)
+    // Before the session is closed.
+    expect(saved).toEqual([1, NaN])
   })
 
   it('does not start on a draft that is gone', async () => {

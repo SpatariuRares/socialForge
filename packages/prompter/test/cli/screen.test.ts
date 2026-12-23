@@ -50,7 +50,7 @@ describe('a take', () => {
     page.say({ type: 'start', draft: null, director: false })
     await page.next('started')
     for (let n = 0; n < 40; n++) page.hear(second.slice(0, 1600))
-    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [] })
+    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [], unsaved: 0 })
   })
 
   test('in progress is closed and kept when the author stops the prompter', async () => {

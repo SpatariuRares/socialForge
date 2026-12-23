@@ -15,6 +15,8 @@ const FIRST_NOTES = 3
 /** Below this a microphone gives nothing at all: even a quiet room is louder. */
 const SILENCE = 0.0005
 const DEAF_AFTER = 4_000
+/** How long the page says that it did not hear for a while. */
+const GAP_SHOWN = 20_000
 
 const MICROPHONE_ERRORS = {
   NotAllowedError: 'Il browser non può usare il microfono. Consentilo dall’icona accanto all’indirizzo della pagina e, sul Mac, in Impostazioni di Sistema › Privacy e sicurezza › Microfono. Poi riprova.',
@@ -30,9 +32,12 @@ let microphone = null
 /** One at a time: a second request waits for the first, so no microphone stays open behind. */
 let opening = Promise.resolve()
 let wakeLock = null
+/** By the wall clock, which goes on while the computer sleeps, as the times of the moments do. */
 let startedAt = 0
 let heardAt = 0
 let problem = ''
+/** The seconds not heard in this take, the last time and in all. */
+let gap = { last: 0, all: 0, at: -GAP_SHOWN }
 let saving = null
 
 connect()
@@ -66,6 +71,7 @@ function receive(message) {
     case 'box': return phase === 'recording' && showBox(message.box)
     case 'pace': return phase === 'recording' && showPace(message)
     case 'reminder': return void $('reminder').classList.toggle('away', !message.shown)
+    case 'gap': return missed(message)
     case 'finished': return finished(message)
     case 'directing': return directing(message)
     case 'director': return directed(message)
@@ -212,7 +218,9 @@ function started(message) {
   phase = 'recording'
   saving = message.saving
   problem = ''
-  startedAt = heardAt = performance.now()
+  startedAt = Date.now()
+  heardAt = performance.now()
+  gap = { last: 0, all: 0, at: -GAP_SHOWN }
   $('saving').textContent = saving === null ? 'Prova: non salvo niente' : `Salvo in «${saving}»`
   $('end').textContent = 'Ho finito'
   $('end').disabled = false
@@ -228,7 +236,7 @@ function started(message) {
 /** The clock, and whether the microphone still gives anything. */
 function tick() {
   if (phase !== 'recording') return
-  $('clock').textContent = clock((performance.now() - startedAt) / 1_000)
+  $('clock').textContent = clock((Date.now() - startedAt) / 1_000)
   showEar()
   setTimeout(tick, 250)
 }
@@ -245,9 +253,15 @@ function showAlarm(deaf = $('listening').dataset.ear === 'deaf') {
   const silent = microphone === null
     ? 'Il microfono si è scollegato: chiudi la ripresa e ricollegalo.'
     : 'Dal microfono non arriva niente: controlla che non sia spento o in muto.'
-  const text = [deaf && phase === 'recording' ? silent : '', problem].filter(Boolean).join(' ')
+  const missing = performance.now() - gap.at < GAP_SHOWN ? `Per ${seconds(gap.last)} non ti ho sentito: quella parte non è controllata.` : ''
+  const text = [deaf && phase === 'recording' ? silent : '', missing, problem].filter(Boolean).join(' ')
   $('alarm').hidden = text === ''
   setText($('alarm'), text)
+}
+
+function missed({ seconds }) {
+  gap = { last: seconds, all: gap.all + seconds, at: performance.now() }
+  if (phase === 'recording') showAlarm()
 }
 
 function showBox(box) {
@@ -324,11 +338,17 @@ document.addEventListener('visibilitychange', () => {
 
 // After the take
 
-function finished({ moments }) {
+function finished({ moments, unsaved }) {
   phase = 'after'
   sleepAgain()
-  const length = clock((performance.now() - startedAt) / 1_000)
+  const length = clock((Date.now() - startedAt) / 1_000)
   $('summary').textContent = saving === null ? `Durata ${length}. Era una prova: niente è stato salvato.` : `Durata ${length}, nella bozza «${saving}».`
+  const [lost, them] = unsaved === 1 ? ['1 momento non è', 'Lo'] : [`${unsaved} momenti non sono`, 'Li']
+  problem = [
+    problem,
+    gap.all > 0 && `In tutto non ti ho sentito per ${seconds(gap.all)}: lì non ho controllato niente.`,
+    unsaved > 0 && `${lost} nella bozza. ${them} trovi solo in questa pagina: copia quello che ti serve prima di chiuderla.`,
+  ].filter(Boolean).join('\n')
   $('after-error').hidden = problem === ''
   $('after-error').textContent = problem
   $('director-notes').hidden = true
@@ -414,6 +434,10 @@ function show(node, text) {
 /** Only when it changes, so a screen reader does not repeat it. */
 function setText(node, text) {
   if (node.textContent !== text) node.textContent = text
+}
+
+function seconds(count) {
+  return count === 1 ? '1 secondo' : `${count} secondi`
 }
 
 function clock(seconds) {
