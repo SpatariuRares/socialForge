@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, expect, test } from 'vitest'
 import { findDirector, type DirectorSettings } from '../../src/director/director.ts'
-import { fake, folder, prints, take, type Fake } from './fake.ts'
+import { fake, folder, phrase, prints, take, type Fake } from './fake.ts'
 
 const GOOD = { notes: [{ kind: 'keep', phrases: [3], text: 'Questa è la versione migliore.' }] }
 
@@ -129,10 +129,10 @@ test('a take about quotas and logins is not a problem of the agent', async () =>
 
 test('a program that does not read the request', async () => {
   const command = [process.execPath, '-e', 'process.exit(4)']
-  // More than a pipe holds, so that writing the request fails.
-  const long = 'x'.repeat(59_000)
   const director = await findDirector({ agent: command })
-  await expect(director!.direct(take({ project: folder({ 'AGENTS.md': long }), draft: folder({ 'copy.json': long }) }))).rejects.toMatchObject({ name: 'DirectorError' })
+  // More than a pipe holds, so that writing the request fails.
+  const phrases = [phrase(0, 1, 'x'.repeat(1_000_000))]
+  await expect(director!.direct(take({ phrases }))).rejects.toMatchObject({ name: 'DirectorError' })
 })
 
 test('past the timeout the agent is stopped with everything it started', async () => {
