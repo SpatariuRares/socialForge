@@ -85,7 +85,8 @@ The copy.json of a montage:
 - `cover_at`: the second of the cut timeline used as the cover (default 0).
 - `opener`: a voice-message bubble over the camera until that word.
 - `inserts`: images of the post folder anchored to a word, for `seconds`; `panel` covers the
-  camera, `card` floats over it; `zoom` eases toward a point; `source` is a research url of
+  camera, `card` floats over it, `sticker` is the cut-out image alone, small, beside the author,
+  one side then the other; `zoom` eases toward a point; `source` is a research url of
   facts.json. Inserts must not overlap.
 - A word ref is `"<word>"` (its first occurrence) or `"<word>#<n>"` (the n-th) in
   `<post>/words.json`, the spoken words on the cut timeline (`[{"word", "start", "end"}]`),
@@ -95,7 +96,8 @@ The copy.json of a montage:
 
 The render needs `montage assemble` first. HyperFrames plays footage.mp4 muted under voice.wav,
 draws the captions word by word (up to 3 words or 15 characters) and the overlays, and the reel
-is mixed at -14 LUFS (each model declares its level; the others stay at -15).
+is mixed at -14 LUFS (each model declares its level; the others stay at -15). The music of the
+brand pack (`[style] music`) plays under the voice, as in the other reels.
 
 ## Commands
 

@@ -2,14 +2,14 @@
 // assembled footage as one full-length <video>, the cut voice as its audio, the opener and the
 // inserts as brand-styled fragments over it and the captions word by word in the band clear of the
 // mouth and of the Instagram interface.
-import { existsSync, mkdirSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import * as plans from '../../src/compose/plans.ts'
 import type { ReelPlan } from '../../src/compose/compose.ts'
 import type { Runner } from '../../src/media/run.ts'
 import { HyperFrames } from '../../src/render/renderer.ts'
-import { Post, VOICE_SECONDS } from '../models/montage-post.ts'
+import { montage, Post, VOICE_SECONDS } from '../models/montage-post.ts'
 
 // The band of the captions on the 1920 px canvas: 220 px from the top, 370 px from the bottom.
 const TOP = 220
@@ -100,5 +100,47 @@ describe('the HyperFrames project of a montage', () => {
     expect(top + height).toBeLessThanOrEqual(BOTTOM)
     // Near the upper third, away from the mouth.
     expect(top + height).toBeLessThan(1920 / 3)
+  })
+})
+
+// The stickers of a montage beside the author, one side then the other, and the music of the
+// brand pack under the voice.
+describe('the stickers and the music of a montage', () => {
+  let page: string
+
+  beforeAll(async () => {
+    const stickers = ['senti', 'dice'].map((at) => ({ at, seconds: 0.4, image: 'grafica.png', kind: 'sticker' }))
+    const post = new Post(montage({ opener: null, inserts: stickers }))
+    const track = join(post.root, 'music.mp3')
+    writeFileSync(track, 'mp3')
+    const scope = await post.scope()
+    const composed = await post.composed()
+    const plan = (await plans.of('clip', composed, post.content, [plans.REEL], scope, { cwd: post.root, out: post.out, art: null, music: () => track })).reel!
+    const project = join(post.out, 'clip/reel')
+    mkdirSync(project, { recursive: true })
+    await new HyperFrames({ cwd: post.root, runner }).reel(project, composed, plan, { scope, runner, download: null, cwd: post.root })
+    page = readFileSync(join(project, 'index.html'), 'utf8')
+  })
+
+  it('takes turns on the two sides', () => {
+    const stickers = tag(page, 'section', 'data-block="montage-sticker"')
+    expect(stickers).toHaveLength(2)
+    expect(stickers[0]).toContain('data-side="right"')
+    expect(stickers[1]).toContain('data-side="left"')
+    expect(page).toContain('src="assets/illustrations/grafica.png"')
+    // The page has a global `.sticker`; the cut-out must not wear it.
+    expect(page).toContain('<div class="cutout">')
+  })
+
+  it('plays the music under the voice', () => {
+    const music = tag(page, 'audio', 'id="bgm"')
+    const voice = tag(page, 'audio', 'id="voiceover"')
+    expect(music).toHaveLength(1)
+    expect(voice).toHaveLength(1)
+    expect(music[0]).toContain(`data-duration="${VOICE_SECONDS}"`)
+    expect(music[0]).toContain('data-volume="0.3"')
+    const track = Number(/data-track-index="(\d+)"/.exec(music[0]!)![1])
+    const above = Number(/data-track-index="(\d+)"/.exec(voice[0]!)![1])
+    expect(track).toBeLessThan(above)
   })
 })

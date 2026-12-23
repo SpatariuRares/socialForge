@@ -9,7 +9,7 @@
  * outside the post folder), `caption`, `cover_at` (seconds of the cut timeline for the cover, 0
  * without), `opener` (optional, `{"until": "<word ref>"}`: a voice-message bubble over the camera
  * until that word) and `inserts` (optional, each `{"at": "<word ref>", "seconds", "image", "kind":
- * "panel" | "card", "zoom": {"x", "y", "scale"}, "source"}`). A word ref is `"<word>"` or
+ * "panel" | "card" | "sticker", "zoom": {"x", "y", "scale"}, "source"}`). A word ref is `"<word>"` or
  * `"<word>#<n>"` (words.ref). The rules that hold without slides apply to it as to every model:
  * the caption and the references of facts.json.
  *
@@ -34,8 +34,9 @@ import { model, require, type Overlay, type OwnReel } from './model.ts'
 
 export const FORMAT = 'montage'
 export const FIELDS = ['footage', 'caption'] as const
-/** The kinds of insert: `panel` covers the camera full screen, `card` floats over it. */
-export const KINDS = ['panel', 'card'] as const
+/** The kinds of insert: `panel` covers the camera full screen, `card` floats over it, `sticker`
+ * is the cut-out image alone, small, beside the author (one side, then the other). */
+export const KINDS = ['panel', 'card', 'sticker'] as const
 /** A montage of the author's voice sits a little louder than the other reels. */
 export const LOUDNESS = -14.0
 /** Where `reelforge montage assemble` writes the assembled footage, in the renders of the post. */
@@ -204,9 +205,14 @@ export function reelPlan(cf: string, post: PyDict, content: string, out: string,
     const end = opener.get('end') as number
     overlays.push({ kind: 'opener', start: 0, seconds: end, fields: new Map([['levels', levels(voice, end, BARS)]]) })
   }
+  let stickers = 0
   for (const insert of (post.get('inserts') ?? []) as PyDict[]) {
     const start = insert.get('start') as number
     const fields = new Map<string, Py>([['image', pypath.name(str(insert.get('image')))]])
+    if (insert.get('kind') === 'sticker') {
+      fields.set('side', stickers % 2 ? 'left' : 'right')
+      stickers += 1
+    }
     if (insert.has('zoom')) fields.set('zoom', merged({ x: 0.5, y: 0.5, scale: 1n }, insert.get('zoom') as PyDict))
     if (insert.has('source')) {
       const host = hostname(str(insert.get('source')))

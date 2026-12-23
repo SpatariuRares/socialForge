@@ -62,7 +62,12 @@ export const ANIMATED = 'animated'
  * them) and the sample image their fragments show in place of the image of an insert. */
 export const MONTAGE_FOOTAGE = 'montage-footage'
 export const MONTAGE_CAPTIONS = 'montage-captions'
-export const MONTAGE_OVERLAYS: Readonly<Record<string, string>> = { opener: 'montage-opener', panel: 'montage-panel', card: 'montage-card' }
+export const MONTAGE_OVERLAYS: Readonly<Record<string, string>> = {
+  opener: 'montage-opener',
+  panel: 'montage-panel',
+  card: 'montage-card',
+  sticker: 'montage-sticker',
+}
 const SAMPLE_IMAGE = `${ILLUSTRATIONS}/sample.png`
 const SVG = /<svg\b[^>]*?\bviewBox="([^"]+)"[^>]*>([\s\S]*)<\/svg>/
 
@@ -512,8 +517,9 @@ export function writeReel(project: string, post: PyDict, plan: compose.ReelPlan,
 
 /** The HyperFrames composition of a montage: the footage as one <video> from 0 to its end (muted
  * when the reel has its Voiceover, the cleaned voice of the same cuts), the overlays in the
- * fragments of their blocks at their times, a caption per group with its words, then the
- * Voiceover as a clip on a track above all the others and the duration. */
+ * fragments of their blocks at their times, a caption per group with its words, then the music
+ * of the brand pack, if the plan has it, and the Voiceover as clips on tracks above all the
+ * others, and the duration. */
 export function writeMontage(project: string, post: PyDict, plan: compose.ReelPlan, writing: Writing): void {
   const { scope, cwd } = writing
   const page = read(join(pages('reel'), 'index.html'))
@@ -531,10 +537,12 @@ export function writeMontage(project: string, post: PyDict, plan: compose.ReelPl
   const names = [MONTAGE_FOOTAGE, ...(plan.overlays ?? []).map((overlay) => MONTAGE_OVERLAYS[overlay.kind]!), ...(captions.length ? [MONTAGE_CAPTIONS] : [])]
   const used = [...new Set(names)].map((name) => makeBlock({ name }))
   const audio: string[] = []
-  if (plan.voiceover) {
-    const tracks = [...[page, ...parts].join('').matchAll(TRACK)].map((m) => Number(m[1]))
-    audio.push(clip({ sound: plan.voiceover, track: 1 + Math.max(...tracks), hfId: null }))
+  const tracks = [...[page, ...parts].join('').matchAll(TRACK)].map((m) => Number(m[1]))
+  if (plan.music) {
+    audio.push(clip({ sound: plan.music, track: 1 + Math.max(...tracks), hfId: MUSIC_ID }))
+    tracks.push(1 + Math.max(...tracks))
   }
+  if (plan.voiceover) audio.push(clip({ sound: plan.voiceover, track: 1 + Math.max(...tracks), hfId: null }))
   let source = assemble('reel', used, [...parts, ...audio], scope, cwd, page)
   source = rootDuration(withVariables(source, used, post, scope), plan.seconds, 0)
   writePage(project, source, writing)
@@ -564,6 +572,8 @@ export function overlaid(overlay: Overlay, scope: Scope): string {
   const site = fields.get('site')
   const tagged = py.truthy(site) ? `<span class="tag">${escape(py.str(site), false)}</span>` : ''
   source = replaceOnce(source, '<!-- site -->', tagged)
+  const side = fields.get('side')
+  if (py.truthy(side)) source = replaceOnce(source, `data-block="${name}"`, `data-block="${name}" data-side="${py.str(side)}"`)
   const zoom = fields.get('zoom')
   if (py.isDict(zoom) && zoom.size) {
     const data = ` data-zoom="${g(zoom.get('scale') as Num)}" data-zoom-x="${g(zoom.get('x') as Num)}" data-zoom-y="${g(zoom.get('y') as Num)}"`
