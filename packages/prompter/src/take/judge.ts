@@ -14,7 +14,7 @@ const readable = (said: string): boolean => letters(said) !== '' && !/[^\p{Scrip
 /** The words of the phrase: the context model's, or the literal one's when those say nothing. */
 export const textOf = (heard: Heard): string => (readable(heard.said) ? heard.said : heard.heard).trim()
 
-export type Verdict =
+type Verdict =
   /** No speech in it, or only an aside. */
   | { is: 'nothing' }
   | { is: 'ok' }

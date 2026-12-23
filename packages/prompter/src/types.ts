@@ -1,6 +1,6 @@
 /** What the parts of the prompter hand to each other. Times are seconds from the session's start. */
 
-import type { DirectorNote, Moment } from '../../../contracts/bloopers/bloopers.ts'
+import type { Director, DirectorNote, Moment } from '../../../contracts/bloopers/bloopers.ts'
 
 /** Every engine takes mono samples at this rate, from -1 to 1. */
 export const SAMPLE_RATE = 16_000
@@ -42,8 +42,8 @@ export interface ListenerEvents {
   speaking(speaking: boolean, at: number): void
   /** While the author speaks, about every two seconds: words counted in the last `seconds`. */
   pace(words: number, seconds: number, at: number): void
-  /** At the pause that closes a phrase. `took`: milliseconds from the end of the speech. */
-  phrase(heard: Heard, took: number): void
+  /** At the pause that closes a phrase. */
+  phrase(heard: Heard): void
   error(message: string): void
 }
 
@@ -65,6 +65,28 @@ export type TakeEvent =
   | { type: 'moment'; moment: Moment }
   /** The author said the closing phrase. */
   | { type: 'ended' }
+
+/** The judgement of one take (src/take). Every `at` is in seconds of the session. */
+export interface Take {
+  /** The author started or stopped speaking. */
+  speaking(speaking: boolean, at: number): TakeEvent[]
+  pace(words: number, seconds: number, at: number): TakeEvent[]
+  phrase(heard: Heard): TakeEvent[]
+  /** Called with every piece of audio, for what depends on time alone. */
+  tick(at: number): TakeEvent[]
+  /** Every moment so far, in the order it was first seen. */
+  moments(): Moment[]
+}
+
+/** One take on disk (src/store). Each function throws when it cannot write. */
+export interface SessionStore {
+  /** Writes a new moment, or the new version of a known one (same id). */
+  save(moment: Moment): void
+  /** Works after `close` too: the director answers once the take has ended. */
+  saveDirector(director: Director): void
+  audio(samples: Float32Array): void
+  close(): void
+}
 
 export interface Draft {
   /** The name of the post folder. */

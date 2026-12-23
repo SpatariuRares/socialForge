@@ -7,7 +7,7 @@ import { homedir } from 'node:os'
 import { basename, dirname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
 
-export interface ModelFile {
+interface ModelFile {
   /** Where the file goes, from the models folder. */
   path: string
   url: string

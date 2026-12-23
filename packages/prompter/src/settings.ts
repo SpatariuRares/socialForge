@@ -7,14 +7,14 @@ import { dataFolder, StoreError } from './store/index.ts'
 
 export const AGENT_NAMES = ['claude', 'codex', 'agy'] as const satisfies AgentName[]
 
-export interface Settings {
+interface Settings {
   /** Absolute path of the content folder; null when none was ever given. */
   content: string | null
   /** Null: the director is off. */
   agent: AgentName | null
 }
 
-export const settingsFile = (): string => join(dataFolder(), 'settings.json')
+const settingsFile = (): string => join(dataFolder(), 'settings.json')
 export const knownWordsFile = (): string => join(dataFolder(), 'known-words.txt')
 
 /** Anything missing or unreadable counts as never given: the command line gives it again. */

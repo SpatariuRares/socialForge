@@ -6,12 +6,13 @@ import type { Engine } from './listening.ts'
 import type { Loading, ScreenParts } from './server/parts.ts'
 import { readKnownWords } from './settings.ts'
 import { listDrafts, openSession } from './store/index.ts'
-import { createTake, KNOWN_WORDS, type Take } from './take/index.ts'
+import { createTake, KNOWN_WORDS } from './take/index.ts'
+import type { Take } from './types.ts'
 
 /** A take with the author's own words, read again each time. */
 export const newTake = (): Take => createTake({ knownWords: [...KNOWN_WORDS, ...readKnownWords()] })
 
-export interface Screen {
+interface Screen {
   /** Null: only a trial, nothing is saved. */
   content: string | null
   /** The project whose rules the director reads. */

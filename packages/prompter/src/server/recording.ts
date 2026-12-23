@@ -1,6 +1,7 @@
 /** One take: the microphone goes to the listener, what it hears to the take, the answers to the page and the disk. */
-import { type Draft, type Heard, SAMPLE_RATE, type TakeEvent, type ToPage } from '../types.ts'
-import type { ScreenParts, SessionStore } from './parts.ts'
+import { reason } from '../problem.ts'
+import { type Draft, type Heard, SAMPLE_RATE, type SessionStore, type TakeEvent, type ToPage } from '../types.ts'
+import type { ScreenParts } from './parts.ts'
 
 export interface Recording {
   feed(samples: Float32Array): void
@@ -113,8 +114,4 @@ export async function startRecording(
     },
     end,
   }
-}
-
-export function reason(error: unknown): string {
-  return error instanceof Error ? error.message : String(error)
 }

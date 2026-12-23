@@ -5,6 +5,7 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { delimiter, dirname, join } from 'node:path'
 import type { Director, DirectorNote, Moment } from '../../../../contracts/bloopers/bloopers.ts'
+import { withOffset } from '../time.ts'
 import type { Heard } from '../types.ts'
 import { AGENTS, customAgent, type Agent, type AgentName } from './agents.ts'
 import { MOST_NOTES, readAnswer, type AgentNote } from './answer.ts'
@@ -25,7 +26,7 @@ export interface DirectorSettings {
 }
 
 /** A finished take, as the director reads it. */
-export interface Take {
+export interface FinishedTake {
   phrases: Heard[]
   moments: Moment[]
   /** Absolute path of the post folder. */
@@ -37,7 +38,7 @@ export interface Take {
 export interface TakeDirector {
   agent: string
   /** Rejects only with a DirectorError. */
-  direct(take: Take): Promise<Director>
+  direct(take: FinishedTake): Promise<Director>
 }
 
 const TIMEOUT = 90_000
@@ -66,7 +67,7 @@ function chosen(agent: AgentName | string[]): Agent {
   return AGENTS[agent]
 }
 
-async function direct(agent: Agent, program: string, take: Take, timeout: number, env: NodeJS.ProcessEnv): Promise<Director> {
+async function direct(agent: Agent, program: string, take: FinishedTake, timeout: number, env: NodeJS.ProcessEnv): Promise<Director> {
   try {
     const notes = take.phrases.length ? await ask(agent, program, take, timeout, env) : []
     return { agent: agent.id, at: withOffset(new Date()), notes }
@@ -77,7 +78,7 @@ async function direct(agent: Agent, program: string, take: Take, timeout: number
   }
 }
 
-async function ask(agent: Agent, program: string, take: Take, timeout: number, env: NodeJS.ProcessEnv): Promise<DirectorNote[]> {
+async function ask(agent: Agent, program: string, take: FinishedTake, timeout: number, env: NodeJS.ProcessEnv): Promise<DirectorNote[]> {
   const request = writeRequest(take)
   // Empty, so an agent that looked around would find nothing of the project.
   const cwd = await mkdtemp(join(tmpdir(), 'prompter-director-'))
@@ -121,7 +122,7 @@ function understood(agent: Agent, ran: Ran, request: string): AgentNote[] {
   throw new DirectorError(`${agent.title} si è fermato con un errore${last ? `: ${last}` : '.'}`)
 }
 
-function toNotes(notes: AgentNote[], { phrases, moments }: Take): DirectorNote[] {
+function toNotes(notes: AgentNote[], { phrases, moments }: FinishedTake): DirectorNote[] {
   const said = verdicts(phrases, moments)
   const against = ({ kind, phrases }: AgentNote) =>
     phrases.some((number) => {
@@ -135,11 +136,3 @@ function toNotes(notes: AgentNote[], { phrases, moments }: Take): DirectorNote[]
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim().slice(0, 160)
-
-/** ISO 8601 with the offset of this computer. */
-function withOffset(date: Date): string {
-  const minutes = -date.getTimezoneOffset()
-  const two = (value: number) => String(Math.floor(value)).padStart(2, '0')
-  const local = new Date(date.getTime() + minutes * 60_000).toISOString().slice(0, 19)
-  return `${local}${minutes < 0 ? '-' : '+'}${two(Math.abs(minutes) / 60)}:${two(Math.abs(minutes) % 60)}`
-}

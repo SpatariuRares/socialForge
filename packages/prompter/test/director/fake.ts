@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { onTestFinished } from 'vitest'
-import type { Take } from '../../src/director/director.ts'
+import type { FinishedTake } from '../../src/director/director.ts'
 import type { Heard } from '../../src/types.ts'
 
 export function folder(files: Record<string, string> = {}): string {
@@ -63,7 +63,7 @@ export function phrase(start: number, end: number, said: string, heard = said): 
   return { start, end, said, heard, words: [] }
 }
 
-export function take(changes: Partial<Take> = {}): Take {
+export function take(changes: Partial<FinishedTake> = {}): FinishedTake {
   return {
     phrases: [
       phrase(1.2, 4, 'oggi ti mostro tre trucchi per il pane'),

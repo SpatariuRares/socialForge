@@ -77,7 +77,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       return {
         feed: () => {},
         async flush() {
-          if (listener.pending) events.phrase(listener.pending, 0)
+          if (listener.pending) events.phrase(listener.pending)
         },
         async close() {
           log.closed.listener++

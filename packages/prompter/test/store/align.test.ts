@@ -95,7 +95,6 @@ function record(samples: Float32Array, { at = '2026-12-23T17:30:00Z', moments = 
   moments.forEach(session.save)
   session.saveDirector(director)
   session.close()
-  return session
 }
 
 /** Within a video frame of `expected`. */
@@ -205,8 +204,9 @@ describe.skipIf(!found)('with ffmpeg', () => {
   })
 
   test('a session whose audio is not on this computer is named', async () => {
-    const { audioFile } = record(between(room, 0, 10))
-    rmSync(audioFile!)
+    record(between(room, 0, 10))
+    const audioFile = join(process.env.PROMPTER_DATA!, 'sessions', '2026-12-23T18-30-00+01-00.wav')
+    rmSync(audioFile)
     await expect(alignSession(draft.folder, clipOf(join(clips, 'take1.wav'), between(room, 0, 10)))).rejects.toThrow(`no audio on this computer for session 2026-12-23T18:30:00+01:00 (${audioFile})`)
   })
 })

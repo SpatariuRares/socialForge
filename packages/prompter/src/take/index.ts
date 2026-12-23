@@ -4,7 +4,8 @@
  */
 
 import type { Moment, Note, Span, Stumble } from '../../../../contracts/bloopers/bloopers.ts'
-import type { Box, Heard, TakeEvent } from '../types.ts'
+import { hundredths } from '../time.ts'
+import type { Box, Heard, Take, TakeEvent } from '../types.ts'
 import { createJudge, textOf } from './judge.ts'
 import { isClosing, splitNotes } from './notes.ts'
 import { createPace } from './pace.ts'
@@ -14,17 +15,6 @@ import { asides, bare, plainWords } from './text.ts'
 
 export { DEFAULT_SETTINGS, type TakeSettings } from './settings.ts'
 export { KNOWN_WORDS } from './known-words.ts'
-
-export interface Take {
-  /** The author started or stopped speaking. */
-  speaking(speaking: boolean, at: number): TakeEvent[]
-  pace(words: number, seconds: number, at: number): TakeEvent[]
-  phrase(heard: Heard): TakeEvent[]
-  /** Called about once a second, for what depends on time alone. */
-  tick(at: number): TakeEvent[]
-  /** Every moment so far, in the order it was first seen. */
-  moments(): Moment[]
-}
 
 /** How far the end of a phrase and the pause after it may be from each other, as the listener tells them. */
 const SLACK_S = 0.5
@@ -197,7 +187,6 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
 }
 
 const span = ({ start, end }: Heard): Span => [hundredths(start), hundredths(end)]
-const hundredths = (seconds: number): number => Math.round(seconds * 100) / 100
 
 /** The words to start again from: the first four, after the likes of "no, riprendiamo". */
 function opening(said: string): string {

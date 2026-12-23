@@ -3,6 +3,7 @@
 import { existsSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { BLOOPERS_FILE, type Note, type Session, type Span } from '../../../../contracts/bloopers/bloopers.ts'
+import { hundredths } from '../time.ts'
 import { audioFileOf } from './data.ts'
 import { decode } from './decode.ts'
 import { StoreError } from './errors.ts'
@@ -57,14 +58,11 @@ export async function alignSession(post: string, clip: string, options: AlignOpt
   return { session: best.id, clip: name, offset: best.offset, confidence: best.confidence, others: rest.filter((one) => one.clear).map((one) => one.id) }
 }
 
-/** To the hundredth of a second, finer than a frame of video. */
-const rounded = (seconds: number): number => Math.round(seconds * 100) / 100
-
 /** The part of a span of the session that is in a clip of `duration` seconds; null when none is. */
 function inClip([from, to]: Span, offset: number, duration: number): Span | null {
   const start = Math.max(0, from + offset)
   const end = Math.min(duration, to + offset)
-  return start < end || (from === to && start === end) ? [rounded(start), rounded(end)] : null
+  return start < end || (from === to && start === end) ? [hundredths(start), hundredths(end)] : null
 }
 
 /** Fills the seconds of the clip from those of the session, whatever an earlier align wrote. */
@@ -89,5 +87,5 @@ function aboutInSession({ about, about_session, session, clip }: Note): Span | n
   if (!about || !clip) return about
   // Aligned without `about_session` (by hand): back by as much as the note itself was moved. A start at 0 may have been cut there.
   const moved = clip[0] > 0 ? clip[0] - session[0] : clip[1] - session[1]
-  return [rounded(Math.max(0, about[0] - moved)), rounded(Math.max(0, about[1] - moved))]
+  return [hundredths(Math.max(0, about[0] - moved)), hundredths(Math.max(0, about[1] - moved))]
 }

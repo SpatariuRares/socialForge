@@ -56,7 +56,7 @@ class FakeProcess extends EventEmitter<{ message: [FromModel]; exit: [number | n
 }
 
 async function start({ automatic = true, load = (child: FakeProcess) => void child.emit('message', { type: 'ready' }) } = {}) {
-  const events = { speaking: vi.fn(), pace: vi.fn(), phrase: vi.fn<(heard: Heard, took: number) => void>(), error: vi.fn() }
+  const events = { speaking: vi.fn(), pace: vi.fn(), phrase: vi.fn<(heard: Heard) => void>(), error: vi.fn() }
   const children: Record<ModelKind, FakeProcess[]> = { context: [], literal: [] }
   const fork = (kind: ModelKind): ModelProcess => {
     const child = new FakeProcess(kind, automatic)
@@ -76,12 +76,10 @@ test('a phrase arrives with both texts and its words in the seconds of the sessi
   listener.feed(join(tone(2, 0), phrase()))
   await listener.flush()
   expect(events.speaking.mock.calls.map(([on]) => on)).toEqual([true, false])
-  const [heard, took] = events.phrase.mock.calls[0]!
+  const [heard] = events.phrase.mock.calls[0]!
   expect(heard).toMatchObject({ said: 'Ciao.', heard: 'ciao', words: [{ word: 'Ciao.', heard: 'ciao' }] })
   expect(heard.start).toBeCloseTo(1.7, 1)
   expect(heard.words[0]!.start).toBeCloseTo(heard.start + 0.1)
-  // The silence that closes the phrase is part of the wait.
-  expect(took).toBeGreaterThanOrEqual(350)
 })
 
 test('both models get the same samples at once, and phrases come in order even when a model is late', async () => {

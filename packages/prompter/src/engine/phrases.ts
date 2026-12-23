@@ -20,11 +20,9 @@ export interface Phrase {
   start: number
   end: number
   samples: Float32Array
-  /** The seconds of sound that had to go by, after the end of the speech, to know that it had ended. */
-  waited: number
 }
 
-export interface PhraseEvents {
+interface PhraseEvents {
   /** `at` in seconds. */
   speaking(speaking: boolean, at: number): void
   phrase(phrase: Phrase): void
@@ -76,8 +74,8 @@ export function cutPhrases(detector: VoiceDetector, events: PhraseEvents) {
 
   const between = (from: number, to: number) => audio.slice(Math.max(0, from - kept), to - kept)
 
-  const close = (end: number, waited: number) => {
-    events.phrase({ start: start!, end, samples: between(start!, end), waited })
+  const close = (end: number) => {
+    events.phrase({ start: start!, end, samples: between(start!, end) })
     lastEnd = end
   }
 
@@ -92,12 +90,12 @@ export function cutPhrases(detector: VoiceDetector, events: PhraseEvents) {
       const voiceEnd = now - samples(MIN_SILENCE)
       events.speaking(false, voiceEnd / SAMPLE_RATE)
       // The longest phrase may have been cut in this very silence: nothing is left to close.
-      if (voiceEnd > start) close(voiceEnd + AFTER, MIN_SILENCE)
+      if (voiceEnd > start) close(voiceEnd + AFTER)
       start = null
     } else if (start !== null && now - start >= LONGEST) {
       const from = start + LONGEST / 2
       const cut = from + quietest(between(from, now - WINDOW))
-      close(cut, 0)
+      close(cut)
       start = cut
     }
   }
@@ -117,7 +115,7 @@ export function cutPhrases(detector: VoiceDetector, events: PhraseEvents) {
       waiting = new Float32Array(0)
       if (start !== null) {
         events.speaking(false, now / SAMPLE_RATE)
-        close(now, 0)
+        close(now)
         start = null
       }
       detector.reset()

@@ -24,7 +24,7 @@ const PEAK = 1
 const MIN_CORRELATION = 0.2
 const MIN_CONFIDENCE = 0.45
 
-export interface Match {
+interface Match {
   /** Seconds to add to a time of the session to have the time of the clip. */
   offset: number
   /** 0 to 1: how far the best offset stands above the best of the others, which are chance. */
@@ -33,7 +33,7 @@ export interface Match {
 }
 
 /** How loud each band is over time, comparable between microphones: mean 0, deviation 1. */
-export type Profile = Float64Array[]
+type Profile = Float64Array[]
 
 /** An FFT of `size` values, a power of two, in place. */
 function fftOf(size: number): (re: Float64Array, im: Float64Array) => void {

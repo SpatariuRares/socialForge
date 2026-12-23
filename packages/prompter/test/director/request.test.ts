@@ -2,10 +2,10 @@ import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import type { Moment } from '../../../../contracts/bloopers/bloopers.ts'
-import { findDirector, type Take } from '../../src/director/director.ts'
+import { findDirector, type FinishedTake } from '../../src/director/director.ts'
 import { fake, folder, phrase, prints, take } from './fake.ts'
 
-async function requested(changes: Partial<Take> = {}): Promise<string> {
+async function requested(changes: Partial<FinishedTake> = {}): Promise<string> {
   const agent = fake(prints({ notes: [] }))
   await (await findDirector({ agent: agent.command }))!.direct(take(changes))
   return agent.calls()[0]!.request

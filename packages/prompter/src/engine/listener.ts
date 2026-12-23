@@ -15,7 +15,7 @@ import { type ContextAnswer, wordsOf } from './words.ts'
 
 export type ModelKind = 'context' | 'literal'
 
-export interface ListenerOptions {
+interface ListenerOptions {
   models: ModelPaths
   /** The tests put their own in place of Silero and of the two processes. */
   detector?: VoiceDetector
@@ -55,7 +55,6 @@ export async function createListener(options: ListenerOptions, events: ListenerE
   let delivered = Promise.resolve()
 
   const hear = (phrase: Phrase) => {
-    const closedAt = performance.now()
     const answers = Promise.all([context.ask(phrase.samples), literal.ask(phrase.samples)])
     delivered = delivered.then(async () => {
       const [said, sounds] = await answers
@@ -69,7 +68,7 @@ export async function createListener(options: ListenerOptions, events: ListenerE
           heard: written(sounds, alphabet),
           words: layWords(wordsOf(said), sounds, alphabet).map((word) => ({ ...word, start: start + word.start, end: start + word.end })),
         }
-        events.phrase(heard, Math.round(phrase.waited * 1000 + performance.now() - closedAt))
+        events.phrase(heard)
       } catch (error) {
         report(`A phrase was lost: ${(error as Error).message}`)
       }

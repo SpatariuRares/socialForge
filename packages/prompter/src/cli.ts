@@ -7,7 +7,7 @@ import { DirectorError, findDirector, type TakeDirector } from './director/direc
 import type { ModelPaths, Progress } from './engine/models.ts'
 import { type Engine, engine as speech, sharedModels } from './listening.ts'
 import { screenParts } from './screen.ts'
-import { reason } from './server/recording.ts'
+import { reason } from './problem.ts'
 import { startServer } from './server/server.ts'
 import { AGENT_NAMES, createKnownWords, knownWordsFile, readSettings, saveSettings } from './settings.ts'
 import { decode } from './store/decode.ts'
@@ -25,7 +25,7 @@ export interface Io {
 
 const PORT = 4330
 
-export const USAGE = `Usage:
+const USAGE = `Usage:
   prompter [--content=<folder>] [--project=<folder>] [--agent=claude|codex|agy|off] [--port=<n>] [--no-open]
       Opens the screen that listens while you record. --content and --agent are remembered.
   prompter check <recording> [--json]

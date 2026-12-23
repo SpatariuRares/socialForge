@@ -107,7 +107,6 @@ describe('the audio of the session', () => {
 
   test('is a 16-bit mono 16 kHz WAV in the data folder, right after every chunk', () => {
     const session = openSession(draft, STARTED)
-    expect(session.audioFile).toBe(wav())
     session.audio(Float32Array.of(0, 0.5, -0.5))
     session.audio(Float32Array.of(1, -1, 2, -2))
     // Nothing is closed here: this is the file a crash would leave.
@@ -133,26 +132,16 @@ describe('the audio of the session', () => {
   test('two sessions of the same second have their own id and file', () => {
     const first = openSession(draft, STARTED)
     const second = openSession(draft, STARTED)
-    expect([first.id, second.id]).toEqual(['2026-12-23T18:30:00+01:00', '2026-12-23T18:30:01+01:00'])
     first.save(stumble)
     second.save(repetition)
-    expect(saved().sessions.map((session) => session.moments)).toEqual([[stumble], [repetition]])
+    expect(saved().sessions.map(({ id, moments }) => [id, moments])).toEqual([['2026-12-23T18:30:00+01:00', [stumble]], ['2026-12-23T18:30:01+01:00', [repetition]]])
+    expect(readdirSync(join(data, 'sessions'))).toEqual(['2026-12-23T18-30-00+01-00.wav', '2026-12-23T18-30-01+01-00.wav'])
   })
 })
 
 test('a data folder that cannot be made is reported before the take starts', () => {
   write(join(data, 'sessions'), 'a file')
   expect(() => openSession(draft, STARTED)).toThrow(`${join(data, 'sessions')} cannot be written`)
-})
-
-test('a trial writes nothing at all', () => {
-  const session = openSession(null, STARTED)
-  session.audio(Float32Array.of(0.1))
-  session.save(stumble)
-  session.saveDirector(director)
-  session.close()
-  expect(session.audioFile).toBe(null)
-  expect(readdirSync(data)).toEqual([])
 })
 
 test('the data folder of each system', () => {

@@ -4,9 +4,10 @@ import type { AddressInfo } from 'node:net'
 import { readdir, readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { type WebSocket, WebSocketServer } from 'ws'
+import { reason } from '../problem.ts'
 import type { FromPage, ToPage } from '../types.ts'
 import type { ScreenParts } from './parts.ts'
-import { reason, type Recording, startRecording } from './recording.ts'
+import { type Recording, startRecording } from './recording.ts'
 
 const PAGE = new URL('../../page/', import.meta.url)
 const TYPES: Record<string, string> = {

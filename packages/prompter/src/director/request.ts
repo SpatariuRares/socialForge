@@ -2,7 +2,7 @@
 
 import type { Moment } from '../../../../contracts/bloopers/bloopers.ts'
 import { MOST_NOTES } from './answer.ts'
-import type { Take } from './director.ts'
+import type { FinishedTake } from './director.ts'
 import { phrasesIn, phrasesOfNote } from './phrases.ts'
 import { draftSources, projectSources, type Sources } from './sources.ts'
 
@@ -37,13 +37,13 @@ const numbered = (numbers: number[]) => (numbers.length ? `${numbers.length > 1 
 
 const seconds = (value: number) => value.toFixed(1)
 
-function transcript({ phrases }: Take): string {
+function transcript({ phrases }: FinishedTake): string {
   return phrases
     .map(({ start, end, said, heard }, index) => `${index + 1}. [${seconds(start)}-${seconds(end)} s] parole: ${quoted(said)} | suoni: ${quoted(heard)}`)
     .join('\n')
 }
 
-function suspicions({ phrases, moments }: Take): string {
+function suspicions({ phrases, moments }: FinishedTake): string {
   const where = (moment: Moment) => numbered(phrasesIn(phrases, moment.session))
   return moments
     .flatMap((moment) => {
@@ -55,7 +55,7 @@ function suspicions({ phrases, moments }: Take): string {
     .join('\n')
 }
 
-function spokenNotes({ phrases, moments }: Take): string {
+function spokenNotes({ phrases, moments }: FinishedTake): string {
   return moments
     .flatMap((moment) => {
       if (moment.kind !== 'note') return []
@@ -74,7 +74,7 @@ function files({ files, leftOut }: Sources): string {
 
 const section = (tag: string, about: string, content: string) => `${about}\n<${tag}>\n${content || 'Niente.'}\n</${tag}>`
 
-export function writeRequest(take: Take): string {
+export function writeRequest(take: FinishedTake): string {
   return [
     TASK,
     section(
