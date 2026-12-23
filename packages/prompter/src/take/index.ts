@@ -60,8 +60,8 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
   let shown: Box = { state: 'idle' }
   /** The colour the box had, or goes back to. */
   let settled: Box = shown
-  /** A verdict that is waiting for a pause. */
-  let waiting: Box | null = null
+  /** A verdict that is waiting for a pause, with the id of its stumble when it is NOT OK. */
+  let waiting: { box: Box; stumble: number | null } | null = null
 
   let reminding = false
   /** Why to remind: a repetition, or the seconds of speech since the last note or reminder. */
@@ -75,7 +75,7 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
   }
 
   function settle(): TakeEvent[] {
-    settled = waiting ?? settled
+    settled = waiting?.box ?? settled
     waiting = null
     return show(settled)
   }
@@ -83,10 +83,10 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
   /** The verdict of the last phrase only shows at its own pause: never during, or before, a newer one. */
   const settleAtPause = () => (!speaking && heardUntil >= stoppedAt - SLACK_S ? settle() : [])
 
-  function verdict(box: Box): void {
-    // A NOT OK the author has not seen yet is not covered by the OK of the next phrase.
-    if (waiting?.state === 'not-ok' && box.state === 'ok') return
-    waiting = box
+  /** A sound that brought no phrase leaves no colour: that of the phrase before is not its own. */
+  function giveUp(): TakeEvent[] {
+    settled = { state: 'idle' }
+    return settle()
   }
 
   function save(moment: Moment): TakeEvent {
@@ -147,7 +147,7 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
     const id = moments.length + 1
 
     if (found.is === 'not-ok') {
-      verdict({ state: 'not-ok', words: found.words, from: opening(said) })
+      waiting = { box: { state: 'not-ok', words: found.words, from: opening(said) }, stumble: id }
       const stumble: Stumble = {
         id, kind: 'stumble', session: span(heard), clip: null, said, heard: heard.heard.trim(), words: found.words,
       }
@@ -158,8 +158,9 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
       if (again) events.push(save({ id, kind: 'repetition', session: span(heard), clip: null, said }))
       repeatedSince ||= again
       for (const stumble of fixed) events.push(save({ ...stumble, repeated_by: id }))
-      if (fixed.length) waiting = null
-      verdict({ state: 'ok' })
+      // A NOT OK the author has not seen yet is only covered by the phrase that puts it right.
+      const unseen = waiting?.stumble ?? null
+      if (unseen === null || fixed.some((stumble) => stumble.id === unseen)) waiting = { box: { state: 'ok' }, stumble: null }
     }
     past.push(now)
     return events
@@ -187,7 +188,7 @@ export function createTake(given: Partial<TakeSettings> = {}): Take {
       if (speaking) return []
       const silence = at - stoppedAt
       return [
-        ...(shown.state === 'speaking' && silence > LOST_S ? settle() : []),
+        ...(shown.state === 'speaking' && silence > LOST_S ? giveUp() : []),
         ...(silence >= PAUSE_S && (repeatedSince || spokenSince >= UNNOTED_S) ? remind(true) : []),
       ]
     },
