@@ -13,10 +13,11 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - D5: the stumbles are kept as bloopers, in a file inside the project's draft: "dal momento X probabilmente si è impappinato".
 - D6: the engine is `packages/forge` of this repository. The separate ReelForge repository is being retired, so nothing is changed or kept compatible there.
 - D7: no key to mark a moment. The author says it aloud while recording ("sta parte qui, tenila", "eliminala"), because an AI agent does the montage and reads the notes. The prompter reminds the author to do it: "Questa è andata bene, questa è andata male".
+- D8: an agent acts as the director: it follows what is being recorded and says what works and what does not. It can be Claude Code, Codex, Agy or any other. It speaks at the end of a take, in writing; the author has the last word.
 
 ## Specs, version 1
 
-- S1 · Listening. The page takes the computer's microphone. Audio is processed on that computer and sent to no service.
+- S1 · Listening. The page takes the computer's microphone. Audio is processed on that computer and sent to no service. Without the director (S12) no text leaves it either.
 - S2 · Box. Grey while the author speaks, green OK or red NOT OK at the pause that closes the phrase, never in the middle of one. Red shows the doubtful words. Each state has its word as well as its colour, readable from recording distance. No sounds: they would end up in the video.
 - S3 · Detection without a script. Two transcripts of the same phrase, one that uses context and one that writes the sounds, are compared word by word, with the acoustic score and the confidence of each word. Pace alone never turns the box red.
 - S4 · Known words. A list the author edits holds names and English terms ("news", "skill", "Claude") that the literal model gets wrong. They do not turn the box red.
@@ -27,6 +28,11 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project. A spoken "eliminala" is a note for the agent that does the montage, not a cut.
 - S10 · Spoken notes. A phrase that comments on the take ("tieni questa", "elimina questa", "questa è andata bene", "questa è andata male") is saved as a moment of kind `note`, with the author's words and `keep`, `drop` or null when the meaning is unclear. `about` names the phrase just before it. The box does not judge a note.
 - S11 · Reminder. A small line under the box suggests saying how it went: «Questa è andata bene» · «Questa è andata male». It shows at a pause, after a repetition or when no note has been said for a while, and goes away when the author speaks. It never covers the box.
+- S12 · Director. When the author ends a take, an agent reads the transcript with its times, the suspicions, the spoken notes, the draft and the project's own rules (for Spati, the brand knowledge), and says what to keep, what to record again and what to decide. It judges what is said; the box judges how it is said. It never drives the box and the box never waits for it.
+- S13 · On screen. The director only writes, never speaks: at most three lines, the most important first, each with its time. The rest is in the file.
+- S14 · Who decides. The director proposes. A spoken note of the author always wins over it, and it cuts nothing (S9).
+- S15 · Any agent. The agent is a setting: Claude Code, Codex, Agy or another command that takes a text and returns the notes in a fixed JSON form. An answer in another form, or no answer in time, is reported on screen and loses nothing of the session.
+- S16 · Off by default. Turning the director on says that the text of the take goes to the service of the chosen agent. The audio is never sent.
 
 ### `bloopers.json`
 
@@ -50,7 +56,14 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
         },
         { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "non so se ti suona familiare" },
         { "id": 3, "kind": "note", "session": [49.6, 51.0], "clip": [45.4, 46.8], "said": "questa è andata bene, tienila", "verdict": "keep", "about": [41.8, 44.7] }
-      ]
+      ],
+      "director": {
+        "agent": "claude",
+        "at": "2026-12-23T18:37:00+01:00",
+        "notes": [
+          { "kind": "redo", "session": [107.4, 109.9], "clip": [103.2, 105.7], "text": "The name of the skill is not clear, and it is the point of the video." }
+        ]
+      }
     }
   ]
 }
@@ -59,6 +72,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - `clip` is null, in the session and in the moment, until `align` has run.
 - `said` is the best guess of the intended words; `heard` is what the literal model wrote. A moment is a suspicion, never a verdict.
 - `about` is in seconds of the clip, or of the session while `clip` is null. The agent reads the words of the note too: `verdict` and `about` are the prompter's guess.
+- `director` is null when it is off. Its notes are `keep`, `redo`, `decide` (two parts that contradict each other) or `blooper`.
 - The file holds text and times only. Clips and session audio stay out of the post folder and of git.
 
 ### Effects on the other packages
@@ -68,6 +82,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 
 ## Version 2, not now
 
+- The director during long pauses, not only at the end of a take, and with frames of the video.
 - Key points of the draft on screen, ticked off as the author covers them.
 - The words the author swallows most often, across sessions.
 - Small notices, never red: fillers, low voice, swearing.
@@ -95,12 +110,15 @@ One unscripted take of 5:53, recorded on a phone with a laptop beside it, analys
 | T6 | Repetitions and the bloopers file | S6, S7 | T3, T4 | open |
 | T7 | `prompter align` | S8 | T6 | open |
 | T8 | Spoken notes and the reminder | S10, S11 | T5, T6 | open |
-| T9 | The montage instructions tell the agent to read `bloopers.json`: notes first, suspicions second | S9, S10 | T3 | open |
+| T9 | The montage instructions tell the agent to read `bloopers.json`: the author's notes first, then the director's, then the suspicions | S9, S10, S14 | T3 | open |
+| T10 | The director: what it reads, its JSON form, the agents, the setting | S12, S14, S15, S16 | T6, T8 | open |
+| T11 | The director's lines on the page | S13 | T5, T10 | open |
 
 T2 comes before the package: if the colour arrives too late, the box does not help and S2 has to change.
 
 ## Open questions
 
 - Q1: closed by D7, spoken notes instead of a key.
-- Q2: other voices. In the sample take an assistant speaks from the laptop and would be judged too. Until decided, it must stay silent while recording.
+- Q2: other voices. In the sample take an assistant speaks from the laptop and would be judged too. The director only writes (S13); any other voice must stay silent while recording until this is decided.
 - Q3: how long to keep the session audio on the computer after `align`.
+- Q4: how the author ends a take without touching the computer: a spoken phrase, or a long silence.
