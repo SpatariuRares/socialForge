@@ -50,19 +50,19 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
           "kind": "stumble",
           "session": [41.2, 44.0],
           "clip": [37.0, 39.8],
-          "said": "non so se ti suona familiare",
-          "heard": "non so seteti solo a famminare",
-          "words": ["suona", "familiare"],
+          "said": "poi aggiungo il lievito rinfrescato",
+          "heard": "poi aggiungo il lieto rifescato",
+          "words": ["lievito", "rinfrescato"],
           "repeated_by": 2
         },
-        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "non so se ti suona familiare" },
+        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "poi aggiungo il lievito rinfrescato" },
         { "id": 3, "kind": "note", "session": [49.6, 51.0], "clip": [45.4, 46.8], "said": "questa è andata bene, tienila", "verdict": "keep", "about": [41.8, 44.7] }
       ],
       "director": {
         "agent": "claude",
         "at": "2026-12-23T18:37:00+01:00",
         "notes": [
-          { "kind": "redo", "session": [107.4, 109.9], "clip": [103.2, 105.7], "text": "The name of the skill is not clear, and it is the point of the video." }
+          { "kind": "redo", "session": [107.4, 109.9], "clip": [103.2, 105.7], "text": "La temperatura dell'acqua non si capisce, ed è il punto del video." }
         ]
       }
     }
