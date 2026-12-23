@@ -9,6 +9,7 @@ and version, and can be installed and run on its own.
 | [`packages/studio`](packages/studio) | Local editorial calendar with optional [scheduling](packages/studio/README.md#schedule-a-post) and publication records. |
 | [`packages/publisher`](packages/publisher) | Publisher: a Cloudflare Worker that publishes the queued posts on a 15-minute cron. |
 | [`packages/analytics`](packages/analytics) | `forge-analytics report`: the Insights of published posts beside their creative choices. |
+| [`packages/prompter`](packages/prompter) | A screen that listens while you record without a script: OK or NOT OK at every pause, the speaking pace, and the stumbles saved in the post's draft. |
 | [`packages/forge`](packages/forge) | The ReelForge engine: `reelforge`, ReelForge 0.16.0's command line, and the libraries it runs (the project, the models, the Scene Plans, the content checks, the render with HyperFrames, the media, the images, the presenter's reel and the carousel's reader test), with the Claude Code plugin hook registration. [Its README](packages/forge/README.md) lists the areas. |
 
 ## Run from the root
@@ -30,6 +31,8 @@ Each package can also be run on its own:
 | `npm run publisher:test`, `publisher:typecheck` | the same scripts of `packages/publisher` |
 | `npm run publisher:deploy:check`, `publisher:deploy` | a dry run, then the real deploy of the Worker |
 | `npm run analytics:test`, `analytics:typecheck` | the same scripts of `packages/analytics` |
+| `npm run prompter -- --content=<folder>` | starts the [prompter](packages/prompter/README.md) |
+| `npm run prompter:test`, `prompter:typecheck` | the same scripts of `packages/prompter` |
 | `npm run forge:test`, `forge:typecheck`, `forge:build` | the same scripts of `packages/forge` |
 | `npm run <suite>:test` | one Vitest project of `packages/forge`, named after the package it was merged from: `pyformat`, `media`, `project`, `assets-read`, `presenter`, `tool-lookup`, `media-gen`, `models`, `reader-test`, `repository`, `content`, `compose`, `render`, `reelforge` |
 | `npm run test:compat` | the golden cases of the engine through `reelforge` |

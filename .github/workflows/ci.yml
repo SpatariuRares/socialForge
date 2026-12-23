@@ -94,6 +94,41 @@ jobs:
       - run: npm run deploy:check
         if: matrix.os == 'ubuntu-latest'
 
+  prompter:
+    # The prompter listens on the computer beside the phone. Its tests use invented sounds and
+    # answers: no model is ever downloaded and no microphone is opened.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: packages/prompter
+    env:
+      # The CUDA libraries, which the prompter does not use.
+      ONNXRUNTIME_NODE_INSTALL: skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/prompter/package-lock.json
+      # FFmpeg for the tests of `check` and `align`, which are skipped without it.
+      - name: Install FFmpeg
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install FFmpeg
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Install FFmpeg
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg -y --no-progress
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   forge:
     # The ReelForge engine, packages/forge: its golden cases, its tests (one Vitest project per
     # package it was merged from) and its typecheck on the three systems of the desktop app.

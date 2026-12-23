@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "made_with": "a later version",
+  "sessions": [
+    {
+      "id": "2026-12-23T17:30:00Z",
+      "clips": [],
+      "place": "kitchen",
+      "moments": [
+        { "id": 1, "kind": "repetition", "session": [3, 5], "clip": null, "said": "si parte", "comment": "my favourite" }
+      ],
+      "director": null
+    }
+  ]
+}

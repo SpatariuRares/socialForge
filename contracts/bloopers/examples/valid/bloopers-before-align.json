@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "sessions": [
+    {
+      "id": "2026-12-23T18:30:00+01:00",
+      "clips": [],
+      "moments": [
+        {
+          "id": 1,
+          "kind": "stumble",
+          "session": [12.4, 15.1],
+          "clip": null,
+          "said": "il muschio beve dalle foglie",
+          "heard": "il musco beve dale fole",
+          "words": ["muschio", "foglie"]
+        },
+        { "id": 2, "kind": "note", "session": [16.0, 17.2], "clip": null, "said": "questa la rifaccio", "verdict": "drop", "about": { "session": [12.4, 15.1], "clip": null } }
+      ],
+      "director": null
+    },
+    { "id": "2026-12-23T18:41:07+01:00", "clips": [], "moments": [], "director": null }
+  ]
+}

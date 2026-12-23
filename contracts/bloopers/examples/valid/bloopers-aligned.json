@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "sessions": [
+    {
+      "id": "2026-12-23T18:30:00+01:00",
+      "clips": ["take1.mp4", "take2.mp4"],
+      "moments": [
+        {
+          "id": 1,
+          "kind": "stumble",
+          "session": [41.2, 44.0],
+          "clip": { "file": "take1.mp4", "span": [37.0, 39.8] },
+          "said": "la marea sale due volte al giorno",
+          "heard": "la marea sale dolte al gorno",
+          "words": ["due", "volte", "giorno"],
+          "repeated_by": 2
+        },
+        {
+          "id": 2,
+          "kind": "repetition",
+          "session": [66.0, 68.9],
+          "clip": { "file": "take2.mp4", "span": [1.8, 4.7] },
+          "said": "la marea sale due volte al giorno"
+        },
+        {
+          "id": 3,
+          "kind": "note",
+          "session": [69.6, 71.0],
+          "clip": { "file": "take2.mp4", "span": [5.4, 6.8] },
+          "said": "questa è andata bene, tienila",
+          "verdict": "keep",
+          "about": { "session": [66.0, 68.9], "clip": { "file": "take2.mp4", "span": [1.8, 4.7] } }
+        },
+        {
+          "id": 4,
+          "kind": "stumble",
+          "session": [130.0, 132.5],
+          "clip": null,
+          "said": "ci vediamo domani",
+          "heard": "ci vemo domani",
+          "words": ["vediamo"]
+        }
+      ],
+      "director": {
+        "agent": "claude",
+        "at": "2026-12-23T18:37:00+01:00",
+        "notes": [
+          {
+            "kind": "decide",
+            "places": [
+              { "session": [20.1, 23.4], "clip": { "file": "take1.mp4", "span": [15.9, 19.2] } },
+              { "session": [107.4, 109.9], "clip": { "file": "take2.mp4", "span": [43.2, 45.7] } }
+            ],
+            "text": "First two tides a day, then one: which is right?"
+          }
+        ]
+      }
+    }
+  ]
+}

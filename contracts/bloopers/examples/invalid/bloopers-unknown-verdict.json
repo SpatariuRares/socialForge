@@ -1,0 +1,1 @@
+{ "schema_version": 1, "sessions": [{ "id": "2026-12-23T18:30:00+01:00", "clips": [], "moments": [{ "id": 1, "kind": "note", "session": [1, 2], "clip": null, "said": "tieni questa", "verdict": "yes", "about": null }], "director": null }] }

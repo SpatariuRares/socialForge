@@ -34,8 +34,9 @@ export const RECEIPT = 'delivery.json'
 /** The cache of the carousel slides, one file per slide key, in <renders>/<post>/carousel/. */
 export const SLIDE_CACHE = '.slides'
 export const FOLDER = 'delivery'
-/** What a source fingerprint skips in a post folder: the publication record and the metrics. */
-export const SKIPPED = new Set(['publication.json', 'insights.json', '.DS_Store'])
+/** What a source fingerprint skips in a post folder: the publication record, the metrics and the
+ * notes of the recordings (contracts/bloopers), none of which the render reads. */
+export const SKIPPED = new Set(['publication.json', 'insights.json', 'bloopers.json', '.DS_Store'])
 /** The size of the composition of a template page (`data-width`, `data-height` of #root). */
 export const ROOT_SIZE = /id="root"[^>]*?data-width="(\d+)"[^>]*?data-height="(\d+)"/s
 /** The version of ReelForge whose files this package writes, as delivery.json's `engine`. */

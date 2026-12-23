@@ -64,6 +64,11 @@ cleaned); it encodes again only when cuts.json, a clip or the engine version cha
 nothing. A clip without video (a voice over) needs `backdrop`, a video or still of the footage
 folder looped under it.
 
+When the post has a `bloopers.json`, whoever writes cuts.json reads it first: it holds what the
+author said about each take while recording it, the director's notes and the suspected stumbles,
+in seconds of the clip. [contracts/bloopers](../../contracts/bloopers/README.md) says in which
+order to read them and how much each one weighs.
+
 The copy.json of a montage:
 
 ```json

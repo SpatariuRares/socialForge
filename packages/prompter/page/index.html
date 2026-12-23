@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prompter</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body data-screen="setup">
+    <main id="setup" class="sheet">
+      <h1 tabindex="-1">Prompter</h1>
+      <p class="lead">Metti il computer di fianco al telefono: ti ascolta e a ogni pausa dice se la frase è venuta.</p>
+      <p class="notice" id="link" role="status">Mi collego al prompter…</p>
+
+      <form id="form" novalidate>
+        <div class="field">
+          <label for="draft">Bozza</label>
+          <select id="draft" aria-describedby="draft-error">
+            <option value="" disabled selected>Scegli dove salvare i momenti</option>
+            <option value="trial">Prova, senza salvare</option>
+          </select>
+          <p class="hint" id="no-drafts" hidden></p>
+          <p class="problem" id="draft-error" hidden>Scegli una bozza, oppure la prova.</p>
+        </div>
+
+        <div class="field">
+          <label for="microphone">Microfono</label>
+          <div class="row">
+            <select id="microphone" disabled>
+              <option value="">Microfono predefinito</option>
+            </select>
+            <button type="button" id="allow">Attiva il microfono</button>
+            <div class="meter" id="setup-meter" hidden><i></i></div>
+          </div>
+          <p class="problem" id="microphone-error" role="alert" hidden></p>
+          <p class="hint">L’audio resta su questo computer.</p>
+        </div>
+
+        <div class="field">
+          <label class="switch">
+            <input type="checkbox" role="switch" id="director" aria-describedby="director-hint" />
+            <span class="track" aria-hidden="true"></span>
+            Regista a fine ripresa
+          </label>
+          <p class="hint" id="director-hint"></p>
+        </div>
+
+        <p class="problem" id="start-error" role="alert" hidden></p>
+        <button class="primary" id="start" disabled>Comincia</button>
+        <div id="loading" role="status" hidden>
+          <span id="loading-text">Preparo l’ascolto…</span>
+          <progress id="loading-bar"></progress>
+        </div>
+      </form>
+    </main>
+
+    <main id="recording" hidden>
+      <header>
+        <div class="listening" id="listening" data-ear="on">
+          <i class="dot" aria-hidden="true"></i>
+          <span id="ear-text">In ascolto</span>
+          <div class="meter" id="meter" aria-hidden="true"><i></i></div>
+        </div>
+        <span class="clock" id="clock" role="timer">0:00</span>
+        <span class="saving" id="saving"></span>
+        <span class="hint">Per chiudere di’ «ok, finito»</span>
+        <button type="button" id="end">Ho finito</button>
+        <button type="button" class="icon" id="fullscreen" aria-label="Schermo intero" title="Schermo intero">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
+        </button>
+      </header>
+
+      <p class="alarm" id="alarm" role="alert" hidden></p>
+
+      <section id="box" data-state="listening" aria-live="polite">
+        <div class="verdict">
+          <svg class="mark listening-mark" viewBox="0 0 100 100" aria-hidden="true"><path d="M14 40v20M32 26v48M50 12v76M68 26v48M86 40v20" /></svg>
+          <svg class="mark ok-mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" /><path d="M28 52l16 16 30-34" /></svg>
+          <svg class="mark not-ok-mark" viewBox="0 0 100 100" aria-hidden="true"><path class="plate" d="M31 4h38l27 27v38L69 96H31L4 69V31z" /><path d="M33 33l34 34M67 33L33 67" /></svg>
+          <svg class="mark lost-mark" viewBox="0 0 100 100" aria-hidden="true"><path class="plate" d="M50 7L97 92H3z" /><path d="M50 38v26M50 77v2" /></svg>
+          <strong id="word">Ti ascolto</strong>
+        </div>
+        <p id="doubts" hidden></p>
+        <p id="again" hidden><span>Riparti da:</span> <b id="from"></b></p>
+      </section>
+
+      <section class="pace" id="pace" aria-label="Ritmo">
+        <p><b id="speed">–</b> <span>parole al secondo</span></p>
+        <ol>
+          <li data-band="calm">tranquillo</li>
+          <li data-band="brisk">svelto</li>
+          <li data-band="fast">troppo veloce</li>
+        </ol>
+      </section>
+
+      <p id="reminder" class="away">Dillo a voce: <b>«Questa è andata bene»</b> · <b>«Questa è andata male»</b></p>
+    </main>
+
+    <main id="after" class="sheet wide" hidden>
+      <header>
+        <div>
+          <h1 tabindex="-1">Ripresa finita</h1>
+          <p class="lead" id="summary"></p>
+        </div>
+        <button type="button" class="primary" id="again-button">Nuova ripresa</button>
+      </header>
+      <p class="problem" id="after-error" role="alert" hidden></p>
+
+      <section id="director-notes" hidden>
+        <h2 id="director-title"></h2>
+        <p id="directing" role="status"></p>
+        <ol id="first-notes" class="notes"></ol>
+        <button type="button" id="show-all" aria-expanded="false" aria-controls="other-notes" hidden></button>
+        <ol id="other-notes" class="notes" hidden></ol>
+      </section>
+
+      <section>
+        <h2>Momenti</h2>
+        <p id="no-moments">Nessun momento da rivedere.</p>
+        <ol id="moments"></ol>
+      </section>
+    </main>
+  </body>
+</html>
