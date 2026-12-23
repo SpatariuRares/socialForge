@@ -11,6 +11,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - D3: a words-per-second meter, to stay relaxed.
 - D4: nothing is cut automatically, in Takes or elsewhere: a discarded moment may hold something worth keeping.
 - D5: the stumbles are kept as bloopers, in a file inside the project's draft: "dal momento X probabilmente si è impappinato".
+- D6: the engine is `packages/forge` of this repository. The separate ReelForge repository is being retired, so nothing is changed or kept compatible there.
 
 ## Specs, version 1
 
@@ -57,7 +58,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 
 ### Effects on the other packages
 
-- `packages/forge/src/content/delivery.ts:38`: add `bloopers.json` to `SKIPPED`. Otherwise writing it changes the source fingerprint of the post and forces a new render. ReelForge's own repository needs the same change if a project still runs it.
+- `packages/forge/src/content/delivery.ts:38`: add `bloopers.json` to `SKIPPED`. Otherwise writing it changes the source fingerprint of the post and forces a new render.
 - `contracts/bloopers/`: README, schema and examples, as for `contracts/insights/`.
 
 ## Version 2, not now
