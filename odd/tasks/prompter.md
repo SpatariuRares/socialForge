@@ -109,7 +109,7 @@ What Takes has today (read at afd4ab4):
 - a teleprompter over the camera (`RecorderTeleprompter.kt`), where the box could go;
 - sherpa-onnx and its ONNX Runtime, already in the app for the subtitles and the noise reduction, with models downloaded on request and checked by SHA-256. Both of our models are ONNX files;
 - bookmarks with a time and a label (`Bookmark` in `core/.../Project.kt`): a place for "probably stumbled here" and for the spoken notes that needs no new format and cuts nothing;
-- a server that hands the project's timeline to a computer.
+- a server that hands the project's timeline to a computer and takes edits from it, bookmarks included.
 
 What is missing or unknown:
 
@@ -120,7 +120,7 @@ What is missing or unknown:
 Ways to do it, for the talk with the maintainer:
 
 - A · Separate: the prompter stays on the computer, Takes is untouched.
-- B · Connected: the prompter stays on the computer and writes its moments into the Takes project as bookmarks, over the existing server. The server has no operation for bookmarks yet. The smallest change in Takes.
+- B · Connected: the prompter stays on the computer and writes its moments into the Takes project as bookmarks, over the existing server: its `/edits` already has a `mark` operation that adds a bookmark with a label at a time (`RemoteEditorEdits.kt:177`). It may need no change in Takes at all. To try on a phone: the server works on the project open in the editor, so after the take, not while recording.
 - C · Inside: Takes listens and shows the box itself. The rules of `src/take` are pure and can be rewritten in Kotlin against the same test cases; `bloopers.json` stays the common format.
 
 Suggested order: try A on real takes, then B, then C once the thresholds are known to be good. To make C cheap, the test cases of `src/take` should be kept as data that both versions can read.
