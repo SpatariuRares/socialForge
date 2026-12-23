@@ -1,0 +1,98 @@
+# Prompter: a listening screen for unscripted takes
+
+Status: spec draft, waiting for the owner's review. Nothing is built yet.
+Objective: a new package, `packages/prompter`. While the author records on the phone, a page on the computer listens, shows OK or NOT OK at every pause and the speaking pace, and saves where the author probably stumbled in the post's draft.
+Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm --prefix packages/<pkg> test`).
+
+## Owner's decisions
+
+- D1: no script to read. The author speaks off the cuff; at most the key points are shown.
+- D2: a big box on the computer screen with OK / NOT OK "se qualcosa non torna".
+- D3: a words-per-second meter, to stay relaxed.
+- D4: nothing is cut automatically, in Takes or elsewhere: a discarded moment may hold something worth keeping.
+- D5: the stumbles are kept as bloopers, in a file inside the project's draft: "dal momento X probabilmente si è impappinato".
+
+## Specs, version 1
+
+- S1 · Listening. The page takes the computer's microphone. Audio is processed on that computer and sent to no service.
+- S2 · Box. Grey while the author speaks, green OK or red NOT OK at the pause that closes the phrase, never in the middle of one. Red shows the doubtful words. Each state has its word as well as its colour, readable from recording distance. No sounds: they would end up in the video.
+- S3 · Detection without a script. Two transcripts of the same phrase, one that uses context and one that writes the sounds, are compared word by word, with the acoustic score and the confidence of each word. Pace alone never turns the box red.
+- S4 · Known words. A list the author edits holds names and English terms ("news", "skill", "Claude") that the literal model gets wrong. They do not turn the box red.
+- S5 · Pace. Words per second over the last few seconds. Starting bands, adjustable: calm up to 3.5, brisk up to 4.5, too fast above.
+- S6 · Repetition. When the author says the phrase again and it comes out well, the box returns to green without a click. Both versions stay in the file, linked.
+- S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones.
+- S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. Until then an entry only has the seconds of the session.
+- S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project.
+
+### `bloopers.json`
+
+```json
+{
+  "schema_version": 1,
+  "sessions": [
+    {
+      "id": "2026-12-23T18:30:00+01:00",
+      "clip": "take1.mp4",
+      "moments": [
+        {
+          "id": 1,
+          "kind": "stumble",
+          "session": [41.2, 44.0],
+          "clip": [37.0, 39.8],
+          "said": "non so se ti suona familiare",
+          "heard": "non so seteti solo a famminare",
+          "words": ["suona", "familiare"],
+          "repeated_by": 2
+        },
+        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "non so se ti suona familiare" }
+      ]
+    }
+  ]
+}
+```
+
+- `clip` is null, in the session and in the moment, until `align` has run.
+- `said` is the best guess of the intended words; `heard` is what the literal model wrote. A moment is a suspicion, never a verdict.
+- The file holds text and times only. Clips and session audio stay out of the post folder and of git.
+
+### Effects on the other packages
+
+- `packages/forge/src/content/delivery.ts:38`: add `bloopers.json` to `SKIPPED`. Otherwise writing it changes the source fingerprint of the post and forces a new render. ReelForge's own repository needs the same change if a project still runs it.
+- `contracts/bloopers/`: README, schema and examples, as for `contracts/insights/`.
+
+## Version 2, not now
+
+- Key points of the draft on screen, ticked off as the author covers them.
+- The words the author swallows most often, across sessions.
+- Small notices, never red: fillers, low voice, swearing.
+- A bloopers reel put together from the saved moments, chosen by the author.
+
+## Evidence
+
+One unscripted take of 5:53, recorded on a phone with a laptop beside it, analysed on 23 Dec 2026 on a 4-core machine without a GPU. Models: Whisper large-v3-turbo and `jonatasgrosman/wav2vec2-large-xlsr-53-italian`.
+
+- The rule flagged 17 spots in the author's speech, after leaving out English terms by hand. How many are real is still unknown: the author has to judge them.
+- The context model is wrong at times too, and the literal one right: a disagreement is a suspicion, not proof.
+- Pace: author median 3.7 words per second, peak 5.8; synthetic voice in the same take, median 2.9.
+- Pace did not predict stumbles: 2.4 flagged spots per 100 words in the faster half of the phrases, 3.4 in the slower half.
+- The literal model processed the whole take in 95 s. Live use has not been tried.
+
+## Tasks
+
+| ID | What | Spec | Blocked by | Status |
+|---|---|---|---|---|
+| T1 | Judge the 17 spots, set the thresholds, check them on a second take | S3, S4 | owner's answers, a second take | open |
+| T2 | Live probe on the author's computer: time from the end of a phrase to the colour | S1, S2 | — | open |
+| T3 | `contracts/bloopers/` and the `SKIPPED` entry in forge | S7 | — | open |
+| T4 | The package: listening, detection, known words | S1, S3, S4 | T1, T2 | open |
+| T5 | The page: box and pace | S2, S5 | T4 | open |
+| T6 | Repetitions and the bloopers file | S6, S7 | T3, T4 | open |
+| T7 | `prompter align` | S8 | T6 | open |
+
+T2 comes before the package: if the colour arrives too late, the box does not help and S2 has to change.
+
+## Open questions
+
+- Q1: a key to mark a moment by hand ("this one is good") while recording?
+- Q2: other voices. In the sample take an assistant speaks from the laptop and would be judged too. Until decided, it must stay silent while recording.
+- Q3: how long to keep the session audio on the computer after `align`.
