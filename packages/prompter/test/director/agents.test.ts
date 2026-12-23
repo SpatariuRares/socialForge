@@ -39,7 +39,9 @@ describe.skipIf(process.platform === 'win32')('the known agents', () => {
     expect((await director!.direct(take())).notes).toHaveLength(1)
     const [login, call] = agent.calls()
     expect(login!.args).toEqual(['login', 'status'])
-    expect(call!.args.join(' ')).toMatch(/^exec .*--ephemeral --ignore-user-config --ignore-rules --sandbox read-only .*-c features\.shell_tool=false .* -$/)
+    expect(call!.args[0]).toBe('exec')
+    expect(call!.args[call!.args.indexOf('--sandbox') + 1]).toBe('read-only')
+    expect(call!.args).toEqual(expect.arrayContaining(['--ephemeral', '--ignore-user-config', '--ignore-rules', 'features.shell_tool=false']))
     expect(call!.request).toContain('Sei il regista')
     expect(call!.env).not.toHaveProperty('OPENAI_API_KEY')
     expect(call!.env).not.toHaveProperty('CODEX_API_KEY')
@@ -88,8 +90,9 @@ describe.skipIf(process.platform === 'win32')('the known agents', () => {
   })
 
   test('a known folder is the last place', async () => {
-    const agent = fake('', 'claude')
-    expect(await findDirector({ agent: 'claude' }, { env: { PATH: '', SHELL: '/bin/false' }, folders: [agent.bin] })).not.toBeNull()
+    const agent = fake(prints({ is_error: false, result: JSON.stringify(GOOD) }), 'claude')
+    const director = await findDirector({ agent: 'claude' }, { env: { PATH: '', SHELL: '/bin/false' }, folders: [agent.bin] })
+    expect((await director!.direct(take())).notes).toHaveLength(1)
   })
 
   test('an agent that is not on the computer is not replaced by another', async () => {

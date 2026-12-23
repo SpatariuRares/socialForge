@@ -40,6 +40,9 @@ for them.
 | `--port=<n>` | Another port. Default 4330. |
 | `--no-open` | Do not open the browser. |
 
+The page and the terminal say where they looked for the drafts. State folders
+with other names are read from `[states]` in the project's `reelforge.toml`.
+
 Relative paths start from the folder you run `npm` in. The page answers only
 on this computer. Ctrl+C closes it; a take in progress is closed and kept.
 
@@ -60,7 +63,13 @@ the prompter does not use: `ONNXRUNTIME_NODE_INSTALL=skip` leaves them out.
 | «NON TI ASCOLTO» | The prompter stopped: start it again from the terminal. What was already marked is in the draft. |
 
 Below the box are the words per second: calm up to 3.5, brisk up to 4.5, too
-fast above. The pace alone never turns the box red.
+fast above ([you can change them](#settings)). The pace alone never turns the
+box red.
+
+**If the microphone goes quiet.** When the computer sleeps or the browser stops
+sending the sound, the page says for how long it did not hear you. The times
+after it stay right, but nothing was checked there. After 5 minutes the take
+ends by itself, and what was marked is in the draft.
 
 **Spoken notes.** Say what you think of a phrase right after it: «questa è
 andata bene», «tieni questa», «elimina questa parte». It is saved with your
@@ -76,6 +85,26 @@ Names and foreign terms often look like a stumble. The prompter knows many
 terms of AI, coding and social media; add yours to `known-words.txt`, one per
 line. Its path is printed at every start, and a change counts from the next
 take.
+
+### Settings
+
+`settings.json`, in the same folder as `known-words.txt`, keeps what you gave
+the last time. You can add to it by hand:
+
+```json
+{
+  "agent": ["/path/to/command", "argument"],
+  "calmUpTo": 3.2,
+  "briskUpTo": 4.2
+}
+```
+
+- `calmUpTo` and `briskUpTo`: the bands of the pace, in words per second.
+- `agent`: another command as the [director](#another-command). `--agent=`
+  puts one of the known ones in its place.
+
+It is read at the start. A mistake is told in one line, and the file is never
+overwritten.
 
 ## `bloopers.json`
 
@@ -98,6 +127,11 @@ It compares the sound of the clip with the audio of the sessions of the post,
 and writes the seconds of the clip beside those of the session. When no session
 clearly matches it writes nothing.
 
+A phone may make one file at each pause: align each clip by itself, in any
+order. Each one adds its times and leaves those of the others. A second clip of
+the same sound, for example a trimmed copy, is refused: to use it instead, take
+the first off `clips` in `bloopers.json` and align again.
+
 ## Check a recording
 
 ```sh
@@ -119,7 +153,22 @@ keep, what to record again and what to decide. It writes at most three lines on
 the page; the rest is in `bloopers.json`. It proposes and you decide: your
 spoken notes always win. Its command must be installed and logged in.
 
-**What leaves the computer.** The audio never does. Without the director, no
+### Another command
+
+A list in [`settings.json`](#settings) makes any program the director. It gets
+the request on its standard input, as text, and prints one JSON object:
+
+```json
+{ "notes": [{ "kind": "redo", "phrases": [4, 5], "text": "Non si capisce quale dei due è il primo." }] }
+```
+
+`kind` is `keep`, `redo`, `decide` or `blooper`; `phrases` are the numbers the
+request gives them. It runs in an empty folder, without a shell, and what it
+sends elsewhere is up to it.
+
+### What leaves the computer
+
+The audio never does. Without the director, no
 text does either: the only connection is the download of the models. With the
 director on, the service of that agent receives the text of the take with its
 moments, `copy.json`, `facts.json` and `voices/*.md` of the draft, and

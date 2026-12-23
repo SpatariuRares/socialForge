@@ -1,6 +1,6 @@
 # Prompter: a listening screen for unscripted takes
 
-Status: approved by the owner on 23 Dec 2026 ("prova a implementarlo"), version 1 in progress.
+Status: approved by the owner on 23 Dec 2026 ("prova a implementarlo"). Version 1 is built; T1, T2 and the real-agent part of T10 wait for the owner.
 Objective: a new package, `packages/prompter`. While the author records on the phone, a page on the computer listens, shows OK or NOT OK at every pause and the speaking pace, and saves where the author probably stumbled in the post's draft.
 Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm --prefix packages/<pkg> test`).
 
@@ -18,13 +18,14 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 ## Specs, version 1
 
 - S1 · Listening. The page takes the computer's microphone. Audio is processed on that computer and sent to no service. Without the director (S12) no text leaves it either.
-- S2 · Box. Grey while the author speaks, green OK or red NOT OK at the pause that closes the phrase, never in the middle of one. Red shows the doubtful words. Each state has its word as well as its colour, readable from recording distance. No sounds: they would end up in the video.
+- S2 · Box. Grey while the author speaks, green OK or red NOT OK at the pause that closes the phrase, never in the middle of one. Red shows the doubtful words and, after «Riparti da», the first words of the phrase: where to start again. Each state has its word as well as its colour, readable from recording distance. No sounds: they would end up in the video.
 - S3 · Detection without a script. Two transcripts of the same phrase, one that uses context and one that writes the sounds, are compared word by word, with the acoustic score and the confidence of each word. Pace alone never turns the box red.
 - S4 · Known words. A list the author edits holds names and English terms ("news", "skill", "Claude") that the literal model gets wrong. They do not turn the box red.
-- S5 · Pace. Words per second over the last few seconds. Starting bands, adjustable: calm up to 3.5, brisk up to 4.5, too fast above.
+- S5 · Pace. Words per second over the last few seconds. Starting bands, adjustable in `settings.json`: calm up to 3.5, brisk up to 4.5, too fast above. The band is always that of the number shown.
 - S6 · Repetition. When the author says the phrase again and it comes out well, the box returns to green without a click. Both versions stay in the file, linked.
-- S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones.
-- S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. A session may have several clips, each aligned by itself. Until then an entry only has the seconds of the session.
+- S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones. A take without moments adds its session too, so that `align` and the director have one.
+- S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. A session may have several clips, each aligned by itself. Until then an entry only has the seconds of the session. Those stay true when the microphone stops for a while: the missing time becomes silence, the page says it, and after 5 minutes the take ends.
+- S18 · Check. `prompter check <recording>` listens to an audio or video file with the same rules and prints its moments. It writes nothing: it is for judging the thresholds on takes already recorded.
 - S17 · End of the take. The author says "ok, finito", or uses the button on the page. A long silence never ends a take.
 - S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project. A spoken "eliminala" is a note for the agent that does the montage, not a cut.
 - S10 · Spoken notes. A phrase that comments on the take ("tieni questa", "elimina questa", "questa è andata bene", "questa è andata male") is saved as a moment of kind `note`, with the author's words and `keep`, `drop` or null when the meaning is unclear. `about` names the phrase just before it. The box does not judge a note.
@@ -33,7 +34,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - S13 · On screen. The director only writes, never speaks: at most three lines, the most important first, each with its time. The rest is in the file.
 - S14 · Who decides. The director proposes. A spoken note of the author always wins over it, and it cuts nothing (S9).
 - S15 · Any agent. The agent is a setting: Claude Code, Codex, Agy or another command that takes a text and returns the notes in a fixed JSON form. An answer in another form, or no answer in time, is reported on screen and loses nothing of the session.
-- S16 · Off by default. Turning the director on says that the text of the take goes to the service of the chosen agent. The audio is never sent.
+- S16 · Off by default. The page and the terminal say that the text of the take, the draft and the project's rules go to the service of the chosen agent. The audio is never sent.
 
 ### `bloopers.json`
 
@@ -151,17 +152,17 @@ One unscripted take of 5:53, recorded on a phone with a laptop beside it, analys
 
 | ID | What | Spec | Blocked by | Status |
 |---|---|---|---|---|
-| T1 | Judge the 17 spots, set the thresholds, check them on a second take | S3, S4 | owner's answers, a second take | open |
-| T2 | Live probe on the author's computer: time from the end of a phrase to the colour | S1, S2 | — | open |
-| T3 | `contracts/bloopers/` and the `SKIPPED` entry in forge | S7 | — | open |
-| T4 | The package: listening, detection, known words | S1, S3, S4 | T1, T2 | open |
-| T5 | The page: box and pace | S2, S5 | T4 | open |
-| T6 | Repetitions and the bloopers file | S6, S7 | T3, T4 | open |
-| T7 | `prompter align` | S8 | T6 | open |
-| T8 | Spoken notes and the reminder | S10, S11 | T5, T6 | open |
-| T9 | The montage instructions tell the agent to read `bloopers.json`: the author's notes first, then the director's, then the suspicions | S9, S10, S14 | T3 | open |
-| T10 | The director: what it reads, its JSON form, the agents, the setting | S12, S14, S15, S16 | T6, T8 | open |
-| T11 | The director's lines on the page | S13 | T5, T10 | open |
+| T1 | Judge the 17 spots, set the thresholds, check them on a second take | S3, S4 | owner's answers, a second take | open: needs the owner |
+| T2 | Live probe on the author's computer: time from the end of a phrase to the colour | S1, S2 | — | open: done only on Linux, 4 cores without a GPU (L4) |
+| T3 | `contracts/bloopers/` and the `SKIPPED` entry in forge | S7 | — | done |
+| T4 | The package: listening, detection, known words | S1, S3, S4 | T1, T2 | done |
+| T5 | The page: box and pace | S2, S5 | T4 | done |
+| T6 | Repetitions and the bloopers file | S6, S7 | T3, T4 | done |
+| T7 | `prompter align` | S8 | T6 | done |
+| T8 | Spoken notes and the reminder | S10, S11 | T5, T6 | done |
+| T9 | The montage instructions tell the agent to read `bloopers.json`: the author's notes first, then the director's, then the suspicions | S9, S10, S14 | T3 | done |
+| T10 | The director: what it reads, its JSON form, the agents, the setting | S12, S14, S15, S16 | T6, T8 | built, tried only with stand-in commands; open for a real agent |
+| T11 | The director's lines on the page | S13 | T5, T10 | done |
 
 T2 comes before the package: if the colour arrives too late, the box does not help and S2 has to change.
 
