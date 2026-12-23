@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "What happened while the takes of one post were recorded (bloopers.json)",
+  "description": "Beside the post: <content>/<state>/<post>/bloopers.json, or <content>/<post>/bloopers.json in a stateless folder. The name is fixed: the forge leaves this file out of a render's source fingerprint by name. Text and times only: no audio and no clip. Every object may hold fields this schema does not name; whoever writes the file back keeps them.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sessions"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/session"
+      },
+      "description": "One per recording with something to keep, in the order they were recorded. A new one never replaces an older one."
+    }
+  },
+  "$defs": {
+    "span": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0
+        },
+        {
+          "type": "number",
+          "minimum": 0
+        }
+      ],
+      "items": false,
+      "minItems": 2,
+      "description": "From and to, in seconds; the second is never before the first."
+    },
+    "session": {
+      "type": "object",
+      "required": [
+        "id",
+        "clip",
+        "moments",
+        "director"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+          "description": "When it started: ISO 8601 with a required offset. Unique in the file."
+        },
+        "clip": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The file name of the phone's clip; null until `prompter align` has run."
+        },
+        "moments": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/stumble"
+              },
+              {
+                "$ref": "#/$defs/repetition"
+              },
+              {
+                "$ref": "#/$defs/note"
+              }
+            ]
+          }
+        },
+        "director": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/director"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when the director is off."
+        }
+      }
+    },
+    "stumble": {
+      "description": "Words that were probably swallowed: a suspicion, never a verdict.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "session",
+        "clip",
+        "said",
+        "heard",
+        "words"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Unique in the session."
+        },
+        "kind": {
+          "const": "stumble"
+        },
+        "session": {
+          "$ref": "#/$defs/span",
+          "description": "In seconds of the recording session on the computer."
+        },
+        "clip": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+        },
+        "said": {
+          "type": "string",
+          "description": "The best guess of the intended words."
+        },
+        "heard": {
+          "type": "string",
+          "description": "What the literal model wrote."
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The doubtful words."
+        },
+        "repeated_by": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The id of the repetition that came out well."
+        }
+      }
+    },
+    "repetition": {
+      "description": "A phrase said again.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "session",
+        "clip",
+        "said"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Unique in the session."
+        },
+        "kind": {
+          "const": "repetition"
+        },
+        "session": {
+          "$ref": "#/$defs/span",
+          "description": "In seconds of the recording session on the computer."
+        },
+        "clip": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+        },
+        "said": {
+          "type": "string"
+        }
+      }
+    },
+    "note": {
+      "description": "What the author said about the take, aloud. It wins over everything else in the file.",
+      "type": "object",
+      "required": [
+        "id",
+        "kind",
+        "session",
+        "clip",
+        "said",
+        "verdict",
+        "about"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Unique in the session."
+        },
+        "kind": {
+          "const": "note"
+        },
+        "session": {
+          "$ref": "#/$defs/span",
+          "description": "In seconds of the recording session on the computer."
+        },
+        "clip": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+        },
+        "said": {
+          "type": "string",
+          "description": "The author's own words."
+        },
+        "verdict": {
+          "enum": [
+            "keep",
+            "drop",
+            null
+          ],
+          "description": "The prompter's guess of what the author asks; null when it is unclear."
+        },
+        "about": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The phrase the note is about, the prompter's guess: in seconds of the clip, or of the session while `clip` is null. Null when there is none, or when it is not in the clip."
+        },
+        "about_session": {
+          "$ref": "#/$defs/span",
+          "description": "The same phrase in seconds of the session, written by `prompter align` when `about` turns into seconds of the clip."
+        }
+      }
+    },
+    "director": {
+      "type": "object",
+      "required": [
+        "agent",
+        "at",
+        "notes"
+      ],
+      "properties": {
+        "agent": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/directorNote"
+          },
+          "description": "The most important first."
+        }
+      }
+    },
+    "directorNote": {
+      "type": "object",
+      "required": [
+        "kind",
+        "session",
+        "clip",
+        "text"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "keep",
+            "redo",
+            "decide",
+            "blooper"
+          ],
+          "description": "decide: two parts that contradict each other, for the author to choose."
+        },
+        "session": {
+          "$ref": "#/$defs/span",
+          "description": "In seconds of the recording session on the computer."
+        },
+        "clip": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/span"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
