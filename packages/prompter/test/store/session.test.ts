@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Bloopers, Director, Note, Repetition, Stumble } from '../../../../contracts/bloopers/bloopers.ts'
 import { dataFolder, openSession } from '../../src/store/index.ts'
@@ -176,5 +176,5 @@ test('the data folder of each system', () => {
   expect(dataFolder({}, 'linux')).toBe(join(homedir(), '.local', 'share', 'social-forge', 'prompter'))
   expect(dataFolder({ XDG_DATA_HOME: '/data' }, 'linux')).toBe(join('/data', 'social-forge', 'prompter'))
   expect(dataFolder({ APPDATA: '/roaming' }, 'win32')).toBe(join('/roaming', 'social-forge', 'prompter'))
-  expect(dataFolder({ PROMPTER_DATA: '/mine', XDG_DATA_HOME: '/data' }, 'linux')).toBe('/mine')
+  expect(dataFolder({ PROMPTER_DATA: '/mine', XDG_DATA_HOME: '/data' }, 'linux')).toBe(resolve('/mine'))
 })

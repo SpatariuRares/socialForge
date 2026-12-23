@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, normalize } from 'node:path'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { ensureModels, MODEL_FILES, modelsFolder, type ModelFiles } from '../../src/engine/models.ts'
 
@@ -130,5 +130,5 @@ test.each([
   ['win32', { LOCALAPPDATA: '/local' }, '/local/social-forge/prompter'],
   ['darwin', { PROMPTER_MODELS: '/models' }, '/models'],
 ] as const)('on %s with %o the models are in %s', (platform, env, expected) => {
-  expect(modelsFolder(env, platform, '/home/me')).toBe(expected)
+  expect(normalize(modelsFolder(env, platform, '/home/me'))).toBe(normalize(expected))
 })
