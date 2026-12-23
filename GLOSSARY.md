@@ -64,3 +64,27 @@ _Avoid_: Cadence, frequency
 **Reading**:
 The Insights of one media taken at one checkpoint, with when it was taken; written once, never replaced.
 _Avoid_: Sample, measurement
+
+**Prompter**:
+The page on the computer that listens while the author records on the phone, says OK or NOT OK at every pause and keeps what happened in the post's `bloopers.json`; it holds no script and cuts nothing.
+_Avoid_: Teleprompter (there is no text to read), recorder
+
+**Take**:
+One recording of the author, from the start of the listening to "ok, finito"; the phone's video of it is its clip.
+_Avoid_: Session (in `bloopers.json`, what the computer kept of a take), clip, scene, cut (a part of a clip kept by the montage)
+
+**Stumble**:
+A phrase of a take in which words were probably swallowed, because the two speech models heard it differently: a suspicion, never a verdict.
+_Avoid_: Error, mistake
+
+**Blooper**:
+A moment of a take that went wrong and is worth keeping for that very reason. `bloopers.json` keeps every moment of the takes; the author chooses which are bloopers.
+_Avoid_: Stumble (a suspicion of the prompter), outtake
+
+**Note**:
+What the author says aloud about the take while recording ("questa è andata bene, tienila"); it wins over the director and over every suspicion, and it cuts nothing by itself.
+_Avoid_: Command, marker, idea (a note of the ideas source)
+
+**Director**:
+The AI agent that reads a take once it ends and says in writing what to keep, record again or decide; it judges what is said, never how, and the author has the last word.
+_Avoid_: Reviewer, agent (any AI agent, such as the one that does the montage)
