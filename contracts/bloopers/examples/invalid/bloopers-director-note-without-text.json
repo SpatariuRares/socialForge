@@ -1,0 +1,1 @@
+{ "schema_version": 1, "sessions": [{ "id": "2026-12-23T18:30:00+01:00", "clip": null, "moments": [], "director": { "agent": "claude", "at": "2026-12-23T18:37:00+01:00", "notes": [{ "kind": "redo", "session": [1, 2], "clip": null }] } }] }

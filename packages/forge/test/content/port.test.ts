@@ -11,7 +11,7 @@ import { MemoryProbe } from '../../src/media/index.ts'
 import { openScope } from '../../src/models/index.ts'
 import { config as configs, pyjson } from '../../src/project/index.ts'
 import * as checks from '../../src/content/checks.ts'
-import { fileStamp, filesOf, jpegSize, slideProblems } from '../../src/content/delivery.ts'
+import { fileStamp, filesOf, jpegSize, slideProblems, sourceFingerprint } from '../../src/content/delivery.ts'
 import * as handoff from '../../src/content/handoff.ts'
 import * as hook from '../../src/content/hook.ts'
 import { reelTiming } from '../../src/content/plans.ts'
@@ -126,6 +126,21 @@ describe('the seams', () => {
     expect((await cli(['deliver', 'post'], root)).exit).toBe(0)
     const again = await cli(['deliver', 'post'], root, '', { renderer: undefined })
     expect(again).toMatchObject({ exit: 0, stdout: expect.stringContaining('post: delivery ready (render reused)') })
+  })
+
+  it.each(['insights.json', 'bloopers.json'])('writing or changing %s keeps the source fingerprint and the render', async (name) => {
+    const root = made(project())
+    const folder = join(root, 'content/drafts/post')
+    const scope = await openScope(root, { cwd: root, warn: () => {} })
+    const before = sourceFingerprint(folder, ['carousel'], scope)
+    expect((await cli(['deliver', 'post'], root)).exit).toBe(0)
+    for (const text of ['{}', '{"sessions": []}']) {
+      writeFileSync(join(folder, name), text)
+      expect(sourceFingerprint(folder, ['carousel'], scope)).toBe(before)
+      expect((await cli(['deliver', 'post'], root)).stdout).toContain('(render reused)')
+    }
+    writeFileSync(join(folder, 'notes.md'), 'a source')
+    expect(sourceFingerprint(folder, ['carousel'], scope)).not.toBe(before)
   })
 
   it('a move in a repo without a repository hook is not saved', async () => {

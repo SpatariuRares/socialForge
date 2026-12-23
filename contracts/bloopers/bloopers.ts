@@ -41,6 +41,8 @@ export interface Note extends Placed {
   verdict: 'keep' | 'drop' | null
   /** The phrase the note is about: seconds of the clip, or of the session while `clip` is null. */
   about: Span | null
+  /** The same phrase in seconds of the session. `prompter align` writes it when `about` turns into seconds of the clip. */
+  about_session?: Span
 }
 
 export type Moment = Stumble | Repetition | Note
@@ -71,4 +73,86 @@ export interface Session {
 export interface Bloopers {
   schema_version: typeof SCHEMA_VERSION
   sessions: Session[]
+}
+
+export type BloopersRead = { ok: true; file: Bloopers } | { ok: false; reason: string }
+
+const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isMoment = (value: unknown): value is string => typeof value === 'string' && ISO_WITH_OFFSET.test(value) && !Number.isNaN(Date.parse(value))
+const isId = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 1
+const isSpan = (value: unknown): value is Span =>
+  Array.isArray(value) && value.length === 2 && value.every((second) => Number.isFinite(second) && second >= 0) && value[0] <= value[1]
+
+const SPAN = 'is not two seconds, from and to'
+
+function placedProblem(entry: Record<string, unknown>): string | undefined {
+  if (!isSpan(entry.session)) return `\`session\` ${SPAN}`
+  if (entry.clip !== null && !isSpan(entry.clip)) return `\`clip\` ${SPAN}`
+  return undefined
+}
+
+function momentProblem(entry: unknown): string | undefined {
+  if (!isObject(entry)) return 'not an object'
+  if (!isId(entry.id)) return '`id` is not a positive integer'
+  if (!['stumble', 'repetition', 'note'].includes(entry.kind as string)) return '`kind` is not stumble, repetition or note'
+  const placed = placedProblem(entry)
+  if (placed) return placed
+  if (typeof entry.said !== 'string') return '`said` is not text'
+  if (entry.kind === 'stumble') {
+    if (typeof entry.heard !== 'string') return '`heard` is not text'
+    if (!Array.isArray(entry.words) || !entry.words.every((word) => typeof word === 'string')) return '`words` is not a list of words'
+    if (entry.repeated_by !== undefined && !isId(entry.repeated_by)) return '`repeated_by` is not the id of a moment'
+  }
+  if (entry.kind === 'note') {
+    if (entry.verdict !== null && entry.verdict !== 'keep' && entry.verdict !== 'drop') return '`verdict` is not keep, drop or null'
+    if (entry.about !== null && !isSpan(entry.about)) return `\`about\` ${SPAN}`
+    if (entry.about_session !== undefined && !isSpan(entry.about_session)) return `\`about_session\` ${SPAN}`
+  }
+  return undefined
+}
+
+function directorNoteProblem(entry: unknown): string | undefined {
+  if (!isObject(entry)) return 'not an object'
+  if (!['keep', 'redo', 'decide', 'blooper'].includes(entry.kind as string)) return '`kind` is not keep, redo, decide or blooper'
+  if (typeof entry.text !== 'string') return '`text` is not text'
+  return placedProblem(entry)
+}
+
+function sessionProblem(entry: unknown): string | undefined {
+  if (!isObject(entry)) return ': not an object'
+  if (!isMoment(entry.id)) return ': `id` is not an ISO 8601 moment with its offset'
+  if (entry.clip !== null && typeof entry.clip !== 'string') return ': `clip` is not a file name or null'
+  if (!Array.isArray(entry.moments)) return ': `moments` is not a list'
+  const ids = new Set<number>()
+  for (const [index, moment] of entry.moments.entries()) {
+    const problem = momentProblem(moment) ?? (ids.has(moment.id) ? '`id` is already taken' : undefined)
+    if (problem) return `, moment ${index + 1}: ${problem}`
+    ids.add(moment.id)
+  }
+  if (entry.director === null) return undefined
+  if (!isObject(entry.director)) return ': `director` is not an object or null'
+  if (typeof entry.director.agent !== 'string') return ', director: `agent` is not text'
+  if (!isMoment(entry.director.at)) return ', director: `at` is not an ISO 8601 moment with its offset'
+  if (!Array.isArray(entry.director.notes)) return ', director: `notes` is not a list'
+  for (const [index, note] of entry.director.notes.entries()) {
+    const problem = directorNoteProblem(note)
+    if (problem) return `, director note ${index + 1}: ${problem}`
+  }
+  return undefined
+}
+
+/** The file in `value`, parsed from its JSON and left as it is (fields this version does not know included), or why it cannot be read, in one line. */
+export function parseBloopers(value: unknown): BloopersRead {
+  if (!isObject(value)) return { ok: false, reason: 'not an object' }
+  if (value.schema_version !== SCHEMA_VERSION) return { ok: false, reason: `unknown schema_version ${JSON.stringify(value.schema_version)}` }
+  if (!Array.isArray(value.sessions)) return { ok: false, reason: '`sessions` is not a list' }
+  const ids = new Set<string>()
+  for (const [index, session] of value.sessions.entries()) {
+    const problem = sessionProblem(session) ?? (ids.has(session.id) ? ': `id` is already taken' : undefined)
+    if (problem) return { ok: false, reason: `session ${index + 1}${problem}` }
+    ids.add(session.id)
+  }
+  return { ok: true, file: value as unknown as Bloopers }
 }
