@@ -34,7 +34,7 @@ describe('App shell', () => {
     expect(navLinks(wrapper)).toEqual([
       { text: 'Idea Lake', href: '/ideas', current: undefined },
       { text: 'Publishing', href: '/publishing', current: 'page' },
-      { text: 'Analytics Next', href: '/analytics', current: undefined },
+      { text: 'Analytics', href: '/analytics', current: undefined },
       { text: 'Community Next', href: '/community', current: undefined },
       { text: 'Research Next', href: '/research', current: undefined },
       { text: 'Distribution Next', href: '/distribution', current: undefined },
@@ -70,7 +70,6 @@ describe('App shell', () => {
   })
 
   it.each([
-    ['/analytics', 'Analytics', [15, 16, 17]],
     ['/community', 'Community', [18, 19]],
     ['/research', 'Research', [20, 21]],
     ['/distribution', 'Distribution', [14, 22]],

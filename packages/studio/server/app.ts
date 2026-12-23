@@ -1,7 +1,7 @@
 /**
  * The Studio server: the routes of each area, then the web app. Each area
- * owns its routes under `server/<area>/`: Publishing and the Idea Lake
- * (`server/ideas/`) have some so far.
+ * owns its routes under `server/<area>/`: Publishing, the Idea Lake
+ * (`server/ideas/`) and Analytics (`server/analytics/`).
  *
  * Every profile (`server/profiles.ts`) has its own routes under
  * `/api/p/<profile>/`, built from its own options: nothing a request to one
@@ -18,6 +18,7 @@ import { publishingRoutes, type PublishingOptions } from './publishing/routes'
 import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
 import { ideaLakeRoutes } from './ideas/routes'
+import { analyticsRoutes } from './analytics/routes'
 import { postChoices } from './ideas/postLinks'
 import { withIdeasFollowing, type IdeasFollowing } from './ideas/followPublishing'
 import { createVaultWriter } from './ideas/vaultWriter'
@@ -107,6 +108,8 @@ function serve({ id, label, problem, publishing, credentials, ideaLake }: Studio
   const areas: AreaRoutes[] = [
     ideaLakeRoutes(ideaLake ?? {}, { today, postChoices: choices, follow, ...(writer && { writer }) }),
     (request, response, url) => routes(request, response, url),
+    // The readings of the posts, from the content folder Publishing reads.
+    analyticsRoutes(() => current.analytics),
   ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
   areas.push(ideaLakePathsRoutes(ideaLake ?? {}))

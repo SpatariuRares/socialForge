@@ -49,13 +49,9 @@ export const AREAS: readonly Area[] = [
     id: 'analytics',
     label: 'Analytics',
     path: '/analytics',
-    built: false,
-    summary: 'How each post performs, week by week.',
-    issues: [
-      { number: 15, title: 'Automatic metrics collection via Instagram Insights' },
-      { number: 16, title: 'Weekly performance report' },
-      { number: 17, title: 'Carousel drop-off map' },
-    ],
+    built: true,
+    summary: 'How each post performs, from its latest Instagram reading.',
+    issues: [],
   },
   {
     id: 'community',

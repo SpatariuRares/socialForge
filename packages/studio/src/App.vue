@@ -10,6 +10,7 @@ import AreaNav from './shell/AreaNav.vue'
 import ComingArea from './shell/ComingArea.vue'
 import PublishingView from './publishing/PublishingView.vue'
 import IdeaLakeView from './ideas/IdeaLakeView.vue'
+import AnalyticsView from './analytics/AnalyticsView.vue'
 import SetupView from './setup/SetupView.vue'
 import SettingsView from './setup/SettingsView.vue'
 import { loadSetup } from './setup/api'
@@ -83,6 +84,7 @@ function openFromSettings(id: string) {
     <!-- Keyed by the profile's API: switching profile reloads that profile's ideas, or its calendar and queue, only. -->
     <template v-if="ready">
       <IdeaLakeView v-if="area.id === 'ideas'" :key="activeProfile.apiBase" @settings="goSettings" />
+      <AnalyticsView v-else-if="area.id === 'analytics'" :key="activeProfile.apiBase" />
       <PublishingView v-else :key="activeProfile.apiBase" />
     </template>
   </template>

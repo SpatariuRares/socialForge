@@ -1,0 +1,104 @@
+/**
+ * The Analytics area: the Instagram readings of the profile's posts, read
+ * from the `insights.json` beside each post (contracts/insights). A post
+ * folder is found as `forge-analytics report` finds it: in a stateless
+ * folder (`<content>/<post>/insights.json`) or in a state folder
+ * (`<content>/<state>/<post>/insights.json`). Nothing is written.
+ *
+ * Each entry of a file (`reel`, `carousel`, `image`) is one row, with its
+ * latest reading. A file that cannot be read is listed in the problems and
+ * the other posts are still shown.
+ */
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import type { AnalyticsData, AnalyticsPost, AnalyticsProblem } from '../../shared/analytics'
+import { ANALYTICS_FORMATS } from '../../shared/analytics'
+import { readInsights, INSIGHTS_FILE } from '../publishing/insightsFile'
+
+/** Where a profile's posts are: its content folder. */
+export interface AnalyticsConfig {
+  contentDir: string
+}
+
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const DAY = /^[1-9][0-9]*$/
+
+async function folders(dir: string): Promise<string[]> {
+  try {
+    const entries = await readdir(dir, { withFileTypes: true })
+    return entries.filter((entry) => entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules').map((entry) => entry.name).sort()
+  } catch {
+    return []
+  }
+}
+
+async function hasInsights(dir: string): Promise<boolean> {
+  try {
+    return (await readdir(dir)).includes(INSIGHTS_FILE)
+  } catch {
+    return false
+  }
+}
+
+/** The post folders with an `insights.json`, relative to the content folder. */
+async function insightFolders(contentDir: string): Promise<string[]> {
+  const found: string[] = []
+  for (const name of await folders(contentDir)) {
+    const dir = join(contentDir, name)
+    if (await hasInsights(dir)) {
+      found.push(name)
+      continue
+    }
+    for (const post of await folders(dir)) if (await hasInsights(join(dir, post))) found.push(`${name}/${post}`)
+  }
+  return found
+}
+
+/** The rows of one `insights.json`: one per entry, with its latest reading; or why the file is refused. */
+export function postsOf(path: string, insights: Record<string, unknown>): { posts: AnalyticsPost[]; problem?: string } {
+  const posts: AnalyticsPost[] = []
+  for (const format of ANALYTICS_FORMATS) {
+    const entry = insights[format]
+    if (entry === undefined) continue
+    if (!isObject(entry)) return { posts: [], problem: `the ${format} entry is not an object` }
+    const readings = entry.readings ?? {}
+    if (!isObject(readings)) return { posts: [], problem: `the ${format} readings are not an object` }
+    const days = Object.keys(readings).filter((day) => DAY.test(day)).map(Number).sort((a, b) => a - b)
+    const day = days.at(-1)
+    const reading = day === undefined ? undefined : readings[String(day)]
+    const metrics: Record<string, number | null> = {}
+    if (isObject(reading) && isObject(reading.metrics))
+      for (const [name, value] of Object.entries(reading.metrics)) if (typeof value === 'number' || value === null) metrics[name] = value
+    posts.push({
+      path,
+      format,
+      ...(typeof entry.permalink === 'string' && { permalink: entry.permalink }),
+      ...(typeof entry.published === 'string' && { published: entry.published }),
+      ...(typeof entry.hook === 'string' && { hook: entry.hook }),
+      days,
+      ...(day !== undefined && { day }),
+      ...(isObject(reading) && typeof reading.at === 'string' && { at: reading.at }),
+      metrics,
+    })
+  }
+  return { posts }
+}
+
+/** The readings of every post of the profile, newest published first. */
+export async function readAnalytics(config: AnalyticsConfig | undefined): Promise<AnalyticsData> {
+  if (!config) return { configured: false, reason: 'This profile has no content folder: set it in Settings to see its posts.', posts: [], problems: [] }
+  const posts: AnalyticsPost[] = []
+  const problems: AnalyticsProblem[] = []
+  for (const path of await insightFolders(config.contentDir)) {
+    const read = await readInsights(join(config.contentDir, path))
+    if (!read.ok) {
+      problems.push({ path: `${path}/${INSIGHTS_FILE}`, reason: read.reason })
+      continue
+    }
+    const rows = postsOf(path, read.insights)
+    if (rows.problem) problems.push({ path: `${path}/${INSIGHTS_FILE}`, reason: rows.problem })
+    else posts.push(...rows.posts)
+  }
+  posts.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? '') || a.path.localeCompare(b.path))
+  return { configured: true, posts, problems }
+}
