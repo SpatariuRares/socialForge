@@ -98,6 +98,33 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - Small notices, never red: fillers, low voice, swearing.
 - A bloopers reel put together from the saved moments, chosen by the author.
 
+## Later: the same thing inside Takes
+
+Owner, 23 Dec 2026: "sarebbe comodo avere la stessa identica cosa anche direttamente dentro a Takes", to be discussed with its maintainer first. Nothing in Takes is changed by this spec, and whether the two are connected is open.
+
+Why it is worth it: no laptop beside the phone, no second microphone and no `align`, because the times are already those of the take.
+
+What Takes has today (read at afd4ab4):
+
+- a teleprompter over the camera (`RecorderTeleprompter.kt`), where the box could go;
+- sherpa-onnx and its ONNX Runtime, already in the app for the subtitles and the noise reduction, with models downloaded on request and checked by SHA-256. Both of our models are ONNX files;
+- bookmarks with a time and a label (`Bookmark` in `core/.../Project.kt`): a place for "probably stumbled here" and for the spoken notes that needs no new format and cuts nothing;
+- a server that hands the project's timeline to a computer and takes edits from it, bookmarks included.
+
+What is missing or unknown:
+
+- the samples while recording: the take is recorded by CameraX's `Recorder`; whether the app can read the microphone at the same time has to be tried on a phone;
+- speed, heat and memory of the two models (about 1 GB) on a phone that is recording video;
+- the rule of its CONTRIBUTING.md that the original app's behaviour is the reference: this feature is not in the original, so the maintainer has to want it.
+
+Ways to do it, for the talk with the maintainer:
+
+- A · Separate: the prompter stays on the computer, Takes is untouched.
+- B · Connected: the prompter stays on the computer and writes its moments into the Takes project as bookmarks, over the existing server: its `/edits` already has a `mark` operation that adds a bookmark with a label at a time (`RemoteEditorEdits.kt:177`). It may need no change in Takes at all. To try on a phone: the server works on the project open in the editor, so after the take, not while recording.
+- C · Inside: Takes listens and shows the box itself. The rules of `src/take` are pure and can be rewritten in Kotlin against the same test cases; `bloopers.json` stays the common format.
+
+Suggested order: try A on real takes, then B, then C once the thresholds are known to be good. To make C cheap, the test cases of `src/take` should be kept as data that both versions can read.
+
 ## Evidence
 
 One unscripted take of 5:53, recorded on a phone with a laptop beside it, analysed on 23 Dec 2026 on a 4-core machine without a GPU. Models: Whisper large-v3-turbo and `jonatasgrosman/wav2vec2-large-xlsr-53-italian`.
@@ -137,3 +164,4 @@ T2 comes before the package: if the colour arrives too late, the box does not he
 
 - L1 (23 Dec 2026): "utilizza le skills di metpoddoc implement spec". Skill read from mattpocock/skills 688f28b. Integration branch: this one. Local ticket branches, one worktree each.
 - L2: engine probe on the sample take, 67 phrases, median 2.1 s, 4 cores without a GPU: context 0.10 s and literal 0.17 s per second of speech, so about half a second for a usual phrase and 4 s for one of 15 s.
+- L3 (23 Dec 2026): Takes section added while the first tickets run. Five implementers at work: engine, take, store, screen, director.
