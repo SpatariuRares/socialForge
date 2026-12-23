@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "sessions": [
+    {
+      "id": "2026-12-23T18:30:00+01:00",
+      "clip": "take1.mp4",
+      "moments": [
+        {
+          "id": 1,
+          "kind": "stumble",
+          "session": [41.2, 44.0],
+          "clip": [37.0, 39.8],
+          "said": "la marea sale due volte al giorno",
+          "heard": "la marea sale dolte al gorno",
+          "words": ["due", "volte", "giorno"],
+          "repeated_by": 2
+        },
+        { "id": 2, "kind": "repetition", "session": [46.0, 48.9], "clip": [41.8, 44.7], "said": "la marea sale due volte al giorno" },
+        {
+          "id": 3,
+          "kind": "note",
+          "session": [49.6, 51.0],
+          "clip": [45.4, 46.8],
+          "said": "questa è andata bene, tienila",
+          "verdict": "keep",
+          "about": [41.8, 44.7],
+          "about_session": [46.0, 48.9]
+        },
+        {
+          "id": 4,
+          "kind": "stumble",
+          "session": [130.0, 132.5],
+          "clip": null,
+          "said": "ci vediamo domani",
+          "heard": "ci vemo domani",
+          "words": ["vediamo"]
+        }
+      ],
+      "director": {
+        "agent": "claude",
+        "at": "2026-12-23T18:37:00+01:00",
+        "notes": [
+          { "kind": "redo", "session": [107.4, 109.9], "clip": [103.2, 105.7], "text": "The reason of the two tides is not clear, and it is the point of the video." }
+        ]
+      }
+    }
+  ]
+}
