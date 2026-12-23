@@ -83,13 +83,20 @@ describe('a phrase', () => {
     expect(r.moments).toMatchObject([{ kind: 'stumble', said: 'se mi a e lavora' }])
   })
 
-  test('left empty by the context model changes nothing, whatever the literal one wrote', () => {
+  test('left empty by both models, or almost, changes nothing', () => {
     const r = recording()
     r.say('Una storia familiare.', { slurred: swallowed })
     const red = r.box
-    r.say('', { heard: 'co municava' })
+    r.say('', { heard: 'fa mirna' })
     expect(r.box).toEqual(red)
     expect(r.moments).toHaveLength(1)
+  })
+
+  test('left empty by the context model is NOT OK when the literal one wrote several words', () => {
+    const r = recording()
+    r.say('', { heard: 'lontra nuo ta' })
+    expect(r.box).toEqual({ state: 'not-ok', words: [], from: 'lontra nuo ta' })
+    expect(r.moments).toMatchObject([{ kind: 'stumble', said: 'lontra nuo ta', heard: 'lontra nuo ta', words: [] }])
   })
 })
 

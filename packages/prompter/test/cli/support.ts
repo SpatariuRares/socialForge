@@ -23,7 +23,7 @@ export function fakeEngine(changes: Partial<Engine> = {}) {
           const phrase = ahead.shift()!
           events.speaking(true, phrase.start)
           events.speaking(false, phrase.end)
-          events.phrase(phrase, 0)
+          events.phrase(phrase)
         }
       }
       return {

@@ -1,5 +1,7 @@
 /** A model in its own process, seen from the prompter: questions in, answers out, one restart. */
 
+import { Problem } from '../problem.ts'
+
 export type ToModel = { id: number; samples: Float32Array }
 
 export type FromModel =
@@ -25,8 +27,11 @@ export interface Model<Answer> {
   close(): Promise<void>
 }
 
+/** For the page, when a phrase was not judged. */
+export const UNREAD = 'Una frase non è stata controllata: se è importante, ripetila.'
+
 /** Resolves once the model is loaded. */
-export function startModel<Answer>(name: string, fork: () => ModelProcess, report: (message: string) => void): Promise<Model<Answer>> {
+export function startModel<Answer>(name: string, fork: () => ModelProcess, report: (problem: Problem) => void): Promise<Model<Answer>> {
   const open = new Map<number, { samples: Float32Array; answer(answer: Answer | null): void }>()
   let asked = 0
   let restarted = false
@@ -62,14 +67,23 @@ export function startModel<Answer>(name: string, fork: () => ModelProcess, repor
         const why = (reason ?? how).replace(/\.$/, '')
         if (!ready) {
           stop()
-          return failed(new Error(`The ${name} model did not start: ${why}.`))
+          return failed(new Problem(
+            `The ${name} model did not start: ${why}.`,
+            'Uno dei due modelli che ascoltano non parte. Riavvia il prompter: se succede ancora, il motivo è nel terminale.',
+          ))
         }
         if (restarted) {
-          report(`The ${name} model stopped again: ${why}. Start the prompter again.`)
+          report(new Problem(
+            `The ${name} model stopped again: ${why}. Start the prompter again.`,
+            'L’ascolto si è fermato e non riparte: chiudi la ripresa e riavvia il prompter dal terminale.',
+          ))
           return stop()
         }
         restarted = true
-        report(`The ${name} model stopped: ${why}. It is starting again.`)
+        report(new Problem(
+          `The ${name} model stopped: ${why}. It is starting again.`,
+          'L’ascolto si è interrotto e sta ripartendo: aspetta qualche secondo prima di continuare.',
+        ))
         start()
       }
 
@@ -77,7 +91,7 @@ export function startModel<Answer>(name: string, fork: () => ModelProcess, repor
         if (message.type === 'broken') reason = message.reason
         else if (message.type === 'answer') settle(message.id, message.answer as Answer)
         else if (message.type === 'failed') {
-          report(`The ${name} model could not read a phrase: ${message.reason}.`)
+          report(new Problem(`The ${name} model could not read a phrase: ${message.reason}.`, UNREAD))
           settle(message.id, null)
         } else if (!ready) {
           ready = true

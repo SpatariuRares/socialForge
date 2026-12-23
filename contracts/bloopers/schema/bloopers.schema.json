@@ -16,7 +16,7 @@
       "items": {
         "$ref": "#/$defs/session"
       },
-      "description": "One per recording with something to keep, in the order they were recorded. A new one never replaces an older one."
+      "description": "One per take of a few seconds at least, in the order they were recorded. A new one never replaces an older one."
     }
   },
   "$defs": {
@@ -36,11 +36,53 @@
       "minItems": 2,
       "description": "From and to, in seconds; the second is never before the first."
     },
+    "place": {
+      "description": "Seconds of one of the phone's clips.",
+      "type": "object",
+      "required": [
+        "file",
+        "span"
+      ],
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "The file name of the clip, one of the `clips` of the session."
+        },
+        "span": {
+          "$ref": "#/$defs/span"
+        }
+      }
+    },
+    "placed": {
+      "description": "When something was said.",
+      "type": "object",
+      "required": [
+        "session",
+        "clip"
+      ],
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/span",
+          "description": "In seconds of the recording session on the computer."
+        },
+        "clip": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Where it is in the phone's clips. Null until `prompter align` has found it in one of them. A moment that is only partly in a clip has only that part."
+        }
+      }
+    },
     "session": {
       "type": "object",
       "required": [
         "id",
-        "clip",
+        "clips",
         "moments",
         "director"
       ],
@@ -50,12 +92,12 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
           "description": "When it started: ISO 8601 with a required offset. Unique in the file."
         },
-        "clip": {
-          "type": [
-            "string",
-            "null"
-          ],
-          "description": "The file name of the phone's clip; null until `prompter align` has run."
+        "clips": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The file names of the phone's clips aligned so far, in order of time. The phone may make one file at each pause. Empty until `prompter align` has run."
         },
         "moments": {
           "type": "array",
@@ -114,13 +156,13 @@
         "clip": {
           "oneOf": [
             {
-              "$ref": "#/$defs/span"
+              "$ref": "#/$defs/place"
             },
             {
               "type": "null"
             }
           ],
-          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+          "description": "Where it is in the phone's clips. Null until `prompter align` has found it in one of them. A moment that is only partly in a clip has only that part."
         },
         "said": {
           "type": "string",
@@ -170,13 +212,13 @@
         "clip": {
           "oneOf": [
             {
-              "$ref": "#/$defs/span"
+              "$ref": "#/$defs/place"
             },
             {
               "type": "null"
             }
           ],
-          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+          "description": "Where it is in the phone's clips. Null until `prompter align` has found it in one of them. A moment that is only partly in a clip has only that part."
         },
         "said": {
           "type": "string"
@@ -211,13 +253,13 @@
         "clip": {
           "oneOf": [
             {
-              "$ref": "#/$defs/span"
+              "$ref": "#/$defs/place"
             },
             {
               "type": "null"
             }
           ],
-          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+          "description": "Where it is in the phone's clips. Null until `prompter align` has found it in one of them. A moment that is only partly in a clip has only that part."
         },
         "said": {
           "type": "string",
@@ -234,17 +276,13 @@
         "about": {
           "oneOf": [
             {
-              "$ref": "#/$defs/span"
+              "$ref": "#/$defs/placed"
             },
             {
               "type": "null"
             }
           ],
-          "description": "The phrase the note is about, the prompter's guess: in seconds of the clip, or of the session while `clip` is null. Null when there is none, or when it is not in the clip."
-        },
-        "about_session": {
-          "$ref": "#/$defs/span",
-          "description": "The same phrase in seconds of the session, written by `prompter align` when `about` turns into seconds of the clip."
+          "description": "The phrase the note is about, the prompter's guess. Null when none came before it."
         }
       }
     },
@@ -276,8 +314,7 @@
       "type": "object",
       "required": [
         "kind",
-        "session",
-        "clip",
+        "places",
         "text"
       ],
       "properties": {
@@ -290,20 +327,13 @@
           ],
           "description": "decide: two parts that contradict each other, for the author to choose."
         },
-        "session": {
-          "$ref": "#/$defs/span",
-          "description": "In seconds of the recording session on the computer."
-        },
-        "clip": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/span"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "In seconds of the phone's clip. Null until `prompter align` has run, and after it when the moment is not in the clip."
+        "places": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/placed"
+          },
+          "description": "The phrases it is about. More than one when they are far apart, as the two that contradict each other."
         },
         "text": {
           "type": "string"

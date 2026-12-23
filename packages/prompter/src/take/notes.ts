@@ -224,7 +224,7 @@ function find(written: string[]): Found | null {
 
 const opposite = (says: Said): Said => (says === 'keep' ? 'drop' : says === 'drop' ? 'keep' : says)
 
-export interface Part {
+interface Part {
   heard: Heard
   /** Null when it is speech; otherwise the note and what it says. */
   note: { verdict: Note['verdict'] } | null

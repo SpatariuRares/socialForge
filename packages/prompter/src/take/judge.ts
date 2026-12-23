@@ -5,6 +5,8 @@ import { asides, bare, joined, similarity } from './text.ts'
 
 /** What the literal model writes for a cough or a breath is shorter than this. */
 const SEVERAL_LETTERS = 4
+/** Where the context model found no word at all it takes more: the literal one writes letters for noises too. */
+const LETTERS_WITHOUT_WORDS = 8
 
 const letters = (text: string): string => text.replace(/[^\p{L}\p{N}]/gu, '')
 const readable = (said: string): boolean => letters(said) !== '' && !/[^\p{Script=Latin}\P{L}]/u.test(said)
@@ -12,7 +14,7 @@ const readable = (said: string): boolean => letters(said) !== '' && !/[^\p{Scrip
 /** The words of the phrase: the context model's, or the literal one's when those say nothing. */
 export const textOf = (heard: Heard): string => (readable(heard.said) ? heard.said : heard.heard).trim()
 
-export type Verdict =
+type Verdict =
   /** No speech in it, or only an aside. */
   | { is: 'nothing' }
   | { is: 'ok' }
@@ -40,10 +42,9 @@ export function createJudge(settings: TakeSettings): (heard: Heard) => Verdict {
   }
 
   return (heard) => {
-    // The context model found no words: a noise, or speech too far away. The literal one writes letters for those too.
-    if (letters(heard.said) === '') return { is: 'nothing' }
     if (!readable(heard.said)) {
-      return letters(heard.heard).length < SEVERAL_LETTERS ? { is: 'nothing' } : { is: 'not-ok', words: [] }
+      const enough = letters(heard.said) === '' ? LETTERS_WITHOUT_WORDS : SEVERAL_LETTERS
+      return letters(heard.heard).length < enough ? { is: 'nothing' } : { is: 'not-ok', words: [] }
     }
     const said = heard.said.trim().split(/\s+/)
     if (asides(said) === said.length) return { is: 'nothing' }

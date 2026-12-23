@@ -8,7 +8,7 @@ export type AgentName = 'claude' | 'codex' | 'agy'
 export interface Agent {
   /** What `bloopers.json` calls it. */
   id: string
-  /** What the page calls it. */
+  /** What the page and the terminal call it. */
   title: string
   program: string
   args: string[]
@@ -101,5 +101,5 @@ export const AGENTS: Record<AgentName, Agent> = {
 /** Another command: it reads the request on its standard input and prints the answer. */
 export function customAgent([program, ...args]: [string, ...string[]]): Agent {
   const id = basename(program, extname(program))
-  return { id, title: `Il comando ${id}`, program, args, login: 'accedi dal terminale', keys: [] }
+  return { id, title: id, program, args, login: 'accedi dal terminale', keys: [] }
 }

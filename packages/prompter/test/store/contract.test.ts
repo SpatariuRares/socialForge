@@ -16,9 +16,11 @@ const REASONS: Record<string, string> = {
   'session-without-offset': 'session 1: `id` is not an ISO 8601 moment with its offset',
   'unknown-kind': 'session 1, moment 1: `kind` is not stumble, repetition or note',
   'span-not-two-numbers': 'session 1, moment 1: `session` is not two seconds, from and to',
+  'clip-without-its-file': 'session 1, moment 1: `clip` is not a place in a file, or null',
   'unknown-verdict': 'session 1, moment 1: `verdict` is not keep, drop or null',
   'stumble-without-words': 'session 1, moment 1: `words` is not a list of words',
   'director-note-without-text': 'session 1, director note 1: `text` is not text',
+  'director-note-without-a-place': 'session 1, director note 1: `places` is not a list with at least one place',
 }
 
 test.each(names('valid'))('the valid example %s is read whole, unknown fields included', (name) => {
@@ -30,7 +32,7 @@ test.each(names('invalid'))('the invalid example %s is refused with its reason',
 })
 
 describe('what no example shows', () => {
-  const session = { id: '2026-12-23T18:30:00+01:00', clip: null, moments: [] as unknown[], director: null }
+  const session = { id: '2026-12-23T18:30:00+01:00', clips: [], moments: [] as unknown[], director: null }
   const repetition = { id: 1, kind: 'repetition', session: [1, 2], clip: null, said: 'si parte' }
 
   test.each([
@@ -38,7 +40,8 @@ describe('what no example shows', () => {
     ['no version', { sessions: [] }, 'unknown schema_version undefined'],
     ['a session twice', { schema_version: 1, sessions: [session, session] }, 'session 2: `id` is already taken'],
     ['a moment twice', { schema_version: 1, sessions: [{ ...session, moments: [repetition, repetition] }] }, 'session 1, moment 2: `id` is already taken'],
-    ['a span that ends before it starts', { schema_version: 1, sessions: [{ ...session, moments: [{ ...repetition, clip: [3, 2] }] }] }, 'session 1, moment 1: `clip` is not two seconds, from and to'],
+    ['a span that ends before it starts', { schema_version: 1, sessions: [{ ...session, moments: [{ ...repetition, clip: { file: 'take1.mp4', span: [3, 2] } }] }] }, 'session 1, moment 1: `clip.span` is not two seconds, from and to'],
+    ['a session with one clip, as in a draft of this contract', { schema_version: 1, sessions: [{ id: session.id, clip: null, moments: [], director: null }] }, 'session 1: `clips` is not a list of file names'],
   ])('%s is refused', (_, value, expected) => {
     expect(parseBloopers(value)).toEqual({ ok: false, reason: expected })
   })

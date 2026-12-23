@@ -2,7 +2,7 @@
 
 import type { DirectorNote } from '../../../../contracts/bloopers/bloopers.ts'
 
-export const KINDS = ['keep', 'redo', 'decide', 'blooper'] as const satisfies DirectorNote['kind'][]
+const KINDS = ['keep', 'redo', 'decide', 'blooper'] as const satisfies DirectorNote['kind'][]
 export const MOST_NOTES = 8
 /** Longer than the request allows: past this it is not a line for a screen. */
 const LONGEST_TEXT = 240

@@ -4,10 +4,11 @@ import { fork } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { Problem } from '../problem.ts'
 import { type Heard, type Listener, type ListenerEvents, SAMPLE_RATE } from '../types.ts'
 import { layWords, readAlphabet, type Sounds, written } from './align.ts'
 import { sileroDetector } from './detector.ts'
-import { type ModelProcess, startModel } from './model.ts'
+import { type ModelProcess, startModel, UNREAD } from './model.ts'
 import type { ModelPaths } from './models.ts'
 import { countWords, paceMeter } from './pace.ts'
 import { cutPhrases, type Phrase, rms, type VoiceDetector } from './phrases.ts'
@@ -15,7 +16,7 @@ import { type ContextAnswer, wordsOf } from './words.ts'
 
 export type ModelKind = 'context' | 'literal'
 
-export interface ListenerOptions {
+interface ListenerOptions {
   models: ModelPaths
   /** The tests put their own in place of Silero and of the two processes. */
   detector?: VoiceDetector
@@ -37,8 +38,8 @@ export async function createListener(options: ListenerOptions, events: ListenerE
   const { models, fork = forkModel } = options
   const alphabet = readAlphabet(JSON.parse(await readFile(models.vocabulary, 'utf8')))
   let closed = false
-  const report = (message: string) => {
-    if (!closed) events.error(message)
+  const report = (problem: Problem) => {
+    if (!closed) events.error(problem)
   }
 
   const started = await Promise.allSettled([
@@ -55,7 +56,6 @@ export async function createListener(options: ListenerOptions, events: ListenerE
   let delivered = Promise.resolve()
 
   const hear = (phrase: Phrase) => {
-    const closedAt = performance.now()
     const answers = Promise.all([context.ask(phrase.samples), literal.ask(phrase.samples)])
     delivered = delivered.then(async () => {
       const [said, sounds] = await answers
@@ -69,9 +69,9 @@ export async function createListener(options: ListenerOptions, events: ListenerE
           heard: written(sounds, alphabet),
           words: layWords(wordsOf(said), sounds, alphabet).map((word) => ({ ...word, start: start + word.start, end: start + word.end })),
         }
-        events.phrase(heard, Math.round(phrase.waited * 1000 + performance.now() - closedAt))
+        events.phrase(heard)
       } catch (error) {
-        report(`A phrase was lost: ${(error as Error).message}`)
+        report(new Problem(`A phrase was lost: ${(error as Error).message}.`, UNREAD))
       }
     })
   }

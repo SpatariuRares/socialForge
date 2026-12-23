@@ -4,9 +4,11 @@ import type { AddressInfo } from 'node:net'
 import { readdir, readFile } from 'node:fs/promises'
 import { extname } from 'node:path'
 import { type WebSocket, WebSocketServer } from 'ws'
+import { inItalian, Problem } from '../problem.ts'
 import type { FromPage, ToPage } from '../types.ts'
 import type { ScreenParts } from './parts.ts'
-import { reason, type Recording, startRecording } from './recording.ts'
+import { steadyClock } from './clock.ts'
+import { type Recording, startRecording } from './recording.ts'
 
 const PAGE = new URL('../../page/', import.meta.url)
 const TYPES: Record<string, string> = {
@@ -57,14 +59,14 @@ export async function startServer(parts: ScreenParts, { port }: { port: number }
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')
       return
     }
-    pages.handleUpgrade(request, socket, head, (page) => void greet(page))
+    pages.handleUpgrade(request, socket, head, greet)
   })
 
   let turn: Turn | null = null
   /** The last take of each page: an earlier one, whose director is still reading, must not speak over it. */
   const latest = new WeakMap<WebSocket, Turn>()
 
-  async function greet(page: WebSocket): Promise<void> {
+  function greet(page: WebSocket): void {
     page.on('error', () => page.terminate())
     page.on('close', () => leave(page))
     page.on('message', (data, isBinary) => {
@@ -77,10 +79,10 @@ export async function startServer(parts: ScreenParts, { port }: { port: number }
       if (message?.type === 'end' && turn?.page === page) void turn.recording?.end()
     })
     try {
-      const drafts = await parts.drafts()
-      say(page, { type: 'ready', drafts: drafts.map(({ id, title }) => ({ id, title })), agent: parts.director?.agent ?? null })
+      const { folder, drafts } = parts.drafts()
+      say(page, { type: 'ready', folder, drafts: drafts.map(({ id, title }) => ({ id, title })), agent: parts.director?.agent ?? null })
     } catch (error) {
-      say(page, { type: 'error', message: `Non riesco a leggere le bozze: ${reason(error)}` })
+      say(page, { type: 'error', message: `Non riesco a leggere le bozze. ${inItalian(error)}` })
     }
   }
 
@@ -107,13 +109,13 @@ export async function startServer(parts: ScreenParts, { port }: { port: number }
       if (latest.get(page) === mine) say(page, message)
     }
     try {
-      const draft = request.draft === null ? null : (await parts.drafts()).find(({ id }) => id === request.draft)
-      if (draft === undefined) throw new Error('questa bozza non c’è più. Ricarica la pagina.')
-      mine.recording = await startRecording(parts, { draft, director: request.director, onEnd }, sayMine)
+      const draft = request.draft === null ? null : parts.drafts().drafts.find(({ id }) => id === request.draft)
+      if (draft === undefined) throw new Problem(`there is no draft ${request.draft}`, 'Questa bozza non c’è più: ricarica la pagina.')
+      mine.recording = await startRecording(parts, { draft, director: request.director, clock: steadyClock(), onEnd }, sayMine)
       if (mine.leaving || page.readyState !== page.OPEN) await mine.recording.end({ director: false })
       else say(page, { type: 'started', saving: draft?.title ?? null })
     } catch (error) {
-      say(page, { type: 'error', message: `Non riesco a cominciare: ${reason(error)}` })
+      say(page, { type: 'error', message: `Non riesco a cominciare. ${inItalian(error)}` })
       done()
     }
   }

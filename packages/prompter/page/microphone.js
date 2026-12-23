@@ -1,8 +1,15 @@
+// @ts-check
+/** @typedef {{ deviceId: string, close(): Promise<void> }} Microphone */
+
 /**
  * Opens a microphone as it is: no echo cancelling, noise removal or automatic
  * gain, which would hide the very sounds the prompter looks for.
  * `heard` gets about 100 ms at a time, 16 kHz mono 16-bit; `lost` is called
  * when the microphone is unplugged or taken away.
+ *
+ * @param {string} deviceId empty for the one the system uses
+ * @param {{ heard(samples: Int16Array<ArrayBuffer>): void, lost(): void }} events
+ * @returns {Promise<Microphone>}
  */
 export async function openMicrophone(deviceId, { heard, lost }) {
   const stream = await navigator.mediaDevices.getUserMedia({
@@ -16,7 +23,7 @@ export async function openMicrophone(deviceId, { heard, lost }) {
   })
   const context = new AudioContext()
   const source = context.createMediaStreamSource(stream)
-  const [track] = stream.getAudioTracks()
+  const track = /** @type {MediaStreamTrack} */ (stream.getAudioTracks()[0])
   let open = true
 
   async function close() {
@@ -51,7 +58,7 @@ export async function listMicrophones() {
   return devices.filter(({ kind, label }) => kind === 'audioinput' && label)
 }
 
-/** The loudest sample of a piece, 0 to 1. */
+/** The loudest sample of a piece, 0 to 1. @param {Int16Array} samples */
 export function peakOf(samples) {
   let peak = 0
   for (const sample of samples) peak = Math.max(peak, Math.abs(sample))

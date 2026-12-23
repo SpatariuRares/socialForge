@@ -3,7 +3,7 @@
 import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { BLOOPERS_FILE, parseBloopers, SCHEMA_VERSION, type Bloopers } from '../../../../contracts/bloopers/bloopers.ts'
-import { StoreError } from './errors.ts'
+import { Problem } from '../problem.ts'
 
 /** The bloopers.json of the post in `folder`; null when it has none. */
 export function readBloopers(folder: string): Bloopers | null {
@@ -26,8 +26,11 @@ export function readBloopers(folder: string): Bloopers | null {
   return read.file
 }
 
-const unreadable = (path: string, reason: string): StoreError =>
-  new StoreError(`${path} cannot be read (${reason}): nothing is saved until it is fixed or moved away`)
+const unreadable = (path: string, reason: string): Problem =>
+  new Problem(
+    `${path} cannot be read (${reason}): nothing is saved until it is fixed or moved away`,
+    'Il file bloopers.json di questa bozza è rovinato: correggilo o spostalo. Finché resta così non posso salvare.',
+  )
 
 /** Applies `change` to the bloopers.json of the post in `folder` and replaces the file in one step: a crash leaves the old one or the new one. */
 export function updateBloopers(folder: string, change: (file: Bloopers) => void): void {
@@ -41,6 +44,9 @@ export function updateBloopers(folder: string, change: (file: Bloopers) => void)
     renameSync(temporary, path)
   } catch (error) {
     rmSync(temporary, { force: true })
-    throw new StoreError(`${path} cannot be written (${(error as Error).message})`)
+    throw new Problem(
+      `${path} cannot be written (${(error as Error).message})`,
+      'Non riesco a salvare nella bozza: controlla che la sua cartella sia ancora lì e che il disco non sia pieno.',
+    )
   }
 }

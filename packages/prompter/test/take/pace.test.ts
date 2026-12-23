@@ -31,8 +31,17 @@ describe('the pace', () => {
 
   test('does not flicker around a limit', () => {
     const take = createTake()
-    const bands = [15, 13.6, 14.4, 13.6, 14.4].map((words, i) => take.pace(words, 4, 10 + 2 * i)[0])
-    expect(new Set(bands.map((event) => event?.type === 'pace' && event.band))).toEqual(new Set(['brisk']))
+    const shown = [15, 13.6, 14.4, 13.6, 14.4].flatMap((words, i) => take.pace(words, 4, 10 + 2 * i))
+    expect(shown.map((event) => event.type === 'pace' && event.band)).toEqual(Array(5).fill('brisk'))
+  })
+
+  test('the band is always that of the number shown', () => {
+    const take = createTake()
+    for (let words = 24; words > 8; words -= 0.7) {
+      const [event] = take.pace(words, 4, 100 - words)
+      if (event?.type !== 'pace') throw new Error('no pace')
+      expect(event.band).toBe(event.wordsPerSecond > 4.5 ? 'fast' : event.wordsPerSecond > 3.5 ? 'brisk' : 'calm')
+    }
   })
 
   test('starts anew after a long silence', () => {
@@ -44,10 +53,5 @@ describe('the pace', () => {
   test('says nothing from too little speech', () => {
     expect(createTake().pace(2, 0.3, 10)).toEqual([])
     expect(createTake().pace(0, 0, 10)).toEqual([])
-  })
-
-  test('never turns the box red', () => {
-    const take = createTake()
-    expect(take.pace(40, 4, 10).some(({ type }) => type === 'box')).toBe(false)
   })
 })

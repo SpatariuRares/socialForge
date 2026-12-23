@@ -71,8 +71,8 @@ function clipOf(path: string, samples: Float32Array): string {
 
 const stumble: Stumble = { id: 1, kind: 'stumble', session: [12, 14.5], clip: null, said: 'la marea sale', heard: 'la mara sale', words: ['marea'], repeated_by: 2 }
 const repetition: Repetition = { id: 2, kind: 'repetition', session: [15, 17], clip: null, said: 'la marea sale' }
-const note: Note = { id: 3, kind: 'note', session: [18, 19], clip: null, said: 'tieni questa', verdict: 'keep', about: [15, 17] }
-const director: Director = { agent: 'claude', at: '2026-12-23T18:37:00+01:00', notes: [{ kind: 'keep', session: [15, 17], clip: null, text: 'Clear.' }] }
+const note: Note = { id: 3, kind: 'note', session: [18, 19], clip: null, said: 'tieni questa', verdict: 'keep', about: { session: [15, 17], clip: null } }
+const director: Director = { agent: 'claude', at: '2026-12-23T18:37:00+01:00', notes: [{ kind: 'keep', places: [{ session: [12, 14.5], clip: null }, { session: [15, 17], clip: null }], text: 'Clear.' }] }
 
 let draft: Draft
 let clips: string
@@ -95,11 +95,12 @@ function record(samples: Float32Array, { at = '2026-12-23T17:30:00Z', moments = 
   moments.forEach(session.save)
   session.saveDirector(director)
   session.close()
-  return session
 }
 
-/** Within a video frame of `expected`. */
-const near = (expected: [number, number]) => expected.map((second) => expect.closeTo(second, 1))
+/** A place in `file`, within a video frame of these seconds. */
+const at = (file: string, from: number, to: number) => ({ file, span: [expect.closeTo(from, 1), expect.closeTo(to, 1)] })
+/** The note, itself and its phrase in the clips. */
+const noted = (clip: unknown, about: unknown) => ({ ...note, clip, about: { session: [15, 17], clip: about } })
 
 describe.skipIf(!found)('with ffmpeg', () => {
   const room = speech(44, 7)
@@ -112,13 +113,16 @@ describe.skipIf(!found)('with ffmpeg', () => {
     expect(sessions()).toEqual([
       {
         id: '2026-12-23T18:30:00+01:00',
-        clip: 'take1.m4a',
+        clips: ['take1.m4a'],
         moments: [
-          { ...stumble, clip: near([3.75, 6.25]) },
-          { ...repetition, clip: near([6.75, 8.75]) },
-          { ...note, clip: near([9.75, 10.75]), about: near([6.75, 8.75]), about_session: [15, 17] },
+          { ...stumble, clip: at('take1.m4a', 3.75, 6.25) },
+          { ...repetition, clip: at('take1.m4a', 6.75, 8.75) },
+          noted(at('take1.m4a', 9.75, 10.75), at('take1.m4a', 6.75, 8.75)),
         ],
-        director: { ...director, notes: [{ ...director.notes[0], clip: near([6.75, 8.75]) }] },
+        director: { ...director, notes: [{ ...director.notes[0], places: [
+          { session: [12, 14.5], clip: at('take1.m4a', 3.75, 6.25) },
+          { session: [15, 17], clip: at('take1.m4a', 6.75, 8.75) },
+        ] }] },
       },
     ])
   })
@@ -126,52 +130,62 @@ describe.skipIf(!found)('with ffmpeg', () => {
   test('a clip started before the session', async () => {
     record(between(room, 20, 42))
     await alignSession(draft.folder, clipOf(join(clips, 'take1.wav'), phone(room)))
-    expect(sessions()[0]!.moments[2]).toEqual({ ...note, clip: near([38, 39]), about: near([35, 37]), about_session: [15, 17] })
+    expect(sessions()[0]!.moments[2]).toEqual(noted(at('take1.wav', 38, 39), at('take1.wav', 35, 37)))
   })
 
-  test('running it again writes the same file, and another clip starts from the session again', async () => {
+  test('the clips of one session, in any order: each one gives its places and leaves those of the others', async () => {
     record(between(room, 0, 34))
-    const first = clipOf(join(clips, 'take1.wav'), phone(between(room, 8.25, 32)))
+    const first = clipOf(join(clips, 'first.wav'), phone(between(room, 2, 14.7)))
+    const second = clipOf(join(clips, 'second.wav'), phone(between(room, 17.5, 33)))
+    await alignSession(draft.folder, second)
+    expect(sessions()[0]).toMatchObject({ clips: ['second.wav'], moments: [stumble, repetition, noted(at('second.wav', 0.5, 1.5), null)] })
     await alignSession(draft.folder, first)
-    const once = text()
+    const both = text()
+    expect(sessions()[0]).toMatchObject({
+      clips: ['first.wav', 'second.wav'],
+      moments: [{ ...stumble, clip: at('first.wav', 10, 12.5) }, repetition, noted(at('second.wav', 0.5, 1.5), null)],
+      director: { notes: [{ places: [{ clip: at('first.wav', 10, 12.5) }, { clip: null }] }] },
+    })
+    await alignSession(draft.folder, second)
     await alignSession(draft.folder, first)
-    expect(text()).toBe(once)
-    await alignSession(draft.folder, clipOf(join(clips, 'take1-trimmed.wav'), phone(between(room, 10, 32))))
-    expect(sessions()[0]!.moments[2]).toEqual({ ...note, clip: near([8, 9]), about: near([5, 7]), about_session: [15, 17] })
+    expect(text()).toBe(both)
   })
 
-  test('a note already in seconds of the clip, without the seconds of the session, is not moved twice', async () => {
-    const aligned: Note = { ...note, clip: [9.75, 10.75], about: [6.75, 8.75] }
-    record(between(room, 0, 34), { moments: [aligned] })
+  test('what the phone cut in two is in the clip with the longer part', async () => {
+    record(between(room, 0, 34))
+    // The repetition goes from 15 to 17: the phone paused after its first half second.
+    const first = clipOf(join(clips, 'first.wav'), phone(between(room, 2, 15.5)))
+    const second = clipOf(join(clips, 'second.wav'), phone(between(room, 15.5, 33)))
+    const expected = [{ clip: at('first.wav', 10, 12.5) }, { clip: at('second.wav', 0, 1.5) }, noted(at('second.wav', 2.5, 3.5), at('second.wav', 0, 1.5))]
+    for (const clip of [first, second, first]) await alignSession(draft.folder, clip)
+    expect(sessions()[0]).toMatchObject({ clips: ['first.wav', 'second.wav'], moments: expected })
+  })
+
+  test('a second clip of the same sound is refused, until the first is taken off the list', async () => {
+    record(between(room, 0, 34))
     await alignSession(draft.folder, clipOf(join(clips, 'take1.wav'), phone(between(room, 8.25, 32))))
-    expect(sessions()[0]!.moments[0]).toEqual({ ...note, clip: near([9.75, 10.75]), about: near([6.75, 8.75]), about_session: near([15, 17]) })
-  })
-
-  test('what is not in the clip has no seconds there, and what is partly in it has that part', async () => {
-    record(between(room, 0, 34))
-    // The phone starts in the middle of the repetition.
-    await alignSession(draft.folder, clipOf(join(clips, 'late.wav'), phone(between(room, 16, 32))))
-    expect(sessions()[0]!.moments).toEqual([stumble, { ...repetition, clip: [0, expect.closeTo(1, 1)] }, { ...note, clip: near([2, 3]), about: [0, expect.closeTo(1, 1)], about_session: [15, 17] }])
-    // Between the repetition and the note: the phrase of the note is lost, not forgotten.
-    await alignSession(draft.folder, clipOf(join(clips, 'later.wav'), phone(between(room, 17.5, 32))))
-    expect(sessions()[0]!.moments.slice(1)).toEqual([repetition, { ...note, clip: near([0.5, 1.5]), about: null, about_session: [15, 17] }])
-    // After the note: it is as it was before align.
-    await alignSession(draft.folder, clipOf(join(clips, 'latest.wav'), phone(between(room, 22, 34))))
-    expect(sessions()[0]!).toMatchObject({ clip: 'latest.wav', moments: [stumble, repetition, note] })
-    await alignSession(draft.folder, clipOf(join(clips, 'whole.wav'), phone(between(room, 0, 32))))
-    expect(sessions()[0]!.moments[2]).toEqual({ ...note, clip: near([18, 19]), about: near([15, 17]), about_session: [15, 17] })
+    const before = text()
+    const trimmed = clipOf(join(clips, 'trimmed.wav'), phone(between(room, 10, 32)))
+    await expect(alignSession(draft.folder, trimmed)).rejects.toThrow(
+      /^trimmed\.wav and take1\.wav both hold seconds 12 to 14\.5 of session 2026-12-23T18:30:00\+01:00: nothing was written\. To use trimmed\.wav instead, take take1\.wav off the `clips` of the session and align again$/,
+    )
+    expect(text()).toBe(before)
+    write(file(), before.replace('"take1.wav"\n', '\n'))
+    await alignSession(draft.folder, trimmed)
+    expect(sessions()[0]).toMatchObject({ clips: ['trimmed.wav'], moments: [{ clip: at('trimmed.wav', 2, 4.5) }, {}, noted(at('trimmed.wav', 8, 9), at('trimmed.wav', 5, 7))] })
   })
 
   test('of several sessions, the one that matches or the one asked for', async () => {
     record(speech(20, 1), { at: '2026-12-23T17:00:00Z' })
     record(between(room, 0, 24), { at: '2026-12-23T17:30:00Z' })
     record(between(room, 26, 43), { at: '2026-12-23T18:00:00Z' })
-    const untouched = sessions()[0]
+    const before = text()
     const clip = clipOf(join(clips, 'take2.wav'), phone(between(room, 2, 22)))
     expect(await alignSession(draft.folder, clip)).toMatchObject({ session: '2026-12-23T18:30:00+01:00', others: [] })
-    expect(sessions().map((session) => session.clip)).toEqual([null, 'take2.wav', null])
-    expect(sessions()[0]).toEqual(untouched)
+    expect(sessions().map((session) => session.clips)).toEqual([[], ['take2.wav'], []])
+    expect(sessions()[0]).toEqual(JSON.parse(before).sessions[0])
 
+    write(file(), before)
     const both = clipOf(join(clips, 'both.wav'), phone(room))
     expect(await alignSession(draft.folder, both)).toMatchObject({ session: '2026-12-23T18:30:00+01:00', others: ['2026-12-23T19:00:00+01:00'] })
     expect(await alignSession(draft.folder, both, { session: '2026-12-23T19:00:00+01:00' })).toMatchObject({ offset: expect.closeTo(26, 1) })
@@ -205,8 +219,9 @@ describe.skipIf(!found)('with ffmpeg', () => {
   })
 
   test('a session whose audio is not on this computer is named', async () => {
-    const { audioFile } = record(between(room, 0, 10))
-    rmSync(audioFile!)
+    record(between(room, 0, 10))
+    const audioFile = join(process.env.PROMPTER_DATA!, 'sessions', '2026-12-23T18-30-00+01-00.wav')
+    rmSync(audioFile)
     await expect(alignSession(draft.folder, clipOf(join(clips, 'take1.wav'), between(room, 0, 10)))).rejects.toThrow(`no audio on this computer for session 2026-12-23T18:30:00+01:00 (${audioFile})`)
   })
 })

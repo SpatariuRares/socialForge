@@ -2,56 +2,38 @@
 
 import { closeSync, mkdirSync, openSync, writeSync } from 'node:fs'
 import type { Director, Moment, Session } from '../../../../contracts/bloopers/bloopers.ts'
-import { SAMPLE_RATE, type Draft } from '../types.ts'
+import { withOffset } from '../time.ts'
+import { SAMPLE_RATE, type Draft, type SessionStore } from '../types.ts'
 import { audioFileOf, sessionsFolder } from './data.ts'
-import { StoreError } from './errors.ts'
+import { Problem } from '../problem.ts'
 import { readBloopers, updateBloopers } from './file.ts'
 
-export interface SessionStore {
-  /** When it started, ISO 8601 with an offset: the id of the session in `bloopers.json`. */
-  id: string
-  /** The WAV of the session; null for a trial. */
-  audioFile: string | null
-  /** Writes a new moment, or the new version of a known one (same id). */
-  save(moment: Moment): void
-  /** Works after `close` too: the director answers once the take has ended. */
-  saveDirector(director: Director): void
-  audio(samples: Float32Array): void
-  close(): void
-}
-
-/** `date` in the local time zone, to the second: 2026-12-23T18:30:00+01:00. */
-function withOffset(date: Date): string {
-  const minutes = -date.getTimezoneOffset()
-  const local = new Date(date.getTime() + minutes * 60_000).toISOString().slice(0, 19)
-  const two = (value: number): string => String(Math.floor(value)).padStart(2, '0')
-  return `${local}${minutes < 0 ? '-' : '+'}${two(Math.abs(minutes) / 60)}:${two(Math.abs(minutes) % 60)}`
-}
-
 /** Every field a moment of the contract can have: what a new version of a moment replaces. Others were added by hand and stay. */
-const MOMENT_FIELDS = new Set(['id', 'kind', 'session', 'clip', 'said', 'heard', 'words', 'repeated_by', 'verdict', 'about', 'about_session'])
+const MOMENT_FIELDS = new Set(['id', 'kind', 'session', 'clip', 'said', 'heard', 'words', 'repeated_by', 'verdict', 'about'])
+
+/** A shorter take without moments was started by mistake. */
+const SHORTEST_S = 3
 
 const addedByHand = (moment: Moment): object => Object.fromEntries(Object.entries(moment).filter(([field]) => !MOMENT_FIELDS.has(field)))
 
 /**
- * Starts the session of a take of `draft`; null is a trial, which writes nothing on disk.
- * Throws a StoreError before the recording starts when the post's `bloopers.json` cannot be read.
+ * Starts the session of a take of `draft`.
+ * Throws a Problem before the recording starts when the post's `bloopers.json` cannot be read.
  */
-export function openSession(draft: Draft | null, startedAt: Date): SessionStore {
-  if (!draft) return { id: withOffset(startedAt), audioFile: null, save() {}, saveDirector() {}, audio() {}, close() {} }
+export function openSession(draft: Draft, startedAt: Date): SessionStore {
   readBloopers(draft.folder)
-  const { id, audioFile, audio, close } = openAudio(startedAt)
+  const { id, audio, close, seconds } = openAudio(startedAt)
+  let kept = false
 
   const change = (edit: (session: Session) => void): void =>
     updateBloopers(draft.folder, (file) => {
       let session = file.sessions.find((one) => one.id === id)
-      if (!session) file.sessions.push((session = { id, clip: null, moments: [], director: null }))
+      if (!session) file.sessions.push((session = { id, clips: [], moments: [], director: null }))
       edit(session)
+      kept = true
     })
 
   return {
-    id,
-    audioFile,
     save(moment) {
       change(({ moments }) => {
         const at = moments.findIndex((one) => one.id === moment.id)
@@ -65,14 +47,27 @@ export function openSession(draft: Draft | null, startedAt: Date): SessionStore 
       })
     },
     audio,
-    close,
+    close() {
+      close()
+      // Without moments too: its clip is aligned, and the director writes, in the session.
+      if (!kept && seconds() >= SHORTEST_S) change(() => {})
+    },
   }
 }
 
-const unwritable = (path: string, error: unknown): StoreError => new StoreError(`${path} cannot be written (${(error as Error).message})`)
+const unwritable = (path: string, error: unknown): Problem =>
+  new Problem(
+    `${path} cannot be written (${(error as Error).message})`,
+    'Non riesco a salvare l’audio della ripresa su questo computer: controlla che il disco non sia pieno.',
+  )
+
+interface Wav extends Pick<SessionStore, 'audio' | 'close'> {
+  /** How long it is so far. */
+  seconds(): number
+}
 
 /** The first free second from `startedAt` on, and its WAV open for writing: two sessions never share an id. */
-function openAudio(startedAt: Date): Pick<SessionStore, 'id' | 'audio' | 'close'> & { audioFile: string } {
+function openAudio(startedAt: Date): Wav & { id: string } {
   const folder = sessionsFolder()
   try {
     // Only for the user: it is a private recording.
@@ -84,7 +79,7 @@ function openAudio(startedAt: Date): Pick<SessionStore, 'id' | 'audio' | 'close'
     const id = withOffset(new Date(time))
     const audioFile = audioFileOf(id)
     try {
-      return { id, audioFile, ...wavWriter(audioFile) }
+      return { id, ...wavWriter(audioFile) }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw unwritable(audioFile, error)
     }
@@ -111,7 +106,7 @@ function wavHeader(bytes: number): Buffer {
 }
 
 /** A 16-bit mono WAV written as it comes. The header is written again with every chunk, so a crash leaves a file that plays. */
-function wavWriter(path: string): Pick<SessionStore, 'audio' | 'close'> {
+function wavWriter(path: string): Wav {
   const fd = openSync(path, 'wx', 0o600)
   let bytes = 0
   let open = true
@@ -133,5 +128,6 @@ function wavWriter(path: string): Pick<SessionStore, 'audio' | 'close'> {
       if (open) closeSync(fd)
       open = false
     },
+    seconds: () => bytes / 2 / SAMPLE_RATE,
   }
 }

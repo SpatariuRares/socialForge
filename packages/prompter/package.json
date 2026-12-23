@@ -9,7 +9,7 @@
   },
   "scripts": {
     "start": "node --import tsx src/bin.ts",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p page",
     "test": "vitest run",
     "test:watch": "vitest"
   },

@@ -17,7 +17,7 @@ export async function check(sound: Int16Array, engine: Engine, models: ModelPath
     speaking() {},
     pace() {},
     phrase: (heard) => void take.phrase(heard),
-    error: complain,
+    error: ({ message }) => complain(message),
   })
   try {
     for (let at = 0; at < sound.length; at += PIECE) {

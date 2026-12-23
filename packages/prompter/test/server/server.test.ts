@@ -1,5 +1,7 @@
 import { request } from 'node:http'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { DirectorError } from '../../src/director/director.ts'
+import { Problem } from '../../src/problem.ts'
 import { startServer } from '../../src/server/server.ts'
 import type { ScreenParts } from '../../src/server/parts.ts'
 import { directed, draft, fakeParts, heard, openPage, stumble } from './fakes.ts'
@@ -77,7 +79,7 @@ describe('the socket', () => {
   it('tells the page the drafts and the agent', async () => {
     const { url } = await serve()
     const page = await openPage(url)
-    expect(await page.next('ready')).toEqual({ type: 'ready', drafts: [{ id: draft.id, title: draft.title }], agent: 'claude' })
+    expect(await page.next('ready')).toEqual({ type: 'ready', folder: '/posts', drafts: [{ id: draft.id, title: draft.title }], agent: 'Claude Code' })
   })
 })
 
@@ -97,7 +99,7 @@ describe('while recording', () => {
     expect((await page.next('box')).box).toEqual({ state: 'speaking' })
     listener.events.pace(9, 3, 2)
     expect(await page.next('pace')).toEqual({ type: 'pace', wordsPerSecond: 3, band: 'calm' })
-    listener.events.phrase(heard('metto il lievito nella farina'), 300)
+    listener.events.phrase(heard('metto il lievito nella farina'))
     expect((await page.next('box')).box).toEqual({ state: 'not-ok', words: ['lievito'], from: 'metto il' })
     expect((await page.next('moment')).moment).toEqual(stumble)
     expect(log.saved).toEqual([stumble])
@@ -115,7 +117,7 @@ describe('while recording', () => {
   it('saves nothing in a trial', async () => {
     const { page, listener, log } = await recording({}, { draft: null })
     expect(page.received.at(-1)).toEqual({ type: 'started', saving: null })
-    listener.events.phrase(heard('metto il lievito'), 0)
+    listener.events.phrase(heard('metto il lievito'))
     page.say({ type: 'end' })
     expect((await page.next('finished')).moments).toEqual([stumble])
     expect(log.opened).toEqual([])
@@ -127,13 +129,13 @@ describe('the end of a take', () => {
     const { page, listener, log } = await recording()
     listener.pending = heard('metto il lievito nella farina')
     page.say({ type: 'end' })
-    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [stumble] })
+    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [stumble], unsaved: 0 })
     expect(log).toMatchObject({ saved: [stumble], closed: { listener: 1, store: 1 } })
   })
 
   it('comes from the voice of the author too, and only once', async () => {
     const { page, listener, log } = await recording()
-    listener.events.phrase(heard('ok, finito'), 0)
+    listener.events.phrase(heard('ok, finito'))
     page.say({ type: 'end' })
     await page.next('finished')
     expect(log.closed).toEqual({ listener: 1, store: 1 })
@@ -153,9 +155,9 @@ describe('the end of a take', () => {
 describe('the director', () => {
   it('reads the take when the page turned it on', async () => {
     const { page, listener, log } = await recording({}, { director: true })
-    listener.events.phrase(heard('metto il lievito'), 0)
+    listener.events.phrase(heard('metto il lievito'))
     page.say({ type: 'end' })
-    expect(await page.next('directing')).toEqual({ type: 'directing', agent: 'claude' })
+    expect(await page.next('directing')).toEqual({ type: 'directing', agent: 'Claude Code' })
     expect(await page.next('director')).toEqual({ type: 'director', notes: directed.notes })
     expect(page.received.map(({ type }) => type).slice(-3)).toEqual(['finished', 'directing', 'director'])
     expect(log.asked).toEqual([{ draft, phrases: [heard('metto il lievito')], moments: [stumble] }])
@@ -171,11 +173,11 @@ describe('the director', () => {
 
   it('says when it failed, after the session is safe', async () => {
     const { page, log } = await recording(
-      { director: { agent: 'codex', direct: () => Promise.reject(new Error('no answer in 120 s')) } },
+      { director: { agent: 'Codex', direct: () => Promise.reject(new DirectorError('Codex non ha risposto in 90 secondi.')) } },
       { director: true },
     )
     page.say({ type: 'end' })
-    expect((await page.next('error')).message).toContain('codex')
+    expect((await page.next('error')).message).toBe('Il regista non ha dato note. Codex non ha risposto in 90 secondi. I momenti della ripresa restano.')
     expect(page.received.some(({ type }) => type === 'finished')).toBe(true)
     expect(log.closed.store).toBe(1)
   })
@@ -235,18 +237,44 @@ describe('when something goes wrong', () => {
   })
 
   it('shows a failure to save once and goes on listening', async () => {
-    const full = () => Promise.reject(new Error('ENOSPC: no space left on device'))
+    const full = () => { throw new Error('ENOSPC: no space left on device') }
     const { page, listener } = await recording({
       openSession: () => ({ save: full, saveDirector: full, audio: full, close: () => {} }),
     })
     page.hear([0])
     page.hear([0])
     expect((await page.next('error')).message).toContain('ENOSPC')
-    listener.events.phrase(heard('metto la farina'), 0)
+    listener.events.phrase(heard('metto la farina'))
     expect((await page.next('box')).box).toEqual({ state: 'ok' })
     page.say({ type: 'end' })
     await page.next('finished')
     expect(page.received.filter(({ type }) => type === 'error')).toHaveLength(1)
+  })
+
+  it('saves again at the end the moment that could not be saved, and counts those that still cannot', async () => {
+    let broken = true
+    const saved: number[] = []
+    const store = {
+      save({ id }: { id: number }) {
+        if (broken || id === 2) throw new Error('the file is half written')
+        saved.push(id)
+      },
+      saveDirector() {}, audio() {}, close: () => void saved.push(NaN),
+    }
+    const { parts } = fakeParts()
+    const createTake = () => {
+      const take = parts.createTake()
+      const moments = [stumble, { ...stumble, id: 2 }]
+      return { ...take, phrase: () => moments.map((moment) => ({ type: 'moment' as const, moment })), moments: () => moments }
+    }
+    const { page, listener } = await recording({ openSession: () => store, createTake })
+    listener.events.phrase(heard('metto il lievito'))
+    await page.next('error')
+    broken = false
+    page.say({ type: 'end' })
+    expect((await page.next('finished')).unsaved).toBe(1)
+    // Before the session is closed.
+    expect(saved).toEqual([1, NaN])
   })
 
   it('does not start on a draft that is gone', async () => {
@@ -259,7 +287,7 @@ describe('when something goes wrong', () => {
   })
 
   it('does not record what it cannot save', async () => {
-    const { url, log } = await serve({ openSession: () => Promise.reject(new Error('EACCES')) })
+    const { url, log } = await serve({ openSession: () => { throw new Error('EACCES') } })
     const page = await openPage(url)
     page.say({ type: 'start', draft: draft.id, director: false })
     expect((await page.next('error')).message).toContain('EACCES')
@@ -269,8 +297,8 @@ describe('when something goes wrong', () => {
 
   it('shows an error of the listener', async () => {
     const { page, listener } = await recording()
-    listener.events.error('the literal model stopped')
-    expect((await page.next('error')).message).toContain('the literal model stopped')
+    listener.events.error(new Problem('The literal model stopped.', 'L’ascolto si è interrotto.'))
+    expect((await page.next('error')).message).toBe('L’ascolto si è interrotto.')
   })
 
   it('ignores a message it does not know', async () => {

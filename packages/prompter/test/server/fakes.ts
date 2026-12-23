@@ -17,7 +17,7 @@ export const stumble: Moment = {
 
 export const directed: Director = {
   agent: 'claude', at: '2026-12-23T18:37:00+01:00',
-  notes: [{ kind: 'redo', session: [1, 3], clip: null, text: 'Non si capisce quanta farina serve.' }],
+  notes: [{ kind: 'redo', places: [{ session: [1, 3], clip: null }], text: 'Non si capisce quanta farina serve.' }],
 }
 
 /**
@@ -30,6 +30,8 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
     saved: [] as Moment[],
     directors: [] as Director[],
     samples: [] as number[],
+    /** What the listener was given. */
+    heard: [] as number[],
     ticks: [] as number[],
     asked: [] as TakeForDirector[],
     closed: { store: 0, listener: 0 },
@@ -40,13 +42,13 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
     pending: null as Heard | null,
   }
   const parts: ScreenParts = {
-    drafts: () => [draft],
+    drafts: () => ({ folder: '/posts', drafts: [draft] }),
     openSession(opened) {
       log.opened.push(opened)
       return {
         save: (moment) => void log.saved.push(moment),
         saveDirector: (director) => void log.directors.push(director),
-        audio: (samples) => void log.samples.push(...samples),
+        audio: (samples) => void samples.forEach((sample) => log.samples.push(sample)),
         close: () => void log.closed.store++,
       }
     },
@@ -75,9 +77,9 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       listener.events = events
       loading('modello', 1, 2)
       return {
-        feed: () => {},
+        feed: (samples) => void samples.forEach((sample) => log.heard.push(sample)),
         async flush() {
-          if (listener.pending) events.phrase(listener.pending, 0)
+          if (listener.pending) events.phrase(listener.pending)
         },
         async close() {
           log.closed.listener++
@@ -85,7 +87,7 @@ export function fakeParts(overrides: Partial<ScreenParts> = {}) {
       }
     },
     director: {
-      agent: 'claude',
+      agent: 'Claude Code',
       async direct(input) {
         log.asked.push(input)
         return directed

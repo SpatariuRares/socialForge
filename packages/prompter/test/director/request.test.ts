@@ -2,10 +2,10 @@ import { symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from 'vitest'
 import type { Moment } from '../../../../contracts/bloopers/bloopers.ts'
-import { findDirector, type Take } from '../../src/director/director.ts'
+import { findDirector, type FinishedTake } from '../../src/director/director.ts'
 import { fake, folder, phrase, prints, take } from './fake.ts'
 
-async function requested(changes: Partial<Take> = {}): Promise<string> {
+async function requested(changes: Partial<FinishedTake> = {}): Promise<string> {
   const agent = fake(prints({ notes: [] }))
   await (await findDirector({ agent: agent.command }))!.direct(take(changes))
   return agent.calls()[0]!.request
@@ -37,7 +37,7 @@ test('the suspicions and the spoken notes name their phrases', async () => {
   const moments: Moment[] = [
     { id: 1, kind: 'stumble', session: [5, 8.5], clip: null, said: 'il primo è la farina', heard: 'il primo e la farila', words: ['farina'], repeated_by: 2 },
     { id: 2, kind: 'repetition', session: [9.1, 12], clip: null, said: 'il primo è la farina' },
-    { id: 3, kind: 'note', session: [13, 14.4], clip: null, said: 'questa è andata bene', verdict: 'keep', about: [9.1, 12] },
+    { id: 3, kind: 'note', session: [13, 14.4], clip: null, said: 'questa è andata bene', verdict: 'keep', about: { session: [9.1, 12], clip: null } },
     { id: 4, kind: 'note', session: [13, 14.4], clip: null, said: 'questa boh', verdict: null, about: null },
   ]
   const request = await requested({ moments })

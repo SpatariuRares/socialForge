@@ -27,7 +27,7 @@ export function thisMachine(): Machine {
   }
 }
 
-export function executable(path: string): boolean {
+function executable(path: string): boolean {
   try {
     if (!statSync(path).isFile()) return false
     accessSync(path, constants.X_OK)

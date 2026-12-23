@@ -6,11 +6,19 @@ export const SCHEMA_VERSION = 1
 /** From and to, in seconds. */
 export type Span = [number, number]
 
-interface Placed {
+/** Seconds of one of the phone's clips. */
+export interface Place {
+  /** The file name of the clip, one of the `clips` of the session. */
+  file: string
+  span: Span
+}
+
+/** When something was said. */
+export interface Placed {
   /** In seconds of the recording session on the computer. */
   session: Span
-  /** In seconds of the phone's clip; null until `prompter align` has run. */
-  clip: Span | null
+  /** Null until `prompter align` has found it in a clip. */
+  clip: Place | null
 }
 
 /** Words that were probably swallowed: a suspicion, never a verdict. */
@@ -39,16 +47,16 @@ export interface Note extends Placed {
   kind: 'note'
   said: string
   verdict: 'keep' | 'drop' | null
-  /** The phrase the note is about: seconds of the clip, or of the session while `clip` is null. */
-  about: Span | null
-  /** The same phrase in seconds of the session. `prompter align` writes it when `about` turns into seconds of the clip. */
-  about_session?: Span
+  /** The phrase the note is about; null when none came before it. */
+  about: Placed | null
 }
 
 export type Moment = Stumble | Repetition | Note
 
-export interface DirectorNote extends Placed {
+export interface DirectorNote {
   kind: 'keep' | 'redo' | 'decide' | 'blooper'
+  /** Where, one or more: a note may compare phrases far apart. */
+  places: Placed[]
   text: string
 }
 
@@ -63,8 +71,8 @@ export interface Director {
 export interface Session {
   /** When it started: ISO 8601 with an offset. */
   id: string
-  /** The file name of the phone's clip; null until `prompter align` has run. */
-  clip: string | null
+  /** The file names of the phone's clips aligned so far, in order of time: the phone may make a file at each pause. */
+  clips: string[]
   moments: Moment[]
   /** Null when the director is off. */
   director: Director | null
@@ -87,10 +95,11 @@ const isSpan = (value: unknown): value is Span =>
 
 const SPAN = 'is not two seconds, from and to'
 
-function placedProblem(entry: Record<string, unknown>): string | undefined {
-  if (!isSpan(entry.session)) return `\`session\` ${SPAN}`
-  if (entry.clip !== null && !isSpan(entry.clip)) return `\`clip\` ${SPAN}`
-  return undefined
+function placedProblem({ session, clip }: Record<string, unknown>): string | undefined {
+  if (!isSpan(session)) return `\`session\` ${SPAN}`
+  if (clip === null) return undefined
+  if (!isObject(clip) || typeof clip.file !== 'string') return '`clip` is not a place in a file, or null'
+  return isSpan(clip.span) ? undefined : `\`clip.span\` ${SPAN}`
 }
 
 function momentProblem(entry: unknown): string | undefined {
@@ -107,8 +116,9 @@ function momentProblem(entry: unknown): string | undefined {
   }
   if (entry.kind === 'note') {
     if (entry.verdict !== null && entry.verdict !== 'keep' && entry.verdict !== 'drop') return '`verdict` is not keep, drop or null'
-    if (entry.about !== null && !isSpan(entry.about)) return `\`about\` ${SPAN}`
-    if (entry.about_session !== undefined && !isSpan(entry.about_session)) return `\`about_session\` ${SPAN}`
+    if (entry.about === null) return undefined
+    const about = isObject(entry.about) ? placedProblem(entry.about) : 'not a place or null'
+    if (about) return `\`about\`: ${about}`
   }
   return undefined
 }
@@ -117,13 +127,18 @@ function directorNoteProblem(entry: unknown): string | undefined {
   if (!isObject(entry)) return 'not an object'
   if (!['keep', 'redo', 'decide', 'blooper'].includes(entry.kind as string)) return '`kind` is not keep, redo, decide or blooper'
   if (typeof entry.text !== 'string') return '`text` is not text'
-  return placedProblem(entry)
+  if (!Array.isArray(entry.places) || entry.places.length === 0) return '`places` is not a list with at least one place'
+  for (const place of entry.places) {
+    const problem = isObject(place) ? placedProblem(place) : 'not an object'
+    if (problem) return `\`places\`: ${problem}`
+  }
+  return undefined
 }
 
 function sessionProblem(entry: unknown): string | undefined {
   if (!isObject(entry)) return ': not an object'
   if (!isMoment(entry.id)) return ': `id` is not an ISO 8601 moment with its offset'
-  if (entry.clip !== null && typeof entry.clip !== 'string') return ': `clip` is not a file name or null'
+  if (!Array.isArray(entry.clips) || !entry.clips.every((clip) => typeof clip === 'string')) return ': `clips` is not a list of file names'
   if (!Array.isArray(entry.moments)) return ': `moments` is not a list'
   const ids = new Set<number>()
   for (const [index, moment] of entry.moments.entries()) {
