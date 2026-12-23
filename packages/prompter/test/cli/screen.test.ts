@@ -42,6 +42,17 @@ describe('a take', () => {
     expect(log.closed).toBe(1)
   })
 
+  test('ends when the author says it, without the button', async () => {
+    computer()
+    const { engine, phrases } = fakeEngine()
+    phrases.push(heard('Il pane riposa tutta la notte.', 0.1), heard('Ok, finito.', 2.5))
+    const page = await (await start([], engine)).page()
+    page.say({ type: 'start', draft: null, director: false })
+    await page.next('started')
+    for (let n = 0; n < 40; n++) page.hear(second.slice(0, 1600))
+    expect(await page.next('finished')).toEqual({ type: 'finished', moments: [] })
+  })
+
   test('in progress is closed and kept when the author stops the prompter', async () => {
     const { home } = computer()
     const { draft } = project(home)

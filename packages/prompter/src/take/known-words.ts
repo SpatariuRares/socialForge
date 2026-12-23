@@ -22,5 +22,5 @@ export const KNOWN_WORDS: string[] = [
   'post', 'story', 'stories', 'feed', 'hook', 'hashtag', 'caption', 'follow', 'follower', 'followers', 'like', 'likes', 'share',
   'vote', 'votes', 'upvote', 'creator', 'influencer', 'content', 'community', 'trend', 'trending', 'viral', 'live', 'streaming',
   'podcast', 'video', 'CTA', 'DM', 'direct', 'bio', 'brand', 'marketing', 'business', 'startup', 'team', 'meeting', 'feedback',
-  'editing', 'teleprompter', 'performance', 'budget', 'free', 'premium', 'last 30 days',
+  'editing', 'teleprompter', 'performance', 'budget', 'free', 'premium', 'last 30 days', 'wow', 'hey',
 ]
