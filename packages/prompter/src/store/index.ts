@@ -1,3 +1,4 @@
+export { alignSession, type Alignment, type AlignOptions } from './align.ts'
 export { dataFolder } from './data.ts'
 export { listDrafts } from './drafts.ts'
 export { StoreError } from './errors.ts'
