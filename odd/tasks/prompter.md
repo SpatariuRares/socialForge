@@ -1,6 +1,6 @@
 # Prompter: a listening screen for unscripted takes
 
-Status: spec draft, waiting for the owner's review. Nothing is built yet.
+Status: approved by the owner on 23 Dec 2026 ("prova a implementarlo"), version 1 in progress.
 Objective: a new package, `packages/prompter`. While the author records on the phone, a page on the computer listens, shows OK or NOT OK at every pause and the speaking pace, and saves where the author probably stumbled in the post's draft.
 Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm --prefix packages/<pkg> test`).
 
@@ -25,6 +25,7 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - S6 · Repetition. When the author says the phrase again and it comes out well, the box returns to green without a click. Both versions stay in the file, linked.
 - S7 · Bloopers file. The author picks the draft before recording. Every NOT OK and every repetition is saved in `<post>/bloopers.json` as it happens, so a crash loses nothing. New sessions are added, never replacing older ones.
 - S8 · Times of the video. The phone's clip and the computer's session start at different moments. `prompter align <post> <clip>` matches the two audio tracks and writes the seconds of the clip. Until then an entry only has the seconds of the session.
+- S17 · End of the take. The author says "ok, finito", or uses the button on the page. A long silence never ends a take.
 - S9 · No edits. The prompter never changes a clip, `cuts.json` or a Takes project. A spoken "eliminala" is a note for the agent that does the montage, not a cut.
 - S10 · Spoken notes. A phrase that comments on the take ("tieni questa", "elimina questa", "questa è andata bene", "questa è andata male") is saved as a moment of kind `note`, with the author's words and `keep`, `drop` or null when the meaning is unclear. `about` names the phrase just before it. The box does not judge a note.
 - S11 · Reminder. A small line under the box suggests saying how it went: «Questa è andata bene» · «Questa è andata male». It shows at a pause, after a repetition or when no note has been said for a while, and goes away when the author speaks. It never covers the box.
@@ -80,6 +81,15 @@ Branch: `claude/zealous-ptolemy-95y92z`. Test runner: vitest per package (`npm -
 - `packages/forge/src/content/delivery.ts:38`: add `bloopers.json` to `SKIPPED`. Otherwise writing it changes the source fingerprint of the post and forces a new render.
 - `contracts/bloopers/`: README, schema and examples, as for `contracts/insights/`.
 
+## Design
+
+- Everything runs in Node, no Python. Context model: Parakeet TDT 0.6b v3 (int8, `sherpa-onnx-node`). Literal model: `wav2vec2-large-xlsr-53-italian` (int8, `onnxruntime-node`). Voice activity: Silero. Each model runs in a child process: the decoding is synchronous and the two runtimes bring their own native libraries.
+- The models (about 1.03 GB) are downloaded once into the user's cache folder, pinned by revision and SHA-256.
+- `src/types.ts` holds what the parts hand to each other; `contracts/bloopers/bloopers.ts` the file.
+- `src/engine`: samples in, phrases out. `src/take`: phrases in, box, pace, moments and reminder out; pure. `src/store`: drafts, `bloopers.json`, the session's audio, `align`. `src/director`: the agent. `src/server` and `page/`: the screen. `src/cli.ts`: the commands.
+- Macs with an Intel processor are not supported: `onnxruntime-node` has no build for them.
+- Test seams: the listener's events, the take's events, the files on disk, the messages of the socket, the command line. Tests never download models.
+
 ## Version 2, not now
 
 - The director during long pauses, not only at the end of a take, and with frames of the video.
@@ -121,4 +131,9 @@ T2 comes before the package: if the colour arrives too late, the box does not he
 - Q1: closed by D7, spoken notes instead of a key.
 - Q2: other voices. In the sample take an assistant speaks from the laptop and would be judged too. The director only writes (S13); any other voice must stay silent while recording until this is decided.
 - Q3: how long to keep the session audio on the computer after `align`.
-- Q4: how the author ends a take without touching the computer: a spoken phrase, or a long silence.
+- Q4: closed. The author says "ok, finito"; the page has a button too.
+
+## Log
+
+- L1 (23 Dec 2026): "utilizza le skills di metpoddoc implement spec". Skill read from mattpocock/skills 688f28b. Integration branch: this one. Local ticket branches, one worktree each.
+- L2: engine probe on the sample take, 67 phrases, median 2.1 s, 4 cores without a GPU: context 0.10 s and literal 0.17 s per second of speech, so about half a second for a usual phrase and 4 s for one of 15 s.

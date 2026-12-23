@@ -1,0 +1,28 @@
+{
+  "name": "@social-forge/prompter",
+  "version": "0.1.0",
+  "description": "A listening screen for unscripted takes: OK or NOT OK at every pause, the speaking pace, and the stumbles saved in the post's draft.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "scripts": {
+    "start": "tsx src/bin.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "onnxruntime-node": "^1.31.1",
+    "sherpa-onnx-node": "^2.0.4",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}
