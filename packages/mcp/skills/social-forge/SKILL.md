@@ -27,7 +27,14 @@ This checkout is at `{{root}}`. Each package runs on its own; its README is the 
   `GET /api/post-media?cf=<folder>&format=<format>`, `GET /api/profiles`. Loading the calendar is
   not a pure read: it fills `insights.json`, merges collected readings and updates the collector's
   follow list in R2 (all additive). The `studio` skill has the details and the live routes.
-- **Publishing** (`packages/publisher`): a Cloudflare Worker that publishes the queue at its time.
+- **Publishing** (`packages/publisher`): a Cloudflare cron Worker that publishes Studio's queue,
+  one round every 15 minutes, and writes what each round did to the private bucket, which Studio
+  reads back. `{{publisher}} deploy:check` is a dry run; the `publisher` skill has the round.
+- **The prompter** (`packages/prompter`): `{{prompter}}`, a local page that listens while the
+  author films a take and writes the suspected stumbles and the author's notes to the draft's
+  `bloopers.json`, which the montage reads.
+- **Voice clone** (`packages/voice-clone`, new): `{{voice-clone}}`, a voice profile from the
+  author's own recordings and lines spoken in it, locally with VoxCPM2 on Apple Silicon.
 - **Analytics** (`packages/analytics`): `{{forge-analytics}} report` over the `insights.json` of
   posts, and a Cloudflare cron Worker that reads Instagram Insights at fixed days after publication.
 - **Shared formats** live in `{{root}}/contracts/`, with their producers and consumers.
@@ -53,6 +60,7 @@ If a command says `dist/` is missing, the packages are not built: `npm run setup
 
 `prepare-post`, `plan-posts`, `to-briefs`, `copywriter`, `substance`, `reel-critic`, `director`,
 `find-meme`, `images`, `voice`, `montage`, `three-model`, `init`, `init-presenter`,
-`reader-profile`, `viral`, `studio`, `analytics`. Load the one for the work at hand.
+`reader-profile`, `viral`, `studio`, `analytics`, `publisher`, `prompter`, `voice-clone`. Load
+the one for the work at hand.
 
 Reviewed: 2026-12-24, claude-opus-5-5.
