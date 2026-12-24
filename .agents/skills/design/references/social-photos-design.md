@@ -1,6 +1,6 @@
 # Social Photos Design Guide
 
-Design social media images via HTML/CSS rendering + screenshot export. Orchestrates `ui-ux-pro-max`, `brand`, `design-system`, and `chrome-devtools` skills.
+Examples for HTML layouts and image export.
 
 ## Platform Sizes
 
@@ -20,59 +20,11 @@ Design social media images via HTML/CSS rendering + screenshot export. Orchestra
 | TikTok | Cover | 1080 x 1920 | 9:16 |
 | Threads | Post | 1080 x 1080 | 1:1 |
 
-## Workflow
+## Composition
 
-### Step 1: Activate Project Management
+Use the supplied content, profile assets, requested formats and target dimensions. When an HTML layout is useful, keep important content readable at the final display size. Inspect each exported image for clipped elements, missing assets and unintended margins.
 
-Invoke `project-management` skill to create persistent TODO tasks via Claude's native task orchestration. Break down into:
-- Requirement analysis task
-- Idea generation task(s)
-- HTML design task(s) — can parallelize per size/variant
-- Screenshot export task(s) — can parallelize per file
-- Report generation task
-
-Spawn parallel subagents for independent tasks (e.g., multiple HTML files for different sizes).
-
-### Step 2: Analyze Requirements
-
-Parse user input for:
-- **Subject/topic** — what the social photo represents
-- **Target platforms** — which sizes needed (default: Instagram Post 1:1 + Story 9:16)
-- **Visual style** — minimalist, bold, gradient, photo-based, etc.
-- **Brand context** — read from `docs/brand-guidelines.md` if exists
-- **Content elements** — headline, subtext, CTA, images, icons
-- **Quantity** — how many variations (default: 3)
-
-### Step 3: Generate Ideas
-
-Create 3-5 concept ideas that:
-- Match the input prompt/requirements
-- Consider platform-specific best practices
-- Vary in composition, color, typography approach
-- Align with brand guidelines if available
-
-Present ideas to user via `AskUserQuestion` for approval before designing.
-
-### Step 4: Design HTML Files
-
-Activate these skills in sequence:
-
-1. **`/ckm:brand`** — Extract brand colors, fonts, voice from user's project
-2. **`/ckm:design-system`** — Get design tokens (spacing, typography scale, color palette)
-3. **Randomly invoke ONE of:** `/ck:ui-ux-pro-max` OR `/ck:frontend-design` — for layout, hierarchy, visual balance. Pick one at random each run for design variety.
-
-For each approved idea + each target size, create an HTML file:
-
-```
-output/social-photos/
-├── idea-1-instagram-post-1080x1080.html
-├── idea-1-instagram-story-1080x1920.html
-├── idea-2-instagram-post-1080x1080.html
-├── idea-2-instagram-story-1080x1920.html
-└── ...
-```
-
-#### HTML Design Rules
+### HTML Design Rules
 
 - **Viewport** — Set exact pixel dimensions matching target size
 - **Self-contained** — Inline all CSS, embed fonts via Google Fonts CDN
@@ -83,7 +35,7 @@ output/social-photos/
 - **Typography** — Min 24px for headlines, min 16px for body at 1080px width
 - **Visual hierarchy** — One focal point, clear reading flow
 
-#### HTML Template Structure
+### HTML Template Structure
 
 ```html
 <!DOCTYPE html>
@@ -117,13 +69,11 @@ output/social-photos/
 </html>
 ```
 
-### Step 5: Screenshot Export
+### Screenshot export
 
-Use Chrome headless, `chrome-devtools` skill, or Playwright/Puppeteer to capture exact-size screenshots.
+Choose an available export tool that produces the requested pixel dimensions.
 
-**IMPORTANT:** Always add a delay (3-5s) after page load for fonts/images to fully render before capture.
-
-#### Option A: Chrome Headless CLI (Recommended — zero dependencies)
+#### Chrome Headless CLI (Recommended — zero dependencies)
 
 ```bash
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
@@ -145,16 +95,7 @@ Key flags:
 - `--hide-scrollbars` — prevents scrollbar artifacts in screenshots
 - `--window-size=WxH` — sets exact pixel dimensions
 
-#### Option B: chrome-devtools skill
-
-Invoke `/chrome-devtools` with instructions to:
-1. Open each HTML file in browser
-2. Set viewport to exact target dimensions
-3. Wait 3-5s for fonts/images to fully load
-4. Screenshot full page to PNG
-5. Save to `output/social-photos/exports/`
-
-#### Option C: Playwright script
+#### Playwright script
 
 ```javascript
 const { chromium } = require('playwright');
@@ -180,7 +121,7 @@ async function captureScreenshots(htmlFiles) {
 }
 ```
 
-#### Option D: Puppeteer script
+#### Puppeteer script
 
 ```javascript
 const puppeteer = require('puppeteer');
@@ -206,74 +147,7 @@ async function captureScreenshots(htmlFiles) {
 }
 ```
 
-**IMPORTANT:** Use `deviceScaleFactor: 2` for retina-quality output (Puppeteer only).
-
-### Step 6: Verify & Fix Designs
-
-Use Chrome MCP or `chrome-devtools` skill to visually inspect each exported PNG:
-
-1. Open exported screenshots and check for layout/styling issues
-2. Verify: fonts rendered correctly, colors match brand, text readable at thumbnail size
-3. Check: no overflow, no cut-off content, safe zones respected, visual hierarchy clear
-4. If issues found → fix HTML source → re-export screenshot → verify again
-5. Repeat until all designs pass visual QA
-
-**Common issues to check:**
-- Fonts not loaded (fallback to system fonts)
-- Text overflow or clipping
-- Elements outside safe zone (central 80%)
-- Low contrast text (below WCAG AA 4.5:1)
-- Misaligned elements or broken layouts
-
-### Step 7: Generate Summary Report
-
-Save report to `plans/reports/` with naming pattern from session hooks.
-
-Report structure:
-
-```markdown
-# Social Photos Design Report
-
-## Overview
-- Prompt/requirements: {original input}
-- Platforms: {target platforms}
-- Variations: {count}
-- Style: {chosen style}
-
-## Ideas Generated
-1. **{Idea name}** — {brief description, rationale}
-2. ...
-
-## Design Decisions
-- Color palette: {colors used, why}
-- Typography: {fonts, sizes, why}
-- Layout: {composition approach, why}
-- Brand alignment: {how brand guidelines influenced design}
-
-## Output Files
-| File | Size | Platform | Preview |
-|------|------|----------|---------|
-| exports/{filename}.png | {WxH} | {platform} | {description} |
-
-## Why This Works
-- {Platform-specific reasoning}
-- {Brand alignment reasoning}
-- {Visual hierarchy reasoning}
-- {Engagement potential reasoning}
-
-## Recommendations
-- {A/B test suggestions}
-- {Platform-specific tips}
-- {Iteration opportunities}
-```
-
-### Step 8: Organize Output
-
-Invoke `assets-organizing` skill to organize all output files and reports:
-- Move/copy exported PNGs to proper asset directories
-- Ensure reports are in `plans/reports/` with correct naming
-- Clean up intermediate HTML files if requested
-- Tag outputs with metadata (platform, size, concept name)
+A scale factor of 2 doubles both output dimensions. Use 1 for an exact match to the CSS viewport.
 
 ## Design Best Practices
 

@@ -18,13 +18,7 @@ Strategic HTML presentation design with data visualization.
 - Strategic slide design with layout patterns
 - Copywriting-optimized presentation content
 
-## Subcommands
-
-| Subcommand | Description | Reference |
-|------------|-------------|-----------|
-| `create` | Create strategic presentation slides | `references/create.md` |
-
-## References (Knowledge Base)
+## References
 
 | Topic | File |
 |-------|------|
@@ -32,9 +26,3 @@ Strategic HTML presentation design with data visualization.
 | HTML Template | `references/html-template.md` |
 | Copywriting Formulas | `references/copywriting-formulas.md` |
 | Slide Strategies | `references/slide-strategies.md` |
-
-## Routing
-
-1. Parse subcommand from `$ARGUMENTS` (first word)
-2. Load corresponding `references/{subcommand}.md`
-3. Execute with remaining arguments

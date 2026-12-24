@@ -164,14 +164,14 @@ Application Code
 
 **Brand:**
 ```bash
-node .claude/skills/brand/scripts/inject-brand-context.cjs
-node .claude/skills/brand/scripts/validate-asset.cjs <path>
+node .agents/skills/brand/scripts/inject-brand-context.cjs
+node .agents/skills/brand/scripts/validate-asset.cjs <path>
 ```
 
 **Tokens:**
 ```bash
-node .claude/skills/design-system/scripts/generate-tokens.cjs -c tokens.json
-node .claude/skills/design-system/scripts/validate-tokens.cjs -d src/
+node .agents/skills/design-system/scripts/generate-tokens.cjs -c tokens.json
+node .agents/skills/design-system/scripts/validate-tokens.cjs --dir packages/studio/src/
 ```
 
 **Components:**

@@ -1,19 +1,10 @@
-Update brand colors, typography, and style - automatically syncs to all design system files.
+# Updating a profile's brand
 
-<args>$ARGUMENTS</args>
+Work in the selected brand project. The sync helper below expects `docs/brand-guidelines.md` and an `assets/` directory in that project. Only use it when the requested update includes its generated tokens. These example paths belong to the brand project and are separate from Studio's UI.
 
-## Overview
+## Brand input
 
-This command systematically updates:
-1. `docs/brand-guidelines.md` - Human-readable brand doc
-2. `assets/design-tokens.json` - Token source of truth
-3. `assets/design-tokens.css` - Generated CSS variables
-
-## Workflow
-
-### Step 1: Gather Brand Input
-
-Use `AskUserQuestion` to collect:
+Use the supplied brief and current guidelines.
 
 **Theme Selection:**
 - Theme name (e.g., "Ocean Professional", "Electric Creative", "Forest Calm")
@@ -33,7 +24,7 @@ Use `AskUserQuestion` to collect:
 **Brand Mood (for AI image generation):**
 - Mood keywords (e.g., "professional, trustworthy, premium" or "bold, creative, energetic")
 
-### Step 2: Update Brand Guidelines
+## Update brand guidelines
 
 Edit `docs/brand-guidelines.md`:
 
@@ -42,62 +33,17 @@ Edit `docs/brand-guidelines.md`:
 3. **Color Palette section** - Update Primary, Secondary, Accent colors with shades
 4. **AI Image Generation section** - Update base prompt, keywords, mood descriptors
 
-### Step 3: Sync to Design Tokens
+## Sync and check the requested tokens
 
-Run the sync script:
-```bash
-node .claude/skills/brand/scripts/sync-brand-to-tokens.cjs
-```
-
-This will:
-- Update `assets/design-tokens.json` with new color names and values
-- Regenerate `assets/design-tokens.css` with correct CSS variables
-
-### Step 4: Verify Sync
-
-Confirm all files are updated:
-```bash
-# Check brand context extraction
-node .claude/skills/brand/scripts/inject-brand-context.cjs --json | head -30
-
-# Check CSS variables
-grep "primary" assets/design-tokens.css | head -5
-```
-
-### Step 5: Report
-
-Output summary:
-- Theme: [name]
-- Primary: [name] ([hex])
-- Secondary: [name] ([hex])
-- Accent: [name] ([hex])
-- Files updated: brand-guidelines.md, design-tokens.json, design-tokens.css
-
-## Files Modified
-
-| File | Purpose |
-|------|---------|
-| `docs/brand-guidelines.md` | Human-readable brand documentation |
-| `assets/design-tokens.json` | Token definitions (primitive→semantic→component) |
-| `assets/design-tokens.css` | CSS variables for UI components |
-
-## Skills Used
-
-- `brand` - Brand context extraction and sync
-- `design-system` - Token generation
-
-## Examples
+Set `forge` to the absolute Social Forge checkout path. From the brand project, inspect the proposed values using `--dry-run` and run the sync only for the intended profile.
 
 ```bash
-# Interactive mode
-/brand:update
-
-# With theme hint
-/brand:update "Ocean Professional"
-
-# Quick preset
-/brand:update "midnight purple"
+node "$forge/.agents/skills/brand/scripts/sync-brand-to-tokens.cjs" --dry-run
+node "$forge/.agents/skills/brand/scripts/sync-brand-to-tokens.cjs"
+node "$forge/.agents/skills/brand/scripts/inject-brand-context.cjs" --json
 ```
+
+Check the updated palette in both `assets/design-tokens.json` and `assets/design-tokens.css`.
 
 ## Color Presets
 
@@ -110,9 +56,3 @@ If user specifies a preset name, use these defaults:
 | forest-calm | #059669 Forest Green | #92400E Warm Brown | #FBBF24 Sunlight |
 | midnight-purple | #7C3AED Violet | #EC4899 Pink | #06B6D4 Cyan |
 | sunset-warm | #F97316 Orange | #DC2626 Red | #FACC15 Yellow |
-
-## Important
-
-- **Always sync all three files** - Never update just brand-guidelines.md alone
-- **Verify extraction** - Run inject-brand-context.cjs after update to confirm
-- **Test image generation** - Optionally generate a test image to verify brand application

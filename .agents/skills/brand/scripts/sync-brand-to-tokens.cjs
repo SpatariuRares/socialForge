@@ -17,7 +17,7 @@ const { execFileSync } = require('child_process');
 const BRAND_GUIDELINES = 'docs/brand-guidelines.md';
 const DESIGN_TOKENS_JSON = 'assets/design-tokens.json';
 const DESIGN_TOKENS_CSS = 'assets/design-tokens.css';
-const GENERATE_TOKENS_SCRIPT = '.claude/skills/design-system/scripts/generate-tokens.cjs';
+const GENERATE_TOKENS_SCRIPT = path.resolve(__dirname, '../../design-system/scripts/generate-tokens.cjs');
 
 /**
  * Extract color info from brand guidelines markdown
@@ -111,10 +111,6 @@ function adjustBrightness(hex, percent) {
  * Update design tokens JSON
  */
 function updateDesignTokens(tokens, colors) {
-  // Update brand name
-  const brandName = `ClaudeKit Marketing - ${colors.primary.name.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}`;
-  tokens.brand = brandName;
-
   // Update primitive colors with new names
   tokens.primitive = tokens.primitive || {};
   const primitiveColors = tokens.primitive.color || {};
@@ -224,23 +220,16 @@ function main() {
     return;
   }
 
-  // Write updated tokens
+  // The profile owns the inputs and outputs. The generator ships with the skills.
+  if (!fs.existsSync(GENERATE_TOKENS_SCRIPT)) {
+    throw new Error(`Missing CSS generator: ${GENERATE_TOKENS_SCRIPT}`);
+  }
   fs.writeFileSync(tokensPath, JSON.stringify(tokens, null, 2));
   console.log(`✅ Updated: ${DESIGN_TOKENS_JSON}`);
-
-  // Regenerate CSS
-  const generateScript = path.resolve(process.cwd(), GENERATE_TOKENS_SCRIPT);
-  if (fs.existsSync(generateScript)) {
-    try {
-      execFileSync('node', [generateScript, '--config', DESIGN_TOKENS_JSON, '-o', DESIGN_TOKENS_CSS], {
-        cwd: process.cwd(),
-        stdio: 'inherit'
-      });
-      console.log(`✅ Regenerated: ${DESIGN_TOKENS_CSS}`);
-    } catch (e) {
-      console.error('⚠️  Failed to regenerate CSS:', e.message);
-    }
-  }
+  execFileSync(process.execPath, [
+    GENERATE_TOKENS_SCRIPT, '--config', DESIGN_TOKENS_JSON, '-o', DESIGN_TOKENS_CSS
+  ], { stdio: 'inherit' });
+  console.log(`✅ Regenerated: ${DESIGN_TOKENS_CSS}`);
 
   console.log('\n✨ Brand sync complete!');
 }

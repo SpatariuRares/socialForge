@@ -1,6 +1,6 @@
 ---
 name: brand
-description: Brand voice, visual identity, messaging frameworks, asset management, brand consistency. Activate for branded content, tone of voice, marketing assets, brand compliance, style guides.
+description: Develop or review a brand voice, identity, asset library or guidelines for a specific profile.
 argument-hint: "[update|review|create] [args]"
 metadata:
   author: claudekit
@@ -20,45 +20,17 @@ Brand identity, voice, messaging, asset management, and consistency frameworks.
 - Asset organization, naming, and approval
 - Color palette management and typography specs
 
-## Quick Start
+## Profile guidelines
 
-**Inject brand context into prompts:**
-```bash
-node scripts/inject-brand-context.cjs
-node scripts/inject-brand-context.cjs --json
-```
+Use the selected profile's guidelines when supplied. If creating guidelines, start from `templates/brand-guidelines-starter.md`. Replace the example identity with the profile’s own details.
 
-**Validate an asset:**
-```bash
-node scripts/validate-asset.cjs <asset-path>
-```
-
-**Extract/compare colors:**
-```bash
-node scripts/extract-colors.cjs --palette
-node scripts/extract-colors.cjs <image-path>
-```
-
-## Brand Sync Workflow
+From the repository root, pass the actual file paths to the helpers.
 
 ```bash
-# 1. Edit docs/brand-guidelines.md (or use /brand update)
-# 2. Sync to design tokens
-node scripts/sync-brand-to-tokens.cjs
-# 3. Verify
-node scripts/inject-brand-context.cjs --json | head -20
+node .agents/skills/brand/scripts/inject-brand-context.cjs --json "$guidelines"
+node .agents/skills/brand/scripts/validate-asset.cjs "$asset"
+node .agents/skills/brand/scripts/extract-colors.cjs "$image" --brand-file "$guidelines"
 ```
-
-**Files synced:**
-- `docs/brand-guidelines.md` → Source of truth
-- `assets/design-tokens.json` → Token definitions
-- `assets/design-tokens.css` → CSS variables
-
-## Subcommands
-
-| Subcommand | Description | Reference |
-|------------|-------------|-----------|
-| `update` | Update brand identity and sync to all design systems | `references/update.md` |
 
 ## References
 
@@ -90,8 +62,4 @@ node scripts/inject-brand-context.cjs --json | head -20
 |----------|---------|
 | `templates/brand-guidelines-starter.md` | Complete starter template for new brands |
 
-## Routing
-
-1. Parse subcommand from `$ARGUMENTS` (first word)
-2. Load corresponding `references/{subcommand}.md`
-3. Execute with remaining arguments
+For updates, see [the guidelines workflow](references/update.md).

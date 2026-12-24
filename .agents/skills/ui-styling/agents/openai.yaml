@@ -1,0 +1,5 @@
+interface:
+  display_name: "UI styling"
+  short_description: "React, shadcn/ui and Tailwind CSS patterns"
+policy:
+  allow_implicit_invocation: false
