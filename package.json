@@ -3,7 +3,7 @@
   "private": true,
   "description": "Runs the packages of this repository from its root: studio, publisher, analytics, prompter and forge (the ReelForge engine). Each package keeps its own dependencies and lockfile.",
   "scripts": {
-    "setup": "npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/prompter ci && npm --prefix packages/forge ci",
+    "setup": "npm --prefix packages/studio ci && npm --prefix packages/publisher ci && npm --prefix packages/analytics ci && npm --prefix packages/prompter ci && npm --prefix packages/forge ci && npm --prefix packages/mcp ci",
     "studio": "npm --prefix packages/studio start",
     "studio:test": "npm --prefix packages/studio test",
     "studio:typecheck": "npm --prefix packages/studio run typecheck",
@@ -19,6 +19,9 @@
     "prompter": "npm --prefix packages/prompter start --",
     "prompter:test": "npm --prefix packages/prompter test",
     "prompter:typecheck": "npm --prefix packages/prompter run typecheck",
+    "mcp": "npm --prefix packages/mcp start",
+    "mcp:test": "npm --prefix packages/mcp test",
+    "mcp:typecheck": "npm --prefix packages/mcp run typecheck",
     "forge:test": "npm --prefix packages/forge test",
     "forge:typecheck": "npm --prefix packages/forge run typecheck",
     "forge:build": "npm --prefix packages/forge run build",
@@ -36,8 +39,8 @@
     "compose:test": "npm --prefix packages/forge test -- --project compose",
     "render:test": "npm --prefix packages/forge test -- --project render",
     "reelforge:test": "npm --prefix packages/forge test -- --project reelforge",
-    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run prompter:test && npm run forge:test",
+    "test": "npm run studio:test && npm run publisher:test && npm run analytics:test && npm run prompter:test && npm run forge:test && npm run mcp:test",
     "test:compat": "npm --prefix packages/forge run test:compat",
-    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run prompter:typecheck && npm run forge:typecheck"
+    "typecheck": "npm run studio:typecheck && npm run publisher:typecheck && npm run analytics:typecheck && npm run prompter:typecheck && npm run forge:typecheck && npm run mcp:typecheck"
   }
 }

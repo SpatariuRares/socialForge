@@ -42,6 +42,27 @@ jobs:
           cat start.log
           node -e "const c = require('./calendar.json'); if (!c.posts.length) process.exit(1); console.log(c.posts.length + ' posts')"
 
+  mcp:
+    # The skills server runs where Claude Code runs: all three systems.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: packages/mcp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/mcp/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   publisher:
     # The Worker's tests run on the same three systems.
     strategy:
