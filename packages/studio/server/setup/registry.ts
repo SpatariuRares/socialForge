@@ -11,6 +11,7 @@ import type { ProfileSource, StudioProfile } from '../app'
 import { connectProfile, profileQueuesOnR2 } from '../credentials/connection'
 import type { OpenedStore } from '../credentials/store'
 import { secretName } from '../profiles'
+import { voiceKey } from '../voice/service'
 import { composePublishing } from '../publishing/compose'
 import type { R2StoreOptions } from '../publishing/scheduling/r2Store'
 import type { IdeaLakePaths, SetupState, StoredProfile } from '../../shared/setup'
@@ -79,7 +80,8 @@ export async function openProfileRegistry(options: RegistryOptions): Promise<Pro
     })
     described.set(id, connected.describe)
     const ideaLake = await ideaLakeFromEnv(env, profile.project)
-    return { id, label: `@${profile.handle}`, publishing: connected.publishing, credentials: connected.credentials, ideaLake }
+    return { id, label: `@${profile.handle}`, voiceKey: voiceKey(id, profile.handle, profile.project),
+      publishing: connected.publishing, credentials: connected.credentials, ideaLake }
   }
 
   /** A profile whose settings fail at startup (a folder moved) is still listed, with why, to be fixed in Settings. */
@@ -89,7 +91,8 @@ export async function openProfileRegistry(options: RegistryOptions): Promise<Pro
     } catch (error) {
       const problem = (error as Error).message
       described.set(profile.id, [`Cannot be read: ${problem}. Fix it in Settings`])
-      return { id: profile.id, label: `@${profile.handle}`, problem, publishing: (await composePublishing({ STUDIO_TIMEZONE: profile.timeZone }, profile.project)).options }
+      return { id: profile.id, label: `@${profile.handle}`, voiceKey: voiceKey(profile.id, profile.handle, profile.project),
+        problem, publishing: (await composePublishing({ STUDIO_TIMEZONE: profile.timeZone }, profile.project)).options }
     }
   }
 

@@ -6,7 +6,7 @@
  * are read once and edited where they are set.
  */
 import type { Server } from 'node:http'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { createStudioServer, type StudioProfile } from './app'
 import { connectProfile, profileQueuesOnR2 } from './credentials/connection'
 import type { OpenedStore } from './credentials/store'
@@ -17,12 +17,15 @@ import { appDataDir } from './setup/appData'
 import { openProfileRegistry } from './setup/registry'
 import { ideaLakeFromEnv } from './setup/ideaLake'
 import { envSetup, setupRoutes } from './setup/routes'
+import { createVoices, voiceKey, type VoiceEngine } from './voice/service'
+import { localVoiceEngine } from './voice/engine'
 
 export interface StudioStartOptions {
   env: NodeJS.ProcessEnv
   /** Where relative paths of environment settings resolve. */
   cwd: string
   staticDir: string
+  voiceEngine?: VoiceEngine
   /** Open the OS credential store, only when a profile queues on R2. */
   openStore: () => Promise<OpenedStore>
   /** The top of the folder picker; the user's home by default. */
@@ -42,11 +45,12 @@ export interface StartedStudio {
 /** Build Studio. Throws, with a message for the owner, on environment settings it cannot use. */
 export async function startStudio(options: StudioStartOptions): Promise<StartedStudio> {
   const { env, cwd, staticDir } = options
+  const voices = createVoices(join(appDataDir(env), 'voices'), options.voiceEngine ?? localVoiceEngine(env.VOICE_CLONE_PACKAGE))
   if (!envManaged(env)) {
     const file = join(appDataDir(env), 'profiles.json')
     // The ideas settings alone set no profile up: they prefill the Idea Lake paths in Settings.
     const registry = await openProfileRegistry({ file, openStore: options.openStore, env, r2: options.r2, ideaLakeDefaults: await ideaLakeFromEnv(env, cwd) })
-    const server = createStudioServer({ staticDir, profiles: registry, routes: [setupRoutes(registry, { home: options.home })] })
+    const server = createStudioServer({ staticDir, profiles: registry, voices, routes: [setupRoutes(registry, { home: options.home })] })
     return {
       server,
       source: `Profiles from ${file}${registry.list().length === 0 ? ' (none yet: open Studio to set one up)' : ''}`,
@@ -77,13 +81,16 @@ export async function startStudio(options: StudioStartOptions): Promise<StartedS
         compose: (settings) => composePublishing(settings, config.cwd, apiBase, options.r2),
         r2: options.r2,
       })
-      profiles.push({ id: config.id, label: config.label, publishing, credentials, ideaLake: await ideaLakeFromEnv(config.env, config.cwd) })
+      const account = config.env.STUDIO_INSTAGRAM_ACCOUNT?.trim().replace(/^@/, '') || config.label
+      const project = resolve(config.cwd, config.env.STUDIO_CONTENT?.trim() || '.')
+      profiles.push({ id: config.id, label: config.label, publishing, credentials, ideaLake: await ideaLakeFromEnv(config.env, config.cwd),
+        voiceKey: voiceKey(config.id, account, project) })
       described.push({ label: config.label, lines: describe })
     } catch (error) {
       throw new Error(single ? (error as Error).message : `profile ${config.id}: ${(error as Error).message}`)
     }
   }
-  const server = createStudioServer({ staticDir, profiles, routes: [setupRoutes(envSetup(), { home: options.home })] })
+  const server = createStudioServer({ staticDir, profiles, voices, routes: [setupRoutes(envSetup(), { home: options.home })] })
   return {
     server,
     source: env.STUDIO_PROFILES?.trim() ? `Profiles from STUDIO_PROFILES (${env.STUDIO_PROFILES.trim()})` : 'One profile from the STUDIO_* environment settings',

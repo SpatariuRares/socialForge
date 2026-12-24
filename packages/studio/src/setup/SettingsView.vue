@@ -121,7 +121,7 @@ function done() {
           </span>
           <span class="row-actions">
             <template v-if="confirming === profile.id">
-              <span class="confirm-text">Remove @{{ profile.handle }}{{ profile.queue ? ' and its keys' : '' }}?</span>
+              <span class="confirm-text">Remove @{{ profile.handle }}{{ profile.queue ? ' and its keys' : '' }}? To erase a saved voice, remove it in Voice first.</span>
               <button type="button" class="button danger confirm-remove" :disabled="busy" @click="remove(profile.id)">Remove</button>
               <button type="button" class="button" :disabled="busy" @click="confirming = undefined">Keep</button>
             </template>

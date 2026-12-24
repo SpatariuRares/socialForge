@@ -6,8 +6,8 @@ one project folder, its scheduled folders, the publishing queue and the media
 published on Instagram, each post once, on the day its first available date
 source gives it (see [Date precedence](#date-precedence)).
 
-Studio runs on its own: it does not need ReelForge or any other package of
-this repository.
+Studio runs on its own. The optional [Voice](#voice) area uses Voice Clone
+for local audio preparation and synthesis.
 
 ## Install
 
@@ -45,9 +45,9 @@ press a key.
 
 Studio is organised by area. The sidebar lists every area. On smaller screens, open the navigation menu beside the profile. The areas are the
 **Idea Lake** (`/ideas`, see [Idea Lake](#idea-lake)), **Publishing**
-(`/publishing`, also at `/`: it stays the area that opens by default), and **Analytics** (`/analytics`), **Community**
-(`/community`), **Research** (`/research`) and **Distribution**
-(`/distribution`), marked `Next`: they are not built yet, so each shows what
+(`/publishing`, also the default at `/`), **Analytics** (`/analytics`) and
+[**Voice**](#voice) (`/voice`). **Community** (`/community`), **Research**
+(`/research`) and **Distribution** (`/distribution`) are marked `Next`. Each shows what
 it will do and links the issues that will build it, with no data. Moving
 between areas does not reload the page, and the browser's back button
 works.
@@ -214,6 +214,34 @@ To use another address, set `HOST` and `PORT`:
 ```sh
 PORT=8080 npm start
 ```
+
+## Voice
+
+Install [Voice Clone](../voice-clone/README.md#quick-start) once on the Mac
+that runs Studio. By default Studio finds the package beside its own folder.
+Set `VOICE_CLONE_PACKAGE` to an absolute directory to use a separate install.
+Preparation needs FFmpeg. Generation uses VoxCPM2 offline on Apple Silicon.
+
+1. Choose a profile in Studio and open **Voice** at `/voice`.
+2. Select up to five recordings (16 MB total). Choose 3–30 seconds in total,
+   type the exact words per clip and click **Save voice**. You can also select
+   an exported `reference.wav` and `transcript.txt` together and keep noise
+   reduction off. Use recordings you have permission to use.
+3. Listen to the reference, write up to 300 characters and click **Generate
+   voiceover**. **Try another take** changes the seed. Download the WAV before
+   you switch profiles, leave the page or generate another take.
+
+Each Studio instance runs one voice job at a time. The server stores only the
+prepared reference and transcript with their revision, duration and date in
+`voices/` under Studio's app data directory. Treat this folder as private.
+The profile ID, account and project together identify a voice. Studio never
+falls back to the CLI's default voice. A changed account or project opens a
+separate voice. Restoring the same combination restores its saved voice.
+Use **Voice → Remove** to erase a reference before unlinking the profile in
+Settings. Original files and downloaded WAVs stay where you saved them.
+
+The [worker contract](../../contracts/voice-clone/README.md) describes the
+boundary between the interface, the local host and the model.
 
 ## Point Studio at a project
 

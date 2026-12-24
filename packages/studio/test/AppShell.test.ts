@@ -35,6 +35,7 @@ describe('App shell', () => {
       { text: 'Idea Lake', href: '/ideas', current: undefined },
       { text: 'Publishing', href: '/publishing', current: 'page' },
       { text: 'Analytics', href: '/analytics', current: undefined },
+      { text: 'Voice', href: '/voice', current: undefined },
       { text: 'Community Next', href: '/community', current: undefined },
       { text: 'Research Next', href: '/research', current: undefined },
       { text: 'Distribution Next', href: '/distribution', current: undefined },

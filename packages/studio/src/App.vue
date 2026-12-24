@@ -11,6 +11,7 @@ import ComingArea from './shell/ComingArea.vue'
 import PublishingView from './publishing/PublishingView.vue'
 import IdeaLakeView from './ideas/IdeaLakeView.vue'
 import AnalyticsView from './analytics/AnalyticsView.vue'
+import VoiceView from './voice/VoiceView.vue'
 import SetupView from './setup/SetupView.vue'
 import SettingsView from './setup/SettingsView.vue'
 import { loadSetup } from './setup/api'
@@ -46,7 +47,8 @@ watch(
 
 /** No profile yet and Studio keeps them: the first run, setup before anything else. */
 const firstRun = computed(() => ready.value && setup.value?.managed === 'studio' && setup.value.profiles.length === 0)
-const problem = computed(() => profiles.value.find((entry) => entry.id === profile.value)?.problem)
+const selected = computed(() => profiles.value.find((entry) => entry.id === profile.value))
+const problem = computed(() => selected.value?.problem)
 
 function choose(id: string) {
   profile.value = id
@@ -85,6 +87,10 @@ function openFromSettings(id: string) {
     <template v-if="ready">
       <IdeaLakeView v-if="area.id === 'ideas'" :key="activeProfile.apiBase" @settings="goSettings" />
       <AnalyticsView v-else-if="area.id === 'analytics'" :key="activeProfile.apiBase" />
+      <template v-else-if="area.id === 'voice'">
+        <VoiceView v-if="selected" :key="selected.id" :profile="selected" />
+        <p v-else role="alert" class="profile-problem">Choose a Studio profile to use Voice.</p>
+      </template>
       <PublishingView v-else :key="activeProfile.apiBase" />
     </template>
   </template>

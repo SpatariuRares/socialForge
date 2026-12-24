@@ -1,7 +1,7 @@
 /**
  * The Studio server: the routes of each area, then the web app. Each area
  * owns its routes under `server/<area>/`: Publishing, the Idea Lake
- * (`server/ideas/`) and Analytics (`server/analytics/`).
+ * (`server/ideas/`), Analytics (`server/analytics/`) and Voice (`server/voice/`).
  *
  * Every profile (`server/profiles.ts`) has its own routes under
  * `/api/p/<profile>/`, built from its own options: nothing a request to one
@@ -19,6 +19,8 @@ import type { R2Connection } from './credentials/connection'
 import { credentialsRoutes } from './credentials/routes'
 import { ideaLakeRoutes } from './ideas/routes'
 import { analyticsRoutes } from './analytics/routes'
+import { voiceRoutes } from './voice/routes'
+import { voiceKey, type Voices } from './voice/service'
 import { postChoices } from './ideas/postLinks'
 import { withIdeasFollowing, type IdeasFollowing } from './ideas/followPublishing'
 import { createVaultWriter } from './ideas/vaultWriter'
@@ -29,6 +31,8 @@ import type { IdeaLakePaths } from '../shared/setup'
 /** A profile the server serves, with the options of its areas. */
 export interface StudioProfile extends ProfileSummary {
   publishing: PublishingOptions
+  /** Tied to both the account and project, private to the server. */
+  voiceKey?: string
   /** Its R2 keys (`server/credentials/`): when they change, its Publishing is served anew. */
   credentials?: R2Connection
   /** The paths its Idea Lake reads and writes (`server/setup/ideaLake.ts`); none set when absent. */
@@ -47,6 +51,7 @@ export interface StudioServerOptions extends PublishingOptions {
   staticDir: string
   /** The profiles served. Without them, one `default` profile from the Publishing options above. */
   profiles?: StudioProfile[] | ProfileSource
+  voices?: Voices
   /** Routes that belong to no profile (the setup of the profiles), tried before the profiles' own. */
   routes?: AreaRoutes[]
   /** The Idea Lake paths of the `default` profile, without `profiles`. */
@@ -66,7 +71,7 @@ export function createStudioServer(options: StudioServerOptions): Server {
   const source: ProfileSource = Array.isArray(given) ? { list: () => given, onChange: () => undefined } : given
   // A profile is served once: an edit gives a new profile object, served anew; the others keep theirs.
   const cache = new WeakMap<StudioProfile, ServedProfile>()
-  const servedOf = (profile: StudioProfile) => cache.get(profile) ?? cache.set(profile, serve(profile)).get(profile)!
+  const servedOf = (profile: StudioProfile) => cache.get(profile) ?? cache.set(profile, serve(profile, options.voices)).get(profile)!
   let served = new Map<string, ServedProfile>()
   const refresh = () => {
     served = new Map(source.list().map((profile) => [profile.id, servedOf(profile)]))
@@ -83,7 +88,7 @@ export function createStudioServer(options: StudioServerOptions): Server {
   })
 }
 
-function serve({ id, label, problem, publishing, credentials, ideaLake }: StudioProfile): ServedProfile {
+function serve({ id, label, problem, publishing, credentials, ideaLake, voiceKey: key }: StudioProfile, voices?: Voices): ServedProfile {
   // The ideas follow the posts on every load of the calendar Publishing serves (`server/ideas/followPublishing.ts`).
   const writer = ideaLake?.ideas ? createVaultWriter(ideaLake.ideas, { vault: ideaLake.vault }) : undefined
   // The profile's today, for the Idea Lake's writes as for Publishing; this machine's date without one.
@@ -112,6 +117,7 @@ function serve({ id, label, problem, publishing, credentials, ideaLake }: Studio
     analyticsRoutes(() => current.analytics),
   ]
   if (credentials) areas.unshift(credentialsRoutes(credentials))
+  if (voices) areas.push(voiceRoutes(voices(key ?? voiceKey(id, label, ''))))
   areas.push(ideaLakePathsRoutes(ideaLake ?? {}))
   return { summary: { id, label, ...(problem && { problem }) }, areas }
 }

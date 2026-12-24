@@ -5,7 +5,7 @@
  * and shows no data.
  */
 
-export type AreaId = 'ideas' | 'publishing' | 'analytics' | 'community' | 'research' | 'distribution'
+export type AreaId = 'ideas' | 'publishing' | 'analytics' | 'voice' | 'community' | 'research' | 'distribution'
 
 export interface AreaIssue {
   number: number
@@ -51,6 +51,14 @@ export const AREAS: readonly Area[] = [
     path: '/analytics',
     built: true,
     summary: 'How each post performs, from its latest Instagram reading.',
+    issues: [],
+  },
+  {
+    id: 'voice',
+    label: 'Voice',
+    path: '/voice',
+    built: true,
+    summary: 'Save a voice for this profile and generate voiceovers locally.',
     issues: [],
   },
   {

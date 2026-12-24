@@ -150,6 +150,24 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  voice-clone:
+    # Fixtures exercise FFmpeg and the CLI without downloading model weights.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/voice-clone
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: packages/voice-clone/package-lock.json
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
   forge:
     # The ReelForge engine, packages/forge: its golden cases, its tests (one Vitest project per
     # package it was merged from) and its typecheck on macOS and Linux; it does not support Windows

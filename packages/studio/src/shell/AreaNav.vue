@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { CalendarDays, ChartNoAxesCombined, Lightbulb, Menu, MessagesSquare, Search, Send, Settings, X } from 'lucide-vue-next'
+import { AudioLines, CalendarDays, ChartNoAxesCombined, Lightbulb, Menu, MessagesSquare, Search, Send, Settings, X } from 'lucide-vue-next'
 import { AREAS, DEFAULT_AREA, SETTINGS_PATH, type Area } from '../../shared/areas'
 import type { ProfileSummary } from '../../shared/calendar'
 import ProfilePicker from './ProfilePicker.vue'
@@ -23,6 +23,7 @@ const icons = {
   ideas: Lightbulb,
   publishing: CalendarDays,
   analytics: ChartNoAxesCombined,
+  voice: AudioLines,
   community: MessagesSquare,
   research: Search,
   distribution: Send,
