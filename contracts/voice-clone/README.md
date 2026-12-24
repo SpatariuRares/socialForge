@@ -27,3 +27,16 @@ voice enters the worker. A future desktop main process can call this service
 with a packaged implementation of `VoiceEngine` and expose the four operations
 (read, save, remove, speak) through its own transport. The renderer never needs
 a Python interpreter, filesystem paths or model weights.
+
+## Studio and MCP
+
+The [MCP adapter](../../packages/mcp/src/voice.ts) uses Studio over loopback.
+It resolves the explicit `studioProfile` through `/api/p/<id>/voice`.
+GET with `?view=status` returns the channel key and either a null voice or
+its revision, duration and date. The adapter exposes only the profile ID
+and voice metadata to MCP clients. POST with the same query creates a
+reference using the channel key, a null revision and the Studio clip format.
+An existing voice requires replacement in Studio. POST to `/voice/speak`
+under the same profile pins the channel key and revision, with text and an
+optional unsigned 32-bit seed. Studio returns WAV bytes. MCP saves a new
+local file and returns its path. No CLI voice is selected on a Studio error.

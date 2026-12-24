@@ -15,6 +15,7 @@ import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/server'
 import * as z from 'zod/v4'
+import { studioVoice } from './voice.ts'
 
 /** What a command answered. */
 export interface Ran {
@@ -54,10 +55,14 @@ export function studioFetch(base: string, fetch: typeof globalThis.fetch = globa
     try {
       response = await fetch(new URL(path, base), {
         method: init.method ?? 'GET',
+        ...(path.includes('/voice/') || path.includes('/voice?') ? { redirect: 'error' } : {}),
         ...(init.body !== undefined && { headers: { 'content-type': 'application/json' }, body: JSON.stringify(init.body) }),
       })
     } catch (error) {
       throw new Error(`Studio does not answer at ${base} (${(error as Error).message}): start it with npm run studio`)
+    }
+    if (path.endsWith('/voice/speak') && response.ok && response.headers.get('content-type')?.split(';')[0] === 'audio/wav') {
+      return { status: response.status, body: Buffer.from(await response.arrayBuffer()) }
     }
     const text = await response.text()
     let body: unknown = text
@@ -117,7 +122,7 @@ export const TOOLS = {
   ],
   publisher: ['publisher_deploy_check', 'publisher_deploy'],
   prompter: ['prompter_check', 'prompter_align'],
-  'voice-clone': ['voice_clone_setup', 'voice_clone_prepare', 'voice_clone_speak'],
+  'voice-clone': ['voice_clone_setup', 'voice_clone_status', 'voice_clone_prepare', 'voice_clone_speak'],
 } as const
 
 /** A runner that answers, instead of running, when the script it would run is not there: a package not built or not installed. */
@@ -216,13 +221,35 @@ export function registerTools(server: McpServer, context: ToolContext): void {
   command('prompter_check', 'Listen to a recording and print its moments (pauses, pace, stumbles); writes nothing.', { recording: z.string().describe('The recording file. Absolute path.') }, READ, ({ recording }) => tsx('prompter', ['check', recording, '--json'], pkg('prompter'), 10 * MINUTE))
   command('prompter_align', 'Write the times of one of the phone\'s clips in the post\'s bloopers.json.', { folder: z.string().describe('The post folder. Absolute path.'), clip: z.string().describe('The clip file'), session: z.string().optional() }, LOCAL, ({ folder, clip, session }) => tsx('prompter', ['align', folder, clip, ...(session ? [`--session=${session}`] : [])], pkg('prompter'), 10 * MINUTE))
 
-  // voice-clone: a local voice profile of the author's own voice (Apple Silicon).
+  // Studio profiles and standalone CLI profiles live in distinct stores.
+  const voice = studioVoice(context.studioUrl, studio)
+  const studioProfile = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,31}$/).describe('Channel ID from studio_profiles')
+  const target = {
+    studioProfile: studioProfile.optional(),
+    profile: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/).optional().describe('Standalone CLI profile only. Omit for Studio.'),
+  }
+  const invalidTarget = (): Promise<Ran> => Promise.resolve({
+    command: 'Voice Clone', exitCode: 1, stdout: '',
+    stderr: 'Specify studioProfile for a channel or profile for a standalone CLI voice. A revision only applies to Studio.',
+  })
   command('voice_clone_setup', 'Install the Python environment and download about 5 GB of VoxCPM2 weights.', { confirm }, { ...LIVE, destructiveHint: false }, () => tsx('voice-clone', ['setup'], pkg('voice-clone'), 60 * MINUTE))
-  command('voice_clone_prepare', 'Prepare a voice profile from clips of the author\'s own voice, with consent: each clip with its start, end and exact transcript.', {
-    clips: z.array(z.object({ file: z.string(), start: z.number(), end: z.number(), transcript: z.string() })).min(1),
-    profile: z.string().optional(), clean: z.boolean().optional(),
-  }, LOCAL, ({ clips, profile, clean }) => tsx('voice-clone', ['prepare', ...(profile ? ['--profile', profile] : []), ...(clean ? ['--clean'] : []), ...clips.flatMap((clip: { file: string; start: number; end: number; transcript: string }) => [clip.file, String(clip.start), String(clip.end), clip.transcript])], pkg('voice-clone'), 30 * MINUTE))
-  command('voice_clone_speak', 'Speak a line in a prepared voice into a WAV file, offline.', {
-    text: z.string().min(1), out: z.string().optional().describe('The WAV file. Absolute path.'), profile: z.string().optional(), seed: z.number().int().optional(),
-  }, LOCAL, ({ text, out, profile, seed }) => tsx('voice-clone', ['speak', ...(profile ? ['--profile', profile] : []), ...(out ? ['--out', out] : []), ...(seed !== undefined ? ['--seed', String(seed)] : []), text], pkg('voice-clone'), 30 * MINUTE))
+  ask('voice_clone_status', 'Check the voice saved in Studio for this channel. Returns metadata only. A null voice means none is saved.', { studioProfile }, READ, ({ studioProfile }) => voice.status(studioProfile))
+  command('voice_clone_prepare', 'Create a voice from authorized recordings and exact transcripts. Specify studioProfile for a Studio channel or profile for a standalone CLI voice. Never replaces an existing voice.', {
+    ...target, clean: z.boolean().optional(),
+    clips: z.array(z.object({ file: z.string().min(1).describe('Absolute local recording path'), start: z.number().nonnegative(), end: z.number().positive(), transcript: z.string().min(1) })).min(1),
+  }, LOCAL, ({ clips, studioProfile, profile, clean }) => {
+    if (Boolean(studioProfile) === Boolean(profile)) return invalidTarget()
+    if (studioProfile) return voice.run(studioProfile, { clips, clean })
+    const files = clips.flatMap((clip: { file: string; start: number; end: number; transcript: string }) => [clip.file, String(clip.start), String(clip.end), clip.transcript])
+    return tsx('voice-clone', ['prepare', '--profile', profile, ...(clean ? ['--clean'] : []), '--', ...files], pkg('voice-clone'), 30 * MINUTE)
+  })
+  command('voice_clone_speak', 'Generate a local WAV. Use studioProfile for the voice saved in a Studio channel, or profile for a standalone CLI voice. Choose exactly one.', {
+    ...target, text: z.string().min(1).max(300), out: z.string().optional().describe('Absolute path to a new WAV file.'),
+    seed: z.number().int().min(0).max(0xffffffff).optional(),
+    revision: z.string().min(1).optional().describe('Optional Studio revision from voice_clone_status to require this exact voice.'),
+  }, LOCAL, ({ text, out, studioProfile, profile, seed, revision }) => {
+    if (Boolean(studioProfile) === Boolean(profile) || (revision && !studioProfile)) return invalidTarget()
+    if (studioProfile) return voice.run(studioProfile, { text, out, seed, revision })
+    return tsx('voice-clone', ['speak', '--profile', profile, ...(out ? ['--out', out] : []), ...(seed !== undefined ? ['--seed', String(seed)] : []), '--', text], pkg('voice-clone'), 30 * MINUTE)
+  })
 }

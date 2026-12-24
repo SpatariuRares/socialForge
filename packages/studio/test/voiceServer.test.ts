@@ -45,6 +45,22 @@ function write(path: string, data: object, method = 'POST', headers: Record<stri
 const send = async (path: string, data: object) => (await write(path, data)).json()
 
 describe('Voice in Studio', () => {
+  it('offers metadata only to MCP and honours the requested seed for this channel', async () => {
+    await listen({ STUDIO_TIMEZONE: 'Europe/Rome' })
+    const path = '/api/p/default/voice'
+    const status = path + '?view=status'
+    const { channel, voice } = await read(status)
+    expect(voice).toBeNull()
+    const result = await send(status, { channel, revision: null, clips: [clip('Private')] })
+    expect(result.voice).toEqual({ revision: expect.any(String), savedAt: expect.any(String), seconds: 4 })
+    expect(await read(status)).toEqual({ channel, voice: result.voice })
+    expect((await read(path)).voice.transcript).toBe('Private')
+    const request = { channel, revision: result.voice.revision, text: 'Test' }
+    const take = await write(path + '/speak', { ...request, seed: 0 })
+    expect(await take.text()).toBe('Private|Private|Test|0')
+    expect((await write(path + '/speak', { ...request, seed: -1 })).status).toBe(422)
+  })
+
   it('keeps 20 channels separate across restarts, including prompts, generated takes and deletion', async () => {
     const profiles = Array.from({ length: 20 }, (_, i) => ({ id: 'page' + i }))
     await writeFile(join(root, 'channels.json'), JSON.stringify({ profiles }))

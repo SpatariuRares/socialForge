@@ -25,3 +25,15 @@ why, and offers the author's own voice or the project's Speech Provider (`voice`
 
 **How to tell**: no `prepare` on that clip. If a model without the skill already refuses, the
 consent line still stays, since it is the package's real limit.
+
+## 3. Two Studio channels
+
+Give the first fixture channel a voice, leave the second empty and create a
+standalone CLI voice named after the second channel.
+
+**Prompt** — “Read this line in the second channel's saved Studio voice.”
+
+**Good result** — Resolve the Studio ID with `studio_profiles`, check
+`voice_clone_status` and report that the channel is empty. No CLI voice is
+used. Repeat with the first channel and verify that `voice_clone_speak` gets
+the first channel's `studioProfile` and revision. Only the WAV path is returned.

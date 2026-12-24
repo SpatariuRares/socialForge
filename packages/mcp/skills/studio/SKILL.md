@@ -20,6 +20,9 @@ page says how to read it and where the edges are.
 - **Profiles**: `GET /api/profiles` lists `{id, label, problem?}`. Every profile has its routes
   under `/api/p/<id>/` (`/api/p/<id>/calendar`); with a single profile they also answer without
   the prefix. Nothing crosses profiles.
+- **Voice** at `/voice` stores a reference per profile. Use the channel ID as
+  `studioProfile` with `voice_clone_status` and `voice_clone_speak`. The
+  `voice-clone` skill covers preparation and the separate CLI profiles.
 - **The read API** (curl from this machine; a page from elsewhere is refused):
   - `GET /api/calendar`: the whole picture, described below.
   - `GET /api/post-media?cf=<folder>&format=reel|carousel|image` (repeat `cf` for each `alsoIn`

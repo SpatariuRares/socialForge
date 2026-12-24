@@ -9,6 +9,7 @@ skills through the MCP Skills extension
 
 ```sh
 npm --prefix packages/mcp ci          # installs and builds dist/
+codex mcp add social-forge -- "$(command -v node)" "$PWD/packages/mcp/dist/main.js"
 claude mcp add --scope user social-forge -- node "$PWD/packages/mcp/dist/main.js"
 ```
 
@@ -51,7 +52,7 @@ skill says the command exists and what it stops on, and does not restate the rul
 | studio | `studio_profiles`, `studio_calendar`, `studio_post_media`, `studio_analytics`, `studio_schedule_slots`, `studio_schedule_check`, `studio_schedule`, `studio_move`, `studio_unschedule` |
 | publisher | `publisher_deploy_check`, `publisher_deploy` |
 | prompter | `prompter_check`, `prompter_align` |
-| voice-clone | `voice_clone_setup`, `voice_clone_prepare`, `voice_clone_speak` |
+| voice-clone | `voice_clone_setup`, `voice_clone_status`, `voice_clone_prepare`, `voice_clone_speak` |
 
 The forge tools take `project`, the page's project folder, and run there. The studio tools call
 Studio at `STUDIO_URL` (default `http://127.0.0.1:4321`); Studio must be running. A tool whose
@@ -61,6 +62,25 @@ Live or costly tools (`forge_approve`, `studio_schedule`, `studio_move`, `studio
 `publisher_deploy`, `voice_clone_setup`) are marked destructive and take `confirm: true`: the model
 sets it only after the author said yes to that exact action, and the client still asks before the
 call. No tool reads or prints a secret.
+
+## Channel voices
+
+Start Studio on this machine and choose the channel ID from `studio_profiles`.
+Use `voice_clone_status` with `{"studioProfile":"demo"}` to check for a saved
+voice. It returns the revision, duration and date, or a null voice. Recordings
+and transcripts stay in Studio. Select **Voice** in Studio to import or replace
+a voice. With authorized local recordings, `voice_clone_prepare` can also
+create a voice in an empty channel through Studio's upload API.
+
+`voice_clone_speak` takes `{"studioProfile":"demo","text":"Buongiorno."}`.
+Supply an optional `revision` from the status to require that exact reference,
+`seed` to vary the reading and `out` for a new absolute WAV path. The default
+destination is the local Voice Clone takes directory. A missing channel,
+changed reference or offline Studio stops the call.
+
+For the standalone CLI store, use `profile` instead of `studioProfile` on
+prepare and speak. MCP requires exactly one target, including for the CLI
+profile named `default`. The standalone command line still has its default.
 
 ## Placeholders
 

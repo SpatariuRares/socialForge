@@ -100,13 +100,16 @@ export function createVoices(root: string, engine: VoiceEngine) {
       remove: (revision: unknown) => exclusive(async () => {
         if (await current(revision)) await rm(file)
       }),
-      speak: (revision: unknown, text: unknown, variation: boolean) => exclusive(async () => {
+      speak: (revision: unknown, text: unknown, variation: boolean, seed: unknown = 42) => exclusive(async () => {
         const voice = await current(revision)
         if (!voice) throw new VoiceError(409, 'Add a voice to this channel first.')
         if (typeof text !== 'string' || !text.trim() || text.trim().length > MAX_TEXT) {
           throw new VoiceError(422, 'Enter up to 300 characters per take.')
         }
-        return engine.speak(voice, text.trim(), variation ? Math.floor(Math.random() * 0x100000000) : 42)
+        if (typeof seed !== 'number' || !Number.isInteger(seed) || seed < 0 || seed > 0xffffffff) {
+          throw new VoiceError(422, 'Use an unsigned 32-bit seed.')
+        }
+        return engine.speak(voice, text.trim(), variation ? Math.floor(Math.random() * 0x100000000) : seed)
       }),
     }
   }

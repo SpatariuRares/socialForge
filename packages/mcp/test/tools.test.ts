@@ -92,12 +92,24 @@ describe('the tools of every package', () => {
     const { runs, call } = setup()
     await call('analytics_report', { content: '/page/content', checkpoint: 7 })
     await call('publisher_deploy_check', {})
-    await call('voice_clone_speak', { text: 'Ciao.', out: '/tmp/a.wav' })
+    await call('voice_clone_speak', { profile: 'demo', text: 'Ciao.', out: '/tmp/a.wav' })
     expect(runs.map((run) => run.args)).toEqual([
       [join('/sf', 'packages/analytics/dist/bin.js'), 'report', '7', '--json', '--content=/page/content'],
       [join('/sf', 'packages/publisher', 'node_modules/wrangler/bin/wrangler.js'), 'deploy', '--dry-run', '--outdir', 'dist'],
-      ['--import', 'tsx', join('/sf', 'packages/voice-clone', 'src/bin.ts'), 'speak', '--out', '/tmp/a.wav', 'Ciao.'],
+      ['--import', 'tsx', join('/sf', 'packages/voice-clone', 'src/bin.ts'), 'speak', '--profile', 'demo', '--out', '/tmp/a.wav', '--', 'Ciao.'],
     ])
+  })
+
+  it('requires an unambiguous voice target and never falls back from Studio to the CLI', async () => {
+    const { runs, requests, call } = setup()
+    for (const target of [{}, { profile: 'one', studioProfile: 'two' }, { profile: 'default', revision: 'r' }]) {
+      expect(await call('voice_clone_speak', { ...target, text: 'Ciao' })).toMatchObject({ isError: true })
+    }
+    expect(await call('voice_clone_status', { studioProfile: '..' })).toBe('refused by its schema')
+    expect(requests).toEqual([])
+    expect(await call('voice_clone_speak', { studioProfile: 'second', text: 'Ciao' })).toMatchObject({ isError: true })
+    expect(requests).toEqual([{ path: '/api/p/second/voice?view=status' }])
+    expect(runs).toEqual([])
   })
 })
 

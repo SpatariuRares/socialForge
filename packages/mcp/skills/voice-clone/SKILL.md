@@ -5,13 +5,25 @@ description: "Work with voice-clone, the new local package that prepares a voice
 
 # Voice clone
 
-`{{root}}/packages/voice-clone` is new and still being built: what follows is what its README and
-`src/` say today. It prepares a voice once from the author's recordings, then speaks a line of up
-to 300 characters in that voice, as a standalone WAV. It touches no draft, queue or publication,
-and the engine does not call it: it is not one of the Speech Providers of the `voice` skill.
+`{{root}}/packages/voice-clone` uses VoxCPM2 to speak up to 300 characters
+per take. Studio keeps one reference per channel. A take is a standalone WAV
+and leaves drafts, queues and publications unchanged.
 
 ## The environment
 
+- **Studio channels** use `studioProfile`, the ID from `studio_profiles`.
+  Check `voice_clone_status` for that ID. A saved voice has a revision, duration
+  and date. Use `voice_clone_speak` with the same `studioProfile`, `revision`,
+  `text` and an optional absolute `out` path. The default seed is 42.
+  If the channel is empty, the author can upload in **Voice** at
+  `{{studio-url}}/voice`. With authorized clips, `voice_clone_prepare` can
+  create a voice via the same Studio API. Each clip needs an absolute `file`,
+  `start`, `end` and exact `transcript`. Replace or remove voices in Studio.
+  If Studio is unavailable or the reference changed, stop and check the
+  channel again. Never substitute a CLI voice for a channel.
+- **Standalone profiles** use the separate MCP argument `profile`. Prepare
+  and speak require exactly one target. Use `profile: "default"` only when
+  the author wants the standalone default voice.
 - **`{{voice-clone}} --help`** lists the three commands; relative paths start from the folder the
   command is run in, and the last line of a successful run is the profile folder or the WAV path.
   - `{{voice-clone}} setup`: installs the locked Python 3.13 environment in
@@ -33,10 +45,6 @@ and the engine does not call it: it is not one of the Speech Providers of the `v
   `npm --prefix {{root}}/packages/voice-clone ci`. Elsewhere `speak` and `setup` stop with "needs
   Apple Silicon". The tests (`npm --prefix {{root}}/packages/voice-clone test`) use a fake engine
   and need no model.
-- **Studio** has a Voice area in progress (`/voice`, `GET`/`POST`/`DELETE /api/voice`,
-  `POST /api/voice/speak`) that saves one voice per profile in Studio's app data folder and calls
-  this package's worker. It may not be in every checkout yet; check `GET {{studio-url}}/api/voice`
-  before relying on it. Its saves and deletes are writes: same rule as Studio's other routes.
 - **Relation to the reel's voice**: the `voice` skill makes `voice.wav` and `timings.json` with the
   project's paid Speech Provider and checks each take with its Transcription Provider. A
   voice-clone WAV has no timings and no check; nothing wires it into a post today.

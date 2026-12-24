@@ -1,4 +1,4 @@
-import { MAX_AUDIO_BYTES } from '../../shared/voice'
+import { MAX_AUDIO_BYTES, type ChannelVoice } from '../../shared/voice'
 import { readJsonBody, refuseJsonWrite, sendJson, type AreaRoutes } from '../http'
 import { VoiceError, type Channel } from './service'
 
@@ -9,10 +9,14 @@ export function voiceRoutes(channel: Channel): AreaRoutes {
     const speak = url.pathname === '/api/voice/speak'
     if (!speak && url.pathname !== '/api/voice') return false
     response.setHeader('Cache-Control', 'no-store')
+    // Automation needs a revision to pin a take, never the reference audio or transcript.
+    const view = (voice: ChannelVoice | null) => voice && url.searchParams.get('view') === 'status'
+      ? { revision: voice.revision, seconds: voice.seconds, savedAt: voice.savedAt }
+      : voice
     try {
       const method = request.method
       if (!speak && method === 'GET') {
-        sendJson(response, 200, { channel: channel.key, voice: await channel.read() })
+        sendJson(response, 200, { channel: channel.key, voice: view(await channel.read()) })
         return true
       }
       if (method !== 'POST' && (speak || method !== 'DELETE')) return false
@@ -24,7 +28,7 @@ export function voiceRoutes(channel: Channel): AreaRoutes {
       // Even an empty profile may have been reassigned in Settings in another tab.
       if (body.channel !== channel.key) throw new VoiceError(409, 'This channel changed. Reload the page.')
       if (speak) {
-        const audio = await channel.speak(body.revision, body.text, body.variation === true)
+        const audio = await channel.speak(body.revision, body.text, body.variation === true, body.seed)
         response.writeHead(200, { 'Content-Type': 'audio/wav', 'Content-Length': audio.length })
         response.end(audio)
       } else if (method === 'DELETE') {
@@ -32,7 +36,7 @@ export function voiceRoutes(channel: Channel): AreaRoutes {
         sendJson(response, 200, { voice: null })
       } else {
         const voice = await channel.save(body.revision, body.clips, body.clean === true)
-        sendJson(response, 200, { voice })
+        sendJson(response, 200, { voice: view(voice) })
       }
     } catch (error) {
       if (error instanceof VoiceError) sendJson(response, error.status, { error: error.message })
