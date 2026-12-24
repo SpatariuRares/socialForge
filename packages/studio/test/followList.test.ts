@@ -15,6 +15,7 @@ import type { R2Config } from '../server/publishing/scheduling/r2Store'
 import type { CalendarData } from '../shared/calendar'
 import { readFollow } from '../../../contracts/analytics/follow'
 import { fakeS3, type FakeS3 } from './fakeS3'
+import { offPlanAnalytics } from '../server/analytics/offPlan'
 
 const FOLLOW = 'queue/analytics/follow.json'
 const carouselCf = 'published/2026-12-20-bitter-lesson'
@@ -162,6 +163,8 @@ describe('Studio hands the collector the posts to follow', () => {
 
   it('creates no follow list while nothing is followed', async () => {
     await rm(join(contentDir, 'published'), { recursive: true })
+    // A media of the account with no post folder is followed as off-plan: here there is none.
+    media = []
     await start()
 
     await loadCalendar()
@@ -262,5 +265,50 @@ describe('a publication recorded in Studio', () => {
     expect(read.ok && read.posts.find((post) => post.id === third.id)).toEqual({
       post: 'published/2026-12-21-third', format: 'carousel', id: third.id, published: '2026-12-21T09:00:00+00:00',
     })
+  })
+})
+
+describe('a post published on Instagram outside Studio', () => {
+  const offPlan: InstagramMedia & { username: string } = {
+    id: '18022935107972871',
+    timestamp: '2026-12-23T11:00:00+0000',
+    media_type: 'CAROUSEL_ALBUM',
+    media_product_type: 'FEED',
+    permalink: 'https://www.instagram.com/p/OFFPLAN/',
+    caption: 'A team of agents, and I did the paperwork.',
+    username: 'example.page',
+  }
+
+  it('is followed by the collector under its calendar folder, though it has no post folder', async () => {
+    media = [carousel, reel, offPlan]
+    await start()
+
+    await loadCalendar()
+
+    const read = readFollow(s3.text(FOLLOW)!)
+    expect(read.ok && read.posts.find((post) => post.id === offPlan.id)).toEqual({
+      post: `instagram/${offPlan.id}`, format: 'carousel', id: offPlan.id, published: '2026-12-23T11:00:00+00:00',
+    })
+  })
+
+  it('has its Analytics row from the readings the collector stored', async () => {
+    media = [carousel, reel, offPlan]
+    s3.put(`queue/analytics/readings/${offPlan.id}.json`, JSON.stringify({
+      version: 1, id: offPlan.id, format: 'carousel', published: '2026-12-23T11:00:00+00:00',
+      readings: { 2: { at: '2026-12-25T11:30:00Z', age_days: 2.02, metrics: { views: 120, reach: 80 } } },
+    }))
+    const fetch = async () => new Response(JSON.stringify({ data: media }))
+    const calendar = createProfileCalendar(
+      { project: { contentDir }, timeZone: 'UTC', r2 },
+      { r2: { fetch: s3.fetch }, instagram: { token: 'secret-token-123', fetch } },
+    )
+
+    const { posts, problems } = await offPlanAnalytics(calendar.forScheduling, calendar.readings!)()
+
+    expect(problems).toEqual([])
+    expect(posts).toEqual([{
+      path: `instagram/${offPlan.id}`, format: 'carousel', permalink: offPlan.permalink, published: '2026-12-23T11:00:00+00:00',
+      hook: expect.any(String), days: [2], day: 2, at: '2026-12-25T11:30:00Z', metrics: { views: 120, reach: 80 },
+    }])
   })
 })

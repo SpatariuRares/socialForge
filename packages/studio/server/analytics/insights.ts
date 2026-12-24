@@ -15,9 +15,11 @@ import type { AnalyticsData, AnalyticsPost, AnalyticsProblem } from '../../share
 import { ANALYTICS_FORMATS } from '../../shared/analytics'
 import { readInsights, INSIGHTS_FILE } from '../publishing/insightsFile'
 
-/** Where a profile's posts are: its content folder. */
+/** Where a profile's posts are: its content folder, and the posts published outside it. */
 export interface AnalyticsConfig {
   contentDir: string
+  /** The rows of the off-plan posts (published on Instagram, no post folder), from the collector's readings. */
+  offPlan?: () => Promise<{ posts: AnalyticsPost[]; problems: AnalyticsProblem[] }>
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -98,6 +100,15 @@ export async function readAnalytics(config: AnalyticsConfig | undefined): Promis
     const rows = postsOf(path, read.insights)
     if (rows.problem) problems.push({ path: `${path}/${INSIGHTS_FILE}`, reason: rows.problem })
     else posts.push(...rows.posts)
+  }
+  if (config.offPlan) {
+    try {
+      const offPlan = await config.offPlan()
+      posts.push(...offPlan.posts)
+      problems.push(...offPlan.problems)
+    } catch (error) {
+      problems.push({ path: 'instagram', reason: `the posts published outside Studio were not read: ${(error as Error).message}` })
+    }
   }
   posts.sort((a, b) => (b.published ?? '').localeCompare(a.published ?? '') || a.path.localeCompare(b.path))
   return { configured: true, posts, problems }

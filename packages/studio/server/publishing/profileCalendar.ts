@@ -22,7 +22,7 @@ import { withAttention, withReadiness, withRenderCheck, withSlideLimit } from '.
 import type { AttentionConfig } from './attention/config'
 import { createPlanner, type Planner, type PlanningConfig } from './planning'
 import { withOffers } from './offers'
-import { withCollectedReadings } from './collectedReadings'
+import { withCollectedReadings, type CollectedReadings } from './collectedReadings'
 import { r2CollectorBucket } from './collectorBucket'
 import { withCollectorStatus } from './collectorStatus'
 import { withFollowList } from './followList'
@@ -76,6 +76,8 @@ export interface ProfileCalendar {
   files: PostDetailsOptions
   /** The account's media, cached, shared by the calendar and the recorder. */
   instagram?: MediaRead
+  /** The collector's readings in the private bucket, with a connected queue. */
+  readings?: CollectedReadings
 }
 
 type Step = (source: CalendarSource) => CalendarSource
@@ -147,7 +149,7 @@ export function createProfileCalendar(config: ProfileCalendarConfig, adapters: P
     config.recording && adding({ recording: true }),
   ])
 
-  return { forScheduling, forDisplay, files, ...(instagram && { instagram }) }
+  return { forScheduling, forDisplay, files, ...(instagram && { instagram }), ...(collector && { readings: collector.readings }) }
 }
 
 export interface PlanningView {

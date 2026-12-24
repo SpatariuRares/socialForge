@@ -23,6 +23,7 @@ import type { PublishingOptions } from './routes'
 import { createPostRecorder } from './recordPost'
 import { createProfileCalendar } from './profileCalendar'
 import { followPath } from './followList'
+import { offPlanAnalytics } from '../analytics/offPlan'
 import { readingScheduleLabel } from '../../shared/setup'
 
 export interface ComposedPublishing {
@@ -117,6 +118,10 @@ export async function composePublishing(
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.
   const media = createMediaReader({ files, mediaRoots: scheduling.mediaRoots })
-  const analytics = project && { contentDir: project.contentDir }
+  // Off-plan posts have no folder: their rows come from the collector's readings.
+  const analytics = project && {
+    contentDir: project.contentDir,
+    ...(calendar.readings && { offPlan: offPlanAnalytics(calendar.forScheduling, calendar.readings) }),
+  }
   return { options: { loadCalendar, today, scheduler, recorder, planning, media, analytics, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
 }

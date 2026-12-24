@@ -15,6 +15,7 @@
  */
 import { join } from 'node:path'
 import { DEFAULT_SCHEDULE, FOLLOW_FORMATS, FOLLOW_KEY, followProblem, followText, isObject, type FollowedPost, type ReadingSchedule } from '../../../../contracts/analytics/follow'
+import type { CalendarData } from '../../shared/calendar'
 import type { CalendarSource } from './calendar'
 import { readInsights, recordedPosts } from './insightsFile'
 import { r2Client } from './scheduling/r2Client'
@@ -36,6 +37,25 @@ export function followedEntries(post: string, insights: Record<string, unknown>,
     const item = media.find((candidate) => candidate.id === entry.id && formatOf(candidate) === format)
     if (item === undefined) continue
     const candidate = { post, format, id: item.id, published: toIso(item.timestamp) }
+    if (followProblem(candidate) === undefined) posts.push(candidate)
+  }
+  return posts
+}
+
+/**
+ * The off-plan posts of the calendar the collector can follow: published on
+ * Instagram outside Studio, with no post folder. Each is named by its
+ * calendar folder (`instagram/<media id>`) and timed from its media.
+ */
+export function offPlanEntries(data: CalendarData, media: InstagramMedia[]): FollowedPost[] {
+  const posts: FollowedPost[] = []
+  for (const post of data.posts) {
+    if (!post.offPlan || post.published === undefined) continue
+    const format = FOLLOW_FORMATS.find((candidate) => candidate === post.kind)
+    if (format === undefined) continue
+    const item = media.find((candidate) => candidate.id === post.published?.media && formatOf(candidate) === format)
+    if (item === undefined) continue
+    const candidate = { post: post.cf, format, id: item.id, published: toIso(item.timestamp) }
     if (followProblem(candidate) === undefined) posts.push(candidate)
   }
   return posts
@@ -67,6 +87,9 @@ export function withFollowList(source: CalendarSource, options: { media: MediaRe
       const read = await readInsights(join(options.contentDir, postPath))
       if (read.ok) followed.push(...followedEntries(postPath, read.insights, media))
     }
+    // A media already followed through its post folder is not followed twice.
+    const ids = new Set(followed.map((post) => post.id))
+    followed.push(...offPlanEntries(data, media).filter((post) => !ids.has(post.id)))
     try {
       await serially(() => options.follow.write(followed))
       return data
