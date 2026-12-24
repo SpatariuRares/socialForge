@@ -14,13 +14,19 @@ import { coverMoment } from './handoff'
 import { readPostFiles, type PostDetailsOptions } from './details'
 import { captionCounts, MAX_CAPTION_CHARACTERS, MAX_HASHTAGS, mediaFiles } from './scheduling/checks'
 import { captionFile, projectRoots, renderedFolder } from './scheduling'
+import type { MediaFilesRead } from './sources/instagram'
 
 export interface MediaReaderOptions {
   /** Where the post files are, as the details panel finds them. */
   files: PostDetailsOptions
   /** The extra trusted media roots of scheduling (`STUDIO_MEDIA_ROOTS`). */
   mediaRoots?: string[]
+  /** The files of a media published outside Studio, read from Instagram for an off-plan post (`instagram/<media id>`). */
+  instagram?: MediaFilesRead
 }
+
+/** The calendar folder of an off-plan post: `instagram/<media id>`, owned by Instagram, with no folder on disk. */
+const OFF_PLAN = /^instagram\/([0-9]+)$/
 
 export interface MediaReader {
   /** The media of the post with these folders (`cf`, then those of `alsoIn`), its own format first. */
@@ -128,8 +134,28 @@ export function createMediaReader(options: MediaReaderOptions): MediaReader {
     return { format, ...(media && { video: media }), ...(coverMs !== undefined && { coverMs }), ...(problem && { problem }) }
   }
 
+  /** An off-plan post's media as Instagram shows them; the files are Instagram's URLs, never served by Studio. */
+  async function publishedMedia(id: string, format: Format, read: MediaFilesRead): Promise<PostMedia> {
+    const found = await read(id)
+    if (!('files' in found)) {
+      const problem = `Published outside Studio; its media could not be read from Instagram: ${found.message}`
+      return { formats: [format === 'carousel' ? { format, slides: [], problem } : { format, problem }] }
+    }
+    const files = found.files.map((file, index): MediaFile => ({ file: `instagram-${index + 1}`, url: file.url, kind: file.kind }))
+    const own = found.format ?? format
+    const media: FormatMedia =
+      own === 'carousel'
+        ? { format: own, slides: files.map((file, index) => ({ number: index + 1, media: file })), ...(files.length === 0 && { problem: 'Instagram gave no slides for this post.' }) }
+        : own === 'reel'
+          ? { format: own, ...(files[0] ? { video: files[0] } : { problem: 'Instagram gave no video for this reel.' }) }
+          : { format: own, ...(files[0] ? { image: files[0] } : { problem: 'Instagram gave no image for this post.' }) }
+    return { formats: [media], ...(found.caption !== undefined && found.caption.trim() !== '' && { caption: captionMedia(found.caption) }) }
+  }
+
   return {
     async read(cfs, format) {
+      const offPlan = cfs.length === 1 ? OFF_PLAN.exec(cfs[0]) : null
+      if (offPlan && options.instagram) return publishedMedia(offPlan[1], format, options.instagram)
       const { copy, folders } = await postFiles(cfs)
       const formats = [await formatMedia(cfs, folders, format)]
       for (const other of OTHER_FORMATS) {

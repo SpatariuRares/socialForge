@@ -7,7 +7,7 @@ import { existsSync } from 'node:fs'
 import { todayIn } from '../../shared/timeZone'
 import { planningConfigFromEnv } from './planning/config'
 import { datedFoldersFromEnv, instagramConfigFromEnv, projectConfigFromEnv, queueConfigFromEnv, readingScheduleFromEnv, sameThemeConfigFromEnv } from './config'
-import { type Fetch } from './sources/instagram'
+import { instagramMediaFiles, type Fetch } from './sources/instagram'
 import { bucketToken } from './sources/instagramToken'
 import { readQueueCalendar } from './sources/queue'
 import { signalsConfigFromEnv } from './signals'
@@ -117,7 +117,10 @@ export async function composePublishing(
 
   const rendersDir = candidates.rendersDir
   // The preview serves slides and the reel from the folders this profile's scheduling trusts, and nowhere else.
-  const media = createMediaReader({ files, mediaRoots: scheduling.mediaRoots })
+  // An off-plan post has no files on disk: its preview reads them from Instagram.
+  const media = createMediaReader({
+    files, mediaRoots: scheduling.mediaRoots, ...(token && { instagram: instagramMediaFiles({ token, ...instagramOptions }) }),
+  })
   // Off-plan posts have no folder: their rows come from the collector's readings.
   const analytics = project && {
     contentDir: project.contentDir,

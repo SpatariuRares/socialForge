@@ -333,3 +333,72 @@ export function withInstagram(source: CalendarSource, options: WithInstagramOpti
     return { ...calendar, posts }
   }
 }
+
+/** One image or video of a published media, as Instagram serves it (a CDN URL that expires). */
+export interface PublishedFile {
+  kind: 'image' | 'video'
+  url: string
+}
+
+/** What a published media shows: its format, its files in order and its caption. */
+export interface PublishedMediaFiles {
+  format?: Format
+  files: PublishedFile[]
+  caption?: string
+}
+
+interface MediaNode {
+  media_type?: string
+  media_product_type?: string
+  media_url?: string
+  thumbnail_url?: string
+  caption?: string
+  children?: { data?: MediaNode[] }
+}
+
+const FILE_FIELDS = 'media_type,media_url,thumbnail_url'
+
+const fileOf = (node: MediaNode): PublishedFile | undefined =>
+  node.media_url === undefined ? undefined : { kind: node.media_type === 'VIDEO' ? 'video' : 'image', url: node.media_url }
+
+/**
+ * The files of one published media: `GET /<id>` with `media_url`, and for a
+ * carousel its `children` in order. A video whose `media_url` Instagram
+ * withholds (copyrighted audio) is left out.
+ * - https://developers.facebook.com/docs/instagram-platform/reference/instagram-media
+ * - https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/children
+ */
+export async function fetchMediaFiles(options: InstagramOptions, id: string): Promise<PublishedMediaFiles> {
+  const fetch = options.fetch ?? globalThis.fetch
+  const base = options.apiBase ?? INSTAGRAM_API
+  const url = (path: string, fields: string) => {
+    const target = new URL(`${base}/${path}`)
+    target.search = new URLSearchParams({ fields, access_token: options.token }).toString()
+    return target.toString()
+  }
+  const node = (await getPage(fetch, url(id, `${FILE_FIELDS},media_product_type,caption`))) as unknown as MediaNode
+  const format = formatOf({ id, timestamp: '', media_type: node.media_type ?? '', media_product_type: node.media_product_type })
+  let nodes: MediaNode[] = [node]
+  if (node.media_type === 'CAROUSEL_ALBUM') nodes = ((await getPage(fetch, url(`${id}/children`, FILE_FIELDS))) as unknown as { data?: MediaNode[] }).data ?? []
+  const files = nodes.map(fileOf).filter((file): file is PublishedFile => file !== undefined)
+  return { ...(format && { format }), files, ...(node.caption !== undefined && { caption: node.caption }) }
+}
+
+/** The files of a published media, by its id; a problem, never holding the token, when they cannot be read. */
+export type MediaFilesRead = (id: string) => Promise<PublishedMediaFiles | MediaProblem>
+
+export function instagramMediaFiles(options: MediaReadOptions): MediaFilesRead {
+  const tokenOf: TokenSource = typeof options.token === 'string' ? async () => ({ token: options.token as string }) : options.token
+  return async (id) => {
+    let token: string | undefined
+    try {
+      const found = await tokenOf()
+      if (found.token === undefined) return found.problem
+      token = found.token
+      return await fetchMediaFiles({ token, fetch: options.fetch, apiBase: options.apiBase }, id)
+    } catch (error) {
+      const message = String((error as Error).message ?? error)
+      return { path: token === undefined ? 'Instagram token' : 'Instagram API', message: token ? message.split(token).join('[token]') : message }
+    }
+  }
+}
