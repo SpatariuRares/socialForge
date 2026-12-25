@@ -29,10 +29,16 @@ beside each number, and "not enough data" when that is the answer.
 - **Studio** (`studio` skill): the Analytics area at `{{studio-url}}/analytics`, and
   `GET {{studio-url}}/api/analytics` (`/api/p/<profile>/analytics` with several profiles):
   `{configured, reason?, posts, problems}`, each post with `path`, `format`, `permalink`,
-  `published`, `hook`, `days` (the checkpoints read so far), `day` and `metrics` of the latest one
-  only. It also lists **off-plan posts** (published on Instagram outside Studio, `path`
+  `published`, `hook`, `days` (the checkpoints read so far), `day` and `metrics` of the latest one,
+  and `readings`, the metrics of every day read. It also lists **off-plan posts** (published on Instagram outside Studio, `path`
   `instagram/<media id>`), whose readings live only in the collector's files in R2: the report does
   not see them. Off-plan rows load Studio's calendar, which runs its sync steps.
+- **The weekly report**: Studio's Analytics area, tab Weekly report, and `studio_analytics_week`
+  (`GET {{studio-url}}/api/analytics/week?week=YYYY-MM-DD`, the last full week without one). Each
+  post of one week (Monday to Sunday, profile time zone) beside the median of the earlier posts of
+  its format read on the same day, each metric with `count` (how many earlier posts had it; under
+  3, no median), and `brief`, the week written for an AI model, with the same report as JSON. It is
+  the comparison this skill asks for, already at the same checkpoint: start a weekly review from it.
 - **The collector** (`{{root}}/packages/analytics/worker`, a Cloudflare cron Worker, hourly), with
   the files in the profile's private bucket under `analytics/` (`{{root}}/contracts/analytics/README.md`):
   - `follow.json`, written by Studio on calendar loads from the `insights.json` entries that name a

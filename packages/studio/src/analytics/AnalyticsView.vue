@@ -4,6 +4,7 @@ import { ArrowDown, ArrowUpRight, CircleAlert, FileWarning } from 'lucide-vue-ne
 import type { AnalyticsData, AnalyticsFormat, AnalyticsPost } from '../../shared/analytics'
 import { api } from '../shell/profile'
 import FormatIcon from '../publishing/components/FormatIcon.vue'
+import WeeklyReport from './WeeklyReport.vue'
 
 /**
  * The Analytics of the open profile: the Instagram readings of its posts,
@@ -14,6 +15,8 @@ import FormatIcon from '../publishing/components/FormatIcon.vue'
 const data = ref<AnalyticsData>()
 const failed = ref<string>()
 const format = ref<AnalyticsFormat | 'all'>('all')
+/** The tab shown: every post's latest reading, or one week beside the account's median. */
+const tab = ref<'posts' | 'weekly'>('posts')
 
 interface Column {
   key: string
@@ -104,6 +107,16 @@ onMounted(load)
       <p class="summary">How each post performs, from its latest Instagram reading.</p>
     </header>
 
+    <div class="tabs" role="tablist" aria-label="Analytics views">
+      <button id="posts-tab" type="button" role="tab" :aria-selected="tab === 'posts'" aria-controls="posts-panel" @click="tab = 'posts'">Posts</button>
+      <button id="weekly-tab" type="button" role="tab" :aria-selected="tab === 'weekly'" aria-controls="weekly-panel" @click="tab = 'weekly'">Weekly report</button>
+    </div>
+
+    <div v-if="tab === 'weekly'" id="weekly-panel" role="tabpanel" aria-labelledby="weekly-tab">
+      <WeeklyReport />
+    </div>
+    <div v-else id="posts-panel" role="tabpanel" aria-labelledby="posts-tab">
+
     <p v-if="failed" role="alert" class="notice alert"><CircleAlert :size="16" aria-hidden="true" />The readings cannot be loaded: {{ failed }}.</p>
     <section v-else-if="data && !data.configured" class="empty">
       <h2>No posts to read yet</h2>
@@ -169,6 +182,7 @@ onMounted(load)
       </template>
     </template>
     <p v-else class="loading" aria-live="polite">Loading the readings…</p>
+    </div>
   </main>
 </template>
 
@@ -179,7 +193,28 @@ onMounted(load)
   padding: 1.75rem var(--gutter) 3rem;
 }
 header {
+  margin-bottom: 1rem;
+}
+.tabs {
+  display: flex;
+  gap: 0.25rem;
   margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--rule);
+}
+.tabs [role='tab'] {
+  margin-bottom: -1px;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--brand);
+  color: var(--brand-strong);
 }
 h1 {
   margin: 0;

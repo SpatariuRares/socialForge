@@ -88,6 +88,15 @@ describe('the tools of every package', () => {
     ])
   })
 
+  it('reads the weekly report of a week, or of the last full week, and never changes anything', async () => {
+    const { tools, requests, call } = setup()
+    expect(tools.get('studio_analytics_week')!.config.annotations.readOnlyHint).toBe(true)
+    await call('studio_analytics_week', { profile: 'spat-i00', week: '2026-12-14' })
+    await call('studio_analytics_week', {})
+    expect(await call('studio_analytics_week', { week: '14 Dec' })).toBe('refused by its schema')
+    expect(requests).toEqual([{ path: '/api/p/spat-i00/analytics/week?week=2026-12-14' }, { path: '/api/analytics/week' }])
+  })
+
   it('runs the analytics report, the publisher\'s wrangler and the packages\' own bins', async () => {
     const { runs, call } = setup()
     await call('analytics_report', { content: '/page/content', checkpoint: 7 })

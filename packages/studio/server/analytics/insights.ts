@@ -20,6 +20,12 @@ export interface AnalyticsConfig {
   contentDir: string
   /** The rows of the off-plan posts (published on Instagram, no post folder), from the collector's readings. */
   offPlan?: () => Promise<{ posts: AnalyticsPost[]; problems: AnalyticsProblem[] }>
+  /** The profile's IANA time zone: the weekly report's weeks and days are read on it. */
+  timeZone?: string
+  /** The Instagram handle, without `@`, named in the weekly brief. */
+  handle?: string
+  /** Today, `YYYY-MM-DD`, in the profile's time zone; the weekly report opens on the week before. */
+  today?: () => string
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -68,9 +74,12 @@ export function postsOf(path: string, insights: Record<string, unknown>): { post
     const days = Object.keys(readings).filter((day) => DAY.test(day)).map(Number).sort((a, b) => a - b)
     const day = days.at(-1)
     const reading = day === undefined ? undefined : readings[String(day)]
-    const metrics: Record<string, number | null> = {}
-    if (isObject(reading) && isObject(reading.metrics))
-      for (const [name, value] of Object.entries(reading.metrics)) if (typeof value === 'number' || value === null) metrics[name] = value
+    const byDay: Record<string, Record<string, number | null>> = {}
+    for (const each of days) {
+      const found = readings[String(each)]
+      if (isObject(found) && isObject(found.metrics)) byDay[String(each)] = numbers(found.metrics)
+    }
+    const metrics = day === undefined ? {} : (byDay[String(day)] ?? {})
     posts.push({
       path,
       format,
@@ -81,9 +90,17 @@ export function postsOf(path: string, insights: Record<string, unknown>): { post
       ...(day !== undefined && { day }),
       ...(isObject(reading) && typeof reading.at === 'string' && { at: reading.at }),
       metrics,
+      readings: byDay,
     })
   }
   return { posts }
+}
+
+/** The metrics of a reading that are numbers or null. */
+function numbers(metrics: Record<string, unknown>): Record<string, number | null> {
+  const kept: Record<string, number | null> = {}
+  for (const [name, value] of Object.entries(metrics)) if (typeof value === 'number' || value === null) kept[name] = value
+  return kept
 }
 
 /** The readings of every post of the profile, newest published first. */

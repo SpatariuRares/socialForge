@@ -125,6 +125,10 @@ export async function composePublishing(
   const analytics = project && {
     contentDir: project.contentDir,
     ...(calendar.readings && { offPlan: offPlanAnalytics(calendar.forScheduling, calendar.readings) }),
+    // The weekly report reads weeks in the profile's time zone and names its account.
+    ...(timeZone && { timeZone }),
+    ...(scheduling.account && { handle: scheduling.account }),
+    today,
   }
   return { options: { loadCalendar, today, scheduler, recorder, planning, media, analytics, findPreview: (id: string) => findPreview(rendersDir, id) }, describe }
 }

@@ -309,6 +309,7 @@ describe('a post published on Instagram outside Studio', () => {
     expect(posts).toEqual([{
       path: `instagram/${offPlan.id}`, format: 'carousel', permalink: offPlan.permalink, published: '2026-12-23T11:00:00+00:00',
       hook: expect.any(String), days: [2], day: 2, at: '2026-12-25T11:30:00Z', metrics: { views: 120, reach: 80 },
+      readings: { 2: { views: 120, reach: 80 } },
     }])
   })
 })

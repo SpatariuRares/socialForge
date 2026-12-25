@@ -45,7 +45,7 @@ press a key.
 
 Studio is organised by area. The sidebar lists every area. On smaller screens, open the navigation menu beside the profile. The areas are the
 **Idea Lake** (`/ideas`, see [Idea Lake](#idea-lake)), **Publishing**
-(`/publishing`, also the default at `/`), **Analytics** (`/analytics`) and
+(`/publishing`, also the default at `/`), [**Analytics**](#analytics) (`/analytics`) and
 [**Voice**](#voice) (`/voice`). **Community** (`/community`), **Research**
 (`/research`) and **Distribution** (`/distribution`) are marked `Next`. Each shows what
 it will do and links the issues that will build it, with no data. Moving
@@ -214,6 +214,44 @@ To use another address, set `HOST` and `PORT`:
 ```sh
 PORT=8080 npm start
 ```
+
+## Analytics
+
+The Analytics area reads the `insights.json` beside each post of the
+profile's content folder, and the readings of the posts published outside
+Studio. It never writes. It has two tabs.
+
+- **Posts**: every post at its latest reading, with totals over the posts
+  shown, a format filter and a column to sort by (`GET /api/analytics`).
+- **Weekly report**: the posts of one week, Monday to Sunday in the
+  profile's time zone. It opens on the last full week; the arrows move one
+  week back or forward. Each post shows views, reach, saves, shares,
+  interactions, engagement (interactions ÷ reach), follows and, for a reel,
+  the average watch time, each beside the account's median and its ratio
+  (`×1.5` is 50% above). A ratio 10% or more away from 1 is marked above
+  or below. The posts of the week with no reading yet are named apart.
+
+The median of a post is taken over the earlier posts of the same format,
+published before that week and read on the same checkpoint day as the post
+(day 2, 7 or 28): posts compare at the same age, and a past week reads the
+same when newer posts come out. With fewer than three such posts having
+that metric there is no median: the value shows alone, and a warning above
+the week says how many posts have numbers without one. The brief tells the model to read those numbers alone.
+
+**Copy for AI** copies the week as a Markdown brief for an AI model: what
+to analyse (what worked, what did not, what to try next week, tied to the
+numbers), each post with its hook, link and a table of value, median and
+ratio, then the same report as JSON. Paste it into a chat, or let an agent
+read it with the MCP tool `studio_analytics_week`.
+
+`GET /api/analytics/week?week=YYYY-MM-DD` (any day of the week; the last
+full week without one) answers `{configured, reason?, report, brief,
+problems}`. `report` is `{week: {start, end}, rows, unread}`; each row has
+`path`, `format`, `permalink`, `published`, `hook` (first line), `day` (the
+checkpoint read), `baseline` (how many earlier posts of the format were read
+that day) and `metrics`, each `{value, median?, ratio?, count}`, where
+`count` is how many of those earlier posts had that metric. A `week` that is not a
+calendar day answers 400.
 
 ## Voice
 

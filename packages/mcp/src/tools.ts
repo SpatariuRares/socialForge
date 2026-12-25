@@ -117,7 +117,7 @@ export const TOOLS = {
   ],
   analytics: ['analytics_report'],
   studio: [
-    'studio_profiles', 'studio_calendar', 'studio_post_media', 'studio_analytics', 'studio_schedule_slots', 'studio_schedule_check',
+    'studio_profiles', 'studio_calendar', 'studio_post_media', 'studio_analytics', 'studio_analytics_week', 'studio_schedule_slots', 'studio_schedule_check',
     'studio_schedule', 'studio_move', 'studio_unschedule',
   ],
   publisher: ['publisher_deploy_check', 'publisher_deploy'],
@@ -203,6 +203,13 @@ export function registerTools(server: McpServer, context: ToolContext): void {
     profile, cf: z.array(z.string()).min(1).describe('The post folders: `cf`, then those of `alsoIn`'), format: z.enum(['carousel', 'reel', 'image']),
   }, READ, ({ profile, cf, format }) => studio(`${prefix(profile)}/post-media?${new URLSearchParams([...cf.map((folder: string) => ['cf', folder]), ['format', format]])}`))
   ask('studio_analytics', 'The latest Instagram reading of each post of a profile, off-plan posts included.', { profile }, READ, ({ profile }) => studio(`${prefix(profile)}/analytics`))
+  ask(
+    'studio_analytics_week',
+    'The weekly report of a profile: each post of one week (Monday to Sunday, in the profile time zone) beside the median of its earlier posts of the same format read on the same day, and `brief`, the same week written for an AI model to analyse. Without week, the last full week.',
+    { profile, week: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Any day of the week, YYYY-MM-DD') },
+    READ,
+    ({ profile, week }) => studio(`${prefix(profile)}/analytics/week${week ? `?${new URLSearchParams({ week })}` : ''}`),
+  )
   ask('studio_schedule_slots', 'Free publishing slots for a post from a day on.', { profile, post: z.string().describe('The post id as the calendar names it'), from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).describe('YYYY-MM-DD') }, READ, ({ profile, post, from }) => studio(`${prefix(profile)}/schedule/slots?${new URLSearchParams({ post, from })}`))
   const slot = { at: z.string().optional().describe('The moment, ISO 8601 with offset'), day: z.string().optional().describe('YYYY-MM-DD, with time'), time: z.string().optional().describe('HH:MM, with day') }
   ask('studio_schedule_check', 'Whether a post can go in the queue at a slot, and why not; changes nothing.', { profile, post: z.string(), ...slot }, READ, ({ profile, post, at, day, time }) => studio(`${prefix(profile)}/schedule/check`, { method: 'POST', body: { post, at, day, time } }))

@@ -21,6 +21,8 @@ export interface AnalyticsPost {
   at?: string
   /** Instagram metric names and values; `null` when Instagram had none. */
   metrics: Record<string, number | null>
+  /** Every reading's metrics by checkpoint day (`"2"`, `"7"`, `"28"`), so posts compare at the same age. */
+  readings?: Record<string, Record<string, number | null>>
 }
 
 export interface AnalyticsProblem {
