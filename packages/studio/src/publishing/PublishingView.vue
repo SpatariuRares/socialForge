@@ -5,6 +5,7 @@ import type { AttentionItem, Candidate, CalendarData, CalendarPost, CalendarProb
 import CalendarMonth from './components/CalendarMonth.vue'
 import WeekSummary from './components/WeekSummary.vue'
 import NeedsAttention from './components/NeedsAttention.vue'
+import CalendarReminders from './components/CalendarReminders.vue'
 import QueueCleanup from './components/QueueCleanup.vue'
 import PublishAll from './components/PublishAll.vue'
 import ConnectQueue from './components/ConnectQueue.vue'
@@ -169,6 +170,7 @@ onMounted(() => {
         <KeysMenu v-if="credentials?.r2 && credentials.connected" :status="credentials" @changed="keysChanged" />
         <span class="mode" :class="{ active: (planning || scheduling) && !scheduling?.problem, blocked: scheduling?.problem }" :title="scheduling?.problem">{{ scheduling?.problem ? (planning ? 'Planning on · Scheduling blocked: media address' : 'Scheduling blocked: media address') : planning && scheduling ? 'Planning and scheduling on' : planning ? 'Planning on' : scheduling ? 'Scheduling on' : 'Scheduling off' }}</span>
       </div>
+      <CalendarReminders :posts="posts" :today="today" />
       <NeedsAttention v-if="attention.length" :items="attention" :posts="posts" />
       <WeekSummary class="summary" :posts="posts" :signals="signals" :today="today" />
     </header>

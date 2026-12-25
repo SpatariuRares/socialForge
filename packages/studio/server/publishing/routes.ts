@@ -8,7 +8,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { localWriteRefusal, readJsonBody, sendFile, sendJson, sendMedia, sendNotFound, type AreaRoutes } from '../http'
 import { isFormat } from './checks'
 import { follow, postFolder } from '../../shared/postIdentity'
-import type { CalendarPost } from '../../shared/calendar'
+import { hasReminder, remindersFile } from '../../shared/reminders'
+import { todayIn } from '../../shared/timeZone'
+import type { CalendarData, CalendarPost } from '../../shared/calendar'
 import type { PostOffers } from '../../shared/postOffers'
 import { writeStoredZip } from '../zip'
 import type { MediaReader } from './postMedia'
@@ -85,6 +87,10 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
       sendJson(response, 200, await loadCalendar())
       return true
     }
+    if (url.pathname === '/api/reminders.ics' && request.method === 'GET') {
+      await sendReminders(response, await loadCalendar(), url.searchParams.get('post'), options)
+      return true
+    }
     if (url.pathname === '/api/preview' && request.method === 'GET') {
       // The request names an id only, never a path.
       const path = await findPreview(url.searchParams.get('id') ?? '')
@@ -112,6 +118,36 @@ export function publishingRoutes(options: PublishingOptions): AreaRoutes {
     }
     return false
   }
+}
+
+/**
+ * The reminders of the posts still to come (`shared/reminders.ts`), or of
+ * one post, as an iCalendar file. Each caption is read whole, as the preview
+ * shows it. 404 when no post has a reminder.
+ */
+async function sendReminders(
+  response: ServerResponse,
+  calendar: CalendarData,
+  id: string | null,
+  options: Pick<PublishingOptions, 'media' | 'today'>,
+): Promise<void> {
+  const today = options.today?.() ?? todayIn(calendar.timeZone)
+  const posts = calendar.posts.filter((post) => (id === null || post.id === id) && hasReminder(post, today))
+  if (posts.length === 0) return sendJson(response, 404, { error: 'No Ready or Queued post from today on.' })
+  const reminders = await Promise.all(
+    posts.map(async (post) => {
+      const cfs = [...new Set([post.cf, ...(post.alsoIn ?? []).map((entry) => entry.cf)].filter((cf) => cf !== ''))]
+      const caption = cfs.length > 0 ? (await options.media?.read(cfs, post.kind))?.caption?.text : undefined
+      return { post, ...(caption !== undefined && { caption }) }
+    }),
+  )
+  const name = id === null ? 'social-forge-reminders' : postFolder(posts[0].cf).replace(/[^A-Za-z0-9._-]/g, '') || 'reminder'
+  response.writeHead(200, {
+    'content-type': 'text/calendar; charset=utf-8',
+    'content-disposition': `attachment; filename="${name}.ics"`,
+    'cache-control': 'no-store',
+  })
+  response.end(remindersFile(reminders, calendar.timeZone))
 }
 
 /**

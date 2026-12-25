@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
+import { CalendarPlus, ExternalLink, TriangleAlert, X } from 'lucide-vue-next'
 import { POSTPONE_REASON_TEXTS, type CalendarPost } from '../../../shared/calendar'
 import { dateSourceLabels, formatDay, formatLabels } from '../calendar/labels'
+import { hasReminder, remindersUrl } from '../../../shared/reminders'
+import { api } from '../../shell/profile'
 import { nextStep, postState } from '../../../shared/postStates'
 import FormatIcon from './FormatIcon.vue'
 import StateBadge from './StateBadge.vue'
@@ -124,6 +126,9 @@ const alsoIn = computed(() =>
       </template>
       <a v-if="permalink" class="button permalink" :href="permalink" target="_blank" rel="noopener noreferrer">
         Open on Instagram<ExternalLink :size="14" aria-hidden="true" />
+      </a>
+      <a v-if="today && hasReminder(post, today)" class="button reminder" :href="api(remindersUrl(post.id))" download>
+        <CalendarPlus :size="14" aria-hidden="true" />Calendar reminder (.ics)
       </a>
     </section>
     <PostPreview v-if="media" :media="media" :name="post.name" />
@@ -416,6 +421,15 @@ code {
 }
 .theme-history li {
   overflow-wrap: anywhere;
+}
+.reminder {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  min-height: 2.5rem;
+  padding: 0 0.9rem;
+  text-decoration: none;
 }
 .permalink {
   justify-self: start;

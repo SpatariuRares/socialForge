@@ -73,7 +73,7 @@ describe('App shell', () => {
   it.each([
     ['/community', 'Community', [18, 19]],
     ['/research', 'Research', [20, 21]],
-    ['/distribution', 'Distribution', [14, 22]],
+    ['/distribution', 'Distribution', [22]],
   ])('opens %s as an area coming next that links its issues and loads no data', async (path, label, issues) => {
     const { wrapper, fetchMock } = await mountAt(path)
 

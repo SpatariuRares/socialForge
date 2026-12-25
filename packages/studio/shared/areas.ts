@@ -88,9 +88,8 @@ export const AREAS: readonly Area[] = [
     label: 'Distribution',
     path: '/distribution',
     built: false,
-    summary: 'Reminders and the same post on other channels.',
+    summary: 'The same post on other channels.',
     issues: [
-      { number: 14, title: 'Reminders of scheduled posts in Google Calendar' },
       { number: 22, title: 'Repurpose posts for Shorts, TikTok, LinkedIn and X' },
     ],
   },

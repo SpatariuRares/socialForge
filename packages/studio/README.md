@@ -215,6 +215,29 @@ To use another address, set `HOST` and `PORT`:
 PORT=8080 npm start
 ```
 
+### Reminders in your calendar
+
+**Reminders**, at the top of Publishing, downloads one iCalendar file with an
+event for each Ready, Queued or Failed post from today on; **Calendar reminder
+(.ics)** in the details of a post downloads that post alone. A draft has none.
+
+- The title says what to do: `Publish:`, `Publish by hand:` (over 10 slides),
+  `Goes out:` (in the queue: the publisher posts it) or `Failed, check it:`.
+- The description is the whole caption and nothing else, ready to copy.
+- A queued post is at its time, in the profile's time zone; a post with no
+  time takes the whole day.
+
+In Google Calendar, on a computer, import it from
+[Settings, Import & export](https://support.google.com/calendar/answer/37118).
+Studio needs no Google account or key and never writes to your calendar. The
+file is a copy: a post moved, unscheduled or published later does not change
+the event. Google does not say what a second import does to events already
+there, so delete the old ones first; a calendar kept only for these posts
+makes that easy.
+
+The file is `GET /api/reminders.ics`, with `?post=<id>` for one post, under the
+profile's prefix with several profiles; 404 when no post has a reminder.
+
 ## Analytics
 
 The Analytics area reads the `insights.json` beside each post of the
