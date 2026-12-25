@@ -67,6 +67,7 @@ beforeEach(async () => {
 afterEach(async () => {
   if (server?.listening) await new Promise<void>((resolve) => server.close(() => resolve()))
   await chmod(vault('Spati/Redazione/Selezioni'), 0o755).catch(() => undefined)
+  await chmod(vault(SELECTION), 0o644).catch(() => undefined)
   await rm(scratch, { recursive: true, force: true })
 })
 
@@ -150,7 +151,19 @@ describe('Idea → Outline renames the note, with every link to it', () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  it('refuses when a note to rewrite is in a folder Studio cannot write, and changes nothing on disk', async () => {
+  it('refuses when a note to rewrite is read-only, and changes nothing on disk', async () => {
+    const before = await snapshot()
+    await chmod(vault(SELECTION), 0o444)
+
+    const { status, body } = await send('POST', '/api/ideas/stage', { path: SEED, version: await version(SEED), stage: 'Bozza' })
+
+    expect(status).toBe(500)
+    expect(body).toEqual({ code: 'not-writable', error: `Studio cannot write ${SELECTION}: nothing was changed.` })
+    expect(await snapshot()).toEqual(before)
+  })
+
+  // Windows ignores the read-only attribute of a folder: files can still be written in it.
+  it.skipIf(process.platform === 'win32')('refuses when a note to rewrite is in a folder Studio cannot write, and changes nothing on disk', async () => {
     const before = await snapshot()
     await chmod(vault('Spati/Redazione/Selezioni'), 0o555)
 
